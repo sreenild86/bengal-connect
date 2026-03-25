@@ -21,7 +21,6 @@ const ALL_BASE_LINKS = [
   { slug: 'stories', to: '/stories', label: 'Stories' },
   { slug: 'media', to: '/media', label: 'Gallery' },
   { slug: 'events', to: '/events', label: 'Events' },
-  { slug: 'announcements', to: '/announcements', label: 'Announcements' },
   { slug: 'community-rules', to: '/community-rules', label: 'Community Rules' },
   { slug: 'influencers', to: '/influencers', label: 'Influencers' },
   { slug: 'sports', to: '/sports', label: 'Sports' },
