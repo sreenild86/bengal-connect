@@ -31,18 +31,29 @@ export default function Navbar() {
   const location = useLocation();
   const [open, setOpen] = useState(false);
   const [memberStatus, setMemberStatus] = useState<string | undefined>(undefined);
+  const [memberFullName, setMemberFullName] = useState<string | undefined>(undefined);
 
   useEffect(() => {
     if (user) {
       getMyProfile({}).then((profile: GetMyProfileOutputType) => {
         setMemberStatus(profile.status);
+        if (profile.fullName) setMemberFullName(profile.fullName);
       }).catch(() => {});
     } else {
       setMemberStatus(undefined);
+      setMemberFullName(undefined);
     }
   }, [user]);
 
   const isApproved = memberStatus === 'Approved';
+
+  // Display name priority:
+  // 1. Member table fullName (when approved & profile exists) → first word as display name
+  // 2. Auth firstName (signed up but not yet profile complete)
+  // 3. Email as last fallback
+  const displayName = isApproved && memberFullName
+    ? memberFullName.trim().split(/\s+/)[0]
+    : (user?.firstName || user?.email);
 
   return <header className="sticky top-0 z-50 bg-background/90 backdrop-blur border-b border-border shadow-sm">
       <div className="container mx-auto px-4 flex items-center justify-between h-16">
@@ -85,7 +96,7 @@ export default function Navbar() {
             {user && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="outline" size="sm">{user.firstName ?? user.email}</Button>
+                  <Button variant="outline" size="sm">{displayName}</Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
                   <DropdownMenuItem asChild><Link to="/profile">My Profile</Link></DropdownMenuItem>
