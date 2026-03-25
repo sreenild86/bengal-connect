@@ -39,7 +39,7 @@ export default function TournamentsManagerPanel({ isAdmin = false }: { isAdmin?:
   const load = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
     try {
-      const [s, t] = await Promise.all([getSports({}), getTournaments({ includeAll: isAdmin })]);
+      const [s, t] = await Promise.all([getSports({}), getTournaments({ includeAll: true })]);
       setSports(s.sports);
       setTournaments(t.tournaments);
     } catch { toast.error('Failed to load'); }
@@ -234,7 +234,7 @@ function TournamentCard({ tournament: t, sports, isAdmin, onEdit, onDelete, onRe
           <div className="flex flex-wrap gap-x-4 gap-y-1 mt-1 text-xs text-muted-foreground">
             {t.venue && <span className="flex items-center gap-1"><MapPin size={10} /> {t.venue}</span>}
             {t.startDate && <span className="flex items-center gap-1"><Calendar size={10} /> {t.startDate}{t.endDate ? ` – ${t.endDate}` : ''}</span>}
-            <span className="flex items-center gap-1"><Users size={10} /> {t.participantCount} players</span>
+            <span className="flex items-center gap-1"><Users size={10} /> {t.participantCount}{t.maxParticipants > 0 ? `/${t.maxParticipants}` : ''} players</span>
             <span className="flex items-center gap-1"><Medal size={10} /> {t.teamCount} teams</span>
           </div>
         </div>

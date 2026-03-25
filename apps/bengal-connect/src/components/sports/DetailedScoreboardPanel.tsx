@@ -18,7 +18,7 @@ export default function DetailedScoreboardPanel() {
   const [loadingDetails, setLoadingDetails] = useState(false);
 
   useEffect(() => {
-    getTournaments({}).then(r => {
+    getTournaments({ includeAll: true }).then(r => {
       const active = r.tournaments.filter(t => t.status === 'In Progress' || t.status === 'Registration Closed' || t.status === 'Registration Open' || t.status === 'Completed');
       setTournaments(active);
       const inProgress = active.find(t => t.status === 'In Progress');
