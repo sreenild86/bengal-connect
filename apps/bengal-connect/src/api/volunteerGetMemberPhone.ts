@@ -10,7 +10,8 @@ export default createEndpoint({
     const role = context.user.role;
     if (role !== 'Admin' && role !== 'Super Admin') {
       const member = await Members.findOne({ filters: { email: context.user.email, status: 'Approved' } });
-      if (!member || (member.customRole ?? '').toLowerCase() !== 'volunteer') {
+      const customRoles = (member?.customRole ?? '').split(',').map(s => s.trim().toLowerCase());
+      if (!member || !customRoles.includes('volunteer')) {
         throw new ZiteError({ code: 'FORBIDDEN', message: 'Volunteer access required' });
       }
     }
