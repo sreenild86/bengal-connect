@@ -87,6 +87,10 @@ export default function Navbar() {
 
       {open && <div className="md:hidden border-t border-border bg-background px-4 py-4 flex flex-col gap-3">
           {navLinks.map(link => <Link key={link.to} to={link.to} onClick={() => setOpen(false)} className="text-sm font-medium text-muted-foreground hover:text-primary">{link.label}</Link>)}
+          {user && <Link to="https://chat.whatsapp.com/DnYncXCuudVCAqbPXXW83i?mode=gi_t" onClick={() => setOpen(false)} className="flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-primary">
+              <img src="https://uploads.zite.com/orgid-525266/zite-uploads/7leyc5rnts/R70axAleAmKXkYBT24rLKU2fF54VqdsK_WhatsApp_logo_on_transparent_background.png" alt="WhatsApp" className="w-6 h-6 object-contain" />
+              Join WhatsApp Group
+            </Link>}
           {user && <Link to="/profile" onClick={() => setOpen(false)} className="text-sm font-medium text-muted-foreground hover:text-primary">My Profile</Link>}
           {user?.role === 'Admin' && <Link to="/admin" onClick={() => setOpen(false)} className="text-sm font-medium text-muted-foreground hover:text-primary">Admin</Link>}
           {!isLoading && !user && <Button size="sm" onClick={() => loginWithRedirect()}>Sign In</Button>}
