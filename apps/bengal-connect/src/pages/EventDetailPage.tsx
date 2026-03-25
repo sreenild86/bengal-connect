@@ -369,6 +369,8 @@ function EnhancedRegistrationForm({ eventId, event, onSuccess }: {
         <p>🎟️ Tournament finalists can apply a discount coupon below.</p>
         <p>⏳ Your registration will be reviewed and approved by the ERA.</p>
         <p className="font-bold text-foreground bg-primary/10 border border-primary/30 rounded-md px-2 py-1 mt-1">🥗 This event will have a <span className="text-primary">Pure Veg</span> menu only.</p>
+        <p className="text-xs text-muted-foreground mt-1">📲 <strong>Members:</strong> Show the QR code generated after registration approval to check-in for the event.</p>
+        <p className="text-xs text-muted-foreground">📞 <strong>Non-members:</strong> Use the same phone number used during registration to collect your QR code from the Admin team after approval.</p>
       </div>
 
       {/* Sign-in prompt for non-logged-in users */}
