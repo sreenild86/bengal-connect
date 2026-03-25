@@ -1,6 +1,35 @@
+import { useState, useMemo, useRef, useEffect, Fragment } from 'react';
+import {
+  useReactTable,
+  getCoreRowModel,
+  getSortedRowModel,
+  getFilteredRowModel,
+  getPaginationRowModel,
+  getExpandedRowModel,
+  flexRender,
+  type ColumnDef,
+  type SortingState,
+  type VisibilityState,
+  type ExpandedState,
+} from '@tanstack/react-table';
 import { Button } from '@/components/ui/button';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { Pencil, Trash2 } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader,
+  AlertDialogTitle, AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
+import {
+  DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent,
+  DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from '@/components/ui/select';
+import {
+  Pencil, Trash2, ChevronDown, ChevronUp, ChevronsUpDown,
+  Settings2, ChevronLeft, ChevronRight,
+} from 'lucide-react';
 import { format } from 'date-fns';
 
 interface AdminTableProps {
@@ -11,65 +40,292 @@ interface AdminTableProps {
   onDelete: (id: string) => void;
 }
 
+const DATE_KEYS = new Set(['eventDate', 'uploadedAt', 'createdAt', 'registeredAt', 'joinedAt']);
+
 function formatCell(value: unknown, key: string): string {
-  if (!value) return '—';
-  if ((key === 'eventDate' || key === 'uploadedAt' || key === 'createdAt') && typeof value === 'string') {
+  if (value === null || value === undefined || value === '') return '—';
+  if (DATE_KEYS.has(key) && typeof value === 'string') {
     try { return format(new Date(value), 'MMM d, yyyy'); } catch { return String(value); }
   }
+  if (Array.isArray(value)) return value.join(', ') || '—';
   return String(value);
 }
 
+const STATUS_COLORS: Record<string, string> = {
+  Published: 'bg-green-100 text-green-700 border-green-200',
+  Approved: 'bg-green-100 text-green-700 border-green-200',
+  Confirmed: 'bg-green-100 text-green-700 border-green-200',
+  Draft: 'bg-muted text-muted-foreground border-border',
+  Pending: 'bg-amber-100 text-amber-700 border-amber-200',
+  Verifying: 'bg-blue-100 text-blue-700 border-blue-200',
+  Rejected: 'bg-red-100 text-red-700 border-red-200',
+  Cancelled: 'bg-red-100 text-red-700 border-red-200',
+  Waitlisted: 'bg-amber-100 text-amber-700 border-amber-200',
+};
+
+function StatusBadge({ value }: { value: string }) {
+  const cls = STATUS_COLORS[value] ?? 'bg-muted text-muted-foreground border-border';
+  return <span className={`text-xs px-2 py-0.5 rounded-full font-medium border ${cls}`}>{value}</span>;
+}
+
+function ExpandedDetail({
+  row, columns, labels,
+}: { row: Record<string, unknown>; columns: string[]; labels: Record<string, string> }) {
+  return (
+    <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-3 px-4 py-4 bg-muted/20 border-border">
+      {columns.map(col => (
+        <div key={col} className="min-w-0">
+          <p className="text-xs font-medium text-muted-foreground mb-0.5">{labels[col] ?? col}</p>
+          {col === 'status'
+            ? <StatusBadge value={String(row[col] ?? 'Draft')} />
+            : <p className="text-sm text-foreground break-words">{formatCell(row[col], col)}</p>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+const PAGE_SIZE_OPTIONS = ['10', '25', '50'];
+
 export default function AdminTable({ rows, columns, labels, onEdit, onDelete }: AdminTableProps) {
-  if (rows.length === 0) return <div className="text-muted-foreground text-sm py-8 text-center">No records yet.</div>;
+  const onEditRef = useRef(onEdit);
+  const onDeleteRef = useRef(onDelete);
+  useEffect(() => { onEditRef.current = onEdit; onDeleteRef.current = onDelete; });
+
+  const [sorting, setSorting] = useState<SortingState>([]);
+  const [globalFilter, setGlobalFilter] = useState('');
+  const [expanded, setExpanded] = useState<ExpandedState>({});
+  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>(() =>
+    Object.fromEntries(columns.slice(3).map(col => [col, false]))
+  );
+
+  const tableCols = useMemo<ColumnDef<Record<string, unknown>>[]>(() => [
+    ...columns.map(col => ({
+      accessorKey: col,
+      id: col,
+      header: ({ column }: any) => (
+        <button
+          className="flex items-center gap-1 text-left hover:text-foreground transition-colors whitespace-nowrap"
+          onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
+        >
+          {labels[col] ?? col}
+          {column.getIsSorted() === 'asc' ? <ChevronUp size={12} /> :
+           column.getIsSorted() === 'desc' ? <ChevronDown size={12} /> :
+           <ChevronsUpDown size={12} className="opacity-40" />}
+        </button>
+      ),
+      cell: ({ getValue }: any) => {
+        const v = getValue();
+        if (col === 'status') return <StatusBadge value={String(v ?? 'Draft')} />;
+        return <span className="truncate max-w-[200px] block">{formatCell(v, col)}</span>;
+      },
+    })),
+    {
+      id: 'actions',
+      enableSorting: false,
+      enableHiding: false,
+      header: () => null,
+      cell: ({ row }: any) => {
+        const r = row.original as Record<string, unknown>;
+        return (
+          <div className="flex justify-end items-center gap-1">
+            <Button
+              size="icon" variant="ghost"
+              className="h-7 w-7 text-muted-foreground hover:text-foreground"
+              onClick={() => row.toggleExpanded()}
+              title={row.getIsExpanded() ? 'Collapse' : 'Expand all fields'}
+            >
+              {row.getIsExpanded() ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+            </Button>
+            <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => onEditRef.current(r)}>
+              <Pencil size={13} />
+            </Button>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive hover:text-destructive">
+                  <Trash2 size={13} />
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Delete this record?</AlertDialogTitle>
+                  <AlertDialogDescription>This action cannot be undone.</AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction
+                    onClick={() => onDeleteRef.current(r.id as string)}
+                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                  >Delete</AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </div>
+        );
+      },
+    },
+  ], [columns, labels]);
+
+  const table = useReactTable({
+    data: rows,
+    columns: tableCols,
+    state: { sorting, globalFilter, columnVisibility, expanded },
+    onSortingChange: setSorting,
+    onGlobalFilterChange: setGlobalFilter,
+    onColumnVisibilityChange: setColumnVisibility,
+    onExpandedChange: setExpanded,
+    getCoreRowModel: getCoreRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+    getFilteredRowModel: getFilteredRowModel(),
+    getPaginationRowModel: getPaginationRowModel(),
+    getExpandedRowModel: getExpandedRowModel(),
+    getRowCanExpand: () => true,
+    initialState: { pagination: { pageSize: 10 } },
+  });
+
+  if (rows.length === 0) {
+    return <div className="text-muted-foreground text-sm py-8 text-center border border-dashed border-border rounded-xl">No records yet.</div>;
+  }
+
+  const { pageIndex, pageSize } = table.getState().pagination;
+  const totalFiltered = table.getFilteredRowModel().rows.length;
 
   return (
-    <div className="rounded-xl border overflow-hidden">
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead className="bg-muted/50">
-            <tr>
-              {columns.map(col => <th key={col} className="text-left px-4 py-3 font-medium text-muted-foreground">{labels[col]}</th>)}
-              <th className="text-right px-4 py-3 font-medium text-muted-foreground">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row, i) => (
-              <tr key={row.id as string} className={`border-t ${i % 2 === 0 ? '' : 'bg-muted/20'}`}>
-                {columns.map(col => (
-                  <td key={col} className="px-4 py-3">
-                    {col === 'status' ? (
-                      <span className={`text-xs px-2 py-0.5 rounded-full font-medium border ${row[col] === 'Published' ? 'bg-green-100 text-green-700 border-green-200' : 'bg-gray-100 text-gray-600 border-gray-200'}`}>
-                        {String(row[col] ?? 'Draft')}
-                      </span>
-                    ) : (
-                      <span className="text-foreground">{formatCell(row[col], col)}</span>
-                    )}
-                  </td>
+    <div className="space-y-3">
+      {/* Toolbar */}
+      <div className="flex flex-wrap gap-2 items-center justify-between">
+        <Input
+          placeholder="Search all columns..."
+          value={globalFilter}
+          onChange={e => setGlobalFilter(e.target.value)}
+          className="h-8 w-full sm:w-64 text-sm"
+        />
+        <div className="flex items-center gap-2">
+          {/* Rows per page */}
+          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <span className="hidden sm:inline">Rows:</span>
+            <Select
+              value={String(pageSize)}
+              onValueChange={v => table.setPageSize(Number(v))}
+            >
+              <SelectTrigger className="h-8 w-16 text-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {PAGE_SIZE_OPTIONS.map(s => (
+                  <SelectItem key={s} value={s}>{s}</SelectItem>
                 ))}
-                <td className="px-4 py-3 text-right">
-                  <div className="flex justify-end gap-2">
-                    <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => onEdit(row)}><Pencil size={13} /></Button>
-                    <AlertDialog>
-                      <AlertDialogTrigger asChild>
-                        <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive hover:text-destructive"><Trash2 size={13} /></Button>
-                      </AlertDialogTrigger>
-                      <AlertDialogContent>
-                        <AlertDialogHeader>
-                          <AlertDialogTitle>Delete this record?</AlertDialogTitle>
-                          <AlertDialogDescription>This action cannot be undone.</AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                          <AlertDialogCancel>Cancel</AlertDialogCancel>
-                          <AlertDialogAction onClick={() => onDelete(row.id as string)} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">Delete</AlertDialogAction>
-                        </AlertDialogFooter>
-                      </AlertDialogContent>
-                    </AlertDialog>
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+              </SelectContent>
+            </Select>
+          </div>
+          {/* Column visibility */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs shrink-0">
+                <Settings2 size={13} /> Columns
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-44">
+              <DropdownMenuLabel className="text-xs">Show / hide columns</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              {table.getAllLeafColumns()
+                .filter(col => col.getCanHide())
+                .map(col => (
+                  <DropdownMenuCheckboxItem
+                    key={col.id}
+                    className="text-xs"
+                    checked={col.getIsVisible()}
+                    onCheckedChange={v => col.toggleVisibility(v)}
+                  >
+                    {labels[col.id] ?? col.id}
+                  </DropdownMenuCheckboxItem>
+                ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      </div>
+
+      {/* Table */}
+      <div className="rounded-xl border border-border overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="bg-muted/50">
+              {table.getHeaderGroups().map(hg => (
+                <tr key={hg.id}>
+                  {hg.headers.map(h => (
+                    <th
+                      key={h.id}
+                      className={`px-4 py-3 font-medium text-muted-foreground ${h.id === 'actions' ? 'text-right w-28' : 'text-left'}`}
+                    >
+                      {flexRender(h.column.columnDef.header, h.getContext())}
+                    </th>
+                  ))}
+                </tr>
+              ))}
+            </thead>
+            <tbody>
+              {table.getRowModel().rows.length === 0 ? (
+                <tr>
+                  <td colSpan={table.getVisibleLeafColumns().length} className="text-center py-10 text-muted-foreground text-sm">
+                    No results match your search.
+                  </td>
+                </tr>
+              ) : (
+                table.getRowModel().rows.map((row, i) => (
+                  <Fragment key={row.id}>
+                    <tr className={`border-t border-border transition-colors ${i % 2 !== 0 ? 'bg-muted/20' : ''} hover:bg-muted/30`}>
+                      {row.getVisibleCells().map(cell => (
+                        <td
+                          key={cell.id}
+                          className={`px-4 py-3 ${cell.column.id === 'actions' ? 'text-right' : ''}`}
+                        >
+                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                        </td>
+                      ))}
+                    </tr>
+                    {row.getIsExpanded() && (
+                      <tr className="border-t border-border">
+                        <td colSpan={row.getVisibleCells().length} className="p-0">
+                          <ExpandedDetail row={row.original} columns={columns} labels={labels} />
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Pagination */}
+      <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+        <span>
+          {totalFiltered === 0
+            ? 'No results'
+            : `Showing ${pageIndex * pageSize + 1}–${Math.min((pageIndex + 1) * pageSize, totalFiltered)} of ${totalFiltered}`}
+        </span>
+        <div className="flex items-center gap-1">
+          <Button variant="outline" size="icon" className="h-7 w-7"
+            onClick={() => table.setPageIndex(0)} disabled={!table.getCanPreviousPage()}>
+            <ChevronLeft size={11} className="mr-[-4px]" /><ChevronLeft size={11} />
+          </Button>
+          <Button variant="outline" size="icon" className="h-7 w-7"
+            onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>
+            <ChevronLeft size={13} />
+          </Button>
+          <span className="px-2 min-w-[80px] text-center">
+            {pageIndex + 1} / {Math.max(1, table.getPageCount())}
+          </span>
+          <Button variant="outline" size="icon" className="h-7 w-7"
+            onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>
+            <ChevronRight size={13} />
+          </Button>
+          <Button variant="outline" size="icon" className="h-7 w-7"
+            onClick={() => table.setPageIndex(table.getPageCount() - 1)} disabled={!table.getCanNextPage()}>
+            <ChevronRight size={11} className="mr-[-4px]" /><ChevronRight size={11} />
+          </Button>
+        </div>
       </div>
     </div>
   );

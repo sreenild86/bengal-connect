@@ -9,6 +9,7 @@ import {
 } from 'zite-endpoints-sdk';
 import type { AdminGetAllOutputType, AdminGetSlidesOutputType, AdminGetAllMediaOutputType } from 'zite-endpoints-sdk';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from 'sonner';
@@ -29,8 +30,20 @@ type Slide = AdminGetSlidesOutputType['slides'][0];
 type MediaItem = AdminGetAllMediaOutputType['media'][0];
 type FolderItem = AdminGetAllMediaOutputType['folders'][0];
 
+const TAB_OPTIONS = [
+  { value: 'slides', label: '🖼 Slides' },
+  { value: 'events', label: '📅 Events' },
+  { value: 'announcements', label: '📣 Announcements' },
+  { value: 'media', label: '🎞 Media' },
+  { value: 'members', label: '👥 Members' },
+  { value: 'event-registrations', label: '🎟 Registrations' },
+  { value: 'formbuilder', label: '📋 Form Builder' },
+  { value: 'backgrounds', label: '🖼️ Backgrounds' },
+];
+
 export default function AdminPage() {
   const { user, isLoading, loginWithRedirect } = useAuth();
+  const [activeTab, setActiveTab] = useState('slides');
   const [data, setData] = useState<AdminData | null>(null);
   const [slides, setSlides] = useState<Slide[]>([]);
   const [mediaItems, setMediaItems] = useState<MediaItem[]>([]);
@@ -58,39 +71,74 @@ export default function AdminPage() {
   useEffect(() => { if (user?.role === 'Admin') loadData(); }, [user]);
 
   if (isLoading || !user) return null;
-  if (user.role !== 'Admin') return <div className="container mx-auto px-4 py-20 text-center"><p className="text-muted-foreground text-lg">Access denied. Admins only.</p></div>;
+  if (user.role !== 'Admin') return (
+    <div className="container mx-auto px-4 py-20 text-center">
+      <p className="text-muted-foreground text-lg">Access denied. Admins only.</p>
+    </div>
+  );
 
-  const handleSaveEvent = async (values: Parameters<typeof adminSaveEvent>[0]) => { await adminSaveEvent(values); toast.success('Event saved!'); setEditingEvent(null); loadData(); };
-  const handleDeleteEvent = async (id: string) => { await adminDeleteEvent({ id }); toast.success('Deleted'); loadData(); };
-  const handleSaveAnn = async (values: Parameters<typeof adminSaveAnnouncement>[0]) => { await adminSaveAnnouncement(values); toast.success('Announcement saved!'); setEditingAnn(null); loadData(); };
-  const handleDeleteAnn = async (id: string) => { await adminDeleteAnnouncement({ id }); toast.success('Deleted'); loadData(); };
-  const handleSaveMedia = async (values: Parameters<typeof adminSaveMedia>[0]) => { await adminSaveMedia(values); toast.success('Media saved!'); setEditingMedia(null); loadData(); };
-  const handleDeleteMedia = async (id: string) => { await adminDeleteMedia({ id }); toast.success('Deleted'); loadData(); };
-  const handleSaveSlide = async (values: Parameters<typeof adminSaveSlide>[0]) => { await adminSaveSlide(values); toast.success('Slide saved!'); setEditingSlide(null); loadData(); };
-  const handleDeleteSlide = async (id: string) => { await adminDeleteSlide({ id }); toast.success('Deleted'); loadData(); };
+  const handleSaveEvent = async (values: Parameters<typeof adminSaveEvent>[0]) => {
+    await adminSaveEvent(values); toast.success('Event saved!'); setEditingEvent(null); loadData();
+  };
+  const handleDeleteEvent = async (id: string) => {
+    await adminDeleteEvent({ id }); toast.success('Deleted'); loadData();
+  };
+  const handleSaveAnn = async (values: Parameters<typeof adminSaveAnnouncement>[0]) => {
+    await adminSaveAnnouncement(values); toast.success('Announcement saved!'); setEditingAnn(null); loadData();
+  };
+  const handleDeleteAnn = async (id: string) => {
+    await adminDeleteAnnouncement({ id }); toast.success('Deleted'); loadData();
+  };
+  const handleSaveMedia = async (values: Parameters<typeof adminSaveMedia>[0]) => {
+    await adminSaveMedia(values); toast.success('Media saved!'); setEditingMedia(null); loadData();
+  };
+  const handleDeleteMedia = async (id: string) => {
+    await adminDeleteMedia({ id }); toast.success('Deleted'); loadData();
+  };
+  const handleSaveSlide = async (values: Parameters<typeof adminSaveSlide>[0]) => {
+    await adminSaveSlide(values); toast.success('Slide saved!'); setEditingSlide(null); loadData();
+  };
+  const handleDeleteSlide = async (id: string) => {
+    await adminDeleteSlide({ id }); toast.success('Deleted'); loadData();
+  };
+
+  const activeLabel = TAB_OPTIONS.find(t => t.value === activeTab)?.label ?? 'Select section';
 
   return (
-    <div className="container mx-auto px-4 py-10 max-w-5xl">
-      <h1 className="text-3xl font-bold mb-1">Admin Panel</h1>
-      <p className="text-muted-foreground mb-8">Manage events, announcements, media, and homepage slides.</p>
+    <div className="container mx-auto px-4 py-6 max-w-5xl">
+      <h1 className="text-2xl sm:text-3xl font-bold mb-1">Admin Panel</h1>
+      <p className="text-muted-foreground mb-6 text-sm">Manage events, announcements, media, slides, and settings.</p>
 
-      <Tabs defaultValue="slides">
-        <TabsList className="mb-6">
-          <TabsTrigger value="slides">🖼 Slides</TabsTrigger>
-          <TabsTrigger value="events">Events</TabsTrigger>
-          <TabsTrigger value="announcements">Announcements</TabsTrigger>
-          <TabsTrigger value="media">Media</TabsTrigger>
-          <TabsTrigger value="members">👥 Members</TabsTrigger>
-          <TabsTrigger value="event-registrations">🎟 Registrations</TabsTrigger>
-          <TabsTrigger value="formbuilder">📋 Form Builder</TabsTrigger>
-          <TabsTrigger value="backgrounds">🖼️ Backgrounds</TabsTrigger>
+      <Tabs value={activeTab} onValueChange={setActiveTab}>
+        {/* Mobile: dropdown nav */}
+        <div className="md:hidden mb-4">
+          <Select value={activeTab} onValueChange={setActiveTab}>
+            <SelectTrigger className="w-full">
+              <SelectValue placeholder={activeLabel} />
+            </SelectTrigger>
+            <SelectContent>
+              {TAB_OPTIONS.map(tab => (
+                <SelectItem key={tab.value} value={tab.value}>{tab.label}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        {/* Desktop: tab strip */}
+        <TabsList className="hidden md:flex flex-wrap h-auto gap-1 mb-6 p-1">
+          {TAB_OPTIONS.map(tab => (
+            <TabsTrigger key={tab.value} value={tab.value} className="text-xs">
+              {tab.label}
+            </TabsTrigger>
+          ))}
         </TabsList>
 
+        {/* Slides */}
         <TabsContent value="slides">
           <div className="flex justify-between items-center mb-3">
             <div>
               <h2 className="text-lg font-semibold">Homepage Slides ({slides.length})</h2>
-              <p className="text-sm text-muted-foreground">Upload or link your own images for Howrah Bridge, Durga Puja, etc. Defaults are shown when no slides are added.</p>
+              <p className="text-xs text-muted-foreground">Upload or link images for the hero carousel.</p>
             </div>
             <Button size="sm" onClick={() => setEditingSlide('new')}><Plus size={15} className="mr-1" />Add Slide</Button>
           </div>
@@ -102,39 +150,67 @@ export default function AdminPage() {
           )}
         </TabsContent>
 
+        {/* Events */}
         <TabsContent value="events">
           <div className="flex justify-between items-center mb-4">
             <h2 className="text-lg font-semibold">Events ({data?.events.length ?? 0})</h2>
             <Button size="sm" onClick={() => setEditingEvent('new')}><Plus size={15} className="mr-1" />New Event</Button>
           </div>
           {loading ? <Skeleton className="h-40 rounded-xl" /> : (
-            <AdminTable rows={data?.events ?? []} columns={['eventTitle', 'location', 'eventDate', 'status']} labels={{ eventTitle: 'Title', location: 'Location', eventDate: 'Date', status: 'Status' }} onEdit={r => setEditingEvent(r as AdminData['events'][0])} onDelete={handleDeleteEvent} />
+            <AdminTable
+              rows={data?.events ?? []}
+              columns={['eventTitle', 'location', 'eventDate', 'status']}
+              labels={{ eventTitle: 'Title', location: 'Location', eventDate: 'Date', status: 'Status' }}
+              onEdit={r => setEditingEvent(r as AdminData['events'][0])}
+              onDelete={handleDeleteEvent}
+            />
           )}
-          {editingEvent !== null && <EventForm initial={editingEvent === 'new' ? undefined : editingEvent} onSave={handleSaveEvent} onClose={() => setEditingEvent(null)} />}
+          {editingEvent !== null && (
+            <EventForm initial={editingEvent === 'new' ? undefined : editingEvent} onSave={handleSaveEvent} onClose={() => setEditingEvent(null)} />
+          )}
         </TabsContent>
 
+        {/* Announcements */}
         <TabsContent value="announcements">
           <div className="flex justify-between items-center mb-4">
             <h2 className="text-lg font-semibold">Announcements ({data?.announcements.length ?? 0})</h2>
             <Button size="sm" onClick={() => setEditingAnn('new')}><Plus size={15} className="mr-1" />New Announcement</Button>
           </div>
           {loading ? <Skeleton className="h-40 rounded-xl" /> : (
-            <AdminTable rows={data?.announcements ?? []} columns={['title', 'category', 'location', 'eventDate', 'status']} labels={{ title: 'Title', category: 'Category', location: 'Location', eventDate: 'Date', status: 'Status' }} onEdit={r => setEditingAnn(r as AdminData['announcements'][0])} onDelete={handleDeleteAnn} />
+            <AdminTable
+              rows={data?.announcements ?? []}
+              columns={['title', 'category', 'location', 'eventDate', 'status']}
+              labels={{ title: 'Title', category: 'Category', location: 'Location', eventDate: 'Date', status: 'Status' }}
+              onEdit={r => setEditingAnn(r as AdminData['announcements'][0])}
+              onDelete={handleDeleteAnn}
+            />
           )}
-          {editingAnn !== null && <AnnouncementForm initial={editingAnn === 'new' ? undefined : editingAnn} onSave={handleSaveAnn} onClose={() => setEditingAnn(null)} />}
+          {editingAnn !== null && (
+            <AnnouncementForm initial={editingAnn === 'new' ? undefined : editingAnn} onSave={handleSaveAnn} onClose={() => setEditingAnn(null)} />
+          )}
         </TabsContent>
 
+        {/* Media */}
         <TabsContent value="media">
           <div className="flex justify-between items-center mb-4">
             <h2 className="text-lg font-semibold">Media ({mediaItems.length})</h2>
             <Button size="sm" onClick={() => setEditingMedia('new')}><Plus size={15} className="mr-1" />Upload Media</Button>
           </div>
           {loading ? <Skeleton className="h-40 rounded-xl" /> : (
-            <AdminTable rows={mediaItems} columns={['title', 'mediaType', 'status', 'uploadedAt']} labels={{ title: 'Title', mediaType: 'Type', status: 'Status', uploadedAt: 'Uploaded' }} onEdit={r => setEditingMedia(r as MediaItem)} onDelete={handleDeleteMedia} />
+            <AdminTable
+              rows={mediaItems}
+              columns={['title', 'mediaType', 'status', 'uploadedAt']}
+              labels={{ title: 'Title', mediaType: 'Type', status: 'Status', uploadedAt: 'Uploaded' }}
+              onEdit={r => setEditingMedia(r as MediaItem)}
+              onDelete={handleDeleteMedia}
+            />
           )}
-          {editingMedia !== null && <MediaForm initial={editingMedia === 'new' ? undefined : editingMedia} folders={mediaFolders} onSave={handleSaveMedia} onClose={() => setEditingMedia(null)} />}
+          {editingMedia !== null && (
+            <MediaForm initial={editingMedia === 'new' ? undefined : editingMedia} folders={mediaFolders} onSave={handleSaveMedia} onClose={() => setEditingMedia(null)} />
+          )}
         </TabsContent>
 
+        {/* Members */}
         <TabsContent value="members">
           <div className="mb-4">
             <h2 className="text-lg font-semibold">Member Registrations</h2>
@@ -143,26 +219,29 @@ export default function AdminPage() {
           <MembersAdminPanel />
         </TabsContent>
 
+        {/* Event Registrations */}
         <TabsContent value="event-registrations">
           <div className="mb-4">
             <h2 className="text-lg font-semibold">Event Registrations</h2>
-            <p className="text-sm text-muted-foreground">View registrations for all events or filter by a specific event and export to Excel.</p>
+            <p className="text-sm text-muted-foreground">View registrations for all events or filter by event and export.</p>
           </div>
           <EventRegistrationsAdminPanel />
         </TabsContent>
 
+        {/* Form Builder */}
         <TabsContent value="formbuilder">
           <div className="mb-4">
             <h2 className="text-lg font-semibold">Registration Form Builder</h2>
-            <p className="text-sm text-muted-foreground">Add, remove, or reorder fields on the public member registration form. Core fields cannot be deleted.</p>
+            <p className="text-sm text-muted-foreground">Add, remove, or reorder fields on the public member registration form.</p>
           </div>
           <FormBuilderPanel />
         </TabsContent>
 
+        {/* Backgrounds */}
         <TabsContent value="backgrounds">
           <div className="mb-4">
             <h2 className="text-lg font-semibold">Page Background Images</h2>
-            <p className="text-sm text-muted-foreground">Upload blurred background images for each page. Control blur intensity and overlay darkness.</p>
+            <p className="text-sm text-muted-foreground">Upload blurred background images for each page.</p>
           </div>
           <BackgroundSettingsPanel />
         </TabsContent>
