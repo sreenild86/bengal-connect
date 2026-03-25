@@ -1,7 +1,8 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useAuth } from 'zite-auth-sdk';
-import { getMemberDirectory, getMemberProfile } from 'zite-endpoints-sdk';
+import { getMemberDirectory, getMemberProfile, getMyProfile } from 'zite-endpoints-sdk';
 import type { GetMemberDirectoryOutputType, GetMemberProfileOutputType } from 'zite-endpoints-sdk';
+import { Link } from 'react-router-dom';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -262,6 +263,8 @@ function MemberList({
 /* ── Page ── */
 export default function MemberDirectoryPage() {
   const { user, isLoading: authLoading, loginWithRedirect } = useAuth();
+  const [memberStatus, setMemberStatus] = useState<string | undefined>(undefined);
+  const [statusLoading, setStatusLoading] = useState(true);
   const [members, setMembers] = useState<ListMember[]>([]);
   const [total, setTotal] = useState(0);
   const [hasMore, setHasMore] = useState(false);
@@ -280,6 +283,16 @@ export default function MemberDirectoryPage() {
   useEffect(() => {
     if (!authLoading && !user) loginWithRedirect({ redirectUrl: window.location.href });
   }, [authLoading, user, loginWithRedirect]);
+
+  // Fetch member status to gate access
+  useEffect(() => {
+    if (!user) return;
+    if (user.role === 'Admin') { setMemberStatus('Approved'); setStatusLoading(false); return; }
+    getMyProfile({})
+      .then(p => setMemberStatus(p.status))
+      .catch(() => setMemberStatus(undefined))
+      .finally(() => setStatusLoading(false));
+  }, [user]);
 
   const fetchPage = useCallback(async (q: string, offset: number, replace: boolean) => {
     if (!user) return;
@@ -344,7 +357,45 @@ export default function MemberDirectoryPage() {
     }
   };
 
-  if (authLoading || !user) return null;
+  if (authLoading || !user || statusLoading) return null;
+
+  // Not an approved member — show access denied
+  if (memberStatus !== 'Approved') {
+    return (
+      <div className="min-h-[calc(100vh-64px)] flex items-center justify-center px-4">
+        <div className="max-w-md w-full text-center space-y-5">
+          <div className="w-20 h-20 rounded-full bg-muted flex items-center justify-center mx-auto">
+            <Users className="w-9 h-9 text-muted-foreground/40" />
+          </div>
+          <div>
+            <h1 className="text-xl font-bold text-foreground">Members Only</h1>
+            <p className="text-sm text-muted-foreground mt-2 leading-relaxed">
+              The Member Directory is exclusively available to approved BBB members.
+              {memberStatus === 'Pending'
+                ? ' Your registration is currently under review — you\'ll get access once approved.'
+                : ' Please complete your BBB Registration to join the community.'}
+            </p>
+          </div>
+          <div className="flex flex-col sm:flex-row gap-3 justify-center">
+            {(!memberStatus || memberStatus === undefined) && (
+              <Link
+                to="/register"
+                className="inline-flex items-center justify-center rounded-md bg-primary text-primary-foreground text-sm font-medium px-5 py-2.5 hover:bg-primary/90 transition-colors"
+              >
+                Go to Registration Form
+              </Link>
+            )}
+            <Link
+              to="/"
+              className="inline-flex items-center justify-center rounded-md border border-border bg-card text-foreground text-sm font-medium px-5 py-2.5 hover:bg-muted transition-colors"
+            >
+              Back to Home
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const listProps = {
     members, loading, loadingMore, total, search, selectedId,
