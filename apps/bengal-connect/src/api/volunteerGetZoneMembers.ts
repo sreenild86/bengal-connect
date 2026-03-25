@@ -44,9 +44,18 @@ export default createEndpoint({
       offset += batch.records.length;
     }
 
+    // Normalize neighborhood to a single-word zone name (case-insensitive, title-cased)
+    function normalizeZone(raw: string | undefined | null): string {
+      if (!raw || !raw.trim()) return 'Unknown';
+      // Take the first word, strip commas/dots/dashes, title-case it
+      const firstWord = raw.trim().split(/[\s,./\\-]+/)[0].replace(/[^a-zA-Z]/g, '');
+      if (!firstWord) return 'Unknown';
+      return firstWord.charAt(0).toUpperCase() + firstWord.slice(1).toLowerCase();
+    }
+
     const zoneMap: Record<string, typeof allMembers> = {};
     for (const m of allMembers) {
-      const zone = (m.neighborhoodInBengaluru as string) || 'Unknown Zone';
+      const zone = normalizeZone(m.neighborhoodInBengaluru as string);
       if (!zoneMap[zone]) zoneMap[zone] = [];
       zoneMap[zone].push(m);
     }
