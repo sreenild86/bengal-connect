@@ -13,6 +13,8 @@ export default createEndpoint({
     active: z.boolean(),
     icon: z.string().optional(),
     sortOrder: z.number().optional(),
+    layout: z.string().optional(),
+    mediaFiles: z.string().optional(), // JSON string
   }),
   outputSchema: z.object({ success: z.boolean(), id: z.string() }),
   execute: async ({ input, context }) => {
@@ -26,6 +28,8 @@ export default createEndpoint({
       active: input.active,
       icon: input.icon,
       sortOrder: input.sortOrder,
+      layout: input.layout,
+      mediaFiles: input.mediaFiles,
     };
     if (input.id) {
       await PageConfigs.update({ id: input.id, record });

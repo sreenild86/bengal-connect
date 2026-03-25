@@ -1,6 +1,13 @@
 import { z } from 'zod';
 import { createEndpoint, PageConfigs, ZiteError } from 'zite-integrations-backend-sdk';
 
+const mediaFileSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  url: z.string(),
+  fileType: z.enum(['audio', 'video']),
+});
+
 const configShape = z.object({
   id: z.string(),
   pageName: z.string(),
@@ -11,6 +18,8 @@ const configShape = z.object({
   active: z.boolean(),
   icon: z.string().optional(),
   sortOrder: z.number().optional(),
+  layout: z.string().optional(),
+  mediaFiles: z.array(mediaFileSchema),
 });
 
 export default createEndpoint({
@@ -31,6 +40,8 @@ export default createEndpoint({
         active: r.active ?? true,
         icon: r.icon,
         sortOrder: r.sortOrder,
+        layout: r.layout ?? 'default',
+        mediaFiles: (() => { try { return JSON.parse(r.mediaFiles ?? '[]'); } catch { return []; } })(),
       })),
     };
   },

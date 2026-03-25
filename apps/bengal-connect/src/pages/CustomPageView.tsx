@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from 'zite-auth-sdk';
-import { getCustomPage, submitCustomPageForm, GetCustomPageOutputType } from 'zite-endpoints-sdk';
+import { getCustomPage, submitCustomPageForm } from 'zite-endpoints-sdk';
+import type { GetCustomPageOutputType } from 'zite-endpoints-sdk';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -9,11 +10,64 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from 'sonner';
-import { CheckCircle2, Lock, LogIn } from 'lucide-react';
+import { CheckCircle2, Lock, LogIn, Music, Video } from 'lucide-react';
 
 type PageData = GetCustomPageOutputType;
 type Field = PageData['fields'][0];
+type MediaFile = PageData['page'] extends null ? never : NonNullable<PageData['page']>['mediaFiles'][0];
 
+// ── Keyword-based theme detection ─────────────────────────────────────────────
+interface PageTheme {
+  gradient: string;
+  patternColor: string;
+  emoji: string;
+  label: string;
+}
+
+function detectTheme(title: string): PageTheme {
+  const t = title.toLowerCase();
+  if (/(music|song|sing|melody|choir|band|concert|rhythm|baul|rabindra)/.test(t))
+    return { gradient: 'linear-gradient(135deg, #fffbeb 0%, #fef3c7 50%, #fde68a 100%)', patternColor: '#f59e0b', emoji: '🎵', label: 'music' };
+  if (/(danc|nritya|bharatnatyam|kathak|classical)/.test(t))
+    return { gradient: 'linear-gradient(135deg, #fdf4ff 0%, #fae8ff 50%, #f3e8ff 100%)', patternColor: '#d946ef', emoji: '💃', label: 'dance' };
+  if (/(food|cook|kitchen|recipe|eat|dish|feast|cuisine|bhojan|khana|mishti)/.test(t))
+    return { gradient: 'linear-gradient(135deg, #fff7ed 0%, #ffedd5 50%, #fed7aa 100%)', patternColor: '#f97316', emoji: '🍽️', label: 'food' };
+  if (/(sport|game|play|cricket|football|yoga|fitness|run|match)/.test(t))
+    return { gradient: 'linear-gradient(135deg, #f0fdf4 0%, #dcfce7 50%, #bbf7d0 100%)', patternColor: '#22c55e', emoji: '🏃', label: 'sports' };
+  if (/(volunteer|help|seva|charity|community|donate|welfare|puja committee|committee)/.test(t))
+    return { gradient: 'linear-gradient(135deg, #fefce8 0%, #fef9c3 50%, #fde047 20%)', patternColor: '#eab308', emoji: '🤝', label: 'volunteer' };
+  if (/(art|culture|heritage|craft|paint|creative|design|thakur|tagore|literature|sahitya)/.test(t))
+    return { gradient: 'linear-gradient(135deg, #faf5ff 0%, #f3e8ff 50%, #e9d5ff 100%)', patternColor: '#a855f7', emoji: '🎨', label: 'art' };
+  if (/(nature|garden|environment|green|plant|earth|eco|paribesh)/.test(t))
+    return { gradient: 'linear-gradient(135deg, #f0fdf4 0%, #dcfce7 50%, #a7f3d0 100%)', patternColor: '#10b981', emoji: '🌿', label: 'nature' };
+  if (/(travel|trip|journey|explore|tour|visit|adventure|bhraman)/.test(t))
+    return { gradient: 'linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 50%, #bae6fd 100%)', patternColor: '#0ea5e9', emoji: '✈️', label: 'travel' };
+  if (/(tech|code|digital|online|virtual|ai|computer|software|it |hackathon)/.test(t))
+    return { gradient: 'linear-gradient(135deg, #eef2ff 0%, #e0e7ff 50%, #c7d2fe 100%)', patternColor: '#6366f1', emoji: '💻', label: 'tech' };
+  if (/(health|wellness|medical|doctor|hospital|swasthya)/.test(t))
+    return { gradient: 'linear-gradient(135deg, #f0fdfa 0%, #ccfbf1 50%, #99f6e4 100%)', patternColor: '#14b8a6', emoji: '🏥', label: 'health' };
+  if (/(festival|celebrat|puja|durga|navratri|diwali|holi|eid|christmas|pooja|bijoya|dashami|saraswati)/.test(t))
+    return { gradient: 'linear-gradient(135deg, #fffbeb 0%, #fef3c7 30%, #fecdd3 70%, #fde68a 100%)', patternColor: '#f59e0b', emoji: '🎉', label: 'festival' };
+  if (/(meet|connect|network|social|group|club|samaj|sangha|sangathan)/.test(t))
+    return { gradient: 'linear-gradient(135deg, #eff6ff 0%, #dbeafe 50%, #bfdbfe 100%)', patternColor: '#3b82f6', emoji: '👥', label: 'community' };
+  return { gradient: 'linear-gradient(135deg, #f8fafc 0%, #f1f5f9 50%, #e2e8f0 100%)', patternColor: '#64748b', emoji: '📄', label: 'default' };
+}
+
+function getPatternSvg(theme: PageTheme): string {
+  const c = theme.patternColor;
+  const patterns: Record<string, string> = {
+    music: `<svg xmlns='http://www.w3.org/2000/svg' width='60' height='60'><text x='10' y='30' font-size='20' opacity='0.08' fill='${c}'>♪</text><text x='35' y='50' font-size='16' opacity='0.06' fill='${c}'>♫</text></svg>`,
+    dance: `<svg xmlns='http://www.w3.org/2000/svg' width='60' height='60'><circle cx='15' cy='15' r='8' fill='none' stroke='${c}' stroke-width='1' opacity='0.1'/><circle cx='45' cy='45' r='6' fill='none' stroke='${c}' stroke-width='1' opacity='0.08'/></svg>`,
+    food: `<svg xmlns='http://www.w3.org/2000/svg' width='60' height='60'><circle cx='30' cy='30' r='12' fill='none' stroke='${c}' stroke-width='1.5' opacity='0.1'/><circle cx='30' cy='30' r='5' fill='${c}' opacity='0.07'/></svg>`,
+    sports: `<svg xmlns='http://www.w3.org/2000/svg' width='60' height='60'><line x1='0' y1='30' x2='60' y2='30' stroke='${c}' stroke-width='1' opacity='0.08'/><line x1='30' y1='0' x2='30' y2='60' stroke='${c}' stroke-width='1' opacity='0.08'/></svg>`,
+    festival: `<svg xmlns='http://www.w3.org/2000/svg' width='60' height='60'><polygon points='30,5 35,20 50,20 38,30 43,45 30,35 17,45 22,30 10,20 25,20' fill='${c}' opacity='0.07'/></svg>`,
+    default: `<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40'><circle cx='20' cy='20' r='1.5' fill='${c}' opacity='0.15'/></svg>`,
+  };
+  const svg = patterns[theme.label] ?? patterns['default'];
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+}
+
+// ── Field Renderer ────────────────────────────────────────────────────────────
 function FieldRenderer({ field, value, onChange }: { field: Field; value: string; onChange: (v: string) => void }) {
   switch (field.fieldType) {
     case 'long_text':
@@ -45,6 +99,84 @@ function FieldRenderer({ field, value, onChange }: { field: Field; value: string
   }
 }
 
+// ── Media Player Section ──────────────────────────────────────────────────────
+function MediaSection({ mediaFiles }: { mediaFiles: MediaFile[] }) {
+  if (!mediaFiles || mediaFiles.length === 0) return null;
+  const audios = mediaFiles.filter(f => f.fileType === 'audio');
+  const videos = mediaFiles.filter(f => f.fileType === 'video');
+  return (
+    <div className="space-y-3">
+      {audios.length > 0 && (
+        <div className="rounded-xl border border-border bg-card p-4 space-y-3">
+          <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
+            <Music size={15} className="text-primary" /> Audio Files
+          </div>
+          {audios.map(f => (
+            <div key={f.id} className="space-y-1">
+              <p className="text-xs font-medium text-muted-foreground">{f.name}</p>
+              <audio controls className="w-full" src={f.url} style={{ height: 36 }} />
+            </div>
+          ))}
+        </div>
+      )}
+      {videos.length > 0 && (
+        <div className="rounded-xl border border-border bg-card p-4 space-y-3">
+          <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
+            <Video size={15} className="text-primary" /> Video Files
+          </div>
+          {videos.map(f => (
+            <div key={f.id} className="space-y-1">
+              <p className="text-xs font-medium text-muted-foreground">{f.name}</p>
+              <video controls className="w-full rounded-lg max-h-64" src={f.url} />
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── Form renderer by layout ───────────────────────────────────────────────────
+function FormFields({ fields, responses, onChange, layout }: {
+  fields: Field[];
+  responses: Record<string, string>;
+  onChange: (key: string, val: string) => void;
+  layout: string;
+}) {
+  const renderField = (field: Field) => (
+    <div key={field.id} className={layout === 'card_grid' ? 'rounded-xl border border-border bg-card p-4' : ''}>
+      {field.fieldType !== 'checkbox' && (
+        <label className="block text-sm font-semibold mb-1.5">
+          {field.fieldLabel}
+          {field.required && <span className="text-destructive ml-1">*</span>}
+        </label>
+      )}
+      <FieldRenderer field={field} value={responses[field.fieldKey] ?? ''} onChange={v => onChange(field.fieldKey, v)} />
+    </div>
+  );
+
+  if (layout === 'two_column') {
+    return (
+      <div className="grid sm:grid-cols-2 gap-4">
+        {fields.map(renderField)}
+      </div>
+    );
+  }
+  if (layout === 'card_grid') {
+    return <div className="grid sm:grid-cols-2 gap-3">{fields.map(renderField)}</div>;
+  }
+  if (layout === 'minimal') {
+    return <div className="space-y-5">{fields.map(renderField)}</div>;
+  }
+  // default
+  return (
+    <div className="rounded-xl border border-border bg-card p-6 space-y-5">
+      {fields.map(renderField)}
+    </div>
+  );
+}
+
+// ── Main Page ─────────────────────────────────────────────────────────────────
 export default function CustomPageView() {
   const { slug } = useParams<{ slug: string }>();
   const { user, isLoading, loginWithRedirect } = useAuth();
@@ -55,7 +187,6 @@ export default function CustomPageView() {
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
-  // Fetch page data immediately — no auth required (public pages work without login)
   useEffect(() => {
     if (!slug) return;
     setLoading(true);
@@ -67,14 +198,6 @@ export default function CustomPageView() {
     }).catch(() => toast.error('Failed to load page')).finally(() => setLoading(false));
   }, [slug]);
 
-  // If page requires auth and user is not logged in, prompt login
-  useEffect(() => {
-    if (isLoading || !pageData || loading) return;
-    if (!pageData.hasAccess && !user && pageData.page) {
-      // Page exists but requires login — will show login prompt in UI (not auto-redirect)
-    }
-  }, [isLoading, user, pageData, loading]);
-
   if (loading || isLoading) {
     return (
       <div className="container mx-auto px-4 py-10 max-w-2xl space-y-4">
@@ -85,7 +208,6 @@ export default function CustomPageView() {
     );
   }
 
-  // Page not found or inactive
   if (!pageData?.page) {
     return (
       <div className="container mx-auto px-4 py-20 max-w-md text-center">
@@ -97,7 +219,6 @@ export default function CustomPageView() {
     );
   }
 
-  // Page exists but user needs to log in
   if (!pageData.hasAccess && !user) {
     return (
       <div className="container mx-auto px-4 py-20 max-w-md text-center">
@@ -105,17 +226,12 @@ export default function CustomPageView() {
           <LogIn size={28} className="text-primary" />
         </div>
         <h1 className="text-xl font-bold mb-2">Login Required</h1>
-        <p className="text-muted-foreground text-sm mb-6">
-          You need to sign in to access <strong>{pageData.page.pageName}</strong>.
-        </p>
-        <Button onClick={() => loginWithRedirect({ redirectUrl: window.location.href })}>
-          Sign In to Continue
-        </Button>
+        <p className="text-muted-foreground text-sm mb-6">You need to sign in to access <strong>{pageData.page.pageName}</strong>.</p>
+        <Button onClick={() => loginWithRedirect({ redirectUrl: window.location.href })}>Sign In to Continue</Button>
       </div>
     );
   }
 
-  // Page exists but user doesn't have the right role
   if (!pageData.hasAccess) {
     return (
       <div className="container mx-auto px-4 py-20 max-w-md text-center">
@@ -147,12 +263,12 @@ export default function CustomPageView() {
   }
 
   const { page, fields } = pageData;
+  const layout = page.layout ?? 'default';
+  const theme = detectTheme(page.pageName);
+  const patternSvg = getPatternSvg(theme);
 
   const handleSubmit = async () => {
-    if (!user) {
-      loginWithRedirect({ redirectUrl: window.location.href });
-      return;
-    }
+    if (!user) { loginWithRedirect({ redirectUrl: window.location.href }); return; }
     const missing = fields.filter(f => f.required && f.fieldType !== 'checkbox' && !responses[f.fieldKey]?.trim());
     if (missing.length > 0) { toast.error(`Please fill in: ${missing.map(f => f.fieldLabel).join(', ')}`); return; }
     setSubmitting(true);
@@ -163,57 +279,128 @@ export default function CustomPageView() {
     finally { setSubmitting(false); }
   };
 
-  return (
-    <div className="container mx-auto px-4 py-10 max-w-2xl">
-      <div className="mb-8">
-        {page.icon && <span className="text-4xl mb-3 block">{page.icon}</span>}
-        <h1 className="text-3xl font-bold">{page.pageName}</h1>
-        {page.description && <p className="text-muted-foreground mt-2 text-base leading-relaxed">{page.description}</p>}
-        {page.isPublic && (
-          <span className="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full bg-primary/10 text-primary border border-primary/20 mt-3">
-            🌐 Public Page
-          </span>
-        )}
-      </div>
+  const setResponse = (key: string, val: string) => setResponses(prev => ({ ...prev, [key]: val }));
 
-      {fields.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-border p-10 text-center text-muted-foreground">
-          <p>This page has no fields yet.</p>
-        </div>
-      ) : (
-        <div className="space-y-6">
-          <div className="rounded-xl border border-border bg-card p-6 space-y-5">
-            {fields.map(field => (
-              <div key={field.id}>
-                {field.fieldType !== 'checkbox' && (
-                  <label className="block text-sm font-semibold mb-1.5">
-                    {field.fieldLabel}
-                    {field.required && <span className="text-destructive ml-1">*</span>}
-                  </label>
-                )}
-                <FieldRenderer
-                  field={field}
-                  value={responses[field.fieldKey] ?? ''}
-                  onChange={v => setResponses(prev => ({ ...prev, [field.fieldKey]: v }))}
-                />
-              </div>
-            ))}
+  // ── HERO layout ──
+  if (layout === 'hero') {
+    return (
+      <div>
+        {/* Hero banner */}
+        <div className="relative overflow-hidden"
+          style={{ background: theme.gradient, backgroundImage: `${patternSvg}, ${theme.gradient}`, minHeight: 220 }}>
+          <div className="absolute inset-0 opacity-30" style={{ backgroundImage: patternSvg, backgroundSize: '60px 60px' }} />
+          <div className="relative container mx-auto px-4 py-14 max-w-3xl">
+            <span className="text-5xl mb-4 block">{page.icon ?? theme.emoji}</span>
+            <h1 className="text-3xl md:text-4xl font-bold text-foreground leading-tight">{page.pageName}</h1>
+            {page.description && <p className="text-muted-foreground mt-3 text-lg max-w-xl leading-relaxed">{page.description}</p>}
+            {page.isPublic && (
+              <span className="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full bg-background/60 text-foreground border border-border/40 mt-4 backdrop-blur-sm">
+                🌐 Public Page
+              </span>
+            )}
           </div>
+        </div>
 
-          {!user ? (
-            <div className="rounded-xl border border-border bg-muted/30 p-4 text-center">
-              <p className="text-sm text-muted-foreground mb-3">You need to sign in to submit this form.</p>
-              <Button onClick={() => loginWithRedirect({ redirectUrl: window.location.href })}>
-                <LogIn size={14} className="mr-1.5" /> Sign In to Submit
-              </Button>
+        <div className="container mx-auto px-4 py-8 max-w-3xl space-y-6">
+          <MediaSection mediaFiles={page.mediaFiles as MediaFile[]} />
+          {fields.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-border p-10 text-center text-muted-foreground">
+              <p>This page has no form fields yet.</p>
             </div>
           ) : (
-            <Button className="w-full" size="lg" onClick={handleSubmit} disabled={submitting}>
-              {submitting ? 'Submitting…' : 'Submit'}
-            </Button>
+            <>
+              <FormFields fields={fields} responses={responses} onChange={setResponse} layout={layout} />
+              <SubmitBlock user={user} submitting={submitting} onSubmit={handleSubmit} onLogin={() => loginWithRedirect({ redirectUrl: window.location.href })} />
+            </>
           )}
         </div>
-      )}
+      </div>
+    );
+  }
+
+  // ── MINIMAL layout ──
+  if (layout === 'minimal') {
+    return (
+      <div className="container mx-auto px-4 py-10 max-w-xl">
+        <div className="mb-8 border-b border-border pb-6">
+          <span className="text-3xl mb-2 block">{page.icon ?? theme.emoji}</span>
+          <h1 className="text-2xl font-bold">{page.pageName}</h1>
+          {page.description && <p className="text-muted-foreground mt-2 leading-relaxed">{page.description}</p>}
+        </div>
+        <div className="space-y-6">
+          <MediaSection mediaFiles={page.mediaFiles as MediaFile[]} />
+          {fields.length === 0 ? (
+            <p className="text-muted-foreground text-center py-8">This page has no form fields yet.</p>
+          ) : (
+            <>
+              <FormFields fields={fields} responses={responses} onChange={setResponse} layout={layout} />
+              <SubmitBlock user={user} submitting={submitting} onSubmit={handleSubmit} onLogin={() => loginWithRedirect({ redirectUrl: window.location.href })} />
+            </>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // ── DEFAULT / TWO_COLUMN / CARD_GRID ──
+  const maxW = layout === 'two_column' || layout === 'card_grid' ? 'max-w-3xl' : 'max-w-2xl';
+  return (
+    <div>
+      {/* Subtle keyword-based header stripe */}
+      <div className="h-1.5 w-full" style={{ background: `linear-gradient(90deg, ${theme.patternColor}60 0%, ${theme.patternColor}20 100%)` }} />
+
+      <div className={`container mx-auto px-4 py-10 ${maxW}`}>
+        <div className="mb-8 flex items-start gap-4">
+          <div className="w-14 h-14 rounded-2xl flex items-center justify-center text-2xl shrink-0 border border-border"
+            style={{ background: theme.gradient }}>
+            {page.icon ?? theme.emoji}
+          </div>
+          <div className="flex-1">
+            <h1 className="text-2xl md:text-3xl font-bold leading-tight">{page.pageName}</h1>
+            {page.description && <p className="text-muted-foreground mt-1.5 leading-relaxed">{page.description}</p>}
+            {page.isPublic && (
+              <span className="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full bg-primary/10 text-primary border border-primary/20 mt-2">
+                🌐 Public Page
+              </span>
+            )}
+          </div>
+        </div>
+
+        <div className="space-y-6">
+          <MediaSection mediaFiles={page.mediaFiles as MediaFile[]} />
+          {fields.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-border p-10 text-center text-muted-foreground">
+              <p>This page has no form fields yet.</p>
+            </div>
+          ) : (
+            <>
+              <FormFields fields={fields} responses={responses} onChange={setResponse} layout={layout} />
+              <SubmitBlock user={user} submitting={submitting} onSubmit={handleSubmit} onLogin={() => loginWithRedirect({ redirectUrl: window.location.href })} />
+            </>
+          )}
+        </div>
+      </div>
     </div>
+  );
+}
+
+function SubmitBlock({ user, submitting, onSubmit, onLogin }: {
+  user: { email: string } | undefined;
+  submitting: boolean;
+  onSubmit: () => void;
+  onLogin: () => void;
+}) {
+  if (!user) {
+    return (
+      <div className="rounded-xl border border-border bg-muted/30 p-4 text-center">
+        <p className="text-sm text-muted-foreground mb-3">You need to sign in to submit this form.</p>
+        <Button onClick={onLogin}><LogIn size={14} className="mr-1.5" /> Sign In to Submit</Button>
+      </div>
+    );
+  }
+  return (
+    <Button className="w-full" size="lg" onClick={onSubmit} disabled={submitting}>
+      {submitting ? 'Submitting…' : 'Submit'}
+    </Button>
   );
 }

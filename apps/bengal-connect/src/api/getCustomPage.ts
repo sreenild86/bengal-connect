@@ -5,6 +5,13 @@ function parseRoles(raw?: string): string[] {
   try { return JSON.parse(raw ?? '[]') as string[]; } catch { return []; }
 }
 
+const mediaFileSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  url: z.string(),
+  fileType: z.enum(['audio', 'video']),
+});
+
 const pageShape = z.object({
   id: z.string(),
   pageName: z.string(),
@@ -13,6 +20,8 @@ const pageShape = z.object({
   allowedRoles: z.array(z.string()),
   active: z.boolean(),
   isPublic: z.boolean(),
+  layout: z.string(),
+  mediaFiles: z.array(mediaFileSchema),
 });
 
 const fieldShape = z.object({
@@ -48,17 +57,21 @@ export default createEndpoint({
       allowedRoles,
       active: pageResult.active ?? true,
       isPublic,
+      layout: pageResult.layout ?? 'default',
+      mediaFiles: (() => { try { return JSON.parse(pageResult.mediaFiles ?? '[]'); } catch { return []; } })(),
     };
 
     // Determine access
-    let hasAccess = isPublic; // Public pages are always accessible
+    let hasAccess = isPublic;
     if (!hasAccess && context?.user) {
       if (context.user.role === 'Admin') {
         hasAccess = true;
       } else {
         const member = await Members.findOne({ filters: { email: context.user.email } });
         const userRoles = [context.user.role ?? 'Member', 'Public'];
-        if (member?.customRole) userRoles.push(member.customRole);
+        if (member?.customRole) {
+          member.customRole.split(',').map((s: string) => s.trim()).filter(Boolean).forEach((r: string) => userRoles.push(r));
+        }
         hasAccess = allowedRoles.length === 0 || allowedRoles.some(r => userRoles.includes(r));
       }
     }

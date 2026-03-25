@@ -15,7 +15,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
-import { Plus, Pencil, Trash2, Eye, Settings, FileText, LayoutGrid, GripVertical, Copy, Check } from 'lucide-react';
+import { Plus, Pencil, Trash2, Eye, Settings, FileText, LayoutGrid, GripVertical, Copy, Check, Music2 } from 'lucide-react';
+import PageMediaManager from '@/components/admin/PageMediaManager';
 
 type PageConfig = AdminGetPageConfigsOutputType['configs'][0];
 type PageField = AdminGetPageFieldsOutputType['fields'][0];
@@ -124,7 +125,7 @@ function FieldFormDialog({ pageId, initial, nextOrder, onSave, onClose }: {
 
 // ─── Field Manager Dialog ─────────────────────────────────────────────────────
 
-function FieldManagerDialog({ page, onClose }: { page: PageConfig; onClose: () => void }) {
+function FieldManagerDialog({ page, onClose, onRefresh }: { page: PageConfig; onClose: () => void; onRefresh: () => void }) {
   const [fields, setFields] = useState<PageField[]>([]);
   const [loading, setLoading] = useState(true);
   const [editingField, setEditingField] = useState<PageField | null | 'new'>(null);
@@ -148,36 +149,51 @@ function FieldManagerDialog({ page, onClose }: { page: PageConfig; onClose: () =
 
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
+      <DialogContent className="max-w-lg max-h-[88vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <span>{page.icon}</span> Fields — {page.pageName}
+            <span>{page.icon}</span> {page.pageName} — Page Controls
           </DialogTitle>
         </DialogHeader>
-        <p className="text-xs text-muted-foreground">These fields appear as a form on the custom page at <code className="bg-muted px-1 rounded">/pages/{page.slug}</code></p>
-        <div className="space-y-2">
-          {loading ? <Skeleton className="h-20 rounded-xl" /> : fields.length === 0 ? (
-            <div className="text-center py-8 border border-dashed border-border rounded-xl text-muted-foreground text-sm">No fields yet. Add fields to build your custom form.</div>
-          ) : fields.map(f => (
-            <div key={f.id} className="flex items-center gap-3 p-3 rounded-lg border border-border bg-card">
-              <GripVertical size={14} className="text-muted-foreground/40 shrink-0" />
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-medium">{f.fieldLabel}</span>
-                  {f.required && <span className="text-xs text-destructive">*required</span>}
+        <p className="text-xs text-muted-foreground">
+          Manage form fields and media for <code className="bg-muted px-1 rounded">/pages/{page.slug}</code>
+        </p>
+
+        <Tabs defaultValue="fields">
+          <TabsList className="w-full">
+            <TabsTrigger value="fields" className="flex-1 gap-1.5"><Settings size={13} />Form Fields</TabsTrigger>
+            <TabsTrigger value="media" className="flex-1 gap-1.5"><Music2 size={13} />Audio / Video</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="fields" className="space-y-2 mt-3">
+            {loading ? <Skeleton className="h-20 rounded-xl" /> : fields.length === 0 ? (
+              <div className="text-center py-8 border border-dashed border-border rounded-xl text-muted-foreground text-sm">No fields yet. Add fields to build your custom form.</div>
+            ) : fields.map(f => (
+              <div key={f.id} className="flex items-center gap-3 p-3 rounded-lg border border-border bg-card">
+                <GripVertical size={14} className="text-muted-foreground/40 shrink-0" />
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-medium">{f.fieldLabel}</span>
+                    {f.required && <span className="text-xs text-destructive">*required</span>}
+                  </div>
+                  <span className="text-xs text-muted-foreground">{FIELD_TYPES.find(t => t.value === f.fieldType)?.label ?? f.fieldType}</span>
                 </div>
-                <span className="text-xs text-muted-foreground">{FIELD_TYPES.find(t => t.value === f.fieldType)?.label ?? f.fieldType}</span>
+                <div className="flex gap-1 shrink-0">
+                  <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setEditingField(f)}><Pencil size={12} /></Button>
+                  <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => setDeletingField(f)}><Trash2 size={12} /></Button>
+                </div>
               </div>
-              <div className="flex gap-1 shrink-0">
-                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setEditingField(f)}><Pencil size={12} /></Button>
-                <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => setDeletingField(f)}><Trash2 size={12} /></Button>
-              </div>
-            </div>
-          ))}
-        </div>
-        <Button size="sm" variant="outline" className="w-full gap-1.5" onClick={() => setEditingField('new')}>
-          <Plus size={13} /> Add Field
-        </Button>
+            ))}
+            <Button size="sm" variant="outline" className="w-full gap-1.5" onClick={() => setEditingField('new')}>
+              <Plus size={13} /> Add Field
+            </Button>
+          </TabsContent>
+
+          <TabsContent value="media" className="mt-3">
+            <PageMediaManager page={page} onSaved={() => { onRefresh(); }} />
+          </TabsContent>
+        </Tabs>
+
         {editingField !== null && (
           <FieldFormDialog
             pageId={page.id}
@@ -203,6 +219,14 @@ function FieldManagerDialog({ page, onClose }: { page: PageConfig; onClose: () =
 
 // ─── Custom Page Form Dialog ──────────────────────────────────────────────────
 
+const LAYOUTS = [
+  { value: 'default',    label: 'Default',     desc: 'Single column, centered', icon: '▭' },
+  { value: 'two_column', label: 'Two Column',   desc: 'Side-by-side fields', icon: '⊟' },
+  { value: 'card_grid',  label: 'Card Grid',    desc: 'Each field in a card', icon: '⊞' },
+  { value: 'hero',       label: 'Hero Banner',  desc: 'Large header + form', icon: '⬚' },
+  { value: 'minimal',    label: 'Minimal',      desc: 'Clean, no borders', icon: '—' },
+];
+
 function CustomPageDialog({ initial, allRoles, onSave, onClose }: {
   initial?: PageConfig; allRoles: string[];
   onSave: () => void; onClose: () => void;
@@ -212,6 +236,7 @@ function CustomPageDialog({ initial, allRoles, onSave, onClose }: {
   const [description, setDescription] = useState(initial?.description ?? '');
   const [icon, setIcon] = useState(initial?.icon ?? '📄');
   const [allowedRoles, setAllowedRoles] = useState<string[]>(initial?.allowedRoles ?? []);
+  const [layout, setLayout] = useState(initial?.layout ?? 'default');
   const [active, setActive] = useState(initial?.active ?? true);
   const [saving, setSaving] = useState(false);
 
@@ -225,7 +250,7 @@ function CustomPageDialog({ initial, allRoles, onSave, onClose }: {
     if (allowedRoles.length === 0) { toast.error('Select at least one role that can access this page'); return; }
     setSaving(true);
     try {
-      await adminSavePageConfig({ id: initial?.id, pageName: pageName.trim(), slug: slug.trim(), description: description.trim() || undefined, icon, allowedRoles, isCustomPage: true, active, sortOrder: initial?.sortOrder });
+      await adminSavePageConfig({ id: initial?.id, pageName: pageName.trim(), slug: slug.trim(), description: description.trim() || undefined, icon, allowedRoles, isCustomPage: true, active, sortOrder: initial?.sortOrder, layout });
       toast.success(initial ? 'Page updated!' : 'Custom page created!');
       onSave();
       onClose();
@@ -260,6 +285,24 @@ function CustomPageDialog({ initial, allRoles, onSave, onClose }: {
           <div>
             <label className="text-xs font-medium mb-1 block text-muted-foreground uppercase tracking-wide">Description</label>
             <Textarea placeholder="What is this page for?" value={description} onChange={e => setDescription(e.target.value)} rows={2} className="resize-none text-sm" />
+          </div>
+          <div>
+            <label className="text-xs font-medium mb-2 block text-muted-foreground uppercase tracking-wide">Page Layout</label>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              {LAYOUTS.map(l => (
+                <button
+                  key={l.value}
+                  type="button"
+                  onClick={() => setLayout(l.value)}
+                  className={`flex flex-col items-start gap-0.5 p-2.5 rounded-lg border text-left transition-colors ${layout === l.value ? 'border-primary bg-primary/5' : 'border-border hover:bg-muted/50'}`}
+                >
+                  <span className="text-base leading-none mb-1">{l.icon}</span>
+                  <span className={`text-xs font-semibold ${layout === l.value ? 'text-primary' : 'text-foreground'}`}>{l.label}</span>
+                  <span className="text-[10px] text-muted-foreground leading-tight">{l.desc}</span>
+                </button>
+              ))}
+            </div>
+            <p className="text-xs text-muted-foreground mt-1.5">Background graphics are auto-generated from keywords in the page title.</p>
           </div>
           <div>
             <label className="text-xs font-medium mb-2 block text-muted-foreground uppercase tracking-wide">Who can access?</label>
@@ -511,7 +554,7 @@ function CustomPagesTab({ configs, customRoles, onRefresh }: {
       {editing !== null && (
         <CustomPageDialog initial={editing === 'new' ? undefined : editing} allRoles={customRoles} onSave={onRefresh} onClose={() => setEditing(null)} />
       )}
-      {managingFields && <FieldManagerDialog page={managingFields} onClose={() => setManagingFields(null)} />}
+      {managingFields && <FieldManagerDialog page={managingFields} onClose={() => setManagingFields(null)} onRefresh={onRefresh} />}
       <AlertDialog open={!!deleting} onOpenChange={o => !o && setDeleting(null)}>
         <AlertDialogContent>
           <AlertDialogHeader><AlertDialogTitle>Delete page "{deleting?.pageName}"?</AlertDialogTitle><AlertDialogDescription>The page and all its fields will be permanently deleted.</AlertDialogDescription></AlertDialogHeader>
