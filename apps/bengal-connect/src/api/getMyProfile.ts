@@ -18,8 +18,7 @@ export default createEndpoint({
     interests: z.array(z.string()).optional(),
     profilePhotoUrl: z.string().optional(),
     status: z.string().optional(),
-    customRole: z.string().optional(),
-    customRoleColor: z.string().optional(),
+    customRoles: z.array(z.object({ name: z.string(), color: z.string() })),
     isAdmin: z.boolean(),
     isProfileComplete: z.boolean(),
     hasRegistered: z.boolean(),
@@ -36,7 +35,7 @@ export default createEndpoint({
     const validRoleMap = new Map(rolesResult.records.map(r => [r.roleName ?? '', r.color ?? 'blue']));
 
     if (!member) {
-      return { isProfileComplete: false, hasRegistered: false, email, isAdmin };
+      return { isProfileComplete: false, hasRegistered: false, email, isAdmin, customRoles: [] };
     }
 
     const profilePhotoUrl = Array.isArray(member.profilePhoto) && member.profilePhoto.length > 0
@@ -45,8 +44,10 @@ export default createEndpoint({
 
     const isProfileComplete = !!(member.fullName && member.phone && member.hometown);
 
-    const validCustomRole = member.customRole && validRoleMap.has(member.customRole) ? member.customRole : undefined;
-    const customRoleColor = validCustomRole ? validRoleMap.get(validCustomRole) : undefined;
+    const roleNames = member.customRole ? member.customRole.split(',').map(s => s.trim()).filter(Boolean) : [];
+    const customRoles = roleNames
+      .filter(name => validRoleMap.has(name))
+      .map(name => ({ name, color: validRoleMap.get(name) ?? 'blue' }));
 
     return {
       id: member.id,
@@ -61,8 +62,7 @@ export default createEndpoint({
       interests: Array.isArray(member.interests) ? member.interests : [],
       profilePhotoUrl,
       status: member.status,
-      customRole: validCustomRole,
-      customRoleColor,
+      customRoles,
       isAdmin,
       isProfileComplete,
       hasRegistered: true,

@@ -5,12 +5,12 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Checkbox } from '@/components/ui/checkbox';
 import { toast } from 'sonner';
-import { Plus, Pencil, Trash2, Search, Users, ShieldCheck } from 'lucide-react';
+import { Plus, Pencil, Trash2, Search, Users, ShieldCheck, Save } from 'lucide-react';
 
 type Role = AdminGetRolesOutputType['roles'][0];
 type Member = AdminGetRolesOutputType['members'][0];
@@ -141,9 +141,45 @@ function RolesTab({ roles, onRefresh }: { roles: Role[]; onRefresh: () => void }
   );
 }
 
+// ── Role checkbox picker ──────────────────────────────────────────────────────
+function RoleCheckboxes({ roles, selected, onChange }: {
+  roles: Role[];
+  selected: string[];
+  onChange: (names: string[]) => void;
+}) {
+  const toggle = (name: string) => {
+    onChange(selected.includes(name) ? selected.filter(n => n !== name) : [...selected, name]);
+  };
+  if (roles.length === 0) return <span className="text-xs text-muted-foreground italic">No roles defined</span>;
+  return (
+    <div className="flex flex-wrap gap-2">
+      {roles.map(r => {
+        const hex = COLOR_HEX[r.color ?? 'gray'] ?? COLOR_HEX.gray;
+        const checked = selected.includes(r.name);
+        return (
+          <button
+            key={r.id}
+            type="button"
+            onClick={() => toggle(r.name)}
+            className={`inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full border transition-all ${
+              checked
+                ? 'border-border bg-card text-foreground shadow-sm scale-105'
+                : 'border-dashed border-border text-muted-foreground hover:border-border/80'
+            }`}
+          >
+            <span className="rounded-full shrink-0" style={{ width: 7, height: 7, backgroundColor: hex, opacity: checked ? 1 : 0.4 }} />
+            {r.name}
+            {checked && <Checkbox checked className="h-3 w-3 ml-0.5" />}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 function AssignTab({ members, roles, onRefresh }: { members: Member[]; roles: Role[]; onRefresh: () => void }) {
   const [search, setSearch] = useState('');
-  const [pendingChanges, setPendingChanges] = useState<Record<string, string>>({});
+  const [pendingChanges, setPendingChanges] = useState<Record<string, string[]>>({});
   const [saving, setSaving] = useState(false);
 
   const filtered = members.filter(m =>
@@ -155,7 +191,7 @@ function AssignTab({ members, roles, onRefresh }: { members: Member[]; roles: Ro
     if (entries.length === 0) return;
     setSaving(true);
     try {
-      await Promise.all(entries.map(([memberId, roleName]) => adminAssignMemberRole({ memberId, roleName })));
+      await Promise.all(entries.map(([memberId, roleNames]) => adminAssignMemberRole({ memberId, roleNames })));
       toast.success(`Updated ${entries.length} member role${entries.length > 1 ? 's' : ''}`);
       setPendingChanges({});
       onRefresh();
@@ -163,7 +199,9 @@ function AssignTab({ members, roles, onRefresh }: { members: Member[]; roles: Ro
     finally { setSaving(false); }
   };
 
-  const getEffectiveRole = (m: Member) => pendingChanges[m.id] !== undefined ? pendingChanges[m.id] : (m.customRole ?? '');
+  const getEffectiveRoles = (m: Member): string[] =>
+    pendingChanges[m.id] !== undefined ? pendingChanges[m.id] : m.customRoles;
+
   const hasChanges = Object.keys(pendingChanges).length > 0;
 
   return (
@@ -174,7 +212,10 @@ function AssignTab({ members, roles, onRefresh }: { members: Member[]; roles: Ro
           <Input placeholder="Search members…" value={search} onChange={e => setSearch(e.target.value)} className="pl-8 h-9 text-sm" />
         </div>
         {hasChanges && (
-          <Button size="sm" onClick={handleSaveAll} disabled={saving}>{saving ? 'Saving…' : `Save ${Object.keys(pendingChanges).length} change${Object.keys(pendingChanges).length > 1 ? 's' : ''}`}</Button>
+          <Button size="sm" onClick={handleSaveAll} disabled={saving} className="gap-1.5 shrink-0">
+            <Save size={13} />
+            {saving ? 'Saving…' : `Save ${Object.keys(pendingChanges).length} change${Object.keys(pendingChanges).length > 1 ? 's' : ''}`}
+          </Button>
         )}
       </div>
       {roles.length === 0 && (
@@ -182,44 +223,50 @@ function AssignTab({ members, roles, onRefresh }: { members: Member[]; roles: Ro
           Create custom roles first in the "Custom Roles" tab before assigning them.
         </div>
       )}
-      <div className="rounded-xl border border-border overflow-hidden">
-        <table className="w-full text-sm">
-          <thead className="bg-muted/40">
-            <tr>
-              <th className="px-4 py-2.5 text-left font-medium text-muted-foreground">Member</th>
-              <th className="px-4 py-2.5 text-left font-medium text-muted-foreground">Email</th>
-              <th className="px-4 py-2.5 text-left font-medium text-muted-foreground w-48">Custom Role</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filtered.length === 0 ? (
-              <tr><td colSpan={3} className="text-center py-8 text-muted-foreground">No members found</td></tr>
-            ) : filtered.map((m, i) => {
-              const current = getEffectiveRole(m);
-              const isDirty = pendingChanges[m.id] !== undefined;
-              return (
-                <tr key={m.id} className={`border-t border-border ${i % 2 !== 0 ? 'bg-muted/10' : ''} ${isDirty ? 'bg-primary/5' : ''}`}>
-                  <td className="px-4 py-3 font-medium">{m.fullName}</td>
-                  <td className="px-4 py-3 text-muted-foreground text-xs">{m.email}</td>
-                  <td className="px-4 py-3">
-                    <Select value={current} onValueChange={val => setPendingChanges(prev => ({ ...prev, [m.id]: val }))}>
-                      <SelectTrigger className="h-8 text-xs w-full">
-                        <SelectValue placeholder="— No role —" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="none">— No custom role —</SelectItem>
-                        {roles.map(r => <SelectItem key={r.id} value={r.name}>{r.name}</SelectItem>)}
-                      </SelectContent>
-                    </Select>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+
+      <div className="space-y-2">
+        {filtered.length === 0 ? (
+          <div className="text-center py-10 text-muted-foreground border border-dashed border-border rounded-xl">
+            No members found
+          </div>
+        ) : filtered.map(m => {
+          const current = getEffectiveRoles(m);
+          const isDirty = pendingChanges[m.id] !== undefined;
+          return (
+            <div
+              key={m.id}
+              className={`flex flex-col sm:flex-row sm:items-center gap-3 p-3.5 rounded-xl border transition-colors ${isDirty ? 'border-primary/30 bg-primary/5' : 'border-border bg-card'}`}
+            >
+              <div className="sm:w-48 shrink-0 min-w-0">
+                <p className="font-medium text-sm text-foreground truncate">{m.fullName}</p>
+                <p className="text-xs text-muted-foreground truncate">{m.email}</p>
+              </div>
+              <div className="flex-1">
+                <RoleCheckboxes
+                  roles={roles}
+                  selected={current}
+                  onChange={names => setPendingChanges(prev => ({ ...prev, [m.id]: names }))}
+                />
+                {current.length === 0 && (
+                  <span className="text-xs text-muted-foreground italic">No roles assigned</span>
+                )}
+              </div>
+              {isDirty && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="shrink-0 h-7 text-xs"
+                  onClick={() => setPendingChanges(prev => { const n = { ...prev }; delete n[m.id]; return n; })}
+                >
+                  Undo
+                </Button>
+              )}
+            </div>
+          );
+        })}
       </div>
       {filtered.length > 0 && (
-        <p className="text-xs text-muted-foreground mt-2">Showing {filtered.length} of {members.length} approved members</p>
+        <p className="text-xs text-muted-foreground mt-3">Showing {filtered.length} of {members.length} approved members</p>
       )}
     </div>
   );

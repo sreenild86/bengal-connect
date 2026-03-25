@@ -33,7 +33,9 @@ export default createEndpoint({
     // Logged-in user
     const member = await Members.findOne({ filters: { email: context!.user.email } });
     const userRoles = [context!.user.role ?? 'Member', 'Public']; // Public is always accessible to logged-in users too
-    if (member?.customRole) userRoles.push(member.customRole);
+    if (member?.customRole) {
+      member.customRole.split(',').map(s => s.trim()).filter(Boolean).forEach(r => userRoles.push(r));
+    }
 
     const hiddenSlugs: string[] = [];
     const customPages: Array<{ slug: string; pageName: string; icon?: string; sortOrder?: number }> = [];

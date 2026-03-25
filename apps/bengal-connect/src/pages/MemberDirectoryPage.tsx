@@ -53,10 +53,10 @@ function MemberListItem({
             {member.profession}
           </p>
         )}
-        {(member.isAdmin || member.customRole) && (
+        {(member.isAdmin || member.customRoles.length > 0) && (
           <div className="flex gap-1 mt-1 flex-wrap">
             {member.isAdmin && <AdminTag size="xs" />}
-            {member.customRole && <RoleTag label={member.customRole} color={member.customRoleColor} size="xs" />}
+            {member.customRoles.map(r => <RoleTag key={r.name} label={r.name} color={r.color} size="xs" />)}
           </div>
         )}
       </div>
@@ -137,10 +137,10 @@ function MemberProfile({ member, onBack }: { member: FullMember; onBack?: () => 
                 {member.profession}
               </p>
             )}
-            {(member.isAdmin || member.customRole) && (
+            {(member.isAdmin || member.customRoles.length > 0) && (
               <div className="flex gap-1.5 mt-2 flex-wrap justify-center">
                 {member.isAdmin && <AdminTag />}
-                {member.customRole && <RoleTag label={member.customRole} color={member.customRoleColor} />}
+                {member.customRoles.map(r => <RoleTag key={r.name} label={r.name} color={r.color} />)}
               </div>
             )}
           </div>

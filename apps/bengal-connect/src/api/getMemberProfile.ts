@@ -17,8 +17,7 @@ export default createEndpoint({
       interests: z.array(z.string()),
       registeredAt: z.string().optional(),
       eventCount: z.number(),
-      customRole: z.string().optional(),
-      customRoleColor: z.string().optional(),
+      customRoles: z.array(z.object({ name: z.string(), color: z.string() })),
       isAdmin: z.boolean(),
     }),
   }),
@@ -36,8 +35,11 @@ export default createEndpoint({
     const validRoleMap = new Map(rolesResult.records.map(r => [r.roleName ?? '', r.color ?? 'blue']));
     const adminEmails = new Set(adminUsers.records.map(u => (u.email ?? '').toLowerCase()));
 
-    const validCustomRole = m.customRole && validRoleMap.has(m.customRole) ? m.customRole : undefined;
-    const customRoleColor = validCustomRole ? validRoleMap.get(validCustomRole) : undefined;
+    const roleNames = m.customRole ? m.customRole.split(',').map(s => s.trim()).filter(Boolean) : [];
+    const customRoles = roleNames
+      .filter(name => validRoleMap.has(name))
+      .map(name => ({ name, color: validRoleMap.get(name) ?? 'blue' }));
+
     const isAdmin = adminEmails.has((m.email ?? '').toLowerCase());
 
     let eventCount = 0;
@@ -62,8 +64,7 @@ export default createEndpoint({
         interests: m.interests ?? [],
         registeredAt: m.registeredAt,
         eventCount,
-        customRole: validCustomRole,
-        customRoleColor,
+        customRoles,
         isAdmin,
       },
     };

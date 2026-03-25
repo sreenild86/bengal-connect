@@ -10,8 +10,7 @@ const memberSchema = z.object({
   profession: z.string(),
   profilePhotoUrl: z.string(),
   isSelf: z.boolean(),
-  customRole: z.string().optional(),
-  customRoleColor: z.string().optional(),
+  customRoles: z.array(z.object({ name: z.string(), color: z.string() })),
   isAdmin: z.boolean(),
 });
 
@@ -32,7 +31,6 @@ export default createEndpoint({
     const offset = input.offset ?? 0;
     const callerEmail = context.user.email;
 
-    // Fetch valid roles and admin emails in parallel
     const [rolesResult, adminUsersResult] = await Promise.all([
       CustomRoles.findAll({ limit: 200 }),
       Users.findAll({ filters: { role: 'Admin' }, limit: 500, fields: ['email'] }),
@@ -42,7 +40,10 @@ export default createEndpoint({
     const adminEmails = new Set(adminUsersResult.records.map(u => (u.email ?? '').toLowerCase()));
 
     const toMember = (m: { id: string; fullName?: string; hometown?: string; profession?: string; profilePhoto?: { url: string }[] | null; email?: string; customRole?: string }) => {
-      const validCustomRole = m.customRole && validRoleMap.has(m.customRole) ? m.customRole : undefined;
+      const roleNames = m.customRole ? m.customRole.split(',').map(s => s.trim()).filter(Boolean) : [];
+      const customRoles = roleNames
+        .filter(name => validRoleMap.has(name))
+        .map(name => ({ name, color: validRoleMap.get(name) ?? 'blue' }));
       return {
         id: m.id,
         fullName: m.fullName ?? '',
@@ -50,8 +51,7 @@ export default createEndpoint({
         profession: m.profession ?? '',
         profilePhotoUrl: m.profilePhoto?.[0]?.url ?? '',
         isSelf: m.email === callerEmail,
-        customRole: validCustomRole,
-        customRoleColor: validCustomRole ? validRoleMap.get(validCustomRole) : undefined,
+        customRoles,
         isAdmin: adminEmails.has((m.email ?? '').toLowerCase()),
       };
     };

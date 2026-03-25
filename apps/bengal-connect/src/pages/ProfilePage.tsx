@@ -174,7 +174,7 @@ export default function ProfilePage() {
               </div>
               <div className="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
                 {profile.isAdmin && <AdminTag />}
-                {profile.customRole && <RoleTag label={profile.customRole} color={profile.customRoleColor} />}
+                {profile.customRoles?.map(r => <RoleTag key={r.name} label={r.name} color={r.color} />)}
                 {profile.status && (
                   <Badge variant="outline" className="text-xs">{profile.status}</Badge>
                 )}

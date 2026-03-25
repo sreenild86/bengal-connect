@@ -6,7 +6,7 @@ export default createEndpoint({
   inputSchema: z.object({}),
   outputSchema: z.object({
     roles: z.array(z.object({ id: z.string(), name: z.string(), description: z.string().optional(), color: z.string().optional() })),
-    members: z.array(z.object({ id: z.string(), fullName: z.string(), email: z.string(), customRole: z.string().optional() })),
+    members: z.array(z.object({ id: z.string(), fullName: z.string(), email: z.string(), customRoles: z.array(z.string()) })),
   }),
   execute: async ({ context }) => {
     if (context.user.role !== 'Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
@@ -16,7 +16,12 @@ export default createEndpoint({
     ]);
     return {
       roles: rolesResult.records.map(r => ({ id: r.id, name: r.roleName ?? '', description: r.description, color: r.color })),
-      members: membersResult.records.map(m => ({ id: m.id, fullName: m.fullName ?? '—', email: m.email ?? '', customRole: m.customRole })),
+      members: membersResult.records.map(m => ({
+        id: m.id,
+        fullName: m.fullName ?? '—',
+        email: m.email ?? '',
+        customRoles: m.customRole ? m.customRole.split(',').map(s => s.trim()).filter(Boolean) : [],
+      })),
     };
   },
 });
