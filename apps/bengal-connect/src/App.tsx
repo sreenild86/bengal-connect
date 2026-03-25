@@ -1,4 +1,6 @@
-import { BrowserRouter, Routes, Route, Link } from 'react-router-dom';
+import { useEffect } from 'react';
+import { BrowserRouter, Routes, Route, Link, useLocation, useNavigate } from 'react-router-dom';
+import { useAuth } from 'zite-auth-sdk';
 import { Toaster } from '@/components/ui/sonner';
 import Navbar from '@/components/Navbar';
 import HomePage from '@/pages/HomePage';
@@ -12,9 +14,51 @@ import RegisterPage from '@/pages/RegisterPage';
 import ProfilePage from '@/pages/ProfilePage';
 import PageBackground from '@/components/PageBackground';
 
-export default function App() {
+/**
+ * Global registration gate — runs on every route change.
+ *
+ * If a user is authenticated (signed in via Zite auth) but does NOT yet have
+ * a Member or Admin role, they are immediately redirected to /register so they
+ * must complete the BBB registration form (with phone + hometown) before they
+ * can access any part of the app.
+ *
+ * This closes the bypass where someone signs up directly through the Zite auth
+ * login page (providing only email + name) and gets a magic link without ever
+ * filling our registration form.
+ */
+function RegistrationGate() {
+  const { user, isLoading } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    // Wait until auth state is resolved
+    if (isLoading) return;
+
+    // Non-authenticated visitors can browse freely (public pages)
+    if (!user) return;
+
+    // The /register page (and /register?action=verify) is always accessible
+    // so users can actually complete the form — never gate this path
+    if (location.pathname.startsWith('/register')) return;
+
+    // ── Gate: authenticated but incomplete registration ───────────────────
+    // user.role is only assigned ('Member' or 'Admin') AFTER the user has
+    // completed the BBB registration form AND had their email verified.
+    // Anyone who signed up via Zite auth directly will have no role here.
+    if (!user.role || (user.role !== 'Member' && user.role !== 'Admin')) {
+      navigate('/register', { replace: true });
+    }
+  }, [user, isLoading, location.pathname, navigate]);
+
+  return null;
+}
+
+/** All app content — must be inside BrowserRouter to use router hooks */
+function AppContent() {
   return (
-    <BrowserRouter>
+    <>
+      <RegistrationGate />
       <PageBackground />
       <div className="min-h-screen text-foreground flex flex-col" style={{ backgroundColor: 'transparent' }}>
         <Navbar />
@@ -45,6 +89,14 @@ export default function App() {
         </footer>
         <Toaster />
       </div>
+    </>
+  );
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <AppContent />
     </BrowserRouter>
   );
 }
