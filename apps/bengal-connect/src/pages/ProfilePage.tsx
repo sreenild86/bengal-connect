@@ -460,7 +460,7 @@ export default function ProfilePage() {
               </div>
               {profile.isProfileComplete && profile.status === 'Approved' && profile.joinedAs === 'Bongo Buddies Member 3.0' && (
                 <div className="flex items-center gap-3 px-4 pb-4 pt-1 border-t border-green-200 mt-1">
-                  <a href="https://chat.whatsapp.com/J6Q44tHzAvYKF2xuaxuJCJ" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 group">
+                  <a href="https://chat.whatsapp.com/GlVgJx1Fa4R4Ff0LZWu4WW?s=cl&p=a&ilr=1&amv=3" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 group">
                     <img
                       src="https://uploads.zite.com/orgid-525266/zite-uploads/7leyc5rnts/JOX5IBX7J1KntWJJ9U9rrOIH6Z3yzlUn_WhatsApp.svg.webp"
                       alt="WhatsApp" className="w-9 h-9 object-contain shrink-0"

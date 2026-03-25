@@ -236,7 +236,7 @@ export default function Navbar() {
 
             {user && isApproved && memberJoinedAs === 'Bongo Buddies Member 3.0' && (
               <Link
-                to="https://chat.whatsapp.com/J6Q44tHzAvYKF2xuaxuJCJ"
+                to="https://chat.whatsapp.com/GlVgJx1Fa4R4Ff0LZWu4WW?s=cl&p=a&ilr=1&amv=3"
                 target="_blank"
                 rel="noopener noreferrer"
               >
