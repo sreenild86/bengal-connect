@@ -1,16 +1,17 @@
 import { useState } from 'react';
-import { adminGetEventRegistrations } from 'zite-endpoints-sdk';
+import { adminGetEventRegistrations, adminGetHistory, adminGetArchivedRegistrations } from 'zite-endpoints-sdk';
 import type { AdminGetEventRegistrationsOutputType } from 'zite-endpoints-sdk';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Download, RefreshCw, CalendarDays, Users } from 'lucide-react';
+import { Download, RefreshCw, CalendarDays, Users, Archive } from 'lucide-react';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 import AdminTable from '@/components/admin/AdminTable';
 
 type Registration = AdminGetEventRegistrationsOutputType['registrations'][0];
 type EventOption = AdminGetEventRegistrationsOutputType['events'][0];
+type ArchivedEvent = { id: string; title: string; type: string; registrationCount?: number };
 
 const REG_COLUMNS = ['fullName', 'noOfPeople', 'food', 'youAreAccompaniedWithIfAny', 'status', 'registeredAt'];
 const REG_LABELS: Record<string, string> = {
@@ -25,19 +26,30 @@ const REG_LABELS: Record<string, string> = {
 
 export default function EventRegistrationsAdminPanel() {
   const [events, setEvents] = useState<EventOption[]>([]);
+  const [archivedEvents, setArchivedEvents] = useState<ArchivedEvent[]>([]);
   const [registrations, setRegistrations] = useState<Registration[]>([]);
+  const [archivedRows, setArchivedRows] = useState<Record<string, any>[]>([]);
   const [selectedEventId, setSelectedEventId] = useState<string>('all');
+  const [isViewingArchive, setIsViewingArchive] = useState(false);
   const [loading, setLoading] = useState(false);
   const [loaded, setLoaded] = useState(false);
 
   const load = async (eventId?: string) => {
     setLoading(true);
+    setIsViewingArchive(false);
+    setArchivedRows([]);
     try {
-      const res = await adminGetEventRegistrations({
-        eventId: eventId && eventId !== 'all' ? eventId : undefined,
-      });
+      const [res, historyRes] = await Promise.all([
+        adminGetEventRegistrations({ eventId: eventId && eventId !== 'all' ? eventId : undefined }),
+        archivedEvents.length === 0 ? adminGetHistory({}) : Promise.resolve(null),
+      ]);
       setEvents(res.events);
       setRegistrations(res.registrations);
+      if (historyRes) {
+        setArchivedEvents(historyRes.history.filter(h => h.type === 'Event').map(h => ({
+          id: h.id, title: h.title, type: h.type, registrationCount: h.registrationCount,
+        })));
+      }
       setLoaded(true);
     } catch {
       toast.error('Failed to load registrations');
@@ -46,36 +58,74 @@ export default function EventRegistrationsAdminPanel() {
     }
   };
 
-  const handleEventChange = (val: string) => {
+  const handleEventChange = async (val: string) => {
     setSelectedEventId(val);
+
+    // Check if it's an archived event
+    const archived = archivedEvents.find(a => a.id === val);
+    if (archived) {
+      setLoading(true);
+      setIsViewingArchive(true);
+      setRegistrations([]);
+      try {
+        const res = await adminGetArchivedRegistrations({ historyId: val });
+        setArchivedRows(res.registrations);
+      } catch { toast.error('Failed to load archived data'); }
+      finally { setLoading(false); }
+      return;
+    }
+
+    setIsViewingArchive(false);
+    setArchivedRows([]);
     load(val);
   };
 
   const exportToExcel = () => {
-    if (registrations.length === 0) { toast.error('No registrations to export.'); return; }
-    const selectedEventName = events.find(e => e.id === selectedEventId)?.eventTitle ?? 'All Events';
-    const headers = ['Full Name', 'No of People', 'Food', 'Event', 'Status', 'Registered At', 'Custom Responses'];
-    const escape = (val?: string) => {
-      if (!val) return '';
-      const str = String(val).replace(/"/g, '""');
-      return str.includes(',') || str.includes('\n') || str.includes('"') ? `"${str}"` : str;
-    };
-    const rows = registrations.map(r => [
-      escape(r.fullName), escape(r.noOfPeople), escape(r.customResponses ? JSON.parse(r.customResponses).food : ''), escape(r.customResponses ? JSON.parse(r.customResponses).youAreAccompaniedWithIfAny : ''),
-      escape(r.status),
-      escape(r.registeredAt ? format(new Date(r.registeredAt), 'yyyy-MM-dd HH:mm') : undefined),
-      escape(r.customResponses),
-    ].join(','));
-    const csv = [headers.join(','), ...rows].join('\n');
+    const dataToExport = isViewingArchive ? archivedRows : registrations;
+    if (dataToExport.length === 0) { toast.error('No registrations to export.'); return; }
+
+    const selectedEvent = events.find(e => e.id === selectedEventId);
+    const archivedEvent = archivedEvents.find(a => a.id === selectedEventId);
+    const selectedEventName = selectedEvent?.eventTitle ?? archivedEvent?.title ?? 'All Events';
+
+    if (isViewingArchive) {
+      // Export archived data
+      const headers = Object.keys(archivedRows[0]).filter(h => h !== 'customResponses');
+      const escape = (val: any) => {
+        const str = String(val ?? '').replace(/"/g, '""');
+        return str.includes(',') || str.includes('\n') || str.includes('"') ? `"${str}"` : str;
+      };
+      const rows = archivedRows.map(r => headers.map(h => escape(r[h])).join(','));
+      const csv = [headers.join(','), ...rows].join('\n');
+      downloadCSV(csv, selectedEventName);
+    } else {
+      const headers = ['Full Name', 'No of People', 'Food', 'Event', 'Status', 'Registered At', 'Custom Responses'];
+      const escape = (val?: string) => {
+        if (!val) return '';
+        const str = String(val).replace(/"/g, '""');
+        return str.includes(',') || str.includes('\n') || str.includes('"') ? `"${str}"` : str;
+      };
+      const rows = registrations.map(r => [
+        escape(r.fullName), escape(r.noOfPeople), escape(r.customResponses ? JSON.parse(r.customResponses).food : ''), escape(r.customResponses ? JSON.parse(r.customResponses).youAreAccompaniedWithIfAny : ''),
+        escape(r.status),
+        escape(r.registeredAt ? format(new Date(r.registeredAt), 'yyyy-MM-dd HH:mm') : undefined),
+        escape(r.customResponses),
+      ].join(','));
+      const csv = [headers.join(','), ...rows].join('\n');
+      downloadCSV(csv, selectedEventName);
+    }
+  };
+
+  const downloadCSV = (csv: string, name: string) => {
     const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    const safeName = selectedEventName.replace(/[^a-z0-9]/gi, '_').slice(0, 40);
+    const safeName = name.replace(/[^a-z0-9]/gi, '_').slice(0, 40);
     a.download = `BBB_Registrations_${safeName}_${format(new Date(), 'yyyy-MM-dd')}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-    toast.success(`Exported ${registrations.length} registrations`);
+    toast.success(`Exported registrations`);
   };
 
   if (!loaded) {
@@ -90,8 +140,9 @@ export default function EventRegistrationsAdminPanel() {
     );
   }
 
-  const selectedEventName = events.find(e => e.id === selectedEventId)?.eventTitle;
-  const rows = registrations.map(r => ({ ...r } as Record<string, unknown>));
+  const totalCount = isViewingArchive ? archivedRows.length : registrations.length;
+  const selectedEventName = events.find(e => e.id === selectedEventId)?.eventTitle
+    ?? archivedEvents.find(a => a.id === selectedEventId)?.title;
 
   return (
     <div>
@@ -107,14 +158,25 @@ export default function EventRegistrationsAdminPanel() {
               {events.map(e => (
                 <SelectItem key={e.id} value={e.id}>{e.eventTitle ?? '—'}</SelectItem>
               ))}
+              {archivedEvents.length > 0 && (
+                <>
+                  <div className="px-2 py-1.5 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1 mt-1 border-t border-border pt-2">
+                    <Archive size={10} /> Archived
+                  </div>
+                  {archivedEvents.map(a => (
+                    <SelectItem key={a.id} value={a.id}>📦 {a.title}</SelectItem>
+                  ))}
+                </>
+              )}
             </SelectContent>
           </Select>
         </div>
         <div className="flex items-center gap-2 ml-auto">
           <span className="text-sm text-muted-foreground flex items-center gap-1">
-            <Users size={14} />{registrations.length} registrations
+            <Users size={14} />{totalCount} registrations
+            {isViewingArchive && <span className="text-[10px] bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded-full ml-1">Archived</span>}
           </span>
-          <Button variant="outline" size="sm" onClick={exportToExcel} disabled={registrations.length === 0}>
+          <Button variant="outline" size="sm" onClick={exportToExcel} disabled={totalCount === 0}>
             <Download size={14} className="mr-1" />Export Excel
           </Button>
           <Button variant="outline" size="sm" onClick={() => load(selectedEventId)} disabled={loading}>
@@ -126,6 +188,7 @@ export default function EventRegistrationsAdminPanel() {
       {selectedEventName && (
         <p className="text-sm font-medium mb-3">
           Showing: <span className="text-primary">{selectedEventName}</span>
+          {isViewingArchive && <span className="text-xs text-amber-600 ml-2">(from archive)</span>}
         </p>
       )}
 
@@ -133,6 +196,15 @@ export default function EventRegistrationsAdminPanel() {
         <div className="space-y-2">
           {Array(5).fill(0).map((_, i) => <Skeleton key={i} className="h-12 rounded-xl" />)}
         </div>
+      ) : isViewingArchive ? (
+        archivedRows.length === 0 ? (
+          <div className="text-center py-16 text-muted-foreground">
+            <Archive size={36} className="mx-auto mb-3 opacity-30" />
+            No archived registrations found.
+          </div>
+        ) : (
+          <ArchivedRegTable rows={archivedRows} />
+        )
       ) : registrations.length === 0 ? (
         <div className="text-center py-16 text-muted-foreground">
           <Users size={36} className="mx-auto mb-3 opacity-30" />
@@ -140,12 +212,43 @@ export default function EventRegistrationsAdminPanel() {
         </div>
       ) : (
         <AdminTable
-          rows={rows}
+          rows={registrations.map(r => ({ ...r } as Record<string, unknown>))}
           columns={REG_COLUMNS}
           labels={REG_LABELS}
           readOnly
         />
       )}
+    </div>
+  );
+}
+
+function ArchivedRegTable({ rows }: { rows: Record<string, any>[] }) {
+  if (rows.length === 0) return null;
+  const headers = Object.keys(rows[0]).filter(h => h !== 'customResponses');
+  const friendlyName = (h: string) => h.replace(/([A-Z])/g, ' $1').replace(/^./, s => s.toUpperCase());
+
+  return (
+    <div className="overflow-x-auto border border-border rounded-lg">
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="border-b border-border bg-muted/50">
+            {headers.map(h => (
+              <th key={h} className="text-left text-xs font-semibold text-muted-foreground px-3 py-2 whitespace-nowrap">{friendlyName(h)}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r, i) => (
+            <tr key={i} className="border-b border-border last:border-0 hover:bg-muted/30">
+              {headers.map(h => (
+                <td key={h} className="px-3 py-2 text-xs text-foreground whitespace-nowrap max-w-[200px] truncate">
+                  {String(r[h] ?? '')}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

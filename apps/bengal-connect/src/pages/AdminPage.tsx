@@ -35,6 +35,7 @@ import PageAccessPanel from '@/components/admin/PageAccessPanel';
 import YoutubeVideosAdminPanel from '@/components/admin/YoutubeVideosAdminPanel';
 import ContactRequestsPanel from '@/components/admin/ContactRequestsPanel';
 import InfluencerRequestsPanel from '@/components/admin/InfluencerRequestsPanel';
+import HistoryPanel from '@/components/admin/HistoryPanel';
 
 type AdminData = AdminGetAllOutputType;
 type Slide = AdminGetSlidesOutputType['slides'][0];
@@ -61,6 +62,7 @@ const TAB_OPTIONS = [
   { value: 'youtube', label: '▶️ YouTube Videos' },
   { value: 'contact-requests', label: '📨 Contact Requests' },
   { value: 'influencers', label: '📸 Influencers' },
+  { value: 'history', label: '📦 History' },
 ];
 
 export default function AdminPage() {
@@ -356,6 +358,15 @@ export default function AdminPage() {
             <p className="text-sm text-muted-foreground">Review and approve member requests to be listed as community influencers.</p>
           </div>
           <InfluencerRequestsPanel />
+        </TabsContent>
+
+        {/* History / Archive */}
+        <TabsContent value="history">
+          <div className="mb-4">
+            <h2 className="text-lg font-semibold">Event & Tournament History</h2>
+            <p className="text-sm text-muted-foreground">Archive past events/tournaments and download their registration data as CSV. Archived registrations are removed from the database to keep it clean.</p>
+          </div>
+          <HistoryPanel />
         </TabsContent>
 
         {/* Live Streaming */}

@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "generatedAt": "2026-08-04T08:44:56.245Z",
+  "generatedAt": "2026-08-06T09:51:02.941Z",
   "integrations": {
     "bengali-community": {
       "idMappings": {
@@ -40,7 +40,8 @@
           "BudgetExpenses": "tgztUdgjzQL",
           "VolunteerUpdates": "txt4bnCGh9u",
           "DiscountCoupons": "t4cxsxJtDAS",
-          "CouponEligibleMembers": "tuW5CaVepPw"
+          "CouponEligibleMembers": "tuW5CaVepPw",
+          "EventHistory": "tqVUYBBYuwz"
         },
         "fields": {
           "Users": {
@@ -434,6 +435,17 @@
             "couponAssigned": "faixyWrb6iS",
             "assignedCouponCode": "f5httx7PH3X",
             "addedAt": "fv8h43tMDVv"
+          },
+          "EventHistory": {
+            "title": "fuXiUerFCwC",
+            "type": "fdWDWu8wQCS",
+            "eventDate": "f3QhtVceSgw",
+            "location": "fcvaLgJpcqj",
+            "archivedAt": "f1C2EnZsorM",
+            "registrationCount": "fcFpooAy2sL",
+            "registrationData": "faGjhZ2Q3oE",
+            "sourceId": "fjyJoby9qBT",
+            "csvDownloadUrl": "faYZ7JPUtke"
           }
         }
       }
