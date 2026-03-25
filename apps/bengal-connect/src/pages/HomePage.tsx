@@ -47,18 +47,17 @@ export default function HomePage() {
   useEffect(() => {
     // Stagger data fetches to stay under rate limits:
     // t=0ms:   hero slides (visual, highest priority)
-    // t=200ms: events
-    // t=350ms: announcements
-    // t=500ms: birthday banner
+    // t=600ms: events
+    // t=1200ms: announcements
     getHeroSlides({}).then(s => setHeroSlides(s.slides)).catch(() => {});
 
     const t1 = setTimeout(() => {
       getPublicEvents({}).then(e => setEvents(e.events.slice(0, 3))).catch(() => {}).finally(() => setLoading(false));
-    }, 200);
+    }, 600);
 
     const t2 = setTimeout(() => {
       getPublicAnnouncements({}).then(a => setAnnouncements(a.announcements.slice(0, 4))).catch(() => {});
-    }, 350);
+    }, 1200);
 
     return () => { clearTimeout(t1); clearTimeout(t2); };
   }, []);
@@ -71,7 +70,7 @@ export default function HomePage() {
     const localDD = String(localNow.getDate()).padStart(2, '0');
     const t = setTimeout(() => {
       getBirthdayData({ todayDate: `${localMM}-${localDD}` }).then(bd => setBirthdayData(bd)).catch(() => {});
-    }, 500);
+    }, 2000);
     return () => clearTimeout(t);
   }, [user, authLoading]);
   useEffect(() => {
@@ -125,7 +124,7 @@ export default function HomePage() {
 
         <div className="relative z-10 h-full flex flex-col items-center justify-center text-center px-4">
           <div className="container mx-auto px-4 absolute items-center justify-center h-48 w-48 top-0">
-            <img src="https://uploads.zite.com/orgid-525266/zite-uploads/7leyc5rnts/Hbp11G28gjj9kyUgi1KrIX7fKpOi6Jt4_Bongo_Buddies_cultural_emblem.png" alt="Bongo Buddies Bengaluru logo" className="w-48 h-48 object-cover" />
+            <img src="https://uploads.zite.com/orgid-525266/zite-uploads/7leyc5rnts/Y7hfNowDP7Qe6JoZREpIVliNFAkjf3QR_169436.png" alt="Bongo Buddies Bengaluru logo" className="w-48 h-48 object-cover" />
           </div>
           <div className="container mx-auto px-4 absolute items-center justify-center bottom-6">
             <h1 className='md:text-6xl font-bold text-white drop-shadow-lg text-5xl mt-12 mb-3'>বঙ্গ বাডিজ ইন বেঙ্গালুরু</h1>
