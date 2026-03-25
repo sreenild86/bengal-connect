@@ -29,7 +29,7 @@ export default createEndpoint({
       profession: input.profession,
       aboutMe: input.aboutMe,
       interests: input.interests,
-      profilePhotoUrl: input.profilePhotoUrl,
+      profilePhoto: input.profilePhotoUrl ? [{ url: input.profilePhotoUrl }] : undefined,
     };
 
     if (existing) {
