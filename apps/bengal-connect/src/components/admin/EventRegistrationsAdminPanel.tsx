@@ -15,12 +15,11 @@ type EventOption = AdminGetEventRegistrationsOutputType['events'][0];
 const REG_COLUMNS = ['fullName', 'noOfPeople', 'phone', 'eventTitle', 'status', 'registeredAt'];
 const REG_LABELS: Record<string, string> = {
   fullName: 'Name',
-  email: 'Email',
+  noOfPeople: 'No of People',
   phone: 'Phone',
   eventTitle: 'Event',
   status: 'Status',
   registeredAt: 'Registered At',
-  noOfPeople: 'No of People',
   customResponses: 'Custom Responses',
 };
 
@@ -62,7 +61,7 @@ export default function EventRegistrationsAdminPanel() {
       return str.includes(',') || str.includes('\n') || str.includes('"') ? `"${str}"` : str;
     };
     const rows = registrations.map(r => [
-      escape(r.fullName), escape(JSON.parse(r.customResponses).noOfPeople), escape(r.phone), escape(r.eventTitle),
+      escape(r.fullName), escape(r.noOfPeople), escape(r.phone), escape(r.eventTitle),
       escape(r.status),
       escape(r.registeredAt ? format(new Date(r.registeredAt), 'yyyy-MM-dd HH:mm') : undefined),
       escape(r.customResponses),
