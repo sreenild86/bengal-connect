@@ -15,6 +15,7 @@ const responseFieldSchema = z.object({
 const submissionSchema = z.object({
   id: z.string(),
   submittedAt: z.string(),
+  locked: z.boolean(),
   fields: z.array(responseFieldSchema),
 });
 
@@ -98,7 +99,7 @@ export default createEndpoint({
         const fields = pageFields
           .map(f => ({ fieldKey: f.fieldKey ?? '', fieldLabel: f.fieldLabel ?? '', fieldType: f.fieldType ?? '', value: responses[f.fieldKey ?? ''] ?? '' }))
           .filter(f => f.value);
-        return { id: sub.id, submittedAt: sub.submittedAt ?? '', fields };
+        return { id: sub.id, submittedAt: sub.submittedAt ?? '', locked: sub.locked ?? false, fields };
       })
       .filter(s => s.fields.length > 0);
 

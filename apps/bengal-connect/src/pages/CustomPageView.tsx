@@ -869,13 +869,18 @@ function MemberContentPanel({ slug, member, pageId, fields, currentUserEmail, on
                   {content.submissions.length} Submission{content.submissions.length !== 1 ? 's' : ''}
                 </p>
                 {content.submissions.map((sub, idx) => (
-                  <div key={sub.id} className={`rounded-xl border bg-card p-4 space-y-4 ${isSelf ? 'border-primary/30' : 'border-border'}`}>
+                  <div key={sub.id} className={`rounded-xl border bg-card p-4 space-y-4 ${sub.locked ? 'border-amber-200 bg-amber-50/30' : isSelf ? 'border-primary/30' : 'border-border'}`}>
                     <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 flex-wrap">
                         {content.submissions.length > 1 && <span className="text-xs font-semibold text-primary">#{idx + 1}</span>}
                         <p className="text-[11px] text-muted-foreground">{sub.submittedAt ? formatDate(sub.submittedAt) : ''}</p>
+                        {sub.locked && (
+                          <span className="inline-flex items-center gap-0.5 text-[10px] bg-amber-100 text-amber-700 border border-amber-200 px-1.5 py-0.5 rounded-full font-medium">
+                            <Lock size={9} />Locked
+                          </span>
+                        )}
                       </div>
-                      {isSelf && editingId !== sub.id && (
+                      {isSelf && editingId !== sub.id && !sub.locked && (
                         <div className="flex gap-1.5">
                           <Button size="sm" variant="outline" className="h-7 text-xs px-2.5" onClick={() => startEdit(sub)}>
                             <Pencil size={11} className="mr-1" />Edit
