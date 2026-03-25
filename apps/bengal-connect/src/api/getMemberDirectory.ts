@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { createEndpoint, Members, Users, CustomRoles } from 'zite-integrations-backend-sdk';
+import { paginateAll } from '../lib/dbHelpers';
 
 const PAGE_SIZE = 48;
 
@@ -16,11 +17,11 @@ const memberSchema = z.object({
 
 export default createEndpoint({
   authenticated: true,
-  description: 'Returns approved members for the directory. Caller always appears first, rest sorted alphabetically.',
+  description: 'Returns approved members for the directory with DB-level search and proper pagination.',
   inputSchema: z.object({
     search: z.string().optional(),
     offset: z.number().optional(),
-    roleFilter: z.string().optional(), // role name to filter by (admin only)
+    roleFilter: z.string().optional(),
   }),
   outputSchema: z.object({
     members: z.array(memberSchema),
@@ -61,22 +62,42 @@ export default createEndpoint({
       };
     };
 
-    const { records: allRecords } = await Members.findAll({
-      filters: { status: 'Approved' },
-      limit: 2000,
-      fields: ['fullName', 'hometown', 'profession', 'profilePhoto', 'email', 'customRole'],
-    });
+    // Use DB-level `contains` filter on fullName when searching,
+    // then post-filter for hometown/profession matches.
+    // When no search, paginate through all approved members.
+    let allRecords: Awaited<ReturnType<typeof Members.findAll>>['records'];
 
-    let filtered = allRecords;
-
-    // Text search
     if (search) {
-      filtered = filtered.filter(m =>
-        (m.fullName ?? '').toLowerCase().includes(search) ||
-        (m.hometown ?? '').toLowerCase().includes(search) ||
-        (m.profession ?? '').toLowerCase().includes(search)
+      // Query DB with contains filter on fullName to narrow result set
+      const [byName, byHometown, byProfession] = await Promise.all([
+        paginateAll(({ offset: o, limit: l }) =>
+          Members.findAll({ filters: { status: 'Approved', fullName: { contains: search } }, limit: l, offset: o, fields: ['fullName', 'hometown', 'profession', 'profilePhoto', 'email', 'customRole'] })
+        ),
+        paginateAll(({ offset: o, limit: l }) =>
+          Members.findAll({ filters: { status: 'Approved', hometown: { contains: search } }, limit: l, offset: o, fields: ['fullName', 'hometown', 'profession', 'profilePhoto', 'email', 'customRole'] })
+        ),
+        paginateAll(({ offset: o, limit: l }) =>
+          Members.findAll({ filters: { status: 'Approved', profession: { contains: search } }, limit: l, offset: o, fields: ['fullName', 'hometown', 'profession', 'profilePhoto', 'email', 'customRole'] })
+        ),
+      ]);
+
+      // Deduplicate by id
+      const seen = new Set<string>();
+      allRecords = [];
+      for (const r of [...byName, ...byHometown, ...byProfession]) {
+        if (!seen.has(r.id)) {
+          seen.add(r.id);
+          allRecords.push(r);
+        }
+      }
+    } else {
+      // No search — paginate through all approved members
+      allRecords = await paginateAll(({ offset: o, limit: l }) =>
+        Members.findAll({ filters: { status: 'Approved' }, limit: l, offset: o, fields: ['fullName', 'hometown', 'profession', 'profilePhoto', 'email', 'customRole'] })
       );
     }
+
+    let filtered = allRecords;
 
     // Role filter — only respected for admins
     if (roleFilter && isAdmin) {

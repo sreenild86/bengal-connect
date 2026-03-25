@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { createEndpoint, Members, ZiteError } from 'zite-integrations-backend-sdk';
+import { paginateAll } from '../lib/dbHelpers';
 
 export default createEndpoint({
   authenticated: true,
@@ -20,7 +21,6 @@ export default createEndpoint({
     if (context.user.role !== 'Admin' && context.user.role !== 'Super Admin')
       throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
 
-    // Check PDA access for unmasked data
     const isSuperAdmin = context.user.role === 'Super Admin';
     let isTrusted = isSuperAdmin;
     if (!isTrusted) {
@@ -32,44 +32,59 @@ export default createEndpoint({
     const q = input.query.trim().toLowerCase();
     const limit = input.limit ?? 20;
 
-    // Search approved members by name, email, or phone — paginate through all
-    const allRecords: Awaited<ReturnType<typeof Members.findAll>>['records'] = [];
-    let offset = 0;
-    let hasMore = true;
-    while (hasMore) {
-      const batch = await Members.findAll({
-        filters: { status: 'Approved' },
-        limit: 2000,
-        offset,
+    // Use DB-level `contains` on fullName and email to narrow results
+    const [byName, byEmail] = await Promise.all([
+      Members.findAll({
+        filters: { status: 'Approved', fullName: { contains: q } },
+        limit: 200,
         fields: ['fullName', 'email', 'phone', 'customRole'],
-      });
-      allRecords.push(...batch.records);
-      hasMore = batch.hasMore;
-      offset += batch.records.length;
+      }),
+      Members.findAll({
+        filters: { status: 'Approved', email: { contains: q } },
+        limit: 200,
+        fields: ['fullName', 'email', 'phone', 'customRole'],
+      }),
+    ]);
+
+    // Deduplicate
+    const seen = new Set<string>();
+    const allRecords: typeof byName.records = [];
+    for (const r of [...byName.records, ...byEmail.records]) {
+      if (!seen.has(r.id)) {
+        seen.add(r.id);
+        allRecords.push(r);
+      }
     }
 
-    const matched = allRecords.filter(m => {
-      const name = (m.fullName ?? '').toLowerCase();
-      const email = (m.email ?? '').toLowerCase();
-      const phone = (m.phone ?? '').toLowerCase();
-      const digits = q.replace(/\D/g, '');
-      return (
-        name.includes(q) ||
-        email.includes(q) ||
-        phone.includes(q) ||
-        (digits.length > 0 && phone.replace(/\D/g, '').includes(digits))
-      );
-    }).slice(0, limit);
+    // Also check phone digits match (already in the narrowed set)
+    const digits = q.replace(/\D/g, '');
+    let matched = allRecords;
+    if (digits.length > 0 && matched.length < limit) {
+      // If we don't have enough matches yet, also search by phone
+      const byPhone = await Members.findAll({
+        filters: { status: 'Approved', phone: { contains: digits } },
+        limit: 100,
+        fields: ['fullName', 'email', 'phone', 'customRole'],
+      });
+      for (const r of byPhone.records) {
+        if (!seen.has(r.id)) {
+          seen.add(r.id);
+          matched.push(r);
+        }
+      }
+    }
 
-    const maskEmail = (e: string) => isTrusted ? e : (e ? e.replace(/(.{2}).*(@.*)/, '$1•••$2') : '');
-    const maskPhone = (p: string) => isTrusted ? p : (p ? p.replace(/.(?=.{4})/g, '•') : '');
+    const result = matched.slice(0, limit);
+
+    const maskEmailFn = (e: string) => isTrusted ? e : (e ? e.replace(/(.{2}).*(@.*)/, '$1•••$2') : '');
+    const maskPhoneFn = (p: string) => isTrusted ? p : (p ? p.replace(/.(?=.{4})/g, '•') : '');
 
     return {
-      members: matched.map(m => ({
+      members: result.map(m => ({
         id: m.id,
         fullName: m.fullName ?? '—',
-        email: maskEmail(m.email ?? ''),
-        phone: m.phone ? maskPhone(m.phone) : undefined,
+        email: maskEmailFn(m.email ?? ''),
+        phone: m.phone ? maskPhoneFn(m.phone) : undefined,
         customRoles: m.customRole ? m.customRole.split(',').map(s => s.trim()).filter(Boolean) : [],
       })),
     };

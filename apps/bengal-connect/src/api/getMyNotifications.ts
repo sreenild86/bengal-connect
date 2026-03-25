@@ -1,11 +1,12 @@
 import { z } from 'zod';
 import { createEndpoint, Stories, Media, Reactions, Comments, Members, FormSubmissions, ChatMentions } from 'zite-integrations-backend-sdk';
+import { paginateAll } from '../lib/dbHelpers';
 
 export default createEndpoint({
   description: 'Get notification counts for the current user — reactions/comments on their content + today birthdays + chat mentions',
   authenticated: true,
   inputSchema: z.object({
-    todayDate: z.string().optional(), // MM-DD local date from frontend
+    todayDate: z.string().optional(),
   }),
   outputSchema: z.object({
     storyLikes: z.number(),
@@ -24,13 +25,11 @@ export default createEndpoint({
   execute: async ({ input, context }) => {
     const { email, id: userId } = context.user;
 
-    // Get member info to resolve uploadedBy key used in Media table
     const member = await Members.findOne({ filters: { email } });
     const uploadedByKey = member?.fullName || email;
 
     const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
 
-    // Fetch user's stories, media, and mentions in parallel
     const [storiesResult, mediaResult, mentionsResult] = await Promise.all([
       Stories.findAll({ filters: { authorUserId: userId }, limit: 200 }),
       Media.findAll({ filters: { uploadedBy: uploadedByKey }, limit: 200 }),
@@ -43,7 +42,6 @@ export default createEndpoint({
     let storyLikes = 0, storyDislikes = 0, storyComments = 0;
     let mediaLikes = 0, mediaDislikes = 0, mediaComments = 0;
 
-    // Fetch story interactions
     if (storyIds.length > 0) {
       const [storyReactions, storyCommentsRes] = await Promise.all([
         Reactions.findAll({ filters: { targetType: 'Story', targetId: { in: storyIds } }, limit: 2000 }),
@@ -55,7 +53,6 @@ export default createEndpoint({
       storyComments = storyCommentsRes.records.filter(c => c.authorId !== userId).length;
     }
 
-    // Fetch media interactions
     if (mediaIds.length > 0) {
       const [mediaReactions, mediaCommentsRes] = await Promise.all([
         Reactions.findAll({ filters: { targetType: 'Gallery', targetId: { in: mediaIds } }, limit: 2000 }),
@@ -67,13 +64,11 @@ export default createEndpoint({
       mediaComments = mediaCommentsRes.records.filter(c => c.authorId !== userId).length;
     }
 
-    // Chat mentions (last 7 days)
     const recentMentions = mentionsResult.records.filter(m => m.sentAt && m.sentAt > sevenDaysAgo);
     const chatMentions = recentMentions.length;
     const sortedMentions = [...recentMentions].sort((a, b) => new Date(b.sentAt ?? '').getTime() - new Date(a.sentAt ?? '').getTime());
     const latestMentionSlug = sortedMentions[0]?.pageSlug ?? '';
 
-    // Recently reviewed form submissions (last 7 days) for this user
     const [byUserId, byEmail] = await Promise.all([
       userId ? FormSubmissions.findAll({ filters: { submittedByUserId: userId, status: 'Reviewed' }, limit: 100 }) : Promise.resolve({ records: [] }),
       FormSubmissions.findAll({ filters: { submittedByEmail: email, status: 'Reviewed' }, limit: 100 }),
@@ -88,7 +83,7 @@ export default createEndpoint({
     const reviewedSubmissions = allSubs.filter(r => r.reviewedAt && r.reviewedAt > sevenDaysAgo).length;
     const adminNotes = allSubs.filter(r => r.noteUpdatedAt && r.noteUpdatedAt > sevenDaysAgo).length;
 
-    // Today's birthdays (other approved members only)
+    // Today's birthdays — paginate through ALL approved members
     let todayMM: string, todayDD: string;
     if (input.todayDate && /^\d{2}-\d{2}$/.test(input.todayDate)) {
       [todayMM, todayDD] = input.todayDate.split('-');
@@ -98,10 +93,14 @@ export default createEndpoint({
       todayDD = String(now.getUTCDate()).padStart(2, '0');
     }
 
-    const { records: allMembers } = await Members.findAll({
-      filters: { status: 'Approved' },
-      limit: 2000,
-    });
+    const allMembers = await paginateAll(({ offset, limit }) =>
+      Members.findAll({
+        filters: { status: 'Approved' },
+        fields: ['fullName', 'dateOfBirth', 'email'],
+        limit,
+        offset,
+      })
+    );
 
     const todayBirthdays: string[] = [];
     for (const m of allMembers) {
@@ -111,9 +110,7 @@ export default createEndpoint({
         if (parts[1] === todayMM && parts[2]?.slice(0, 2) === todayDD) {
           todayBirthdays.push(m.fullName?.split(' ')[0] ?? 'Member');
         }
-      } catch {
-        // ignore malformed dates
-      }
+      } catch {}
     }
 
     const total =

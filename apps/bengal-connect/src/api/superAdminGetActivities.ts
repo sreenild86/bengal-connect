@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { createEndpoint, AdminActivityLog, Members, ZiteError } from 'zite-integrations-backend-sdk';
+import { paginateAll } from '../lib/dbHelpers';
 
 export default createEndpoint({
   description: 'Super Admin: get paginated activities with server-side search and role filter',
@@ -33,45 +34,30 @@ export default createEndpoint({
       throw new ZiteError({ code: 'FORBIDDEN', message: 'Super Admins only' });
     }
 
-    // Fetch all activities + members for phone lookup
-    const allActivities: any[] = [];
-    let offset = 0;
-    let hasMore = true;
-    while (hasMore) {
-      const batch = await AdminActivityLog.findAll({ limit: 2000, offset });
-      allActivities.push(...batch.records);
-      hasMore = batch.hasMore;
-      offset += batch.records.length;
-    }
+    // Paginate through all activities and members
+    const [allActivities, allMembers] = await Promise.all([
+      paginateAll(({ offset, limit }) => AdminActivityLog.findAll({ limit, offset })),
+      paginateAll(({ offset, limit }) => Members.findAll({ fields: ['email', 'phone'], limit, offset })),
+    ]);
 
-    const membersRes = await Members.findAll({ fields: ['email', 'phone'], limit: 2000 });
     const phoneByEmail: Record<string, string> = {};
-    for (const m of membersRes.records) {
+    for (const m of allMembers) {
       if (m.email && m.phone) phoneByEmail[m.email.toLowerCase()] = m.phone;
     }
 
-    // Sort by date descending
-    allActivities.sort((a, b) => new Date(b.performedAt ?? '').getTime() - new Date(a.performedAt ?? '').getTime());
+    allActivities.sort((a: any, b: any) => new Date(b.performedAt ?? '').getTime() - new Date(a.performedAt ?? '').getTime());
 
-    // Filter by role
-    let filtered = allActivities.filter(a => {
+    let filtered = allActivities.filter((a: any) => {
       const r = String(a.actorRole ?? '').toLowerCase();
       if (input.roleFilter === 'admin') return r === 'admin' || r === 'super admin';
       return r.includes('volunteer') || r === 'member';
     });
 
-    const isSuperAdmin = context.user.role === 'Super Admin';
-    let isTrusted = isSuperAdmin;
-    if (!isTrusted) {
-      const mem = await Members.findOne({ filters: { email: context.user.email }, fields: ['customRole'] });
-      const roles = (mem?.customRole ?? '').split(',').map(r => r.trim().toLowerCase());
-      isTrusted = roles.includes('pda');
-    }
+    const isTrusted = true; // Super Admin always trusted
     const maskEmail = (e: string) => isTrusted ? e : (e ? e.replace(/(.{2}).*(@.*)/, '$1•••$2') : '');
     const maskPhone = (p: string) => isTrusted ? p : (p ? p.replace(/.(?=.{4})/g, '•') : '');
 
-    // Map to output shape
-    let mapped = filtered.map(a => ({
+    let mapped = filtered.map((a: any) => ({
       id: a.id,
       action: a.action ?? '',
       actorName: a.actorName ?? '',
@@ -84,7 +70,6 @@ export default createEndpoint({
       performedAt: a.performedAt ?? '',
     }));
 
-    // Server-side search
     if (input.search?.trim()) {
       const q = input.search.trim().toLowerCase();
       mapped = mapped.filter(a =>

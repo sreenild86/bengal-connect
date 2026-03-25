@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { createEndpoint, Members } from 'zite-integrations-backend-sdk';
+import { paginateAll } from '../lib/dbHelpers';
 
 export default createEndpoint({
   description: 'Get list of approved member names for form dropdowns',
@@ -12,13 +13,18 @@ export default createEndpoint({
     })),
   }),
   execute: async () => {
-    const result = await Members.findAll({
-      filters: { status: 'Approved' },
-      fields: ['id', 'fullName'],
-      limit: 500,
-    });
+    // Paginate through all approved members (handles >2000)
+    const allMembers = await paginateAll(({ offset, limit }) =>
+      Members.findAll({
+        filters: { status: 'Approved' },
+        fields: ['id', 'fullName'],
+        limit,
+        offset,
+      })
+    );
+
     return {
-      members: result.records
+      members: allMembers
         .filter(m => m.fullName)
         .sort((a, b) => (a.fullName ?? '').localeCompare(b.fullName ?? ''))
         .map(m => ({ id: m.id, fullName: m.fullName! })),

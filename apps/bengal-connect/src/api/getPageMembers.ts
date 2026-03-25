@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { createEndpoint, PageConfigs, Members } from 'zite-integrations-backend-sdk';
+import { paginateAll } from '../lib/dbHelpers';
 
 function parseRoles(raw?: string): string[] {
   try { return JSON.parse(raw ?? '[]') as string[]; } catch { return []; }
@@ -12,7 +13,7 @@ const memberItemSchema = z.object({
   profilePhotoUrl: z.string(),
   customRoles: z.array(z.string()),
   hasSubmitted: z.boolean(),
-  isSelf: z.boolean(), // server-computed — no email exposed to client
+  isSelf: z.boolean(),
 });
 
 export default createEndpoint({
@@ -30,7 +31,6 @@ export default createEndpoint({
     const allowedRoles = parseRoles(pageResult.allowedRoles);
     const isPublic = allowedRoles.includes('Public');
 
-    // Check viewer access
     let hasAccess = isPublic;
     if (!hasAccess && context?.user) {
       if ((context.user.role === 'Admin' || context.user.role === 'Super Admin')) {
@@ -48,14 +48,20 @@ export default createEndpoint({
 
     const callerEmail = context?.user?.email ?? null;
 
-    // Fetch all approved members
-    const membersResult = await Members.findAll({ filters: { status: 'Approved' }, limit: 500 });
+    // Paginate through all approved members (handles >2000)
+    const allMembers = await paginateAll(({ offset, limit }) =>
+      Members.findAll({
+        filters: { status: 'Approved' },
+        limit,
+        offset,
+        fields: ['id', 'fullName', 'profession', 'profilePhoto', 'email', 'customRole'],
+      })
+    );
 
-    // Filter to those matching allowed roles
     const hasMemberRole = allowedRoles.includes('Member') || isPublic;
     const customAllowed = allowedRoles.filter(r => r !== 'Member' && r !== 'Public' && r !== 'Admin');
 
-    const filtered = membersResult.records.filter(m => {
+    const filtered = allMembers.filter(m => {
       if (hasMemberRole) return true;
       if (customAllowed.length === 0) return false;
       const memberCustomRoles = (m.customRole ?? '').split(',').map((s: string) => s.trim()).filter(Boolean);

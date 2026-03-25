@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { createEndpoint, Users, Members, ZiteError } from 'zite-integrations-backend-sdk';
+import { paginateAll } from '../lib/dbHelpers';
 
 export default createEndpoint({
   description: 'Super Admin: get paginated users with server-side search',
@@ -29,26 +30,20 @@ export default createEndpoint({
       throw new ZiteError({ code: 'FORBIDDEN', message: 'Super Admins only' });
     }
 
-    // Fetch all users and members for phone lookup
-    const [usersRes, membersRes] = await Promise.all([
-      Users.findAll({ limit: 2000 }),
-      Members.findAll({ fields: ['id', 'email', 'phone'], limit: 2000 }),
+    // Paginate through all users and members for phone lookup
+    const [allUsers, allMemberRecords] = await Promise.all([
+      paginateAll(({ offset, limit }) => Users.findAll({ limit, offset })),
+      paginateAll(({ offset, limit }) => Members.findAll({ fields: ['id', 'email', 'phone'], limit, offset })),
     ]);
 
     const phoneByEmail: Record<string, string> = {};
-    for (const m of membersRes.records) {
+    for (const m of allMemberRecords) {
       if (m.email && m.phone) phoneByEmail[m.email.toLowerCase()] = m.phone;
     }
 
-    const isSuperAdmin = context.user.role === 'Super Admin';
-    let isTrusted = isSuperAdmin;
-    if (!isTrusted) {
-      const mem = await Members.findOne({ filters: { email: context.user.email }, fields: ['customRole'] });
-      const roles = (mem?.customRole ?? '').split(',').map(r => r.trim().toLowerCase());
-      isTrusted = roles.includes('pda');
-    }
+    const isTrusted = true; // Super Admin always trusted
 
-    let users = usersRes.records.map(u => ({
+    let users = allUsers.map(u => ({
       id: u.id,
       email: isTrusted ? (u.email ?? '') : (u.email ? u.email.replace(/(.{2}).*(@.*)/, '$1•••$2') : ''),
       firstName: u.firstName,
@@ -58,11 +53,9 @@ export default createEndpoint({
       phone: isTrusted ? (phoneByEmail[(u.email ?? '').toLowerCase()] ?? '') : ((phoneByEmail[(u.email ?? '').toLowerCase()] ?? '') ? (phoneByEmail[(u.email ?? '').toLowerCase()] ?? '').replace(/.(?=.{4})/g, '•') : ''),
     }));
 
-    // Sort: Super Admin first, then Admin, then Member
     const roleOrder: Record<string, number> = { 'Super Admin': 0, Admin: 1, Member: 2 };
     users.sort((a, b) => (roleOrder[a.role ?? 'Member'] ?? 9) - (roleOrder[b.role ?? 'Member'] ?? 9));
 
-    // Server-side search
     if (input.search?.trim()) {
       const q = input.search.trim().toLowerCase();
       users = users.filter(u =>

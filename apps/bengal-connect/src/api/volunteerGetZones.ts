@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { createEndpoint, Members, ZiteError } from 'zite-integrations-backend-sdk';
+import { paginateAll } from '../lib/dbHelpers';
 
 export default createEndpoint({
   description: 'Volunteer: get list of zones (neighborhoods) with member counts',
@@ -22,20 +23,15 @@ export default createEndpoint({
       }
     }
 
-    const allMembers: any[] = [];
-    let offset = 0;
-    let hasMore = true;
-    while (hasMore) {
-      const batch = await Members.findAll({
+    // Paginate through all approved members
+    const allMembers = await paginateAll(({ offset, limit }) =>
+      Members.findAll({
         filters: { status: 'Approved' },
-        limit: 2000,
+        limit,
         offset,
         fields: ['id', 'neighborhoodInBengaluru'],
-      });
-      allMembers.push(...batch.records);
-      hasMore = batch.hasMore;
-      offset += batch.records.length;
-    }
+      })
+    );
 
     function normalizeZone(raw: string | undefined | null): string {
       if (!raw || !raw.trim()) return 'Unknown';

@@ -18,9 +18,12 @@ export default createEndpoint({
     let dispatched = 0;
     let skipped = 0;
 
-    // Get existing NDAs to avoid duplicates
-    const { records: existing } = await NdaAgreements.findAll({ limit: 2000, fields: ['memberEmail', 'status'] });
-    const existingEmails = new Set(existing.map(e => (e.memberEmail ?? '').toLowerCase()));
+    // Get existing NDAs to avoid duplicates — paginate through all
+    const { paginateAll } = await import('../lib/dbHelpers');
+    const existing = await paginateAll(({ offset, limit }) =>
+      NdaAgreements.findAll({ limit, offset, fields: ['memberEmail', 'status'] })
+    );
+    const existingEmails = new Set(existing.map((e: any) => (e.memberEmail ?? '').toLowerCase()));
 
     // Get user details for each target
     const recordsToCreate: Array<{

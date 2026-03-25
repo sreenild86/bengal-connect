@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { createEndpoint, Users, Members, AdminActivityLog, ZiteError } from 'zite-integrations-backend-sdk';
+import { paginateAll } from '../lib/dbHelpers';
 
 const userSchema = z.object({
   id: z.string(),
@@ -52,40 +53,27 @@ export default createEndpoint({
     const limit = input.activityLimit ?? 200;
     const offset = input.activityOffset ?? 0;
 
-    const [usersRes, activityRes, membersRes] = await Promise.all([
-      Users.findAll({ limit: 2000 }),
+    // Paginate through all users and members
+    const [allUsers, activityRes, allMembers] = await Promise.all([
+      paginateAll(({ offset: o, limit: l }) => Users.findAll({ limit: l, offset: o })),
       AdminActivityLog.findAll({ limit, offset }),
-      Members.findAll({ fields: ['id', 'status', 'email', 'phone', 'fullName', 'customRole'], limit: 2000 }),
+      paginateAll(({ offset: o, limit: l }) => Members.findAll({ fields: ['id', 'status', 'email', 'phone', 'fullName', 'customRole'], limit: l, offset: o })),
     ]);
 
-    // Build email -> phone lookup from members
     const phoneByEmail: Record<string, string> = {};
-    for (const m of membersRes.records) {
+    for (const m of allMembers) {
       if (m.email && m.phone) phoneByEmail[m.email.toLowerCase()] = m.phone;
     }
 
-    const users = usersRes.records;
-    const admins = users.filter(u => u.role === 'Admin').length;
-    const superAdmins = users.filter(u => u.role === 'Super Admin').length;
-    const memberCount = users.filter(u => u.role === 'Member').length;
-    const approvedMembers = membersRes.records.filter(m => m.status === 'Approved').length;
-    const pendingMembers = membersRes.records.filter(m => m.status === 'Pending').length;
+    const admins = allUsers.filter(u => u.role === 'Admin').length;
+    const superAdmins = allUsers.filter(u => u.role === 'Super Admin').length;
+    const memberCount = allUsers.filter(u => u.role === 'Member').length;
+    const approvedMembers = allMembers.filter(m => m.status === 'Approved').length;
+    const pendingMembers = allMembers.filter(m => m.status === 'Pending').length;
 
-    // Build email -> customRole lookup
-    const customRoleByEmail: Record<string, string> = {};
-    for (const m of membersRes.records) {
-      if (m.email && m.customRole) customRoleByEmail[m.email.toLowerCase()] = m.customRole;
-    }
-
-    const isSuperAdmin = context.user.role === 'Super Admin';
-    let isTrusted = isSuperAdmin;
-    if (!isTrusted) {
-      const mem = await Members.findOne({ filters: { email: context.user.email }, fields: ['customRole'] });
-      const roles = (mem?.customRole ?? '').split(',').map(r => r.trim().toLowerCase());
-      isTrusted = roles.includes('pda');
-    }
-    const maskEmail = (e: string) => isTrusted ? e : (e ? e.replace(/(.{2}).*(@.*)/, '$1•••$2') : '');
-    const maskPhone = (p: string) => isTrusted ? p : (p ? p.replace(/.(?=.{4})/g, '•') : '');
+    const isTrusted = true; // Super Admin always trusted
+    const maskEmailFn = (e: string) => isTrusted ? e : (e ? e.replace(/(.{2}).*(@.*)/, '$1•••$2') : '');
+    const maskPhoneFn = (p: string) => isTrusted ? p : (p ? p.replace(/.(?=.{4})/g, '•') : '');
 
     const activities = activityRes.records
       .sort((a, b) => new Date(b.performedAt ?? '').getTime() - new Date(a.performedAt ?? '').getTime())
@@ -93,9 +81,9 @@ export default createEndpoint({
         id: a.id,
         action: a.action ?? '',
         actorName: a.actorName ?? '',
-        actorEmail: maskEmail(a.actorEmail ?? ''),
+        actorEmail: maskEmailFn(a.actorEmail ?? ''),
         actorRole: a.actorRole ?? '',
-        actorPhone: maskPhone(phoneByEmail[(a.actorEmail ?? '').toLowerCase()] ?? ''),
+        actorPhone: maskPhoneFn(phoneByEmail[(a.actorEmail ?? '').toLowerCase()] ?? ''),
         targetType: a.targetType ?? '',
         targetName: a.targetName ?? '',
         details: a.details ?? '',
@@ -103,19 +91,19 @@ export default createEndpoint({
       }));
 
     return {
-      users: users.map(u => ({
+      users: allUsers.map(u => ({
         id: u.id,
-        email: maskEmail(u.email ?? ''),
+        email: maskEmailFn(u.email ?? ''),
         firstName: u.firstName,
         lastName: u.lastName,
         role: u.role,
         joinedAt: u.joinedAt,
-        phone: maskPhone(phoneByEmail[(u.email ?? '').toLowerCase()] ?? ''),
+        phone: maskPhoneFn(phoneByEmail[(u.email ?? '').toLowerCase()] ?? ''),
       })),
       activities,
       hasMoreActivities: activityRes.hasMore,
       stats: {
-        totalUsers: users.length,
+        totalUsers: allUsers.length,
         admins,
         members: memberCount,
         superAdmins,

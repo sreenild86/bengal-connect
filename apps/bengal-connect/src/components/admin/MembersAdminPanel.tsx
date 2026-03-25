@@ -322,8 +322,17 @@ export default function MembersAdminPanel() {
   const load = async () => {
     setLoading(true);
     try {
-      const res = await adminGetMembers({});
-      setMembers(res.members);
+      // Fetch all pages of members for the admin panel
+      let allMembers: Member[] = [];
+      let page = 1;
+      let hasMore = true;
+      while (hasMore) {
+        const res = await adminGetMembers({ page, pageSize: 200 });
+        allMembers = [...allMembers, ...res.members];
+        hasMore = page < res.totalPages;
+        page++;
+      }
+      setMembers(allMembers);
       setLoaded(true);
     } catch {
       toast.error('Failed to load members');

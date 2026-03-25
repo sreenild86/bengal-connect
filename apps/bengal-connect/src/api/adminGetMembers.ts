@@ -1,10 +1,16 @@
 import { z } from 'zod';
 import { createEndpoint, Members, ZiteError } from 'zite-integrations-backend-sdk';
+import { paginateAll } from '../lib/dbHelpers';
 
 export default createEndpoint({
-  description: 'Get all member registrations (admin only)',
+  description: 'Get member registrations with server-side pagination, search, and status filter (admin only)',
   authenticated: true,
-  inputSchema: z.object({}),
+  inputSchema: z.object({
+    page: z.number().int().min(1).default(1).optional(),
+    pageSize: z.number().int().min(5).max(200).default(50).optional(),
+    status: z.enum(['All', 'Approved', 'Pending', 'Rejected', 'Verifying']).optional(),
+    search: z.string().optional(),
+  }),
   outputSchema: z.object({
     members: z.array(z.object({
       id: z.string(),
@@ -24,10 +30,14 @@ export default createEndpoint({
       customRole: z.string().optional(),
       joinedAs: z.string().optional(),
     })),
+    total: z.number(),
+    page: z.number(),
+    pageSize: z.number(),
+    totalPages: z.number(),
   }),
-  execute: async ({ context }) => {
+  execute: async ({ context, input }) => {
     if (context.user.role !== 'Admin' && context.user.role !== 'Super Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
-    // Super Admins always see unmasked data; Admins/Volunteers with PDA role also see it
+
     const isSuperAdmin = context.user.role === 'Super Admin';
     let isTrusted = isSuperAdmin;
     if (!isTrusted) {
@@ -36,21 +46,57 @@ export default createEndpoint({
       isTrusted = roles.includes('pda');
     }
 
-    // Paginate through all records (max 2000 per request)
-    const allRecords: import('zite-integrations-backend-sdk').MembersRecordType[] = [];
-    let offset = 0;
-    let hasMore = true;
+    const page = input.page ?? 1;
+    const pageSize = input.pageSize ?? 50;
+    const statusFilter = input.status ?? 'All';
+    const search = input.search?.trim().toLowerCase() ?? '';
 
-    while (hasMore) {
-      const result = await Members.findAll({ limit: 2000, offset });
-      allRecords.push(...result.records);
-      hasMore = result.hasMore;
-      offset += result.records.length;
+    // Build DB filters
+    const filters: Record<string, unknown> = {};
+    if (statusFilter !== 'All') {
+      filters.status = statusFilter;
     }
 
+    let allRecords: Awaited<ReturnType<typeof Members.findAll>>['records'];
+
+    if (search) {
+      // Search by name using DB-level contains, then post-filter for email/phone
+      const byName = await paginateAll(({ offset, limit }) =>
+        Members.findAll({ filters: { ...filters, fullName: { contains: search } }, limit, offset })
+      );
+      const byEmail = await paginateAll(({ offset, limit }) =>
+        Members.findAll({ filters: { ...filters, email: { contains: search } }, limit, offset })
+      );
+
+      // Deduplicate
+      const seen = new Set<string>();
+      allRecords = [];
+      for (const r of [...byName, ...byEmail]) {
+        if (!seen.has(r.id)) {
+          seen.add(r.id);
+          allRecords.push(r);
+        }
+      }
+    } else {
+      // No search — paginate through all matching records
+      allRecords = await paginateAll(({ offset, limit }) =>
+        Members.findAll({ filters, limit, offset })
+      );
+    }
+
+    // Sort: newest registrations first
+    allRecords.sort((a, b) =>
+      new Date(b.registeredAt ?? '').getTime() - new Date(a.registeredAt ?? '').getTime()
+    );
+
+    const total = allRecords.length;
+    const totalPages = Math.max(1, Math.ceil(total / pageSize));
+    const safePage = Math.min(page, totalPages);
+    const sliceStart = (safePage - 1) * pageSize;
+    const paged = allRecords.slice(sliceStart, sliceStart + pageSize);
+
     return {
-      members: allRecords.map(m => {
-        // Parse joinedAs from customResponses JSON
+      members: paged.map(m => {
         let joinedAs: string | undefined;
         if (m.customResponses) {
           try {
@@ -77,6 +123,10 @@ export default createEndpoint({
           joinedAs,
         };
       }),
+      total,
+      page: safePage,
+      pageSize,
+      totalPages,
     };
   },
 });

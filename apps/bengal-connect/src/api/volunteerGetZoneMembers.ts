@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { createEndpoint, Members, ZiteError } from 'zite-integrations-backend-sdk';
+import { paginateAll } from '../lib/dbHelpers';
 
 export default createEndpoint({
   description: 'Volunteer: get approved members for a specific zone',
@@ -13,7 +14,6 @@ export default createEndpoint({
       fullName: z.string(),
       neighborhood: z.string(),
       bloodGroup: z.string(),
-
     })),
   }),
   execute: async ({ input, context }) => {
@@ -33,20 +33,15 @@ export default createEndpoint({
       return firstWord.charAt(0).toUpperCase() + firstWord.slice(1).toLowerCase();
     }
 
-    const allMembers: any[] = [];
-    let offset = 0;
-    let hasMore = true;
-    while (hasMore) {
-      const batch = await Members.findAll({
+    // Paginate through all approved members
+    const allMembers = await paginateAll(({ offset, limit }) =>
+      Members.findAll({
         filters: { status: 'Approved' },
-        limit: 2000,
+        limit,
         offset,
         fields: ['id', 'fullName', 'neighborhoodInBengaluru', 'bloodGroup', 'customResponses'],
-      });
-      allMembers.push(...batch.records);
-      hasMore = batch.hasMore;
-      offset += batch.records.length;
-    }
+      })
+    );
 
     const members = allMembers
       .filter(m => normalizeZone(m.neighborhoodInBengaluru as string) === input.zone)
@@ -56,7 +51,6 @@ export default createEndpoint({
         fullName: m.fullName ?? '',
         neighborhood: (m.neighborhoodInBengaluru as string) ?? '',
         bloodGroup: (m.bloodGroup as string) ?? (() => { try { const cr = JSON.parse(m.customResponses || '{}'); return cr.bloodGroup ?? ''; } catch { return ''; } })(),
-
       }));
 
     return { members };

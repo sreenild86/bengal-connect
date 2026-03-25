@@ -1,29 +1,11 @@
 import { z } from 'zod';
 import { createEndpoint, PageConfigs, Members } from 'zite-integrations-backend-sdk';
+import { paginateAll } from '../lib/dbHelpers';
 
 const MEMBER_DIRECTORY_SLUG = 'member-directory';
 
 function parseRoles(raw?: string): string[] {
   try { return JSON.parse(raw ?? '[]') as string[]; } catch { return []; }
-}
-
-/** Fetch ALL approved members by paginating through the full dataset */
-async function fetchAllApprovedMembers() {
-  const all: { id: string; fullName?: string | null; customRole?: string | null }[] = [];
-  let offset = 0;
-  let hasMore = true;
-  while (hasMore) {
-    const { records, hasMore: more } = await Members.findAll({
-      filters: { status: 'Approved' },
-      fields: ['id', 'fullName', 'customRole'],
-      limit: 2000,
-      offset,
-    });
-    all.push(...records);
-    hasMore = more;
-    offset += records.length;
-  }
-  return all.filter(m => m.fullName);
 }
 
 export default createEndpoint({
@@ -34,12 +16,22 @@ export default createEndpoint({
     members: z.array(z.object({ id: z.string(), fullName: z.string() })),
   }),
   execute: async ({ input }) => {
-    const approved = await fetchAllApprovedMembers();
+    // Paginate through all approved members
+    const approved = await paginateAll(({ offset, limit }) =>
+      Members.findAll({
+        filters: { status: 'Approved' },
+        fields: ['id', 'fullName', 'customRole'],
+        limit,
+        offset,
+      })
+    );
+
+    const withName = approved.filter(m => m.fullName);
 
     // Member Directory — all approved members are eligible
     if (input.slug === MEMBER_DIRECTORY_SLUG) {
       return {
-        members: approved
+        members: withName
           .sort((a, b) => (a.fullName ?? '').localeCompare(b.fullName ?? ''))
           .map(m => ({ id: m.id, fullName: m.fullName! })),
       };
@@ -49,17 +41,15 @@ export default createEndpoint({
     const page = await PageConfigs.findOne({ filters: { slug: input.slug } });
     const allowedRoles = parseRoles(page?.allowedRoles);
 
-    // No restriction, Public, or "Member" → all approved members are eligible
     const isUnrestricted =
       allowedRoles.length === 0 ||
       allowedRoles.includes('Public') ||
       allowedRoles.includes('Member');
 
-    let eligible = approved;
+    let eligible = withName;
 
     if (!isUnrestricted) {
-      // Only keep members who have at least one of the required custom roles
-      eligible = approved.filter(m => {
+      eligible = withName.filter(m => {
         const memberRoles = (m.customRole ?? '')
           .split(',')
           .map(r => r.trim())
