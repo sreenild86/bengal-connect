@@ -213,9 +213,9 @@ export default function HomePage() {
                 <Link to={`/events/${event.id}`} key={event.id}>
                   <Card className="h-full hover:shadow-md transition-shadow overflow-hidden relative">
                     {(event as any).displayStatus === 'Sold Out' && (
-                      <div className="absolute inset-0 z-20 overflow-hidden pointer-events-none">
-                        <div className="absolute top-[28px] -right-[40px] w-[220px] text-center rotate-45 bg-red-600 text-white text-sm font-extrabold py-2 shadow-lg uppercase tracking-widest">
-                          Sold Out
+                      <div className="absolute inset-0 z-20 flex items-center justify-center pointer-events-none bg-white/40">
+                        <div className="border-[4px] border-red-600 rounded-full px-6 py-3 -rotate-12 opacity-80">
+                          <span className="text-red-600 text-2xl font-black uppercase tracking-widest">Sold Out</span>
                         </div>
                       </div>
                     )}
