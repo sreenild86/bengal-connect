@@ -1,47 +1,76 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { registerMember } from 'zite-endpoints-sdk';
+import { getFormFields, registerMember } from 'zite-endpoints-sdk';
+import type { GetFormFieldsOutputType } from 'zite-endpoints-sdk';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
 import { CheckCircle2, Users } from 'lucide-react';
 import { toast } from 'sonner';
 
-const INTERESTS = [
-  { value: 'music', label: '🎵 Music' },
-  { value: 'dance', label: '💃 Dance' },
-  { value: 'food', label: '🍛 Food & Cooking' },
-  { value: 'sports', label: '🏏 Sports' },
-  { value: 'literature', label: '📚 Literature' },
-  { value: 'art', label: '🎨 Art & Culture' },
-  { value: 'travel', label: '✈️ Travel' },
-  { value: 'volunteering', label: '🤝 Volunteering' },
-];
+type FormField = GetFormFieldsOutputType['fields'][0];
+
+// Core field keys that map directly to Members table columns
+const CORE_KEYS = new Set(['fullName', 'email', 'phone', 'dateOfBirth', 'hometown', 'neighborhoodInBengaluru', 'profession', 'aboutMe', 'interests']);
 
 export default function RegisterPage() {
+  const [fields, setFields] = useState<FormField[]>([]);
+  const [loadingFields, setLoadingFields] = useState(true);
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [interests, setInterests] = useState<string[]>([]);
-  const [form, setForm] = useState({
-    fullName: '', email: '', phone: '', dateOfBirth: '',
-    hometown: '', neighborhoodInBengaluru: '', profession: '', aboutMe: '',
-  });
+  const [values, setValues] = useState<Record<string, string>>({});
+  const [multiValues, setMultiValues] = useState<Record<string, string[]>>({});
 
-  const toggle = (val: string) =>
-    setInterests(prev => prev.includes(val) ? prev.filter(i => i !== val) : [...prev, val]);
+  useEffect(() => {
+    getFormFields({}).then(res => setFields(res.fields)).catch(() => {}).finally(() => setLoadingFields(false));
+  }, []);
+
+  const setValue = (key: string, val: string) => setValues(v => ({ ...v, [key]: val }));
+  const toggleMulti = (key: string, option: string) =>
+    setMultiValues(v => {
+      const cur = v[key] ?? [];
+      return { ...v, [key]: cur.includes(option) ? cur.filter(x => x !== option) : [...cur, option] };
+    });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.fullName || !form.email) {
-      toast.error('Full name and email are required.');
-      return;
+    // Validate required
+    for (const f of fields) {
+      if (f.required && !values[f.fieldKey ?? '']?.trim() && (multiValues[f.fieldKey ?? ''] ?? []).length === 0) {
+        toast.error(`"${f.fieldLabel}" is required.`);
+        return;
+      }
     }
+
     setLoading(true);
     try {
-      await registerMember({ ...form, interests });
+      // Separate core fields from custom fields
+      const customFields: Record<string, string> = {};
+      for (const f of fields) {
+        const key = f.fieldKey ?? '';
+        if (!CORE_KEYS.has(key)) {
+          const val = f.fieldType === 'Multi Select' ? (multiValues[key] ?? []).join(', ') : (values[key] ?? '');
+          if (val) customFields[key] = val;
+        }
+      }
+
+      await registerMember({
+        fullName: values['fullName'] ?? '',
+        email: values['email'] ?? '',
+        phone: values['phone'],
+        dateOfBirth: values['dateOfBirth'],
+        hometown: values['hometown'],
+        neighborhoodInBengaluru: values['neighborhoodInBengaluru'],
+        profession: values['profession'],
+        aboutMe: values['aboutMe'],
+        interests: multiValues['interests'],
+        customFields: Object.keys(customFields).length > 0 ? customFields : undefined,
+      });
       setSubmitted(true);
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : 'Registration failed. Please try again.');
@@ -57,9 +86,7 @@ export default function RegisterPage() {
           <CheckCircle2 size={64} className="text-primary mx-auto mb-4" />
           <h2 className="text-3xl font-bold mb-2">আপনাকে স্বাগতম! 🎉</h2>
           <p className="text-muted-foreground mb-2 text-lg">Thank you for registering!</p>
-          <p className="text-muted-foreground mb-8">
-            Your application is under review. We'll get back to you soon.
-          </p>
+          <p className="text-muted-foreground mb-8">Your application is under review. We'll get back to you soon.</p>
           <Button asChild><Link to="/">Back to Home</Link></Button>
         </div>
       </div>
@@ -82,85 +109,86 @@ export default function RegisterPage() {
           <CardDescription>Fill in your details and we'll welcome you to the community!</CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-5">
-            {/* Required */}
-            <div className="grid sm:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="fullName">Full Name <span className="text-destructive">*</span></Label>
-                <Input id="fullName" placeholder="Arjun Bandyopadhyay" value={form.fullName}
-                  onChange={e => setForm(f => ({ ...f, fullName: e.target.value }))} />
+          {loadingFields ? (
+            <div className="space-y-4">{Array(6).fill(0).map((_, i) => <Skeleton key={i} className="h-10 rounded-lg" />)}</div>
+          ) : (
+            <form onSubmit={handleSubmit} className="space-y-5">
+              {fields.map(field => (
+                <FieldRenderer
+                  key={field.id}
+                  field={field}
+                  value={values[field.fieldKey ?? ''] ?? ''}
+                  multiValue={multiValues[field.fieldKey ?? ''] ?? []}
+                  onChange={val => setValue(field.fieldKey ?? '', val)}
+                  onToggle={opt => toggleMulti(field.fieldKey ?? '', opt)}
+                />
+              ))}
+              <div className="pt-2">
+                <Button type="submit" className="w-full" size="lg" disabled={loading}>
+                  {loading ? 'Submitting...' : 'Register Now 🌿'}
+                </Button>
               </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="email">Email <span className="text-destructive">*</span></Label>
-                <Input id="email" type="email" placeholder="arjun@example.com" value={form.email}
-                  onChange={e => setForm(f => ({ ...f, email: e.target.value }))} />
-              </div>
-            </div>
-
-            <div className="grid sm:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="phone">Phone Number</Label>
-                <Input id="phone" type="tel" placeholder="+91 98765 43210" value={form.phone}
-                  onChange={e => setForm(f => ({ ...f, phone: e.target.value }))} />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="dateOfBirth">Date of Birth</Label>
-                <Input id="dateOfBirth" type="date" value={form.dateOfBirth}
-                  onChange={e => setForm(f => ({ ...f, dateOfBirth: e.target.value }))} />
-              </div>
-            </div>
-
-            <div className="grid sm:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="hometown">Hometown (in Bengal)</Label>
-                <Input id="hometown" placeholder="Kolkata, Dhaka, Siliguri..." value={form.hometown}
-                  onChange={e => setForm(f => ({ ...f, hometown: e.target.value }))} />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="neighborhood">Neighborhood in Bengaluru</Label>
-                <Input id="neighborhood" placeholder="Indiranagar, Koramangala..." value={form.neighborhoodInBengaluru}
-                  onChange={e => setForm(f => ({ ...f, neighborhoodInBengaluru: e.target.value }))} />
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="profession">Profession</Label>
-              <Input id="profession" placeholder="Software Engineer, Teacher, Doctor..." value={form.profession}
-                onChange={e => setForm(f => ({ ...f, profession: e.target.value }))} />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="aboutMe">About Me</Label>
-              <Textarea id="aboutMe" rows={3} placeholder="Tell us a little about yourself..."
-                value={form.aboutMe}
-                onChange={e => setForm(f => ({ ...f, aboutMe: e.target.value }))} />
-            </div>
-
-            <div className="space-y-2">
-              <Label>Interests</Label>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                {INTERESTS.map(item => (
-                  <label key={item.value}
-                    className={`flex items-center gap-2 border rounded-lg px-3 py-2 cursor-pointer transition-colors text-sm
-                      ${interests.includes(item.value) ? 'bg-primary/10 border-primary' : 'border-border hover:bg-muted/50'}`}>
-                    <Checkbox
-                      checked={interests.includes(item.value)}
-                      onCheckedChange={() => toggle(item.value)}
-                    />
-                    {item.label}
-                  </label>
-                ))}
-              </div>
-            </div>
-
-            <div className="pt-2">
-              <Button type="submit" className="w-full" size="lg" disabled={loading}>
-                {loading ? 'Submitting...' : 'Register Now 🌿'}
-              </Button>
-            </div>
-          </form>
+            </form>
+          )}
         </CardContent>
       </Card>
     </div>
   );
+}
+
+function FieldRenderer({ field, value, multiValue, onChange, onToggle }: {
+  field: FormField;
+  value: string;
+  multiValue: string[];
+  onChange: (v: string) => void;
+  onToggle: (opt: string) => void;
+}) {
+  const id = field.fieldKey ?? field.id;
+  const label = (
+    <Label htmlFor={id}>
+      {field.fieldLabel}
+      {field.required && <span className="text-destructive ml-1">*</span>}
+    </Label>
+  );
+  const placeholder = field.placeholder ?? '';
+  const options = field.options ? field.options.split(',').map(o => o.trim()).filter(Boolean) : [];
+
+  switch (field.fieldType) {
+    case 'Email':
+      return <div className="space-y-1.5">{label}<Input id={id} type="email" placeholder={placeholder} value={value} onChange={e => onChange(e.target.value)} /></div>;
+    case 'Phone':
+      return <div className="space-y-1.5">{label}<Input id={id} type="tel" placeholder={placeholder} value={value} onChange={e => onChange(e.target.value)} /></div>;
+    case 'Date':
+      return <div className="space-y-1.5">{label}<Input id={id} type="date" value={value} onChange={e => onChange(e.target.value)} /></div>;
+    case 'Long Text':
+      return <div className="space-y-1.5">{label}<Textarea id={id} rows={3} placeholder={placeholder} value={value} onChange={e => onChange(e.target.value)} /></div>;
+    case 'Dropdown Select':
+      return (
+        <div className="space-y-1.5">{label}
+          <Select value={value} onValueChange={onChange}>
+            <SelectTrigger><SelectValue placeholder={placeholder || 'Select an option'} /></SelectTrigger>
+            <SelectContent>
+              {options.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
+      );
+    case 'Multi Select':
+      return (
+        <div className="space-y-2">{label}
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            {options.map(opt => (
+              <label key={opt}
+                className={`flex items-center gap-2 border rounded-lg px-3 py-2 cursor-pointer transition-colors text-sm
+                  ${multiValue.includes(opt) ? 'bg-primary/10 border-primary' : 'border-border hover:bg-muted/50'}`}>
+                <Checkbox checked={multiValue.includes(opt)} onCheckedChange={() => onToggle(opt)} />
+                {opt}
+              </label>
+            ))}
+          </div>
+        </div>
+      );
+    default: // Short Text
+      return <div className="space-y-1.5">{label}<Input id={id} type="text" placeholder={placeholder} value={value} onChange={e => onChange(e.target.value)} /></div>;
+  }
 }

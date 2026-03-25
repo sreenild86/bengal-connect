@@ -20,6 +20,7 @@ import AdminTable from '@/components/admin/AdminTable';
 import SlidesAdminTable from '@/components/admin/SlidesAdminTable';
 import { Plus } from 'lucide-react';
 import MembersAdminPanel from '@/components/admin/MembersAdminPanel';
+import FormBuilderPanel from '@/components/admin/FormBuilderPanel';
 
 type AdminData = AdminGetAllOutputType;
 type Slide = AdminGetSlidesOutputType['slides'][0];
@@ -78,6 +79,7 @@ export default function AdminPage() {
           <TabsTrigger value="announcements">Announcements</TabsTrigger>
           <TabsTrigger value="media">Media</TabsTrigger>
           <TabsTrigger value="members">👥 Members</TabsTrigger>
+          <TabsTrigger value="formbuilder">📋 Form Builder</TabsTrigger>
         </TabsList>
 
         <TabsContent value="slides">
@@ -135,6 +137,14 @@ export default function AdminPage() {
             <p className="text-sm text-muted-foreground">Review and manage community member applications.</p>
           </div>
           <MembersAdminPanel />
+        </TabsContent>
+
+        <TabsContent value="formbuilder">
+          <div className="mb-4">
+            <h2 className="text-lg font-semibold">Registration Form Builder</h2>
+            <p className="text-sm text-muted-foreground">Add, remove, or reorder fields on the public member registration form. Core fields cannot be deleted.</p>
+          </div>
+          <FormBuilderPanel />
         </TabsContent>
       </Tabs>
     </div>
