@@ -16,6 +16,7 @@ export default createEndpoint({
     mediaComments: z.number(),
     todayBirthdays: z.array(z.string()),
     reviewedSubmissions: z.number(),
+    adminNotes: z.number(),
     total: z.number(),
   }),
   execute: async ({ input, context }) => {
@@ -62,19 +63,24 @@ export default createEndpoint({
       mediaComments = mediaCommentsRes.records.filter(c => c.authorId !== userId).length;
     }
 
-    // Recently reviewed form submissions (last 7 days) for this user
     const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+
+    // Recently reviewed form submissions (last 7 days) for this user
     const [byUserId, byEmail] = await Promise.all([
       userId ? FormSubmissions.findAll({ filters: { submittedByUserId: userId, status: 'Reviewed' }, limit: 100 }) : Promise.resolve({ records: [] }),
       FormSubmissions.findAll({ filters: { submittedByEmail: email, status: 'Reviewed' }, limit: 100 }),
     ]);
     const seen = new Set<string>();
-    const reviewedSubs = [...byUserId.records, ...byEmail.records].filter(r => {
+    const allSubs = [...byUserId.records, ...byEmail.records].filter(r => {
       if (seen.has(r.id)) return false;
       seen.add(r.id);
-      return r.reviewedAt && r.reviewedAt > sevenDaysAgo;
+      return true;
     });
-    const reviewedSubmissions = reviewedSubs.length;
+
+    const reviewedSubmissions = allSubs.filter(r => r.reviewedAt && r.reviewedAt > sevenDaysAgo).length;
+
+    // Admin notes sent/updated in last 7 days (covers both new notes and updates)
+    const adminNotes = allSubs.filter(r => r.noteUpdatedAt && r.noteUpdatedAt > sevenDaysAgo).length;
 
     // Today's birthdays (other approved members only)
     let todayMM: string, todayDD: string;
@@ -107,13 +113,14 @@ export default createEndpoint({
     const total =
       storyLikes + storyDislikes + storyComments +
       mediaLikes + mediaDislikes + mediaComments +
-      todayBirthdays.length + reviewedSubmissions;
+      todayBirthdays.length + reviewedSubmissions + adminNotes;
 
     return {
       storyLikes, storyDislikes, storyComments,
       mediaLikes, mediaDislikes, mediaComments,
       todayBirthdays,
       reviewedSubmissions,
+      adminNotes,
       total,
     };
   },

@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getMyNotifications, GetMyNotificationsOutputType } from 'zite-endpoints-sdk';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Bell, ThumbsUp, ThumbsDown, MessageCircle, Cake, ImageIcon, BookOpen, ArrowRight, ClipboardCheck } from 'lucide-react';
+import { Bell, ThumbsUp, ThumbsDown, MessageCircle, Cake, ImageIcon, BookOpen, ArrowRight, ClipboardCheck, MessageSquare } from 'lucide-react';
 
 type Notifs = GetMyNotificationsOutputType;
 
@@ -118,7 +118,8 @@ export default function NotificationBell() {
   const hasMedia = (notifs?.mediaLikes ?? 0) + (notifs?.mediaDislikes ?? 0) + (notifs?.mediaComments ?? 0) > 0;
   const hasBirthdays = (notifs?.todayBirthdays?.length ?? 0) > 0;
   const hasReviewed = (notifs?.reviewedSubmissions ?? 0) > 0;
-  const isEmpty = !hasStory && !hasMedia && !hasBirthdays && !hasReviewed;
+  const hasAdminNotes = (notifs?.adminNotes ?? 0) > 0;
+  const isEmpty = !hasStory && !hasMedia && !hasBirthdays && !hasReviewed && !hasAdminNotes;
 
   function goTo(path: string) {
     setOpen(false);
@@ -186,6 +187,28 @@ export default function NotificationBell() {
               <NotifRow icon={<ThumbsDown size={14} />} label="Dislikes" value={notifs!.mediaDislikes} colorClass="text-orange-600" onClick={() => goTo('/media')} />
               <NotifRow icon={<MessageCircle size={14} />} label="Comments" value={notifs!.mediaComments} colorClass="text-blue-600" onClick={() => goTo('/media')} />
             </div>
+          )}
+
+          {/* Admin Notes */}
+          {hasAdminNotes && (
+            <button
+              onClick={() => goTo('/my-submissions')}
+              className="w-full text-left rounded-xl border border-primary/20 bg-primary/5 p-3 hover:bg-primary/10 transition-colors"
+            >
+              <div className="flex items-center justify-between mb-1.5">
+                <div className="flex items-center gap-2">
+                  <MessageSquare size={15} className="text-primary" />
+                  <span className="text-xs font-semibold text-primary uppercase tracking-wide">
+                    Admin Note{notifs!.adminNotes > 1 ? 's' : ''}
+                  </span>
+                </div>
+                <ArrowRight size={13} className="text-primary" />
+              </div>
+              <p className="text-sm text-foreground font-medium">
+                {notifs!.adminNotes} submission{notifs!.adminNotes > 1 ? 's have' : ' has'} a new note from admin
+              </p>
+              <p className="text-xs text-muted-foreground mt-0.5">Click to view the message</p>
+            </button>
           )}
 
           {/* Reviewed Submissions */}

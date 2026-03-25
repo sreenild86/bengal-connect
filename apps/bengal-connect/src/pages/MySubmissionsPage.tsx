@@ -85,6 +85,13 @@ function ResponseValue({ value }: { value: string }) {
   return <p className="text-sm text-foreground whitespace-pre-wrap break-words">{value}</p>;
 }
 
+const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+
+function isRecentNote(noteUpdatedAt?: string): boolean {
+  if (!noteUpdatedAt) return false;
+  return Date.now() - new Date(noteUpdatedAt).getTime() < SEVEN_DAYS_MS;
+}
+
 function StatusBadge({ status }: { status: string }) {
   const isReviewed = status === 'Reviewed';
   return (
@@ -173,6 +180,9 @@ function SubmissionDetailDialog({ submission, open, onClose, onEdit }: {
             <div className="flex items-center gap-2">
               <MessageSquare size={16} className="text-primary shrink-0" />
               <p className="text-sm font-semibold text-primary">Message from Admin</p>
+              {isRecentNote(submission.noteUpdatedAt) && (
+                <span className="text-xs px-2 py-0.5 rounded-full bg-destructive/10 text-destructive border border-destructive/20 font-medium">New</span>
+              )}
             </div>
             <p className="text-sm text-foreground whitespace-pre-wrap leading-relaxed pl-6">
               {submission.adminNote}
@@ -266,6 +276,11 @@ export default function MySubmissionsPage() {
               <MessageSquare size={10} />Note
             </span>
           )}
+          {isRecentNote(row.original.noteUpdatedAt) && (
+            <span className="inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded-full bg-destructive/10 text-destructive border border-destructive/20 font-medium animate-pulse">
+              New!
+            </span>
+          )}
         </div>
       ),
     },
@@ -328,6 +343,7 @@ export default function MySubmissionsPage() {
 
   const newCount = submissions.filter(s => s.status === 'New').length;
   const reviewedCount = submissions.filter(s => s.status === 'Reviewed').length;
+  const newNoteCount = submissions.filter(s => isRecentNote(s.noteUpdatedAt)).length;
   const { pageIndex, pageSize } = table.getState().pagination;
   const totalFiltered = table.getFilteredRowModel().rows.length;
 
@@ -379,6 +395,14 @@ export default function MySubmissionsPage() {
           <CheckCircle2 className="text-green-600 shrink-0" size={16} />
           <p className="text-sm text-green-700">
             <span className="font-semibold">{reviewedCount} submission{reviewedCount > 1 ? 's have' : ' has'} been reviewed</span> by the admin team. Click a row to view any notes left for you.
+          </p>
+        </div>
+      )}
+      {newNoteCount > 0 && (
+        <div className="mb-4 rounded-xl border border-primary/20 bg-primary/5 px-4 py-3 flex items-center gap-3">
+          <MessageSquare className="text-primary shrink-0" size={16} />
+          <p className="text-sm text-foreground">
+            <span className="font-semibold text-primary">{newNoteCount} new note{newNoteCount > 1 ? 's' : ''} from admin</span> on your submission{newNoteCount > 1 ? 's' : ''}. Click the row to read the message.
           </p>
         </div>
       )}

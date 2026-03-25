@@ -15,11 +15,16 @@ export default createEndpoint({
     const existing = await FormSubmissions.findOne({ id: input.id });
     if (!existing) throw new ZiteError({ code: 'NOT_FOUND', message: 'Submission not found' });
 
-    const record: Record<string, unknown> = { adminNote: input.note };
+    const now = new Date().toISOString();
+    const record: Record<string, unknown> = {
+      adminNote: input.note,
+      noteUpdatedAt: now, // always stamp so member gets notified on send AND update
+    };
+
     // Auto-mark as Reviewed when a note is sent
     if (existing.status !== 'Reviewed') {
       record.status = 'Reviewed';
-      record.reviewedAt = new Date().toISOString();
+      record.reviewedAt = now;
     }
 
     await FormSubmissions.update({ id: input.id, record });

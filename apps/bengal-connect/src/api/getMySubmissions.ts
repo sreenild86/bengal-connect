@@ -13,6 +13,7 @@ export default createEndpoint({
       responses: z.string().optional(),
       submittedAt: z.string().optional(),
       reviewedAt: z.string().optional(),
+      noteUpdatedAt: z.string().optional(),
       status: z.string(),
       adminNote: z.string().optional(),
     })),
@@ -46,6 +47,7 @@ export default createEndpoint({
         responses: s.responses ?? undefined,
         submittedAt: s.submittedAt ?? undefined,
         reviewedAt: s.reviewedAt ?? undefined,
+        noteUpdatedAt: s.noteUpdatedAt ?? undefined,
         status: s.status ?? 'New',
         adminNote: s.adminNote ?? undefined,
       }));
