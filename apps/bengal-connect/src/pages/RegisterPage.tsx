@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from 'zite-auth-sdk';
-import { registerMember, getFormFields, verifyAndApproveMember } from 'zite-endpoints-sdk';
+import { registerMember, getFormFields, getMyProfile, verifyAndApproveMember } from 'zite-endpoints-sdk';
 import type { GetFormFieldsOutputType } from 'zite-endpoints-sdk';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -60,11 +60,39 @@ export default function RegisterPage() {
       .finally(() => setLoadingFields(false));
   }, []);
 
-  // If logged-in user is already a Member/Admin, they don't need to register
+  // For logged-in users: pre-fill from auth profile + any existing Verifying record
   useEffect(() => {
-    if (user && (user.role === 'Member' || user.role === 'Admin')) {
+    if (!user) return;
+
+    // Already a member — nothing to do here
+    if (user.role === 'Member' || user.role === 'Admin') {
       navigate('/profile', { replace: true });
+      return;
     }
+
+    // Pre-fill name from auth account first (quick, no network call)
+    if (user.firstName) {
+      const authName = [user.firstName, user.lastName].filter(Boolean).join(' ');
+      setFullName(prev => prev || authName);
+    }
+
+    // Then load any previously saved registration data to pre-fill the rest
+    getMyProfile({}).then(profile => {
+      if (!profile.hasRegistered) return;
+      if (profile.status === 'Approved') {
+        navigate('/profile', { replace: true });
+        return;
+      }
+      // Pre-fill all fields from a previous Verifying submission
+      if (profile.fullName) setFullName(profile.fullName);
+      if (profile.phone) setPhone(profile.phone);
+      if (profile.dateOfBirth) setDateOfBirth(profile.dateOfBirth.split('T')[0]);
+      if (profile.hometown) setHometown(profile.hometown);
+      if (profile.neighborhoodInBengaluru) setNeighborhood(profile.neighborhoodInBengaluru);
+      if (profile.profession) setProfession(profile.profession);
+      if (profile.aboutMe) setAboutMe(profile.aboutMe);
+      if (profile.interests?.length) setInterests(profile.interests);
+    }).catch(() => {});
   }, [user, navigate]);
 
   const toggleInterest = (i: string) =>

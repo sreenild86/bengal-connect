@@ -48,8 +48,8 @@ function RegistrationGate() {
     verifyAndApproveMember({})
       .then(result => {
         if (result.approved) {
-          // Reload so the auth context picks up the new "Member" role
-          window.location.reload();
+          // Navigate to profile so the auth context picks up the new "Member" role
+          window.location.href = '/profile';
         } else if (!window.location.pathname.startsWith('/register')) {
           // No valid registration found — send them to fill the form
           navigate('/register', { replace: true });

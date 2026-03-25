@@ -152,22 +152,46 @@ export default function ProfilePage() {
       <form onSubmit={handleSave} className="space-y-6">
         {/* Status Banner */}
         {profile && (
-          <div className={`flex items-center gap-3 p-4 rounded-xl border ${profile.isProfileComplete ? 'bg-green-50 border-green-200 text-green-800' : 'bg-amber-50 border-amber-200 text-amber-800'}`}>
-            {profile.isProfileComplete
-              ? <CheckCircle2 size={20} className="shrink-0" />
-              : <AlertCircle size={20} className="shrink-0" />}
-            <div>
-              <p className="font-semibold text-sm">
-                {profile.isProfileComplete ? 'Profile Complete' : 'Profile Incomplete'}
-              </p>
-              <p className="text-xs opacity-80">
-                {profile.isProfileComplete
-                  ? 'Your profile is up to date. Thank you!'
-                  : 'Add your profession, neighbourhood, and interests to complete your profile.'}
-              </p>
+          <div className={`rounded-xl border ${profile.isProfileComplete ? 'bg-green-50 border-green-200 text-green-800' : 'bg-amber-50 border-amber-200 text-amber-800'}`}>
+            <div className="flex items-center gap-3 p-4">
+              {profile.isProfileComplete
+                ? <CheckCircle2 size={20} className="shrink-0" />
+                : <AlertCircle size={20} className="shrink-0" />}
+              <div className="flex-1 min-w-0">
+                <p className="font-semibold text-sm">
+                  {profile.isProfileComplete ? 'Profile Complete 🎉' : 'Profile Incomplete'}
+                </p>
+                <p className="text-xs opacity-80">
+                  {profile.isProfileComplete
+                    ? 'Your profile is complete. Welcome to the community!'
+                    : 'Add your profession, neighbourhood, and interests to complete your profile.'}
+                </p>
+              </div>
+              {profile.status && (
+                <Badge variant="outline" className="shrink-0 text-xs">{profile.status}</Badge>
+              )}
             </div>
-            {profile.status && (
-              <Badge variant="outline" className="ml-auto shrink-0 text-xs">{profile.status}</Badge>
+
+            {/* WhatsApp community invite — shown when profile is complete & approved */}
+            {profile.isProfileComplete && profile.status === 'Approved' && (
+              <div className="flex items-center gap-3 px-4 pb-4 pt-1 border-t border-green-200 mt-1">
+                <a
+                  href="https://chat.whatsapp.com/DnYncXCuudVCAqbPXXW83i?mode=gi_t"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-2 group"
+                >
+                  <img
+                    src="https://uploads.zite.com/orgid-525266/zite-uploads/7leyc5rnts/JOX5IBX7J1KntWJJ9U9rrOIH6Z3yzlUn_WhatsApp.svg.webp"
+                    alt="WhatsApp"
+                    className="w-9 h-9 object-contain shrink-0"
+                  />
+                  <div>
+                    <p className="text-sm font-semibold group-hover:underline">Join our WhatsApp Community</p>
+                    <p className="text-xs opacity-70">Connect with fellow Bongo Buddies members</p>
+                  </div>
+                </a>
+              </div>
             )}
           </div>
         )}
