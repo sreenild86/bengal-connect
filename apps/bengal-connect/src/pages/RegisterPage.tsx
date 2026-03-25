@@ -81,6 +81,13 @@ export default function RegisterPage() {
           <p className="text-muted-foreground mb-2 text-lg">Thank you for registering!</p>
           <p className="text-muted-foreground mb-8">Your application is under review. We'll get back to you soon.</p>
           <Button asChild><Link to="/">Back to Home</Link></Button>
+          <Link to="https://chat.whatsapp.com/DnYncXCuudVCAqbPXXW83i?mode=gi_t" className="flex items-center gap-2">
+            <img
+              src="https://uploads.zite.com/orgid-525266/zite-uploads/7leyc5rnts/Hbp11G28gjj9kyUgi1KrIX7fKpOi6Jt4_Bongo_Buddies_cultural_emblem.png"
+              alt="Bongo Buddies Bengaluru logo"
+              className="h-11 w-11 rounded-full object-cover"
+            />
+          </Link>
         </div>
       </div>
     );
