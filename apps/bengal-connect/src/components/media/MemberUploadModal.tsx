@@ -7,7 +7,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { uploadFile } from 'zite-file-upload-sdk';
 import { memberSaveMedia, adminSaveMedia } from 'zite-endpoints-sdk';
 import { toast } from 'sonner';
-import { Upload, Play, X, Image as ImageIcon, CheckCircle2, Loader2, AlertCircle } from 'lucide-react';
+import { Upload, Play, X, CheckCircle2, Loader2, AlertCircle, AlertTriangle } from 'lucide-react';
+
+const MAX_FILE_SIZE = 25 * 1024 * 1024; // 25 MB
 
 interface Folder { id: string; folderName?: string; }
 
@@ -26,6 +28,12 @@ interface FileEntry {
   title: string;
   mediaType: 'Image' | 'Video';
   status: 'pending' | 'uploading' | 'done' | 'error';
+  sizeError: boolean;
+}
+
+function formatSize(bytes: number) {
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  return `${(bytes / 1024).toFixed(0)} KB`;
 }
 
 export default function MemberUploadModal({ folders, defaultFolderId, isAdmin, onClose, onSaved }: Props) {
@@ -40,10 +48,12 @@ export default function MemberUploadModal({ folders, defaultFolderId, isAdmin, o
     const entries: FileEntry[] = arr.map(f => ({
       id: `${f.name}-${f.size}-${Date.now()}-${Math.random()}`,
       file: f,
+      // Only create preview for images — avoid loading large video files into memory
       preview: f.type.startsWith('image/') ? URL.createObjectURL(f) : null,
       title: f.name.replace(/\.[^.]+$/, '').replace(/[_-]/g, ' '),
       mediaType: f.type.startsWith('video/') ? 'Video' : 'Image',
       status: 'pending',
+      sizeError: f.size > MAX_FILE_SIZE,
     }));
     setFiles(prev => [...prev, ...entries]);
   };
@@ -53,13 +63,16 @@ export default function MemberUploadModal({ folders, defaultFolderId, isAdmin, o
   const updateTitle = (id: string, title: string) =>
     setFiles(prev => prev.map(f => f.id === id ? { ...f, title } : f));
 
+  const validFiles = files.filter(f => !f.sizeError);
+  const hasInvalidFiles = files.some(f => f.sizeError);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (files.length === 0) return;
+    if (validFiles.length === 0) return;
     setUploading(true);
 
     let successCount = 0;
-    for (const entry of files) {
+    for (const entry of validFiles) {
       setFiles(prev => prev.map(f => f.id === entry.id ? { ...f, status: 'uploading' } : f));
       try {
         const { fileUrl } = await uploadFile({ data: entry.file, filename: entry.file.name });
@@ -91,7 +104,7 @@ export default function MemberUploadModal({ folders, defaultFolderId, isAdmin, o
     }
   };
 
-  const allDone = files.length > 0 && files.every(f => f.status === 'done');
+  const allDone = validFiles.length > 0 && validFiles.every(f => f.status === 'done');
 
   return (
     <Dialog open onOpenChange={uploading ? undefined : onClose}>
@@ -111,17 +124,40 @@ export default function MemberUploadModal({ folders, defaultFolderId, isAdmin, o
             <Upload size={24} className="text-muted-foreground" />
             <div>
               <p className="text-sm font-medium">Tap to select or drop files</p>
-              <p className="text-xs text-muted-foreground mt-0.5">Multiple images & videos supported · up to 25MB each</p>
+              <p className="text-xs text-muted-foreground mt-0.5">Images & videos · max 25 MB per file</p>
             </div>
             <input ref={inputRef} type="file" accept="image/*,video/*" multiple className="hidden"
               onChange={e => { if (e.target.files) addFiles(e.target.files); e.target.value = ''; }} />
           </div>
 
+          {/* Size limit notice for videos */}
+          <div className="flex items-start gap-2 rounded-lg bg-muted/50 border border-border px-3 py-2.5 text-xs text-muted-foreground shrink-0">
+            <AlertTriangle size={13} className="mt-0.5 shrink-0 text-amber-500" />
+            <span>
+              <strong className="text-foreground">Video size limit: 25 MB.</strong>{' '}
+              For longer videos, compress them first using a tool like{' '}
+              <a href="https://www.handbrake.fr" target="_blank" rel="noopener noreferrer"
+                className="underline hover:text-foreground" onClick={e => e.stopPropagation()}>
+                HandBrake
+              </a>{' '}
+              or{' '}
+              <a href="https://www.freeconvert.com/video-compressor" target="_blank" rel="noopener noreferrer"
+                className="underline hover:text-foreground" onClick={e => e.stopPropagation()}>
+                FreeConvert
+              </a>.
+            </span>
+          </div>
+
           {/* File list */}
           {files.length > 0 && (
-            <div className="flex flex-col gap-2 overflow-y-auto max-h-60 pr-1">
+            <div className="flex flex-col gap-2 overflow-y-auto max-h-56 pr-1">
               {files.map(entry => (
-                <div key={entry.id} className="flex items-center gap-3 border border-border rounded-lg p-2 bg-muted/30">
+                <div key={entry.id}
+                  className={`flex items-center gap-3 border rounded-lg p-2 ${
+                    entry.sizeError
+                      ? 'border-destructive/40 bg-destructive/5'
+                      : 'border-border bg-muted/30'
+                  }`}>
                   {/* Thumbnail */}
                   <div className="shrink-0 w-12 h-12 rounded-md overflow-hidden bg-muted flex items-center justify-center border border-border">
                     {entry.preview ? (
@@ -131,21 +167,34 @@ export default function MemberUploadModal({ folders, defaultFolderId, isAdmin, o
                     )}
                   </div>
 
-                  {/* Title input */}
+                  {/* Info */}
                   <div className="flex-1 min-w-0">
-                    <Input
-                      value={entry.title}
-                      onChange={e => updateTitle(entry.id, e.target.value)}
-                      placeholder="Title…"
-                      className="h-8 text-sm"
-                      disabled={entry.status === 'uploading' || entry.status === 'done'}
-                    />
-                    <p className="text-xs text-muted-foreground mt-0.5 truncate">{entry.file.name}</p>
+                    {entry.sizeError ? (
+                      <>
+                        <p className="text-xs font-medium text-destructive truncate">{entry.file.name}</p>
+                        <p className="text-xs text-destructive/80 mt-0.5">
+                          {formatSize(entry.file.size)} — exceeds 25 MB limit
+                        </p>
+                      </>
+                    ) : (
+                      <>
+                        <Input
+                          value={entry.title}
+                          onChange={e => updateTitle(entry.id, e.target.value)}
+                          placeholder="Title…"
+                          className="h-8 text-sm"
+                          disabled={entry.status === 'uploading' || entry.status === 'done'}
+                        />
+                        <p className="text-xs text-muted-foreground mt-0.5 truncate">
+                          {entry.file.name} · {formatSize(entry.file.size)}
+                        </p>
+                      </>
+                    )}
                   </div>
 
                   {/* Status / remove */}
                   <div className="shrink-0">
-                    {entry.status === 'pending' && (
+                    {(entry.status === 'pending' || entry.sizeError) && (
                       <button type="button" onClick={() => removeFile(entry.id)}
                         className="p-1 rounded-full text-muted-foreground hover:text-foreground">
                         <X size={14} />
@@ -184,13 +233,19 @@ export default function MemberUploadModal({ folders, defaultFolderId, isAdmin, o
             </div>
           </div>
 
+          {hasInvalidFiles && validFiles.length === 0 && (
+            <p className="text-xs text-destructive text-center shrink-0">
+              All selected files exceed the 25 MB limit. Please remove them or compress your videos first.
+            </p>
+          )}
+
           <div className="flex gap-2 shrink-0">
-            <Button type="submit" disabled={files.length === 0 || uploading || allDone} className="flex-1">
+            <Button type="submit" disabled={validFiles.length === 0 || uploading || allDone} className="flex-1">
               {uploading
                 ? <><Loader2 size={14} className="animate-spin mr-2" />Uploading…</>
                 : allDone
                   ? 'Done'
-                  : `Upload ${files.length > 0 ? `${files.length} file${files.length > 1 ? 's' : ''}` : ''}`}
+                  : `Upload ${validFiles.length > 0 ? `${validFiles.length} file${validFiles.length > 1 ? 's' : ''}` : ''}`}
             </Button>
             <Button type="button" variant="outline" onClick={onClose} disabled={uploading}>
               {allDone ? 'Close' : 'Cancel'}
