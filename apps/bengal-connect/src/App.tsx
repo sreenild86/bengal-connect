@@ -38,7 +38,14 @@ export default function App() {
               <img
                 src="https://uploads.zite.com/orgid-525266/zite-uploads/7leyc5rnts/R70axAleAmKXkYBT24rLKU2fF54VqdsK_WhatsApp_logo_on_transparent_background.png"
                 alt="WhatsApp"
-                className="w-8 h-8 object-contain"
+                className="w-24 h-24 object-contain"
+              />
+            </Link>
+            <Link to="https://chat.whatsapp.com/DnYncXCuudVCAqbPXXW83i?mode=gi_t" className="font-bold flex items-center gap-1">
+              <img
+                src="https://uploads.zite.com/orgid-525266/zite-uploads/7leyc5rnts/R70axAleAmKXkYBT24rLKU2fF54VqdsK_WhatsApp_logo_on_transparent_background.png"
+                alt="WhatsApp"
+                className="w-24 h-24 object-contain"
               />
             </Link>
           </div>
