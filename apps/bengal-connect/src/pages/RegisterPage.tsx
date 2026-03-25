@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from 'zite-auth-sdk';
 import { registerMember, getFormFields, getMyProfile, verifyAndApproveMember, getApprovedMemberNames } from 'zite-endpoints-sdk';
@@ -28,6 +28,16 @@ function validateIndianPhone(value: string): boolean {
   return INDIAN_PHONE_REGEX.test(cleaned);
 }
 
+// Field types that require dynamic rendering (not a plain text input)
+const DYNAMIC_FIELD_TYPES = new Set([
+  'Radio Select', 'Member Multi Select', 'Dropdown Select', 'Multi Select', 'Long Text', 'Date', 'Number', 'Email', 'Upload Screenshot',
+]);
+
+// Core field keys whose hardcoded rendering should be suppressed when overridden
+const SUPPRESSIBLE_CORE_KEYS = new Set([
+  'profession', 'neighborhoodInBengaluru', 'dateOfBirth', 'aboutMe', 'interests',
+]);
+
 function RegisterSkeleton() {
   return (
     <div className="container mx-auto px-4 py-10 max-w-2xl space-y-4">
@@ -43,13 +53,14 @@ function RegisterSkeleton() {
 // Radio Select field renderer
 function RadioSelectField({ field, value, onChange }: { field: FormField; value: string; onChange: (v: string) => void }) {
   const opts = field.options ? field.options.split(',').map(o => o.trim()).filter(Boolean) : [];
+  if (opts.length === 0) return <p className="text-xs text-muted-foreground italic">No options configured for this field.</p>;
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-2.5">
       {opts.map(opt => (
         <label key={opt} className="flex items-center gap-3 cursor-pointer group">
           <div
             onClick={() => onChange(opt)}
-            className={`w-4 h-4 rounded-full border-2 flex items-center justify-center transition-colors cursor-pointer ${value === opt ? 'border-primary bg-primary' : 'border-muted-foreground/40 group-hover:border-primary'}`}
+            className={`w-4 h-4 rounded-full border-2 flex items-center justify-center transition-colors cursor-pointer shrink-0 ${value === opt ? 'border-primary bg-primary' : 'border-muted-foreground/40 group-hover:border-primary'}`}
           >
             {value === opt && <div className="w-1.5 h-1.5 rounded-full bg-primary-foreground" />}
           </div>
@@ -77,7 +88,7 @@ function MemberMultiSelectField({ value, onChange, members }: { value: string[];
           <label key={m.id} className="flex items-center gap-2.5 px-3 py-2 cursor-pointer hover:bg-muted/40 transition-colors">
             <div
               onClick={() => toggle(m.fullName)}
-              className={`w-4 h-4 rounded border-2 flex items-center justify-center transition-colors cursor-pointer flex-shrink-0 ${value.includes(m.fullName) ? 'border-primary bg-primary' : 'border-muted-foreground/40'}`}
+              className={`w-4 h-4 rounded border-2 flex items-center justify-center transition-colors cursor-pointer shrink-0 ${value.includes(m.fullName) ? 'border-primary bg-primary' : 'border-muted-foreground/40'}`}
             >
               {value.includes(m.fullName) && <svg className="w-2.5 h-2.5 text-primary-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>}
             </div>
@@ -92,19 +103,77 @@ function MemberMultiSelectField({ value, onChange, members }: { value: string[];
   );
 }
 
+// Generic dynamic field renderer (used for both core overrides and custom fields)
+function DynamicField({ field, value, multiValue, onValue, onMultiValue, members }: {
+  field: FormField;
+  value: string;
+  multiValue: string[];
+  onValue: (v: string) => void;
+  onMultiValue: (v: string[]) => void;
+  members: ApprovedMember[];
+}) {
+  const opts = field.options ? field.options.split(',').map(o => o.trim()).filter(Boolean) : [];
+
+  if (field.fieldType === 'Radio Select') {
+    return <RadioSelectField field={field} value={value} onChange={onValue} />;
+  }
+  if (field.fieldType === 'Member Multi Select') {
+    return <MemberMultiSelectField value={multiValue} onChange={onMultiValue} members={members} />;
+  }
+  if (field.fieldType === 'Long Text') {
+    return (
+      <Textarea rows={3} placeholder={field.placeholder ?? ''} value={value}
+        onChange={e => onValue(e.target.value)} required={field.required} />
+    );
+  }
+  if (field.fieldType === 'Multi Select' && opts.length > 0) {
+    return (
+      <div className="flex flex-wrap gap-2">
+        {opts.map(opt => (
+          <button key={opt} type="button"
+            onClick={() => onMultiValue(multiValue.includes(opt) ? multiValue.filter(x => x !== opt) : [...multiValue, opt])}
+            className={`px-3 py-1.5 rounded-full text-sm border transition-colors ${multiValue.includes(opt) ? 'bg-primary text-primary-foreground border-primary' : 'border-border text-muted-foreground hover:border-primary hover:text-primary'}`}>
+            {opt}
+          </button>
+        ))}
+      </div>
+    );
+  }
+  if (opts.length > 0) {
+    // Dropdown Select — render as pills
+    return (
+      <div className="flex flex-wrap gap-2">
+        {opts.map(opt => (
+          <button key={opt} type="button"
+            onClick={() => onValue(value === opt ? '' : opt)}
+            className={`px-3 py-1.5 rounded-full text-sm border transition-colors ${value === opt ? 'bg-primary text-primary-foreground border-primary' : 'border-border text-muted-foreground hover:border-primary hover:text-primary'}`}>
+            {opt}
+          </button>
+        ))}
+      </div>
+    );
+  }
+  return (
+    <Input
+      type={field.fieldType === 'Number' ? 'number' : field.fieldType === 'Email' ? 'email' : field.fieldType === 'Date' ? 'date' : 'text'}
+      placeholder={field.placeholder ?? ''} value={value}
+      onChange={e => onValue(e.target.value)} required={field.required} />
+  );
+}
+
 export default function RegisterPage() {
   const { user, loginWithRedirect } = useAuth();
   const navigate = useNavigate();
 
   const [loadingFields, setLoadingFields] = useState(true);
-  const [customFields, setCustomFields] = useState<FormField[]>([]);
+  const [allFields, setAllFields] = useState<FormField[]>([]);
   const [submitLabel, setSubmitLabel] = useState<string>('Submit Registration');
   const [approvedMembers, setApprovedMembers] = useState<ApprovedMember[]>([]);
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [phoneError, setPhoneError] = useState('');
 
-  // Form fields
+  // Core form state
   const [email, setEmail] = useState('');
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
@@ -114,15 +183,62 @@ export default function RegisterPage() {
   const [profession, setProfession] = useState('');
   const [aboutMe, setAboutMe] = useState('');
   const [interests, setInterests] = useState<string[]>([]);
+  // Custom field values (single + multi)
   const [customValues, setCustomValues] = useState<Record<string, string>>({});
   const [customMultiValues, setCustomMultiValues] = useState<Record<string, string[]>>({});
+
+  // Derive which core fields have been overridden with dynamic types
+  // These should be rendered dynamically and NOT shown as hardcoded inputs
+  const coreOverrideMap = useMemo(() => {
+    const map: Record<string, FormField> = {};
+    for (const f of allFields) {
+      if (f.isCore && f.fieldKey && SUPPRESSIBLE_CORE_KEYS.has(f.fieldKey)) {
+        const originalType = f.fieldKey === 'aboutMe' ? 'Long Text'
+          : f.fieldKey === 'interests' ? 'Multi Select'
+          : f.fieldKey === 'dateOfBirth' ? 'Date'
+          : 'Short Text';
+        if (f.fieldType !== originalType) {
+          map[f.fieldKey] = f;
+        }
+      }
+    }
+    return map;
+  }, [allFields]);
+
+  // Custom (non-core) fields only
+  const customFields = useMemo(() =>
+    allFields.filter(f => !f.isCore),
+  [allFields]);
+
+  // Get value/setter for a core field by key (for dynamic rendering of overridden core fields)
+  const getCoreValue = (key: string): string => {
+    if (key === 'profession') return profession;
+    if (key === 'neighborhoodInBengaluru') return neighborhood;
+    if (key === 'dateOfBirth') return dateOfBirth;
+    if (key === 'aboutMe') return aboutMe;
+    return customValues[key] ?? '';
+  };
+  const getCoreMultiValue = (key: string): string[] => {
+    if (key === 'interests') return interests;
+    return customMultiValues[key] ?? [];
+  };
+  const setCoreValue = (key: string, v: string) => {
+    if (key === 'profession') setProfession(v);
+    else if (key === 'neighborhoodInBengaluru') setNeighborhood(v);
+    else if (key === 'dateOfBirth') setDateOfBirth(v);
+    else if (key === 'aboutMe') setAboutMe(v);
+    else setCustomValues(prev => ({ ...prev, [key]: v }));
+  };
+  const setCoreMultiValue = (key: string, v: string[]) => {
+    if (key === 'interests') setInterests(v);
+    else setCustomMultiValues(prev => ({ ...prev, [key]: v }));
+  };
 
   useEffect(() => {
     getFormFields({ formType: 'Member Registration' })
       .then(res => {
-        setCustomFields(res.fields.filter(f => !f.isCore));
+        setAllFields(res.fields);
         if (res.submitLabel) setSubmitLabel(res.submitLabel);
-        // Fetch member list if any Member Multi Select field exists
         const hasMemberField = res.fields.some(f => f.fieldType === 'Member Multi Select');
         if (hasMemberField) {
           getApprovedMemberNames({}).then(r => setApprovedMembers(r.members)).catch(() => {});
@@ -182,7 +298,6 @@ export default function RegisterPage() {
     }
     if (!hometown.trim()) { toast.error('Hometown is required'); return; }
 
-    // Merge multi-value fields into customValues as comma-separated strings
     const mergedCustom: Record<string, string> = { ...customValues };
     for (const [key, vals] of Object.entries(customMultiValues)) {
       if (vals.length > 0) mergedCustom[key] = vals.join(', ');
@@ -205,14 +320,9 @@ export default function RegisterPage() {
 
       if (user) {
         const result = await verifyAndApproveMember({});
-        if (result.approved) {
-          window.location.href = '/profile';
-          return;
-        } else if (result.missingField) {
-          toast.error(`"${result.missingField}" is required. Please fill it in.`);
-        } else {
-          setSubmitted(true);
-        }
+        if (result.approved) { window.location.href = '/profile'; return; }
+        else if (result.missingField) { toast.error(`"${result.missingField}" is required. Please fill it in.`); }
+        else { setSubmitted(true); }
       } else {
         setSubmitted(true);
       }
@@ -318,12 +428,9 @@ export default function RegisterPage() {
               <div className="space-y-1.5">
                 <Label htmlFor="phone">Phone Number <span className="text-destructive">*</span></Label>
                 <Input
-                  id="phone"
-                  type="tel"
-                  value={phone}
+                  id="phone" type="tel" value={phone}
                   onChange={e => handlePhoneChange(e.target.value)}
-                  placeholder="+91 98765 43210"
-                  required
+                  placeholder="+91 98765 43210" required
                   className={phoneError ? 'border-destructive focus-visible:ring-destructive' : ''}
                 />
                 {phoneError ? (
@@ -332,14 +439,22 @@ export default function RegisterPage() {
                   <p className="text-xs text-green-600">✓ Valid Indian number</p>
                 ) : null}
               </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="dob">Date of Birth</Label>
-                <Input id="dob" type="date" value={dateOfBirth} onChange={e => setDateOfBirth(e.target.value)} />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="profession">Profession</Label>
-                <Input id="profession" value={profession} onChange={e => setProfession(e.target.value)} placeholder="e.g. Software Engineer" />
-              </div>
+
+              {/* Date of Birth: hardcoded only if NOT overridden */}
+              {!coreOverrideMap['dateOfBirth'] && (
+                <div className="space-y-1.5">
+                  <Label htmlFor="dob">Date of Birth</Label>
+                  <Input id="dob" type="date" value={dateOfBirth} onChange={e => setDateOfBirth(e.target.value)} />
+                </div>
+              )}
+
+              {/* Profession: hardcoded only if NOT overridden */}
+              {!coreOverrideMap['profession'] && (
+                <div className="space-y-1.5">
+                  <Label htmlFor="profession">Profession</Label>
+                  <Input id="profession" value={profession} onChange={e => setProfession(e.target.value)} placeholder="e.g. Software Engineer" />
+                </div>
+              )}
             </div>
           </CardContent>
         </Card>
@@ -354,146 +469,92 @@ export default function RegisterPage() {
               <Label htmlFor="hometown">Hometown in Bengal <span className="text-destructive">*</span></Label>
               <Input id="hometown" value={hometown} onChange={e => setHometown(e.target.value)} placeholder="e.g. Kolkata, Siliguri" required />
             </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="neighborhood">Neighbourhood in Bengaluru</Label>
-              <Input id="neighborhood" value={neighborhood} onChange={e => setNeighborhood(e.target.value)} placeholder="e.g. Koramangala, Whitefield" />
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* About & Interests */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">About You</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-5">
-            <div className="space-y-1.5">
-              <Label htmlFor="about">About Me</Label>
-              <Textarea id="about" rows={3} value={aboutMe} onChange={e => setAboutMe(e.target.value)} placeholder="Tell the community a little about yourself…" />
-            </div>
-            <div className="space-y-2">
-              <Label>Interests</Label>
-              <div className="flex flex-wrap gap-2">
-                {INTERESTS.map(i => (
-                  <button
-                    key={i}
-                    type="button"
-                    onClick={() => toggleInterest(i)}
-                    className={`px-3 py-1.5 rounded-full text-sm border transition-colors ${interests.includes(i) ? 'bg-primary text-primary-foreground border-primary' : 'border-border text-muted-foreground hover:border-primary hover:text-primary'}`}
-                  >
-                    {i}
-                  </button>
-                ))}
+            {/* Neighbourhood: hardcoded only if NOT overridden */}
+            {!coreOverrideMap['neighborhoodInBengaluru'] && (
+              <div className="space-y-1.5">
+                <Label htmlFor="neighborhood">Neighbourhood in Bengaluru</Label>
+                <Input id="neighborhood" value={neighborhood} onChange={e => setNeighborhood(e.target.value)} placeholder="e.g. Koramangala, Whitefield" />
               </div>
-            </div>
+            )}
           </CardContent>
         </Card>
 
-        {/* Dynamic custom fields */}
-        {customFields.length > 0 && (
+        {/* About & Interests — only if NOT overridden */}
+        {(!coreOverrideMap['aboutMe'] || !coreOverrideMap['interests']) && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">About You</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-5">
+              {!coreOverrideMap['aboutMe'] && (
+                <div className="space-y-1.5">
+                  <Label htmlFor="about">About Me</Label>
+                  <Textarea id="about" rows={3} value={aboutMe} onChange={e => setAboutMe(e.target.value)} placeholder="Tell the community a little about yourself…" />
+                </div>
+              )}
+              {!coreOverrideMap['interests'] && (
+                <div className="space-y-2">
+                  <Label>Interests</Label>
+                  <div className="flex flex-wrap gap-2">
+                    {INTERESTS.map(i => (
+                      <button key={i} type="button" onClick={() => toggleInterest(i)}
+                        className={`px-3 py-1.5 rounded-full text-sm border transition-colors ${interests.includes(i) ? 'bg-primary text-primary-foreground border-primary' : 'border-border text-muted-foreground hover:border-primary hover:text-primary'}`}>
+                        {i}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Dynamic section: overridden core fields + custom non-core fields */}
+        {(Object.keys(coreOverrideMap).length > 0 || customFields.length > 0) && (
           <Card>
             <CardHeader>
               <CardTitle className="text-base">Additional Information</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
-              {customFields.map(field => {
-                const key = field.fieldKey ?? field.id;
-                const opts = field.options ? field.options.split(',').map(o => o.trim()).filter(Boolean) : [];
-
-                if (field.fieldType === 'Radio Select') {
+            <CardContent className="space-y-5">
+              {/* Overridden core fields rendered dynamically (in original sort order) */}
+              {allFields
+                .filter(f => f.isCore && f.fieldKey && coreOverrideMap[f.fieldKey])
+                .map(field => {
+                  const key = field.fieldKey!;
                   return (
                     <div key={field.id} className="space-y-2">
-                      <Label>{field.fieldLabel}{field.required && <span className="text-destructive ml-1">*</span>}</Label>
-                      <RadioSelectField
+                      <Label>
+                        {field.fieldLabel}
+                        {field.required && <span className="text-destructive ml-1">*</span>}
+                      </Label>
+                      <DynamicField
                         field={field}
-                        value={customValues[key] ?? ''}
-                        onChange={v => setCustomValues(prev => ({ ...prev, [key]: v }))}
-                      />
-                    </div>
-                  );
-                }
-
-                if (field.fieldType === 'Member Multi Select') {
-                  return (
-                    <div key={field.id} className="space-y-2">
-                      <Label>{field.fieldLabel}{field.required && <span className="text-destructive ml-1">*</span>}</Label>
-                      <MemberMultiSelectField
-                        value={customMultiValues[key] ?? []}
-                        onChange={v => setCustomMultiValues(prev => ({ ...prev, [key]: v }))}
+                        value={getCoreValue(key)}
+                        multiValue={getCoreMultiValue(key)}
+                        onValue={v => setCoreValue(key, v)}
+                        onMultiValue={v => setCoreMultiValue(key, v)}
                         members={approvedMembers}
                       />
                     </div>
                   );
-                }
+                })}
 
-                if (field.fieldType === 'Long Text') {
-                  return (
-                    <div key={field.id} className="space-y-1.5">
-                      <Label>{field.fieldLabel}{field.required && <span className="text-destructive ml-1">*</span>}</Label>
-                      <Textarea
-                        rows={3}
-                        placeholder={field.placeholder ?? ''}
-                        value={customValues[key] ?? ''}
-                        onChange={e => setCustomValues(prev => ({ ...prev, [key]: e.target.value }))}
-                        required={field.required}
-                      />
-                    </div>
-                  );
-                }
-
-                if (field.fieldType === 'Multi Select' && opts.length > 0) {
-                  const selected = (customMultiValues[key] ?? []);
-                  return (
-                    <div key={field.id} className="space-y-2">
-                      <Label>{field.fieldLabel}{field.required && <span className="text-destructive ml-1">*</span>}</Label>
-                      <div className="flex flex-wrap gap-2">
-                        {opts.map(opt => (
-                          <button
-                            key={opt}
-                            type="button"
-                            onClick={() => setCustomMultiValues(prev => {
-                              const cur = prev[key] ?? [];
-                              return { ...prev, [key]: cur.includes(opt) ? cur.filter(x => x !== opt) : [...cur, opt] };
-                            })}
-                            className={`px-3 py-1.5 rounded-full text-sm border transition-colors ${selected.includes(opt) ? 'bg-primary text-primary-foreground border-primary' : 'border-border text-muted-foreground hover:border-primary hover:text-primary'}`}
-                          >
-                            {opt}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  );
-                }
-
-                if (opts.length > 0) {
-                  return (
-                    <div key={field.id} className="space-y-1.5">
-                      <Label>{field.fieldLabel}{field.required && <span className="text-destructive ml-1">*</span>}</Label>
-                      <div className="flex flex-wrap gap-2">
-                        {opts.map(opt => (
-                          <button
-                            key={opt}
-                            type="button"
-                            onClick={() => setCustomValues(prev => ({ ...prev, [key]: opt }))}
-                            className={`px-3 py-1.5 rounded-full text-sm border transition-colors ${customValues[key] === opt ? 'bg-primary text-primary-foreground border-primary' : 'border-border text-muted-foreground hover:border-primary hover:text-primary'}`}
-                          >
-                            {opt}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  );
-                }
-
+              {/* Non-core custom fields */}
+              {customFields.map(field => {
+                const key = field.fieldKey ?? field.id;
                 return (
-                  <div key={field.id} className="space-y-1.5">
-                    <Label>{field.fieldLabel}{field.required && <span className="text-destructive ml-1">*</span>}</Label>
-                    <Input
-                      type={field.fieldType === 'Number' ? 'number' : field.fieldType === 'Email' ? 'email' : field.fieldType === 'Date' ? 'date' : 'text'}
-                      placeholder={field.placeholder ?? ''}
+                  <div key={field.id} className="space-y-2">
+                    <Label>
+                      {field.fieldLabel}
+                      {field.required && <span className="text-destructive ml-1">*</span>}
+                    </Label>
+                    <DynamicField
+                      field={field}
                       value={customValues[key] ?? ''}
-                      onChange={e => setCustomValues(prev => ({ ...prev, [key]: e.target.value }))}
-                      required={field.required}
+                      multiValue={customMultiValues[key] ?? []}
+                      onValue={v => setCustomValues(prev => ({ ...prev, [key]: v }))}
+                      onMultiValue={v => setCustomMultiValues(prev => ({ ...prev, [key]: v }))}
+                      members={approvedMembers}
                     />
                   </div>
                 );
