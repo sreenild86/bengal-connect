@@ -32,7 +32,7 @@ export default createEndpoint({
     recentMatches: z.array(matchSchema),
   }),
   execute: async () => {
-    // Find active tournaments (In Progress first, then Registration Closed/Open)
+    // Find active tournaments
     const { records: tournaments } = await Tournaments.findAll({
       filters: { status: { in: ['In Progress', 'Registration Closed', 'Registration Open'] } },
       limit: 10,
@@ -42,16 +42,38 @@ export default createEndpoint({
       return { tournament: null, liveMatches: [], upcomingMatches: [], recentMatches: [] };
     }
 
-    // Prefer "In Progress", then most recent by startDate
-    const sorted = tournaments.sort((a, b) => {
-      const order: Record<string, number> = { 'In Progress': 0, 'Registration Closed': 1, 'Registration Open': 2 };
-      const diff = (order[a.status ?? ''] ?? 9) - (order[b.status ?? ''] ?? 9);
-      if (diff !== 0) return diff;
-      return (b.startDate ?? '').localeCompare(a.startDate ?? '');
+    // Fetch fixtures for ALL active tournaments to find the one with live matches
+    const allFixtures = await Promise.all(
+      tournaments.map(async (t) => {
+        const { records } = await TournamentFixtures.findAll({
+          filters: { tournament: t.id },
+          limit: 100,
+        });
+        return { tournament: t, fixtures: records };
+      })
+    );
+
+    // Prioritize: tournament with live fixtures > "In Progress" status > most fixtures > nearest start date
+    const scored = allFixtures.map(({ tournament: t, fixtures }) => {
+      const liveCount = fixtures.filter(f => f.status === 'Live').length;
+      const hasFixtures = fixtures.length > 0 ? 1 : 0;
+      const statusOrder: Record<string, number> = { 'In Progress': 3, 'Registration Closed': 2, 'Registration Open': 1 };
+      return {
+        tournament: t,
+        fixtures,
+        score: liveCount * 1000 + hasFixtures * 100 + (statusOrder[t.status ?? ''] ?? 0),
+      };
     });
 
-    const tournament = sorted[0];
-    const tournamentId = tournament.id;
+    scored.sort((a, b) => {
+      if (b.score !== a.score) return b.score - a.score;
+      // Tie-break: nearest upcoming start date
+      return (a.tournament.startDate ?? '').localeCompare(b.tournament.startDate ?? '');
+    });
+
+    const best = scored[0];
+    const tournament = best.tournament;
+    const fixtures = best.fixtures;
 
     // Get sport info
     const sportId = Array.isArray(tournament.sport) ? tournament.sport[0] : tournament.sport;
@@ -64,12 +86,6 @@ export default createEndpoint({
         sportEmoji = sport.emoji ?? '🏆';
       }
     }
-
-    // Fetch all fixtures for this tournament
-    const { records: fixtures } = await TournamentFixtures.findAll({
-      filters: { tournament: tournamentId },
-      limit: 100,
-    });
 
     const mapMatch = (f: typeof fixtures[0]) => ({
       id: f.id,
@@ -99,7 +115,7 @@ export default createEndpoint({
 
     return {
       tournament: {
-        id: tournamentId,
+        id: tournament.id,
         name: tournament.tournamentName ?? '',
         sportName,
         sportEmoji,
