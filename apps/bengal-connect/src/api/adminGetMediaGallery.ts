@@ -35,11 +35,22 @@ export default createEndpoint({
   execute: async ({ context }) => {
     if (context.user.role !== 'Admin' && context.user.role !== 'Super Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
 
-    const [foldersRes, mediaRes, eventsRes] = await Promise.all([
+    const [foldersRes, eventsRes] = await Promise.all([
       MediaFolders.findAll({}),
-      Media.findAll({}),
       Events.findAll({}),
     ]);
+
+    // Paginate through all media records
+    const allMediaRecords: Awaited<ReturnType<typeof Media.findAll>>['records'] = [];
+    let offset = 0;
+    let hasMore = true;
+    while (hasMore) {
+      const page = await Media.findAll({ offset, limit: 2000 });
+      allMediaRecords.push(...page.records);
+      hasMore = page.hasMore;
+      offset += page.records.length;
+    }
+    const mediaRes = { records: allMediaRecords };
 
     const eventsMap = Object.fromEntries(eventsRes.records.map(e => [e.id, e.eventTitle]));
 

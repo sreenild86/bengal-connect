@@ -251,7 +251,6 @@ export default function MediaPage() {
       } else {
         const r = await getMediaGallery({
           folderId: folderId === 'all' ? undefined : folderId,
-          offset,
         });
         const loadedFolders = r.folders as Folder[];
         if (replace) setFolders(loadedFolders);

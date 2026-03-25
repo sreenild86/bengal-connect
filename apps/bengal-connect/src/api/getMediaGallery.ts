@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { createEndpoint, MediaFolders, Media, Events } from 'zite-integrations-backend-sdk';
+import { createEndpoint, MediaFolders, Media, Events, MediaRecordType } from 'zite-integrations-backend-sdk';
 
 const mediaSchema = z.object({
   id: z.string(),
@@ -21,32 +21,56 @@ const folderSchema = z.object({
   eventId: z.string().optional(),
   eventTitle: z.string().optional(),
   createdAt: z.string().optional(),
+  mediaCount: z.number(),
   media: z.array(mediaSchema),
 });
 
 export default createEndpoint({
-  description: 'Get published media gallery organised by folders (public)',
-  inputSchema: z.object({}),
+  description: 'Get published media gallery organised by folders (public). Fetches all published media.',
+
+  inputSchema: z.object({
+    folderId: z.string().optional(),
+  }),
   outputSchema: z.object({
     folders: z.array(folderSchema),
     unfolderedMedia: z.array(mediaSchema),
+    hasMoreMedia: z.boolean(),
   }),
-  execute: async () => {
-    const [foldersRes, mediaRes, eventsRes] = await Promise.all([
+  execute: async ({ input }) => {
+    const [foldersRes, eventsRes] = await Promise.all([
       MediaFolders.findAll({ filters: { status: 'Published' } }),
-      Media.findAll({ filters: { status: 'Published' } }),
-      Events.findAll({}),
+      Events.findAll({ fields: ['id', 'eventTitle'] }),
     ]);
 
     const eventsMap = Object.fromEntries(eventsRes.records.map(e => [e.id, e.eventTitle]));
 
+    // Fetch ALL published media by paginating through all pages
+    const allMedia: MediaRecordType[] = [];
+    let offset = 0;
+    let hasMore = true;
+    while (hasMore) {
+      const mediaFilters: Record<string, unknown> = { status: 'Published' };
+      if (input.folderId && input.folderId !== 'all') {
+        mediaFilters.folder = input.folderId;
+      }
+      const page = await Media.findAll({
+        filters: mediaFilters,
+        offset,
+        limit: 2000,
+      });
+      allMedia.push(...page.records);
+      hasMore = page.hasMore;
+      offset += page.records.length;
+    }
+
     const folders = foldersRes.records.map(folder => {
-      const folderMedia = mediaRes.records
+      const folderMedia = allMedia
         .filter(m => {
           const fId = Array.isArray(m.folder) ? m.folder[0] : m.folder;
           return fId === folder.id;
         })
         .map(m => ({ ...m, folderId: folder.id, uploadedBy: m.uploadedBy }));
+
       const eventId = Array.isArray(folder.event) ? folder.event[0] : folder.event;
       return {
         id: folder.id,
@@ -56,14 +80,15 @@ export default createEndpoint({
         eventId: eventId ?? undefined,
         eventTitle: eventId ? eventsMap[eventId] : undefined,
         createdAt: folder.createdAt,
+        mediaCount: folderMedia.length,
         media: folderMedia,
       };
     });
 
-    const unfolderedMedia = mediaRes.records
+    const unfolderedMedia = allMedia
       .filter(m => !m.folder || (Array.isArray(m.folder) ? m.folder.length === 0 : !m.folder))
       .map(m => ({ ...m, folderId: undefined }));
 
-    return { folders, unfolderedMedia };
+    return { folders, unfolderedMedia, hasMoreMedia: false };
   },
 });
