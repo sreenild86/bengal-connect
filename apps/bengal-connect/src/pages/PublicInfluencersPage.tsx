@@ -2,9 +2,9 @@ import { useEffect, useState, useRef, useCallback, useMemo } from 'react';
 import { getPublicInfluencers } from 'zite-endpoints-sdk';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { Instagram, ExternalLink, Youtube, Sparkles } from 'lucide-react';
+import { Instagram, ExternalLink, Youtube, Sparkles, ShieldCheck } from 'lucide-react';
 
-type Influencer = { id: string; memberName: string; instagramLink: string; youtubeLink: string; profilePhotoUrl: string };
+type Influencer = { id: string; memberName: string; instagramLink: string; youtubeLink: string; profilePhotoUrl: string; isAdmin: boolean };
 
 const CARD_HEIGHT = 260; // approximate card height in px
 const OVERSCAN = 4; // extra rows above/below viewport
@@ -192,7 +192,10 @@ function ProfileCard({ influencer, type }: { influencer: Influencer; type: 'inst
         )}
       </div>
       <div className="p-3 text-center flex-1 flex flex-col justify-center">
-        <p className="font-semibold text-sm text-foreground truncate">{influencer.memberName}</p>
+        <p className="font-semibold text-sm text-foreground truncate flex items-center justify-center gap-1">
+          {influencer.memberName}
+          {influencer.isAdmin && <ShieldCheck size={13} className="text-primary shrink-0" />}
+        </p>
         <p className="text-xs text-primary flex items-center justify-center gap-1 mt-1">
           <Icon size={12} />
           {type === 'instagram' ? `@${extractHandle(link)}` : extractHandle(link)}

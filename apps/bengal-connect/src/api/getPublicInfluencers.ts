@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { createEndpoint, InfluencerRequests } from 'zite-integrations-backend-sdk';
+import { createEndpoint, InfluencerRequests, Users } from 'zite-integrations-backend-sdk';
 
 export default createEndpoint({
   inputSchema: z.object({}),
@@ -10,12 +10,16 @@ export default createEndpoint({
       instagramLink: z.string(),
       youtubeLink: z.string(),
       profilePhotoUrl: z.string(),
+      isAdmin: z.boolean(),
     })),
   }),
   execute: async () => {
-    const { records } = await InfluencerRequests.findAll({
-      filters: { status: 'Approved' },
-    });
+    const [{ records }, { records: adminUsers }] = await Promise.all([
+      InfluencerRequests.findAll({ filters: { status: 'Approved' } }),
+      Users.findAll({ filters: { role: { in: ['Admin', 'Super Admin'] } }, fields: ['email'] }),
+    ]);
+
+    const adminEmails = new Set(adminUsers.map(u => (u.email ?? '').toLowerCase()));
 
     const influencers = records
       .filter(r => (r.instagramLink && r.instagramLink.trim() !== '') || (r.youTubeLink && r.youTubeLink.trim() !== ''))
@@ -25,7 +29,9 @@ export default createEndpoint({
         instagramLink: r.instagramLink ?? '',
         youtubeLink: r.youTubeLink ?? '',
         profilePhotoUrl: r.profilePhotoUrl ?? '',
-      }));
+        isAdmin: adminEmails.has((r.memberEmail ?? '').toLowerCase()),
+      }))
+      .sort((a, b) => (a.isAdmin === b.isAdmin ? 0 : a.isAdmin ? -1 : 1));
 
     return { influencers };
   },
