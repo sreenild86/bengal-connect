@@ -54,7 +54,11 @@ export default function HomePage() {
           </div>)}
 
         <div className="relative z-10 h-full flex flex-col items-center justify-center text-center px-4">
-          <div className="text-5xl mb-4">🌿</div>
+          <img
+            src="https://images.fillout.com/orgid-525266/flowpublicid-7leyc5rnts/widgetid-default/8yto2rMTWnhbH3kw8icneo/pasted-image-1775753706798.jpeg"
+            alt="Bongo Buddies Bengaluru logo"
+            className="h-11 w-11 rounded-full object-cover"
+          />
           <h1 className='md:text-6xl font-bold text-white mb-3 drop-shadow-lg text-5xl'>বঙ্গ বাডিজ ইন বেঙ্গালুরু</h1>
           {currentSlide && <>
               <p className="text-lg md:text-xl text-white/85 mb-1 max-w-xl drop-shadow">{currentSlide.caption}</p>
