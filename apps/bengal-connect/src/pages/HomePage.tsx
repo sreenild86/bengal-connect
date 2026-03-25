@@ -91,15 +91,17 @@ export default function HomePage() {
           <div className="container mx-auto px-4 absolute items-center justify-center h-48 w-48 top-0">
             <img src="https://uploads.zite.com/orgid-525266/zite-uploads/7leyc5rnts/Hbp11G28gjj9kyUgi1KrIX7fKpOi6Jt4_Bongo_Buddies_cultural_emblem.png" alt="Bongo Buddies Bengaluru logo" className="w-48 h-48 object-cover" />
           </div>
-          <h1 className='md:text-6xl font-bold text-white drop-shadow-lg text-5xl mt-12 mb-3'>বঙ্গ বাডিজ ইন বেঙ্গালুরু</h1>
-          {currentSlide && <>
-              <p className="text-lg md:text-xl text-white/85 mb-1 max-w-xl drop-shadow">{currentSlide.caption}</p>
-              <span className="text-sm text-amber-300 font-semibold mb-8 tracking-widest uppercase">{currentSlide.label}</span>
-            </>}
-          {!currentSlide && <div className="mb-8" />}
-          <div className="flex flex-wrap gap-3 justify-center">
-            <Button asChild size="lg" className="shadow-lg"><Link to="/events">Poila Baishakh Registration</Link></Button>
-            <Button asChild size="lg" variant="outline" className="border-white text-black hover:bg-white/20 backdrop-blur-sm"><Link to="/register">Register as a new member!</Link></Button>
+          <div className="container mx-auto px-4 absolute items-center justify-center bottom-0">
+            <h1 className='md:text-6xl font-bold text-white drop-shadow-lg text-5xl mt-12 mb-3'>বঙ্গ বাডিজ ইন বেঙ্গালুরু</h1>
+            {currentSlide && <>
+                <p className="text-lg md:text-xl text-white/85 mb-1 max-w-xl drop-shadow">{currentSlide.caption}</p>
+                <span className="text-sm text-amber-300 font-semibold mb-8 tracking-widest uppercase">{currentSlide.label}</span>
+              </>}
+            {!currentSlide && <div className="mb-8" />}
+            <div className="flex flex-wrap gap-3 justify-center">
+              <Button asChild size="lg" className="shadow-lg"><Link to="/events">Poila Baishakh Registration</Link></Button>
+              <Button asChild size="lg" variant="outline" className="border-white text-black hover:bg-white/20 backdrop-blur-sm"><Link to="/register">Register as a new member!</Link></Button>
+            </div>
           </div>
         </div>
 
