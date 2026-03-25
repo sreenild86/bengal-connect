@@ -1,0 +1,71 @@
+import { z } from 'zod';
+import { createEndpoint, Users, Members, NdaAgreements, ZiteError } from 'zite-integrations-backend-sdk';
+
+export default createEndpoint({
+  authenticated: true,
+  inputSchema: z.object({}),
+  outputSchema: z.object({
+    targets: z.array(z.object({
+      email: z.string(),
+      name: z.string(),
+      role: z.string(),
+      hasNda: z.boolean(),
+      ndaStatus: z.string().optional(),
+    })),
+  }),
+  execute: async ({ context }) => {
+    if (context.user.role !== 'Super Admin')
+      throw new ZiteError({ code: 'FORBIDDEN', message: 'Super Admin only' });
+
+    // Get all users who are Admin or have volunteer custom role
+    const [usersRes, membersRes, ndasRes] = await Promise.all([
+      Users.findAll({ limit: 500 }),
+      Members.findAll({ filters: { status: 'Approved' }, limit: 2000, fields: ['email', 'fullName', 'customRole'] }),
+      NdaAgreements.findAll({ limit: 2000, fields: ['memberEmail', 'status'] }),
+    ]);
+
+    const ndaByEmail = new Map<string, string>();
+    for (const nda of ndasRes.records) {
+      if (nda.memberEmail) ndaByEmail.set(nda.memberEmail.toLowerCase(), nda.status ?? 'Pending');
+    }
+
+    const memberByEmail = new Map<string, { fullName?: string; customRole?: string }>();
+    for (const m of membersRes.records) {
+      if (m.email) memberByEmail.set(m.email.toLowerCase(), { fullName: m.fullName, customRole: m.customRole });
+    }
+
+    const targets: Array<{ email: string; name: string; role: string; hasNda: boolean; ndaStatus?: string }> = [];
+
+    for (const u of usersRes.records) {
+      const email = (u.email ?? '').toLowerCase();
+      if (!email) continue;
+      const userRole = u.role ?? 'Member';
+      const member = memberByEmail.get(email);
+      const memberRoles = (member?.customRole ?? '').split(',').map(r => r.trim().toLowerCase());
+      const isVolunteer = memberRoles.includes('volunteer');
+
+      // Only show Admins and Volunteers (not Super Admins, not plain Members)
+      if (userRole === 'Super Admin') continue;
+      if (userRole !== 'Admin' && !isVolunteer) continue;
+
+      const ndaStatus = ndaByEmail.get(email);
+      const displayRole = userRole === 'Admin' ? 'Admin' : 'Volunteer';
+
+      targets.push({
+        email,
+        name: member?.fullName ?? u.firstName ?? email,
+        role: displayRole,
+        hasNda: !!ndaStatus,
+        ndaStatus,
+      });
+    }
+
+    // Sort: no NDA first, then by name
+    targets.sort((a, b) => {
+      if (a.hasNda !== b.hasNda) return a.hasNda ? 1 : -1;
+      return a.name.localeCompare(b.name);
+    });
+
+    return { targets };
+  },
+});

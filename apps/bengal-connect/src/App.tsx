@@ -23,6 +23,7 @@ import MySubmissionsPage from '@/pages/MySubmissionsPage';
 import CustomPageView from '@/pages/CustomPageView';
 import PageBackground from '@/components/PageBackground';
 import BirthdayOverlay from '@/components/BirthdayOverlay';
+import NdaBanner from '@/components/NdaBanner';
 import { getBirthdayData, getMyProfile, verifyAndApproveMember, getNavConfig, cleanupOldMessages } from 'zite-endpoints-sdk';
 import type { GetNavConfigOutputType } from 'zite-endpoints-sdk';
 import { Button } from '@/components/ui/button';
@@ -264,6 +265,7 @@ function AppContent() {
   return (
     <NavConfigContext.Provider value={navConfig}>
       <BirthdayGate />
+      <NdaBanner />
       <PageBackground />
       <div className="min-h-screen text-foreground flex flex-col" style={{ backgroundColor: 'transparent' }}>
         <Navbar />

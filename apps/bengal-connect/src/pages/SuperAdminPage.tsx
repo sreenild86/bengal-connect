@@ -23,8 +23,9 @@ import { toast } from 'sonner';
 import {
   ShieldCheck, Users, UserCog, Activity, Search,
   Crown, Shield, User, Clock, Phone, RefreshCw,
-  ChevronLeft, ChevronRight, Download,
+  ChevronLeft, ChevronRight, Download, FileText,
 } from 'lucide-react';
+import NdaManagementPanel from '@/components/admin/NdaManagementPanel';
 import { format } from 'date-fns';
 import { useDebouncedCallback } from 'use-debounce';
 
@@ -428,6 +429,7 @@ function ActivitiesTab({ roleFilter, title, description, emptyText }: {
 /* ─── Tab Config ─── */
 const TAB_OPTIONS = [
   { value: 'roles', label: '🔄 Change Roles' },
+  { value: 'nda', label: '📝 NDA Management' },
   { value: 'admin-activity', label: '🛡️ Admin Activities' },
   { value: 'volunteer-activity', label: '🤝 Volunteer Activities' },
 ];
@@ -525,6 +527,11 @@ export default function SuperAdminPage() {
             <p className="text-sm text-muted-foreground">Promote a Member to Admin or demote an Admin to Member.</p>
           </div>
           <UsersTab userId={user.id} onRoleChange={() => { if (stats) loadStats(); }} />
+        </TabsContent>
+
+        {/* NDA Management */}
+        <TabsContent value="nda">
+          <NdaManagementPanel />
         </TabsContent>
 
         {/* Admin Activities */}
