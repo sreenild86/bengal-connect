@@ -14,8 +14,13 @@ export default createEndpoint({
         throw new ZiteError({ code: 'FORBIDDEN', message: 'Volunteer access required' });
       }
     }
-    const TRUSTED_EMAIL = 'snild1986@gmail.com';
-    const isTrusted = context.user.email?.toLowerCase() === TRUSTED_EMAIL;
+    const isSuperAdmin = context.user.role === 'Super Admin';
+    let isTrusted = isSuperAdmin;
+    if (!isTrusted) {
+      const mem = await Members.findOne({ filters: { email: context.user.email }, fields: ['customRole'] });
+      const roles = (mem?.customRole ?? '').split(',').map(r => r.trim().toLowerCase());
+      isTrusted = roles.includes('pda');
+    }
     const target = await Members.findOne({ id: input.memberId, fields: ['phone'] });
     const phone = (target?.phone as string) ?? '';
     return { phone: isTrusted ? phone : (phone ? phone.replace(/.(?=.{4})/g, '•') : '') };

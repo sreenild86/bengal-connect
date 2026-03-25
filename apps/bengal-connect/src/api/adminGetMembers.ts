@@ -27,8 +27,14 @@ export default createEndpoint({
   }),
   execute: async ({ context }) => {
     if (context.user.role !== 'Admin' && context.user.role !== 'Super Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
-    const TRUSTED_EMAIL = 'snild1986@gmail.com';
-    const isTrusted = context.user.email?.toLowerCase() === TRUSTED_EMAIL;
+    // Super Admins always see unmasked data; Admins/Volunteers with PDA role also see it
+    const isSuperAdmin = context.user.role === 'Super Admin';
+    let isTrusted = isSuperAdmin;
+    if (!isTrusted) {
+      const member = await Members.findOne({ filters: { email: context.user.email }, fields: ['customRole'] });
+      const roles = (member?.customRole ?? '').split(',').map(r => r.trim().toLowerCase());
+      isTrusted = roles.includes('pda');
+    }
 
     // Paginate through all records (max 2000 per request)
     const allRecords: import('zite-integrations-backend-sdk').MembersRecordType[] = [];

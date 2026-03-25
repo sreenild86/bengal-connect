@@ -10,8 +10,13 @@ export default createEndpoint({
   }),
   execute: async ({ context }) => {
     if (context.user.role !== 'Admin' && context.user.role !== 'Super Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
-    const TRUSTED_EMAIL = 'snild1986@gmail.com';
-    const isTrusted = context.user.email?.toLowerCase() === TRUSTED_EMAIL;
+    const isSuperAdmin = context.user.role === 'Super Admin';
+    let isTrusted = isSuperAdmin;
+    if (!isTrusted) {
+      const mem = await Members.findOne({ filters: { email: context.user.email }, fields: ['customRole'] });
+      const roles = (mem?.customRole ?? '').split(',').map(r => r.trim().toLowerCase());
+      isTrusted = roles.includes('pda');
+    }
     const [rolesResult, membersResult] = await Promise.all([
       CustomRoles.findAll({ limit: 200 }),
       Members.findAll({ filters: { status: 'Approved' }, limit: 500 }),

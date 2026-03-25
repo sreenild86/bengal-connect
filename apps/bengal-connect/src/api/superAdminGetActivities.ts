@@ -60,8 +60,13 @@ export default createEndpoint({
       return r.includes('volunteer') || r === 'member';
     });
 
-    const TRUSTED_EMAIL = 'snild1986@gmail.com';
-    const isTrusted = context.user.email?.toLowerCase() === TRUSTED_EMAIL;
+    const isSuperAdmin = context.user.role === 'Super Admin';
+    let isTrusted = isSuperAdmin;
+    if (!isTrusted) {
+      const mem = await Members.findOne({ filters: { email: context.user.email }, fields: ['customRole'] });
+      const roles = (mem?.customRole ?? '').split(',').map(r => r.trim().toLowerCase());
+      isTrusted = roles.includes('pda');
+    }
     const maskEmail = (e: string) => isTrusted ? e : (e ? e.replace(/(.{2}).*(@.*)/, '$1•••$2') : '');
     const maskPhone = (p: string) => isTrusted ? p : (p ? p.replace(/.(?=.{4})/g, '•') : '');
 

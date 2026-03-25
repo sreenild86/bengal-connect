@@ -40,8 +40,13 @@ export default createEndpoint({
       if (m.email && m.phone) phoneByEmail[m.email.toLowerCase()] = m.phone;
     }
 
-    const TRUSTED_EMAIL = 'snild1986@gmail.com';
-    const isTrusted = context.user.email?.toLowerCase() === TRUSTED_EMAIL;
+    const isSuperAdmin = context.user.role === 'Super Admin';
+    let isTrusted = isSuperAdmin;
+    if (!isTrusted) {
+      const mem = await Members.findOne({ filters: { email: context.user.email }, fields: ['customRole'] });
+      const roles = (mem?.customRole ?? '').split(',').map(r => r.trim().toLowerCase());
+      isTrusted = roles.includes('pda');
+    }
 
     let users = usersRes.records.map(u => ({
       id: u.id,
