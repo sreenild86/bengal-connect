@@ -21,6 +21,8 @@ import FormPage from '@/pages/FormPage';
 import MySubmissionsPage from '@/pages/MySubmissionsPage';
 import CustomPageView from '@/pages/CustomPageView';
 import CommunityRulesPage from '@/pages/CommunityRulesPage';
+import InfluencerPage from '@/pages/InfluencerPage';
+import PublicInfluencersPage from '@/pages/PublicInfluencersPage';
 import PageBackground from '@/components/PageBackground';
 import PublicChatbot from '@/components/PublicChatbot';
 import BirthdayOverlay from '@/components/BirthdayOverlay';
@@ -314,6 +316,8 @@ function AppContent() {
             <Route path="/forms/:formId" element={<FormPage />} />
             <Route path="/my-submissions" element={<MySubmissionsPage />} />
             <Route path="/community-rules" element={<CommunityRulesPage />} />
+            <Route path="/influencer" element={<InfluencerPage />} />
+            <Route path="/influencers" element={<PublicInfluencersPage />} />
             <Route path="/pages/:slug" element={<CustomPageView />} />
           </Routes>
         </main>
