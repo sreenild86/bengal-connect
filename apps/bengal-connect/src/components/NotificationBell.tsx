@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from 'zite-auth-sdk';
 import { getMyNotifications, GetMyNotificationsOutputType } from 'zite-endpoints-sdk';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Bell, ThumbsUp, ThumbsDown, MessageCircle, Cake, ImageIcon, BookOpen, ArrowRight, ClipboardCheck, MessageSquare, AtSign } from 'lucide-react';
@@ -7,21 +8,21 @@ import { Bell, ThumbsUp, ThumbsDown, MessageCircle, Cake, ImageIcon, BookOpen, A
 type Notifs = GetMyNotificationsOutputType;
 
 const POLL_INTERVAL_MS = 15 * 1000; // 15 seconds for near real-time updates
-const LS_KEY = 'bbb_notif_acknowledged_total';
+
+// We store the last-seen total per user email to avoid stale counts across sessions
+function getSeenKey(email: string) { return `bbb_notif_seen_${email}`; }
+function getSeen(email: string): number {
+  return parseInt(localStorage.getItem(getSeenKey(email)) ?? '0', 10) || 0;
+}
+function setSeen(email: string, total: number) {
+  localStorage.setItem(getSeenKey(email), String(total));
+}
 
 function todayMMDD(): string {
   const now = new Date();
   const mm = String(now.getMonth() + 1).padStart(2, '0');
   const dd = String(now.getDate()).padStart(2, '0');
   return `${mm}-${dd}`;
-}
-
-function getAcknowledged(): number {
-  return parseInt(localStorage.getItem(LS_KEY) ?? '0', 10) || 0;
-}
-
-function setAcknowledged(total: number) {
-  localStorage.setItem(LS_KEY, String(total));
 }
 
 function BadgeDot({ count }: { count: number }) {
@@ -34,14 +35,9 @@ function BadgeDot({ count }: { count: number }) {
   );
 }
 
-function SectionHeader({
-  icon, label, onClick,
-}: { icon: React.ReactNode; label: string; onClick: () => void }) {
+function SectionHeader({ icon, label, onClick }: { icon: React.ReactNode; label: string; onClick: () => void }) {
   return (
-    <button
-      onClick={onClick}
-      className="w-full flex items-center justify-between group mb-1.5 hover:opacity-80 transition-opacity"
-    >
+    <button onClick={onClick} className="w-full flex items-center justify-between group mb-1.5 hover:opacity-80 transition-opacity">
       <div className="flex items-center gap-1.5">
         <span className="text-muted-foreground">{icon}</span>
         <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{label}</span>
@@ -54,11 +50,7 @@ function SectionHeader({
 }
 
 function NotifRow({ icon, label, value, colorClass, onClick }: {
-  icon: React.ReactNode;
-  label: string;
-  value: number;
-  colorClass: string;
-  onClick: () => void;
+  icon: React.ReactNode; label: string; value: number; colorClass: string; onClick: () => void;
 }) {
   if (value === 0) return null;
   const bgClass = colorClass
@@ -66,53 +58,65 @@ function NotifRow({ icon, label, value, colorClass, onClick }: {
     .replace('text-orange-600', 'bg-orange-100')
     .replace('text-blue-600', 'bg-blue-100');
   return (
-    <button
-      onClick={onClick}
-      className="w-full flex items-center justify-between gap-3 py-1.5 px-2 rounded-lg hover:bg-muted/50 transition-colors"
-    >
+    <button onClick={onClick} className="w-full flex items-center justify-between gap-3 py-1.5 px-2 rounded-lg hover:bg-muted/50 transition-colors">
       <div className="flex items-center gap-2 text-sm text-foreground">
         <span className={colorClass}>{icon}</span>
         {label}
       </div>
-      <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${bgClass} ${colorClass}`}>
-        {value}
-      </span>
+      <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${bgClass} ${colorClass}`}>{value}</span>
     </button>
   );
 }
 
 export default function NotificationBell() {
   const navigate = useNavigate();
+  const { user, isLoading } = useAuth();
   const [notifs, setNotifs] = useState<Notifs | null>(null);
   const [open, setOpen] = useState(false);
-  const [acknowledged, setAcknowledgedState] = useState<number>(getAcknowledged);
+  const [seen, setSeenState] = useState<number>(0);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
+  // Load per-user seen count when user is known
+  useEffect(() => {
+    if (user?.email) {
+      setSeenState(getSeen(user.email));
+    }
+  }, [user?.email]);
+
   const fetchNotifs = async () => {
+    if (!user?.email) return;
     try {
       const data = await getMyNotifications({ todayDate: todayMMDD() });
       setNotifs(data);
+      // If total dropped below seen (due to 7-day cleanup), reset so new ones show correctly
+      const currentSeen = getSeen(user.email);
+      if (data.total < currentSeen) {
+        setSeen(user.email, data.total);
+        setSeenState(data.total);
+      }
     } catch {
       // Silently fail — non-critical UI
     }
   };
 
+  // Start polling only after user is confirmed logged in
   useEffect(() => {
+    if (isLoading || !user?.email) return;
     fetchNotifs();
     timerRef.current = setInterval(fetchNotifs, POLL_INTERVAL_MS);
     return () => { if (timerRef.current) clearInterval(timerRef.current); };
-  }, []);
+  }, [isLoading, user?.email]);
 
   // When panel opens, mark all current notifications as seen
   useEffect(() => {
-    if (open && notifs) {
-      setAcknowledged(notifs.total);
-      setAcknowledgedState(notifs.total);
+    if (open && notifs && user?.email) {
+      setSeen(user.email, notifs.total);
+      setSeenState(notifs.total);
     }
-  }, [open, notifs]);
+  }, [open, notifs, user?.email]);
 
   const total = notifs?.total ?? 0;
-  const unread = Math.max(0, total - acknowledged);
+  const unread = Math.max(0, total - seen);
 
   const hasStory = (notifs?.storyLikes ?? 0) + (notifs?.storyDislikes ?? 0) + (notifs?.storyComments ?? 0) > 0;
   const hasMedia = (notifs?.mediaLikes ?? 0) + (notifs?.mediaDislikes ?? 0) + (notifs?.mediaComments ?? 0) > 0;
@@ -146,9 +150,7 @@ export default function NotificationBell() {
             <Bell size={15} className="text-primary" />
             <span className="font-semibold text-sm">Notifications</span>
           </div>
-          {total > 0 && (
-            <span className="text-xs text-muted-foreground">{total} total</span>
-          )}
+          {total > 0 && <span className="text-xs text-muted-foreground">{total} total</span>}
         </div>
 
         <div className="px-4 py-3 space-y-4 max-h-96 overflow-y-auto">
@@ -165,11 +167,7 @@ export default function NotificationBell() {
           {/* Stories section */}
           {hasStory && (
             <div>
-              <SectionHeader
-                icon={<BookOpen size={12} />}
-                label="Your Stories"
-                onClick={() => goTo('/stories')}
-              />
+              <SectionHeader icon={<BookOpen size={12} />} label="Your Stories" onClick={() => goTo('/stories')} />
               <NotifRow icon={<ThumbsUp size={14} />} label="Likes" value={notifs!.storyLikes} colorClass="text-emerald-600" onClick={() => goTo('/stories')} />
               <NotifRow icon={<ThumbsDown size={14} />} label="Dislikes" value={notifs!.storyDislikes} colorClass="text-orange-600" onClick={() => goTo('/stories')} />
               <NotifRow icon={<MessageCircle size={14} />} label="Comments" value={notifs!.storyComments} colorClass="text-blue-600" onClick={() => goTo('/stories')} />
@@ -179,11 +177,7 @@ export default function NotificationBell() {
           {/* Media section */}
           {hasMedia && (
             <div>
-              <SectionHeader
-                icon={<ImageIcon size={12} />}
-                label="Your Gallery"
-                onClick={() => goTo('/media')}
-              />
+              <SectionHeader icon={<ImageIcon size={12} />} label="Your Gallery" onClick={() => goTo('/media')} />
               <NotifRow icon={<ThumbsUp size={14} />} label="Likes" value={notifs!.mediaLikes} colorClass="text-emerald-600" onClick={() => goTo('/media')} />
               <NotifRow icon={<ThumbsDown size={14} />} label="Dislikes" value={notifs!.mediaDislikes} colorClass="text-orange-600" onClick={() => goTo('/media')} />
               <NotifRow icon={<MessageCircle size={14} />} label="Comments" value={notifs!.mediaComments} colorClass="text-blue-600" onClick={() => goTo('/media')} />
@@ -281,9 +275,7 @@ export default function NotificationBell() {
                   : `${notifs!.todayBirthdays.slice(0, 3).join(', ')} +${notifs!.todayBirthdays.length - 3} more`}
               </p>
               <p className="text-xs text-yellow-700 mt-0.5">
-                {notifs!.todayBirthdays.length === 1
-                  ? 'is celebrating their birthday today!'
-                  : 'are celebrating their birthdays today!'}
+                {notifs!.todayBirthdays.length === 1 ? 'is celebrating their birthday today!' : 'are celebrating their birthdays today!'}
               </p>
             </button>
           )}
