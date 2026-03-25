@@ -125,7 +125,21 @@ export default function MySubmissionsPage() {
           Form {column.getIsSorted() === 'asc' ? <ChevronUp size={12} /> : column.getIsSorted() === 'desc' ? <ChevronDown size={12} /> : <ChevronsUpDown size={12} className="opacity-40" />}
         </button>
       ),
-      cell: ({ getValue }) => <span className="font-medium text-sm truncate max-w-[200px] block">{String(getValue())}</span>,
+      cell: ({ getValue }) => <span className="font-medium text-sm truncate max-w-[160px] block">{String(getValue())}</span>,
+    },
+    {
+      id: 'summary',
+      header: 'Summary',
+      accessorFn: (row) => {
+        const entries = Object.entries(parseResponses(row.responses));
+        return entries.length > 0 ? entries[0][1] : '';
+      },
+      cell: ({ getValue }) => {
+        const v = String(getValue() ?? '');
+        return v
+          ? <span className="text-sm text-foreground truncate max-w-[240px] block" title={v}>{v}</span>
+          : <span className="text-sm text-muted-foreground italic">—</span>;
+      },
     },
     {
       accessorKey: 'submittedAt',
@@ -194,7 +208,7 @@ export default function MySubmissionsPage() {
   const totalFiltered = table.getFilteredRowModel().rows.length;
 
   return (
-    <div className="container mx-auto px-4 py-8 max-w-4xl">
+    <div className="container mx-auto px-4 py-8 max-w-5xl">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div>
