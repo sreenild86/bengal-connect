@@ -290,14 +290,14 @@ function EnhancedRegistrationForm({ eventId, event, onSuccess }: {
         <h3 className="text-lg font-bold text-green-800">Registration Submitted Successfully!</h3>
         <p className="text-sm text-green-700 leading-relaxed max-w-md mx-auto">
           Your registration is now <span className="font-semibold">pending approval</span> by the Event Registration Approver (ERA).
-          Once approved, you can view your <span className="font-semibold">QR Code entry pass</span> by entering your phone number on this page.
+          Once approved, please collect your <span className="font-semibold">QR Code entry pass</span> from the <span className="font-semibold">Admin team</span> at the event venue.
         </p>
         <div className="bg-white/70 rounded-lg border border-green-200 p-3 inline-block">
           <p className="text-xs text-muted-foreground mb-0.5">Entry Pass ID</p>
           <p className="font-mono font-bold text-foreground">{successEntryPassId}</p>
         </div>
         <p className="text-xs text-green-600/80">
-          Use your registered phone number to look up your QR Code entry pass anytime.
+          You can check your registration status anytime using your phone number on this page.
         </p>
       </div>
     );
@@ -478,14 +478,14 @@ function EnhancedRegistrationForm({ eventId, event, onSuccess }: {
   );
 }
 
-// ── Phone Lookup for QR Code ──────────────────────────────────────
-function PhoneLookupQr({ eventId, event }: { eventId: string; event: Event }) {
+// ── Phone Check for Registration Status ───────────────────────────
+function PhoneLookupQr({ eventId }: { eventId: string; event: Event }) {
   const [phone, setPhone] = useState('');
   const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState<{ fullName: string; phone: string; eventTitle: string; status: string; entryPassId: string; numberOfPeople: number; companionNames: string } | null>(null);
+  const [result, setResult] = useState<{ status: string; fullName: string; entryPassId: string } | null>(null);
   const [notFound, setNotFound] = useState(false);
 
-  const handleLookup = async () => {
+  const handleCheck = async () => {
     if (!phone.trim()) return;
     setLoading(true);
     setNotFound(false);
@@ -493,7 +493,7 @@ function PhoneLookupQr({ eventId, event }: { eventId: string; event: Event }) {
     try {
       const res = await lookupRegistrationByPhone({ phone: phone.trim(), eventId });
       if (res.found && res.registration) {
-        setResult(res.registration);
+        setResult({ status: res.registration.status, fullName: res.registration.fullName, entryPassId: res.registration.entryPassId });
       } else {
         setNotFound(true);
       }
@@ -503,32 +503,37 @@ function PhoneLookupQr({ eventId, event }: { eventId: string; event: Event }) {
 
   return (
     <Card className="mb-6">
-      <CardHeader><CardTitle className="text-base flex items-center gap-2"><QrCode size={18} /> View Your Event Pass</CardTitle></CardHeader>
+      <CardHeader><CardTitle className="text-base flex items-center gap-2"><Ticket size={18} /> Check Your Registration</CardTitle></CardHeader>
       <CardContent className="space-y-3">
-        <p className="text-xs text-muted-foreground">Enter your registered phone number to view your QR code entry pass.</p>
+        <p className="text-xs text-muted-foreground">Enter your phone number to check if you're registered for this event.</p>
         <div className="flex gap-2">
           <Input placeholder="+91 98765 43210" value={phone} onChange={e => setPhone(e.target.value)} type="tel" className="text-sm" />
-          <Button onClick={handleLookup} disabled={loading || !phone.trim()} variant="outline">
-            {loading ? 'Looking up…' : 'Look Up'}
+          <Button onClick={handleCheck} disabled={loading || !phone.trim()} variant="outline">
+            {loading ? 'Checking…' : 'Check'}
           </Button>
         </div>
-        {notFound && <p className="text-xs text-destructive">No registration found for this phone number.</p>}
+        {notFound && <p className="text-xs text-destructive">No registration found for this phone number. Please register below.</p>}
         {result && (
           <div className="mt-3">
             {result.status === 'Approved' || result.status === 'Checked In' ? (
-              <div className="space-y-3">
-                <div className="rounded-lg border border-green-200 bg-green-50 p-2 text-center">
-                  <p className="text-xs text-green-700 font-medium">✅ Registration approved! Here is your QR pass:</p>
-                </div>
-                <EventQrCard reg={{ ...result, eventTitle: event.eventTitle ?? result.eventTitle }} />
+              <div className="rounded-xl border-2 border-green-200 bg-green-50 p-4 text-center space-y-2">
+                <CheckCircle2 size={28} className="text-green-600 mx-auto" />
+                <p className="text-sm font-bold text-green-800">You're registered, {result.fullName}! ✅</p>
+                <p className="text-sm text-green-700">Please collect your <span className="font-bold">QR Code entry pass</span> from the <span className="font-bold">Admin team</span> at the event venue.</p>
+                <p className="text-xs text-muted-foreground font-mono mt-1">Entry Pass: {result.entryPassId}</p>
+              </div>
+            ) : result.status === 'Pending' ? (
+              <div className="rounded-xl border-2 border-amber-200 bg-amber-50 p-4 text-center space-y-2">
+                <Clock size={28} className="text-amber-600 mx-auto" />
+                <p className="text-sm font-bold text-amber-800">Registration Pending</p>
+                <p className="text-sm text-amber-700">Your registration is awaiting approval. Once approved, please collect your <span className="font-bold">QR Code entry pass</span> from the <span className="font-bold">Admin team</span>.</p>
+                <p className="text-xs text-muted-foreground font-mono mt-1">Entry Pass: {result.entryPassId}</p>
               </div>
             ) : (
-              <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-center">
-                <p className="text-sm font-medium text-amber-800">
-                  {result.status === 'Pending' ? '⏳ Your registration is pending approval. QR code will be available once approved.' :
-                   result.status === 'Rejected' ? '❌ Your registration was rejected.' : `Status: ${result.status}`}
-                </p>
-                <p className="text-xs text-muted-foreground mt-1 font-mono">Entry Pass: {result.entryPassId}</p>
+              <div className="rounded-xl border-2 border-red-200 bg-red-50 p-4 text-center space-y-2">
+                <XCircle size={28} className="text-red-500 mx-auto" />
+                <p className="text-sm font-bold text-red-800">Registration {result.status}</p>
+                <p className="text-xs text-muted-foreground font-mono mt-1">Entry Pass: {result.entryPassId}</p>
               </div>
             )}
           </div>
