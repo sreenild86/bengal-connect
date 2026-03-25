@@ -24,6 +24,13 @@ export default createEndpoint({
       return { valid: false, discountAmount: 0, message: 'This coupon has already been used.' };
     }
 
+    // Coupons expire after 4th August 2026 (end of day IST = 2026-08-04T18:30:00Z)
+    const expiryDate = new Date('2026-08-04T18:30:00Z');
+    const now = new Date();
+    if (now > expiryDate && coupon.status !== 'Active') {
+      return { valid: false, discountAmount: 0, message: 'This coupon has expired.' };
+    }
+
     return {
       valid: true,
       discountAmount: coupon.discountAmount ?? 250,
