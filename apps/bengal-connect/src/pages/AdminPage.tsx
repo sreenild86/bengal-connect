@@ -29,6 +29,7 @@ import BirthdayAdminPanel from '@/components/admin/BirthdayAdminPanel';
 import LiveStreamPanel from '@/components/admin/LiveStreamPanel';
 import FormSubmissionsPanel from '@/components/admin/FormSubmissionsPanel';
 import WhatsAppGroupPanel from '@/components/admin/WhatsAppGroupPanel';
+import ChatSummaryPanel from '@/components/admin/ChatSummaryPanel';
 
 type AdminData = AdminGetAllOutputType;
 type Slide = AdminGetSlidesOutputType['slides'][0];
@@ -48,6 +49,7 @@ const TAB_OPTIONS = [
   { value: 'birthdays', label: '🎂 Birthdays' },
   { value: 'backgrounds', label: '🖼️ Backgrounds' },
   { value: 'whatsapp', label: '💬 WhatsApp Group' },
+  { value: 'ai-chat', label: '🤖 AI Chat Summary' },
   { value: 'live', label: '🔴 Live' },
 ];
 
@@ -290,6 +292,15 @@ export default function AdminPage() {
             <p className="text-sm text-muted-foreground">Track which approved members have joined the WhatsApp group. Reject members who haven't joined.</p>
           </div>
           <WhatsAppGroupPanel />
+        </TabsContent>
+
+        {/* AI Chat Summary */}
+        <TabsContent value="ai-chat">
+          <div className="mb-6">
+            <h2 className="text-lg font-semibold flex items-center gap-2">🤖 AI Chat Summariser</h2>
+            <p className="text-sm text-muted-foreground mt-1">Upload a WhatsApp group chat export (.txt) and get an AI-generated summary for any time period.</p>
+          </div>
+          <ChatSummaryPanel />
         </TabsContent>
 
         {/* Live Streaming */}

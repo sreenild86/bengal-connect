@@ -13,6 +13,10 @@
       "type": "databases",
       "connectionId": null,
       "base": "BengaliCommunity"
+    },
+    "openai": {
+      "type": "openai",
+      "connectionId": "svc_428632"
     }
   },
   "authentication": {
