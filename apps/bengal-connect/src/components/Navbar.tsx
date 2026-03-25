@@ -1,12 +1,17 @@
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from 'zite-auth-sdk';
 import { Button } from '@/components/ui/button';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { Menu, X } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { Menu, X, TriangleAlert } from 'lucide-react';
 import { useState, useEffect, useMemo } from 'react';
-import { getMyProfile, GetMyProfileOutputType } from 'zite-endpoints-sdk';
+import { getMyProfile, deleteMyAccount, GetMyProfileOutputType } from 'zite-endpoints-sdk';
 import { useNavConfig } from '@/App';
 import NotificationBell from '@/components/NotificationBell';
+import { toast } from 'sonner';
 
 
 const ALL_BASE_LINKS = [
@@ -31,6 +36,10 @@ export default function Navbar() {
   const [memberStatus, setMemberStatus] = useState<string | undefined>(undefined);
   const [memberFullName, setMemberFullName] = useState<string | undefined>(undefined);
   const navConfigFromContext = useNavConfig();
+
+  // Delete account dialog state
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     if (isLoading) return;
@@ -86,87 +95,154 @@ export default function Navbar() {
     ];
   }, [isAdmin, user, hiddenSlugs, customPageLinks]);
 
+  const handleDeleteAccount = async () => {
+    setDeleting(true);
+    try {
+      await deleteMyAccount({});
+      toast.success('Your account has been deleted. Goodbye!');
+      setShowDeleteDialog(false);
+      setTimeout(() => logout(), 1200);
+    } catch {
+      toast.error('Failed to delete account. Please try again.');
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   return (
-    <header className="sticky top-0 z-50 bg-background/90 backdrop-blur border-b border-border shadow-sm">
-      <div className="container mx-auto px-4 flex items-center justify-between h-16">
-        <Link to="/" className="flex items-center gap-2">
-          <img src="https://uploads.zite.com/orgid-525266/zite-uploads/7leyc5rnts/Hbp11G28gjj9kyUgi1KrIX7fKpOi6Jt4_Bongo_Buddies_cultural_emblem.png" alt="Bongo Buddies Bengaluru logo" className="h-11 w-11 rounded-full object-cover" />
-          <span className='font-bold text-lg text-primary'>বঙ্গ বাডিজ ইন বেঙ্গালুরু</span>
-        </Link>
+    <>
+      <header className="sticky top-0 z-50 bg-background/90 backdrop-blur border-b border-border shadow-sm">
+        <div className="container mx-auto px-4 flex items-center justify-between h-16">
+          <Link to="/" className="flex items-center gap-2">
+            <img src="https://uploads.zite.com/orgid-525266/zite-uploads/7leyc5rnts/Hbp11G28gjj9kyUgi1KrIX7fKpOi6Jt4_Bongo_Buddies_cultural_emblem.png" alt="Bongo Buddies Bengaluru logo" className="h-11 w-11 rounded-full object-cover" />
+            <span className='font-bold text-lg text-primary'>বঙ্গ বাডিজ ইন বেঙ্গালুরু</span>
+          </Link>
 
-        {/* Desktop nav */}
-        <nav className="hidden md:flex items-center gap-6">
-          {navLinks.map(link => (
-            <Link key={link.to} to={link.to} className={`text-sm font-medium transition-colors hover:text-primary ${location.pathname === link.to ? 'text-primary' : 'text-muted-foreground'}`}>
-              {link.label}
-            </Link>
-          ))}
-          {isAdmin && ADMIN_LINKS.map(link => (
-            <Link key={link.to} to={link.to} className={`text-sm font-medium transition-colors hover:text-primary ${location.pathname === link.to ? 'text-primary' : 'text-muted-foreground'}`}>
-              {link.label}
-            </Link>
-          ))}
-        </nav>
+          {/* Desktop nav */}
+          <nav className="hidden md:flex items-center gap-6">
+            {navLinks.map(link => (
+              <Link key={link.to} to={link.to} className={`text-sm font-medium transition-colors hover:text-primary ${location.pathname === link.to ? 'text-primary' : 'text-muted-foreground'}`}>
+                {link.label}
+              </Link>
+            ))}
+            {isAdmin && ADMIN_LINKS.map(link => (
+              <Link key={link.to} to={link.to} className={`text-sm font-medium transition-colors hover:text-primary ${location.pathname === link.to ? 'text-primary' : 'text-muted-foreground'}`}>
+                {link.label}
+              </Link>
+            ))}
+          </nav>
 
-        {/* Right side */}
-        <div className="flex items-center gap-2">
-          {user && <NotificationBell />}
+          {/* Right side */}
+          <div className="flex items-center gap-2">
+            {user && <NotificationBell />}
 
-          {user && isApproved && (
-            <Link to="https://chat.whatsapp.com/DnYncXCuudVCAqbPXXW83i?mode=gi_t" target="_blank" rel="noopener noreferrer">
-              <img
-                src="https://uploads.zite.com/orgid-525266/zite-uploads/7leyc5rnts/JOX5IBX7J1KntWJJ9U9rrOIH6Z3yzlUn_WhatsApp.svg.webp"
-                alt="WhatsApp"
-                className="w-10 h-10 object-contain"
-              />
-            </Link>
-          )}
-
-          {/* Desktop: Sign In / User dropdown */}
-          <div className="hidden md:flex items-center gap-2">
-            {!isLoading && !user && <Button size="sm" onClick={() => loginWithRedirect()}>Sign In</Button>}
-            {user && (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="outline" size="sm">{displayName}</Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem asChild><Link to="/profile">My Profile</Link></DropdownMenuItem>
-                  {isApproved && <DropdownMenuItem asChild><Link to="/my-submissions">My Submissions</Link></DropdownMenuItem>}
-                  {isAdmin && <DropdownMenuItem asChild><Link to="/admin">Admin Panel</Link></DropdownMenuItem>}
-                  {isAdmin && <DropdownMenuItem asChild><Link to="/admin/telemetry">Telemetry</Link></DropdownMenuItem>}
-                  <DropdownMenuItem onClick={() => logout()}>Sign Out</DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+            {user && isApproved && (
+              <Link to="https://chat.whatsapp.com/DnYncXCuudVCAqbPXXW83i?mode=gi_t" target="_blank" rel="noopener noreferrer">
+                <img
+                  src="https://uploads.zite.com/orgid-525266/zite-uploads/7leyc5rnts/JOX5IBX7J1KntWJJ9U9rrOIH6Z3yzlUn_WhatsApp.svg.webp"
+                  alt="WhatsApp"
+                  className="w-10 h-10 object-contain"
+                />
+              </Link>
             )}
+
+            {/* Desktop: Sign In / User dropdown */}
+            <div className="hidden md:flex items-center gap-2">
+              {!isLoading && !user && <Button size="sm" onClick={() => loginWithRedirect()}>Sign In</Button>}
+              {user && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline" size="sm">{displayName}</Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem asChild><Link to="/profile">My Profile</Link></DropdownMenuItem>
+                    {!isAdmin && (
+                      <DropdownMenuItem
+                        className="text-destructive focus:text-destructive focus:bg-destructive/10 gap-1.5"
+                        onClick={() => setShowDeleteDialog(true)}
+                      >
+                        <TriangleAlert size={13} />
+                        Delete My Account
+                      </DropdownMenuItem>
+                    )}
+                    <DropdownMenuSeparator />
+                    {isApproved && <DropdownMenuItem asChild><Link to="/my-submissions">My Submissions</Link></DropdownMenuItem>}
+                    {isAdmin && <DropdownMenuItem asChild><Link to="/admin">Admin Panel</Link></DropdownMenuItem>}
+                    {isAdmin && <DropdownMenuItem asChild><Link to="/admin/telemetry">Telemetry</Link></DropdownMenuItem>}
+                    <DropdownMenuItem onClick={() => logout()}>Sign Out</DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
+            </div>
+
+            {/* Mobile hamburger */}
+            <button className="md:hidden" onClick={() => setOpen(!open)}>
+              {open ? <X size={22} /> : <Menu size={22} />}
+            </button>
           </div>
-
-          {/* Mobile hamburger */}
-          <button className="md:hidden" onClick={() => setOpen(!open)}>
-            {open ? <X size={22} /> : <Menu size={22} />}
-          </button>
         </div>
-      </div>
 
-      {/* Mobile menu */}
-      {open && (
-        <div className="md:hidden border-t border-border bg-background px-4 py-4 flex flex-col gap-3">
-          {navLinks.map(link => (
-            <Link key={link.to} to={link.to} onClick={() => setOpen(false)} className="text-sm font-medium text-muted-foreground hover:text-primary">
-              {link.label}
-            </Link>
-          ))}
-          {isAdmin && ADMIN_LINKS.map(link => (
-            <Link key={link.to} to={link.to} onClick={() => setOpen(false)} className="text-sm font-medium text-muted-foreground hover:text-primary">
-              {link.label}
-            </Link>
-          ))}
-          {user && <Link to="/profile" onClick={() => setOpen(false)} className="text-sm font-medium text-muted-foreground hover:text-primary">My Profile</Link>}
-          {user && isApproved && <Link to="/my-submissions" onClick={() => setOpen(false)} className="text-sm font-medium text-muted-foreground hover:text-primary">My Submissions</Link>}
-          {!isLoading && !user && <Button size="sm" onClick={() => loginWithRedirect()}>Sign In</Button>}
-          {user && <Button size="sm" variant="outline" onClick={() => logout()}>Sign Out</Button>}
-        </div>
-      )}
-    </header>
+        {/* Mobile menu */}
+        {open && (
+          <div className="md:hidden border-t border-border bg-background px-4 py-4 flex flex-col gap-3">
+            {navLinks.map(link => (
+              <Link key={link.to} to={link.to} onClick={() => setOpen(false)} className="text-sm font-medium text-muted-foreground hover:text-primary">
+                {link.label}
+              </Link>
+            ))}
+            {isAdmin && ADMIN_LINKS.map(link => (
+              <Link key={link.to} to={link.to} onClick={() => setOpen(false)} className="text-sm font-medium text-muted-foreground hover:text-primary">
+                {link.label}
+              </Link>
+            ))}
+            {user && <Link to="/profile" onClick={() => setOpen(false)} className="text-sm font-medium text-muted-foreground hover:text-primary">My Profile</Link>}
+            {user && !isAdmin && (
+              <button
+                onClick={() => { setOpen(false); setShowDeleteDialog(true); }}
+                className="text-left text-sm font-medium text-destructive hover:opacity-80"
+              >
+                Delete My Account
+              </button>
+            )}
+            {user && isApproved && <Link to="/my-submissions" onClick={() => setOpen(false)} className="text-sm font-medium text-muted-foreground hover:text-primary">My Submissions</Link>}
+            {!isLoading && !user && <Button size="sm" onClick={() => loginWithRedirect()}>Sign In</Button>}
+            {user && <Button size="sm" variant="outline" onClick={() => logout()}>Sign Out</Button>}
+          </div>
+        )}
+      </header>
+
+      {/* Delete Account Confirmation Dialog */}
+      <AlertDialog open={showDeleteDialog} onOpenChange={open => !deleting && setShowDeleteDialog(open)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <div className="flex items-center gap-3 mb-1">
+              <div className="w-10 h-10 rounded-full bg-destructive/10 flex items-center justify-center shrink-0">
+                <TriangleAlert size={20} className="text-destructive" />
+              </div>
+              <AlertDialogTitle className="text-destructive">Delete Your Account?</AlertDialogTitle>
+            </div>
+            <AlertDialogDescription className="space-y-2 text-sm">
+              <span className="block">This will <strong>permanently delete your membership</strong> from Bongo Buddies Bengaluru. You will:</span>
+              <ul className="list-disc pl-5 space-y-1 text-muted-foreground">
+                <li>Lose access to all member-only content and pages</li>
+                <li>Be removed from the member directory</li>
+                <li>Have your account status set to <strong>Deleted</strong></li>
+              </ul>
+              <span className="block pt-1 font-medium text-foreground">This action cannot be undone.</span>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDeleteAccount}
+              disabled={deleting}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {deleting ? 'Deleting…' : 'Yes, Delete My Account'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }
