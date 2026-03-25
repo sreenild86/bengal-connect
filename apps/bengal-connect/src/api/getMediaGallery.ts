@@ -11,6 +11,7 @@ const mediaSchema = z.object({
   uploadedAt: z.string().optional(),
   uploadedBy: z.string().optional(),
   folderId: z.string().optional(),
+  visibility: z.string().optional().nullable(),
 });
 
 const folderSchema = z.object({
@@ -30,6 +31,7 @@ export default createEndpoint({
 
   inputSchema: z.object({
     folderId: z.string().optional(),
+    isLoggedIn: z.boolean().optional(),
   }),
   outputSchema: z.object({
     folders: z.array(folderSchema),
@@ -53,6 +55,7 @@ export default createEndpoint({
       if (input.folderId && input.folderId !== 'all') {
         mediaFilters.folder = input.folderId;
       }
+      // Visibility filtering happens after fetch to handle null/undefined as Public
       const page = await Media.findAll({
         filters: mediaFilters,
         offset,
@@ -63,8 +66,13 @@ export default createEndpoint({
       offset += page.records.length;
     }
 
+    // Filter by visibility: non-logged-in users only see Public (or unset) media
+    const visibleMedia = input.isLoggedIn
+      ? allMedia
+      : allMedia.filter(m => !m.visibility || m.visibility === 'Public');
+
     const folders = foldersRes.records.map(folder => {
-      const folderMedia = allMedia
+      const folderMedia = visibleMedia
         .filter(m => {
           const fId = Array.isArray(m.folder) ? m.folder[0] : m.folder;
           return fId === folder.id;
@@ -85,7 +93,7 @@ export default createEndpoint({
       };
     });
 
-    const unfolderedMedia = allMedia
+    const unfolderedMedia = visibleMedia
       .filter(m => !m.folder || (Array.isArray(m.folder) ? m.folder.length === 0 : !m.folder))
       .map(m => ({ ...m, folderId: undefined }));
 

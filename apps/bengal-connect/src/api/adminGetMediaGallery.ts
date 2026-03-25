@@ -10,6 +10,7 @@ const mediaSchema = z.object({
   status: z.string().optional(),
   uploadedAt: z.string().optional(),
   folderId: z.string().optional(),
+  visibility: z.string().optional().nullable(),
 });
 
 const folderSchema = z.object({

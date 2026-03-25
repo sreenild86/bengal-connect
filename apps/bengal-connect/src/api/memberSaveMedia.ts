@@ -20,6 +20,7 @@ export default createEndpoint({
     mediaType: z.enum(['Image', 'Video']),
     mediaUrl: z.string().regex(/^https:\/\//, 'Media URL must use HTTPS').max(2000),
     folderId: z.string().optional(),
+    visibility: z.enum(['Public', 'Members Only']).optional(),
   }),
   outputSchema: z.object({ success: z.boolean(), id: z.string() }),
   execute: async ({ input, context }) => {
@@ -46,6 +47,7 @@ export default createEndpoint({
         folder: input.folderId || undefined,
         uploadedAt: new Date().toISOString(),
         uploadedBy: member.fullName || context.user.email,
+        visibility: input.visibility ?? 'Public',
       },
     });
     return { success: true, id: created.id };

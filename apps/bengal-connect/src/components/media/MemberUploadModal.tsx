@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { uploadFile } from 'zite-file-upload-sdk';
 import { memberSaveMedia, adminSaveMedia } from 'zite-endpoints-sdk';
 import { toast } from 'sonner';
-import { Upload, Play, X, CheckCircle2, Loader2, AlertCircle, AlertTriangle, ShieldAlert } from 'lucide-react';
+import { Upload, Play, X, CheckCircle2, Loader2, AlertCircle, AlertTriangle, ShieldAlert, Globe, Lock } from 'lucide-react';
 
 const MAX_FILE_SIZE = 25 * 1024 * 1024; // 25 MB
 
@@ -42,6 +42,7 @@ interface FileEntry {
   preview: string | null;
   title: string;
   mediaType: 'Image' | 'Video';
+  visibility: 'Public' | 'Members Only';
   status: 'pending' | 'uploading' | 'done' | 'error';
   sizeError: boolean;
   typeError: boolean; // disallowed extension
@@ -71,6 +72,7 @@ export default function MemberUploadModal({ folders, defaultFolderId, isAdmin, o
         preview: !typeError && f.type.startsWith('image/') ? URL.createObjectURL(f) : null,
         title: f.name.replace(/\.[^.]+$/, '').replace(/[_-]/g, ' '),
         mediaType: isVideo ? 'Video' : 'Image',
+        visibility: 'Public',
         status: 'pending',
         sizeError: f.size > MAX_FILE_SIZE,
         typeError,
@@ -83,6 +85,11 @@ export default function MemberUploadModal({ folders, defaultFolderId, isAdmin, o
 
   const updateTitle = (id: string, title: string) =>
     setFiles(prev => prev.map(f => f.id === id ? { ...f, title } : f));
+
+  const toggleVisibility = (id: string) =>
+    setFiles(prev => prev.map(f => f.id === id
+      ? { ...f, visibility: f.visibility === 'Public' ? 'Members Only' : 'Public' }
+      : f));
 
   const validFiles = files.filter(f => !f.sizeError && !f.typeError);
   const hasInvalidFiles = files.some(f => f.sizeError || f.typeError);
@@ -103,6 +110,7 @@ export default function MemberUploadModal({ folders, defaultFolderId, isAdmin, o
           mediaType: entry.mediaType,
           mediaUrl: fileUrl,
           folderId: folderId === 'none' ? undefined : folderId,
+          visibility: entry.visibility,
         };
         if (isAdmin) {
           await adminSaveMedia({ ...payload, status: 'Published' });
@@ -235,9 +243,25 @@ export default function MemberUploadModal({ folders, defaultFolderId, isAdmin, o
                           className="h-8 text-sm"
                           disabled={entry.status === 'uploading' || entry.status === 'done'}
                         />
-                        <p className="text-xs text-muted-foreground mt-0.5 truncate">
-                          {entry.file.name} · {formatSize(entry.file.size)}
-                        </p>
+                        <div className="flex items-center gap-2 mt-1">
+                          <button
+                            type="button"
+                            onClick={() => toggleVisibility(entry.id)}
+                            disabled={entry.status === 'uploading' || entry.status === 'done'}
+                            className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full border transition-colors shrink-0 ${
+                              entry.visibility === 'Public'
+                                ? 'border-green-500/40 bg-green-500/10 text-green-700'
+                                : 'border-blue-500/40 bg-blue-500/10 text-blue-700'
+                            } ${entry.status === 'uploading' || entry.status === 'done' ? 'opacity-50 cursor-default' : 'hover:opacity-80 cursor-pointer'}`}
+                          >
+                            {entry.visibility === 'Public'
+                              ? <><Globe size={10} /> Public</>
+                              : <><Lock size={10} /> Members Only</>}
+                          </button>
+                          <span className="text-xs text-muted-foreground truncate">
+                            {entry.file.name} · {formatSize(entry.file.size)}
+                          </span>
+                        </div>
                       </>
                     )}
                   </div>

@@ -22,6 +22,7 @@ export default createEndpoint({
     mediaUrl: z.string().regex(/^https:\/\//, 'Media URL must use HTTPS').max(2000),
     status: z.enum(['Draft', 'Published']),
     folderId: z.string().optional(),
+    visibility: z.enum(['Public', 'Members Only']).optional(),
   }),
   outputSchema: z.object({ success: z.boolean(), id: z.string() }),
   execute: async ({ input, context }) => {
@@ -45,6 +46,7 @@ export default createEndpoint({
       status: input.status,
       folder: input.folderId || undefined,
       uploadedBy: uploaderName,
+      visibility: input.visibility ?? 'Public',
     };
     if (input.id) {
       await Media.update({ id: input.id, record });

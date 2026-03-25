@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Play, X, ChevronLeft, ChevronRight, EyeOff, Image as ImageIcon, User, Trash2, Check } from 'lucide-react';
+import { Play, X, ChevronLeft, ChevronRight, EyeOff, Image as ImageIcon, User, Trash2, Check, Lock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -16,6 +16,7 @@ export interface MediaItem {
   mediaUrl?: string;
   status?: string;
   uploadedBy?: string;
+  visibility?: string | null;
 }
 
 interface Props {
@@ -305,6 +306,13 @@ export default function MediaGrid({ items, isAdmin, onToggleMedia, onDeleteMedia
               ) : (
                 <div className="w-full h-full flex items-center justify-center text-muted-foreground/30">
                   <ImageIcon size={24} />
+                </div>
+              )}
+
+              {/* Members Only badge */}
+              {item.visibility === 'Members Only' && !isDraft && (
+                <div className="absolute top-1.5 left-1.5 bg-blue-600/90 text-white text-[10px] px-1.5 py-0.5 rounded-full flex items-center gap-1 shadow-sm z-10">
+                  <Lock size={8} /> Members
                 </div>
               )}
 
