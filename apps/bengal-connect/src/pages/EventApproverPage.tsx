@@ -16,7 +16,7 @@ import { CalendarDays, CheckCircle2, XCircle, Trash2, Download, Search, Users, S
 import EventBudgetPanel from '@/components/EventBudgetPanel';
 
 type Reg = EraGetEventRegistrationsOutputType['registrations'][0];
-type Evt = EraGetEventRegistrationsOutputType['events'][0];
+type Evt = EraGetEventRegistrationsOutputType['events'][0] & { status?: string };
 type CheckInLogEntry = { name: string; entryPassId: string; event: string; time: string; alreadyCheckedIn: boolean; numberOfPeople: number; companionNames: string };
 
 export default function EventApproverPage() {
@@ -227,7 +227,7 @@ function CheckInScanner({ checkedInLog, setCheckedInLog }: { checkedInLog: Check
                     <Select value={phoneEventId} onValueChange={setPhoneEventId}>
                       <SelectTrigger><SelectValue placeholder="Select event" /></SelectTrigger>
                       <SelectContent>
-                        {phoneEvents.map(e => <SelectItem key={e.id} value={e.id}>{e.eventTitle}</SelectItem>)}
+                        {phoneEvents.map(e => <SelectItem key={e.id} value={e.id}>{e.eventTitle}{(e as any).status === 'Upcoming' ? ' 🟡 Upcoming' : ''}</SelectItem>)}
                       </SelectContent>
                     </Select>
                   </div>
@@ -470,7 +470,7 @@ function RegistrationManager({ isAdmin }: { isAdmin: boolean }) {
           <SelectTrigger className="w-[220px]"><SelectValue placeholder="All Events" /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All Events</SelectItem>
-            {events.map(e => <SelectItem key={e.id} value={e.id}>{e.eventTitle}</SelectItem>)}
+            {events.map(e => <SelectItem key={e.id} value={e.id}>{e.eventTitle}{e.status === 'Upcoming' ? ' 🟡 Upcoming' : ''}</SelectItem>)}
           </SelectContent>
         </Select>
         <div className="relative flex-1 max-w-[200px]">

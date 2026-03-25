@@ -5,7 +5,7 @@ export default createEndpoint({
   authenticated: true,
   inputSchema: z.object({ eventId: z.string().optional() }),
   outputSchema: z.object({
-    events: z.array(z.object({ id: z.string(), eventTitle: z.string() })),
+    events: z.array(z.object({ id: z.string(), eventTitle: z.string(), status: z.string() })),
     registrations: z.array(z.object({
       id: z.string(), fullName: z.string(), email: z.string(), phone: z.string(),
       eventId: z.string(), eventTitle: z.string(), status: z.string(),
@@ -27,8 +27,8 @@ export default createEndpoint({
     // ERA sees only non-rejected; admins see all
     if (!isAdmin) filters.status = { not: 'Rejected' };
 
-    // ERA page only shows Published events for everyone (including admins)
-    const eventFilters: Record<string, unknown> = { status: 'Published' };
+    // ERA page shows Published + Upcoming events
+    const eventFilters: Record<string, unknown> = { status: { in: ['Published', 'Upcoming'] } };
 
     const [{ records: allEvents }, { records: regs }] = await Promise.all([
       Events.findAll({ filters: eventFilters, limit: 500 }),
@@ -47,7 +47,7 @@ export default createEndpoint({
     });
 
     return {
-      events: events.map(e => ({ id: e.id, eventTitle: e.eventTitle ?? '—' })),
+      events: events.map(e => ({ id: e.id, eventTitle: e.eventTitle ?? '—', status: e.status ?? 'Published' })),
       registrations: visibleRegs.map(r => {
         const eid = Array.isArray(r.event) ? r.event[0] : (r.event ?? '');
         return {

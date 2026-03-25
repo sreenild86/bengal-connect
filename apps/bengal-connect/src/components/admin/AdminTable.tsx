@@ -59,6 +59,7 @@ function formatCell(value: unknown, key: string): string {
 
 const STATUS_COLORS: Record<string, string> = {
   Published: 'bg-green-100 text-green-700 border-green-200',
+  Upcoming: 'bg-orange-100 text-orange-700 border-orange-200',
   Approved: 'bg-green-100 text-green-700 border-green-200',
   Confirmed: 'bg-green-100 text-green-700 border-green-200',
   Draft: 'bg-muted text-muted-foreground border-border',

@@ -33,7 +33,7 @@ export default function EventForm({ initial, onSave, onClose }: Props) {
     description: initial?.description ?? '',
     location: initial?.location ?? '',
     eventDate: initial?.eventDate ? initial.eventDate.slice(0, 16) : '',
-    status: (initial?.status as 'Draft' | 'Published' | 'Cancelled') ?? 'Draft',
+    status: (initial?.status as 'Draft' | 'Upcoming' | 'Published' | 'Cancelled') ?? 'Draft',
     coverImageUrl: initial?.coverImageUrl ?? '',
     maxAttendees: initial?.maxAttendees,
     registrationFormId: (initial as EventRecord & { registrationFormId?: string })?.registrationFormId ?? '',
@@ -75,10 +75,11 @@ export default function EventForm({ initial, onSave, onClose }: Props) {
 
           <div>
             <Label>Status</Label>
-            <Select value={form.status} onValueChange={v => setForm(f => ({ ...f, status: v as 'Draft' | 'Published' | 'Cancelled' }))}>
+            <Select value={form.status} onValueChange={v => setForm(f => ({ ...f, status: v as 'Draft' | 'Upcoming' | 'Published' | 'Cancelled' }))}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="Draft">Draft</SelectItem>
+                <SelectItem value="Upcoming">Upcoming</SelectItem>
                 <SelectItem value="Published">Published</SelectItem>
                 <SelectItem value="Cancelled">Cancelled</SelectItem>
               </SelectContent>

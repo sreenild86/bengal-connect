@@ -29,7 +29,7 @@ export default createEndpoint({
     description: z.string().max(10000).optional(),
     location: z.string().max(500).optional(),
     eventDate: z.string().optional(),
-    status: z.enum(['Draft', 'Published', 'Cancelled']),
+    status: z.enum(['Draft', 'Upcoming', 'Published', 'Cancelled']),
     coverImageUrl: z.string().max(2000).optional().nullable(),
     maxAttendees: z.number().int().min(0).optional().nullable(),
     registrationFormId: z.string().optional(),
