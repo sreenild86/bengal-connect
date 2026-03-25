@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "generatedAt": "2026-07-07T18:39:55.288Z",
+  "generatedAt": "2026-07-09T11:23:13.784Z",
   "integrations": {
     "bengali-community": {
       "idMappings": {
@@ -36,7 +36,8 @@
           "Tournaments": "t8oowRFw4Xg",
           "TournamentParticipants": "tfznHYDdetk",
           "TournamentTeams": "thrQjWyb1Vv",
-          "TournamentFixtures": "twR39FkPtpj"
+          "TournamentFixtures": "twR39FkPtpj",
+          "BudgetExpenses": "tgztUdgjzQL"
         },
         "fields": {
           "Users": {
@@ -368,6 +369,18 @@
             "result": "fcQGRVS5EbK",
             "matchNumber": "f7YkcrnAbEk",
             "createdAt": "f7sC566GttV"
+          },
+          "BudgetExpenses": {
+            "title": "fi4QKzMrZ5X",
+            "description": "fsomwRyE23o",
+            "amount": "fcfnyr7qEhR",
+            "type": "fpdjBhZkV98",
+            "category": "f3XJPoEn2pb",
+            "relatedTo": "fqhdFCvxyqx",
+            "referenceName": "fpaZMvwaYqT",
+            "date": "fw7viKSanrr",
+            "status": "fsLnLfu2L6F",
+            "createdAt": "fvFkjfBXhnC"
           }
         }
       }

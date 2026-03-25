@@ -8,14 +8,17 @@ import SportsManagerPanel from '@/components/sports/SportsManagerPanel';
 import TournamentsManagerPanel from '@/components/sports/TournamentsManagerPanel';
 import SportsRulesPanel from '@/components/sports/SportsRulesPanel';
 import DetailedScoreboardPanel from '@/components/sports/DetailedScoreboardPanel';
+import BudgetExpensesPanel from '@/components/BudgetExpensesPanel';
+import { IndianRupee } from 'lucide-react';
 
-type TabId = 'tournaments' | 'rules' | 'sports' | 'scoreboard';
+type TabId = 'tournaments' | 'rules' | 'sports' | 'scoreboard' | 'budget';
 
 const TABS: { id: TabId; label: string; icon: React.ReactNode; adminOnly?: boolean }[] = [
   { id: 'tournaments', label: 'Tournaments', icon: <Trophy size={14} /> },
   { id: 'scoreboard', label: 'Detailed Scoreboard', icon: <BarChart3 size={14} /> },
   { id: 'rules', label: 'Sport Rules', icon: <BookOpen size={14} /> },
   { id: 'sports', label: 'Manage Sports', icon: <Medal size={14} />, adminOnly: true },
+  { id: 'budget', label: 'Budget & Expenses', icon: <IndianRupee size={14} />, adminOnly: true },
 ];
 
 export default function SportsOrganiserPage() {
@@ -95,6 +98,7 @@ export default function SportsOrganiserPage() {
       {activeTab === 'scoreboard' && <DetailedScoreboardPanel />}
       {activeTab === 'rules' && <SportsRulesPanel isAdmin={isAdmin} />}
       {activeTab === 'sports' && isAdmin && <SportsManagerPanel />}
+      {activeTab === 'budget' && isAdmin && <BudgetExpensesPanel filter="sports" isAdmin={isAdmin} />}
     </div>
   );
 }

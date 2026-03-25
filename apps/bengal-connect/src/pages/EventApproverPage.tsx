@@ -11,7 +11,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Skeleton } from '@/components/ui/skeleton';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { toast } from 'sonner';
-import { CalendarDays, CheckCircle2, XCircle, Trash2, Download, Search, Users, Settings, Image, ExternalLink, ScanLine, ClipboardList, AlertTriangle, RotateCcw } from 'lucide-react';
+import { CalendarDays, CheckCircle2, XCircle, Trash2, Download, Search, Users, Settings, Image, ExternalLink, ScanLine, ClipboardList, AlertTriangle, RotateCcw, IndianRupee } from 'lucide-react';
+import BudgetExpensesPanel from '@/components/BudgetExpensesPanel';
 
 type Reg = EraGetEventRegistrationsOutputType['registrations'][0];
 type Evt = EraGetEventRegistrationsOutputType['events'][0];
@@ -19,7 +20,7 @@ type CheckInLogEntry = { name: string; entryPassId: string; event: string; time:
 
 export default function EventApproverPage() {
   const { user, isLoading, loginWithRedirect } = useAuth();
-  const [activeTab, setActiveTab] = useState<'registrations' | 'checkin'>('registrations');
+  const [activeTab, setActiveTab] = useState<'registrations' | 'checkin' | 'budget'>('registrations');
   const [checkedInLog, setCheckedInLog] = useState<CheckInLogEntry[]>([]);
 
   useEffect(() => {
@@ -43,6 +44,7 @@ export default function EventApproverPage() {
       <div className="flex gap-1 mb-6 border-b border-border">
         <TabButton active={activeTab === 'registrations'} onClick={() => setActiveTab('registrations')} icon={<ClipboardList size={15} />} label="Registrations" />
         <TabButton active={activeTab === 'checkin'} onClick={() => setActiveTab('checkin')} icon={<ScanLine size={15} />} label="QR Check-in" />
+        {isAdmin && <TabButton active={activeTab === 'budget'} onClick={() => setActiveTab('budget')} icon={<IndianRupee size={15} />} label="Budget & Expenses" />}
       </div>
 
       <div className={activeTab === 'registrations' ? '' : 'hidden'}>
@@ -51,6 +53,7 @@ export default function EventApproverPage() {
       <div className={activeTab === 'checkin' ? '' : 'hidden'}>
         <CheckInScanner checkedInLog={checkedInLog} setCheckedInLog={setCheckedInLog} />
       </div>
+      {activeTab === 'budget' && isAdmin && <BudgetExpensesPanel filter="event" isAdmin={isAdmin} />}
     </div>
   );
 }
