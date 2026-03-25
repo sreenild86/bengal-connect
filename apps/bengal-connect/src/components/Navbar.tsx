@@ -22,7 +22,11 @@ export default function Navbar() {
     <header className="sticky top-0 z-50 bg-background/90 backdrop-blur border-b border-border shadow-sm">
       <div className="container mx-auto px-4 flex items-center justify-between h-16">
         <Link to="/" className="flex items-center gap-2">
-          <span className="text-2xl">🌿</span>
+          <img
+            src="https://images.fillout.com/orgid-525266/flowpublicid-7leyc5rnts/widgetid-default/8yto2rMTWnhbH3kw8icneo/pasted-image-1775753706798.jpeg"
+            alt="Bongo Buddies Bengaluru logo"
+            className="h-11 w-11 rounded-full object-cover"
+          />
           <span className="font-bold text-lg text-primary">ಬೆಂಗಳೂರಿನಲ್ಲಿ ಬಾಂಗ್ ಬಡ್ಡೀಸ್</span>
         </Link>
 
