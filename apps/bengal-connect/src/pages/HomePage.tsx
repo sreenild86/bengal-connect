@@ -55,7 +55,7 @@ export default function HomePage() {
 
         <div className="relative z-10 h-full flex flex-col items-center justify-center text-center px-4">
           <img
-            src="https://images.fillout.com/orgid-525266/flowpublicid-7leyc5rnts/widgetid-default/8yto2rMTWnhbH3kw8icneo/pasted-image-1775753706798.jpeg"
+            src="https://uploads.zite.com/orgid-525266/zite-uploads/7leyc5rnts/T4MxzzUBXMCKXCuf1FfPkkWjhwoILS6N_WhatsApp_Image_2026-03-29_at_13.38.32.jpeg"
             alt="Bongo Buddies Bengaluru logo"
             className="h-11 w-11 rounded-full object-cover"
           />
