@@ -1097,7 +1097,7 @@ function MemberDirectoryLayoutWrapper({ slug, page, fields, user, loginWithRedir
 
       {/* Tab content */}
       {activeTab === 'chat' ? (
-        <div className="flex-1 min-h-0">
+        <div className="flex-1 min-h-0 overflow-hidden flex flex-col">
           <PageChatPanel slug={slug} loginWithRedirect={loginWithRedirect} />
         </div>
       ) : activeTab === 'board' ? (

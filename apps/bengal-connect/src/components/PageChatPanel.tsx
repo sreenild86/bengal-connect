@@ -5,7 +5,7 @@ import type { GetPageMessagesOutputType, GetPageChatMembersOutputType } from 'zi
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
-import { Send, Trash2, MessageCircle, LogIn, AtSign } from 'lucide-react';
+import { Send, Trash2, MessageCircle, LogIn, AtSign, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -238,42 +238,61 @@ export default function PageChatPanel({ slug, loginWithRedirect }: {
 
   if (loading) {
     return (
-      <div className="p-5 space-y-4">
-        {[1, 2, 3, 4, 5].map((i) => (
-          <div key={i} className={'flex gap-2.5 ' + (i % 2 === 0 ? 'flex-row-reverse' : '')}>
-            <Skeleton className="w-8 h-8 rounded-full shrink-0" />
-            <div className={'space-y-1.5 ' + (i % 2 === 0 ? 'items-end flex flex-col' : '')}>
-              <Skeleton className="h-3 w-20" />
-              <Skeleton className={'h-10 rounded-2xl ' + (i % 2 === 0 ? 'w-44' : 'w-56')} />
+      <div className="flex flex-col h-full overflow-hidden bg-background">
+        {/* Header skeleton */}
+        <div className="shrink-0 border-b border-border px-4 py-3 bg-card/80 flex items-center gap-2">
+          <Skeleton className="w-5 h-5 rounded-full" />
+          <Skeleton className="h-4 w-28" />
+        </div>
+        <div className="flex-1 min-h-0 overflow-y-auto p-5 space-y-4">
+          {[1, 2, 3, 4, 5].map((i) => (
+            <div key={i} className={'flex gap-2.5 ' + (i % 2 === 0 ? 'flex-row-reverse' : '')}>
+              <Skeleton className="w-8 h-8 rounded-full shrink-0" />
+              <div className={'space-y-1.5 ' + (i % 2 === 0 ? 'items-end flex flex-col' : '')}>
+                <Skeleton className="h-3 w-20" />
+                <Skeleton className={'h-10 rounded-2xl ' + (i % 2 === 0 ? 'w-44' : 'w-56')} />
+              </div>
             </div>
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
     );
   }
 
   if (!user) {
     return (
-      <div className="flex flex-col items-center justify-center h-full gap-4 p-8 text-center">
-        <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
-          <MessageCircle size={28} className="text-primary/60" />
+      <div className="flex flex-col h-full overflow-hidden bg-background">
+        <div className="shrink-0 border-b border-border px-4 py-3 bg-card/80 backdrop-blur-sm flex items-center gap-2">
+          <MessageCircle size={15} className="text-primary" />
+          <span className="text-sm font-semibold text-foreground">Members Chat</span>
         </div>
-        <div>
-          <p className="font-semibold text-foreground">Sign in to join the chat</p>
-          <p className="text-sm text-muted-foreground mt-1">Only members can chat here</p>
+        <div className="flex-1 min-h-0 flex flex-col items-center justify-center gap-4 p-8 text-center">
+          <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
+            <MessageCircle size={28} className="text-primary/60" />
+          </div>
+          <div>
+            <p className="font-semibold text-foreground">Sign in to join the chat</p>
+            <p className="text-sm text-muted-foreground mt-1">Only members can chat here</p>
+          </div>
+          <Button size="sm" onClick={() => loginWithRedirect({ redirectUrl: window.location.href })}>
+            <LogIn size={13} className="mr-1.5" />Sign In
+          </Button>
         </div>
-        <Button size="sm" onClick={() => loginWithRedirect({ redirectUrl: window.location.href })}>
-          <LogIn size={13} className="mr-1.5" />Sign In
-        </Button>
       </div>
     );
   }
 
   if (!hasAccess) {
     return (
-      <div className="flex flex-col items-center justify-center h-full gap-3 p-8 text-center text-muted-foreground">
-        <MessageCircle size={36} className="opacity-20" />
-        <p className="text-sm">You don't have access to this chat.</p>
+      <div className="flex flex-col h-full overflow-hidden bg-background">
+        <div className="shrink-0 border-b border-border px-4 py-3 bg-card/80 backdrop-blur-sm flex items-center gap-2">
+          <MessageCircle size={15} className="text-primary" />
+          <span className="text-sm font-semibold text-foreground">Members Chat</span>
+        </div>
+        <div className="flex-1 min-h-0 flex flex-col items-center justify-center gap-3 p-8 text-center text-muted-foreground">
+          <MessageCircle size={36} className="opacity-20" />
+          <p className="text-sm">You don't have access to this chat.</p>
+        </div>
       </div>
     );
   }
@@ -281,9 +300,28 @@ export default function PageChatPanel({ slug, loginWithRedirect }: {
   const myName = user.firstName ? (user.firstName + ' ' + (user.lastName ?? '')).trim() : user.email;
 
   return (
-    <div className="flex flex-col h-full min-h-0 bg-background">
-      {/* Message list */}
-      <div ref={scrollRef} onScroll={handleScroll} className="flex-1 overflow-y-auto px-3 sm:px-5 py-4 min-h-0">
+    <div className="flex flex-col h-full overflow-hidden bg-background">
+
+      {/* ── Fixed Header ── */}
+      <div className="shrink-0 border-b border-border bg-card/90 backdrop-blur-sm px-4 py-2.5 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+            <MessageCircle size={14} className="text-primary" />
+          </div>
+          <span className="text-sm font-semibold text-foreground">Members Chat</span>
+        </div>
+        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <Users size={12} />
+          <span>{members.length} member{members.length !== 1 ? 's' : ''}</span>
+        </div>
+      </div>
+
+      {/* ── Scrollable Messages (only this section scrolls) ── */}
+      <div
+        ref={scrollRef}
+        onScroll={handleScroll}
+        className="flex-1 min-h-0 overflow-y-auto px-3 sm:px-5 py-4"
+      >
         {messages.length === 0 && (
           <div className="flex flex-col items-center justify-center h-full py-16 text-muted-foreground gap-3">
             <div className="w-14 h-14 rounded-full bg-muted flex items-center justify-center">
@@ -391,19 +429,28 @@ export default function PageChatPanel({ slug, loginWithRedirect }: {
         <div ref={bottomRef} />
       </div>
 
-      {!isAtBottom && messages.length > 0 && (
-        <div className="flex justify-center py-1.5 shrink-0">
-          <button
-            onClick={() => { setIsAtBottom(true); scrollToBottom(); }}
-            className="text-xs text-primary bg-primary/10 hover:bg-primary/20 px-4 py-1.5 rounded-full transition-colors shadow-sm font-medium"
+      {/* Scroll-to-bottom pill — floats above the footer */}
+      <AnimatePresence>
+        {!isAtBottom && messages.length > 0 && (
+          <motion.div
+            initial={{ opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 4 }}
+            transition={{ duration: 0.15 }}
+            className="shrink-0 flex justify-center py-1.5"
           >
-            ↓ Scroll to latest
-          </button>
-        </div>
-      )}
+            <button
+              onClick={() => { setIsAtBottom(true); scrollToBottom(); }}
+              className="text-xs text-primary bg-primary/10 hover:bg-primary/20 px-4 py-1.5 rounded-full transition-colors shadow-sm font-medium border border-primary/20"
+            >
+              ↓ Scroll to latest
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
-      {/* Input area */}
-      <div className="border-t border-border bg-card/80 backdrop-blur-sm px-3 py-2.5 shrink-0">
+      {/* ── Fixed Footer (input area) ── */}
+      <div className="shrink-0 border-t border-border bg-card/90 backdrop-blur-sm px-3 py-2.5">
         <AnimatePresence>
           {showMentionList && mentionSuggestions.length > 0 && (
             <motion.div

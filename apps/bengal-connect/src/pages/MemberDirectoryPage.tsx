@@ -540,7 +540,7 @@ export default function MemberDirectoryPage() {
       </div>
 
       {activeTab === 'chat' ? (
-        <div className="flex-1 min-h-0 overflow-hidden">
+        <div className="flex-1 min-h-0 overflow-hidden flex flex-col">
           <PageChatPanel slug="member-directory" loginWithRedirect={loginWithRedirect} />
         </div>
       ) : (
