@@ -43,7 +43,11 @@ export default function HomePage() {
       eventType: 'page_view',
       page: '/'
     }).catch(() => {});
-    getBirthdayData({}).then(bd => setBirthdayData(bd)).catch(() => {});
+    // Pass the user's local date as "MM-DD" to avoid UTC timezone mismatch on the server
+    const localNow = new Date();
+    const localMM = String(localNow.getMonth() + 1).padStart(2, '0');
+    const localDD = String(localNow.getDate()).padStart(2, '0');
+    getBirthdayData({ todayDate: `${localMM}-${localDD}` }).then(bd => setBirthdayData(bd)).catch(() => {});
     Promise.all([getPublicEvents({}), getPublicAnnouncements({}), getHeroSlides({})]).then(([e, a, s]) => {
       setEvents(e.events.slice(0, 3));
       setAnnouncements(a.announcements.slice(0, 4));
