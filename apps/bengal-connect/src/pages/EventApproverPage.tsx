@@ -452,16 +452,18 @@ function RegistrationManager({ isAdmin }: { isAdmin: boolean }) {
   const pendingCount = registrations.filter(r => r.status === 'Pending').length;
   const approvedCount = registrations.filter(r => r.status === 'Approved').length;
   const checkedInCount = registrations.filter(r => r.status === 'Checked In').reduce((sum, r) => sum + (r.numberOfPeople || 1), 0);
+  const totalAmount = registrations.reduce((sum, r) => sum + (r.amountPaid ?? 0), 0);
 
   return (
     <>
       {/* Stats */}
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-5">
+      <div className={`grid grid-cols-2 gap-3 mb-5 ${isAdmin ? 'sm:grid-cols-6' : 'sm:grid-cols-5'}`}>
         <StatCard icon={<Users size={16} className="text-primary" />} label="Registrations" value={registrations.length} />
         <StatCard icon={<Users size={16} className="text-indigo-600" />} label="Total Head-count" value={totalHeadcount} highlight />
         <StatCard icon={<CheckCircle2 size={16} className="text-green-600" />} label="Approved" value={approvedCount} />
         <StatCard icon={<CalendarDays size={16} className="text-amber-600" />} label="Pending" value={pendingCount} />
         <StatCard icon={<ScanLine size={16} className="text-emerald-600" />} label="Checked In (People)" value={checkedInCount} />
+        {isAdmin && <StatCard icon={<IndianRupee size={16} className="text-primary" />} label="Total Amount" value={totalAmount} highlight currency />}
       </div>
 
       {/* Toolbar */}
@@ -667,11 +669,11 @@ function QrDialog({ reg, onClose }: { reg: Reg; onClose: () => void }) {
   );
 }
 
-function StatCard({ icon, label, value, highlight }: { icon: React.ReactNode; label: string; value: number; highlight?: boolean }) {
+function StatCard({ icon, label, value, highlight, currency }: { icon: React.ReactNode; label: string; value: number; highlight?: boolean; currency?: boolean }) {
   return (
     <div className={`rounded-xl border p-3 flex items-center gap-3 ${highlight ? 'border-primary/40 bg-primary/5' : 'border-border bg-card'}`}>
       <div className={`w-9 h-9 rounded-lg flex items-center justify-center ${highlight ? 'bg-primary/10' : 'bg-muted'}`}>{icon}</div>
-      <div><p className={`text-xl font-bold ${highlight ? 'text-primary' : 'text-foreground'}`}>{value}</p><p className="text-xs text-muted-foreground">{label}</p></div>
+      <div><p className={`text-xl font-bold ${highlight ? 'text-primary' : 'text-foreground'}`}>{currency ? `₹${value.toLocaleString('en-IN')}` : value}</p><p className="text-xs text-muted-foreground">{label}</p></div>
     </div>
   );
 }
