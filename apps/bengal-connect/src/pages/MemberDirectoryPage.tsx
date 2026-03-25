@@ -23,8 +23,8 @@ function initials(name: string) {
 
 /* ── List item ── */
 function MemberListItem({
-  member, selected, onClick,
-}: { member: ListMember; selected: boolean; onClick: () => void }) {
+  member, selected, onClick, isSelf,
+}: { member: ListMember; selected: boolean; onClick: () => void; isSelf?: boolean }) {
   return (
     <button
       onClick={onClick}
@@ -41,6 +41,11 @@ function MemberListItem({
       <div className="min-w-0 flex-1">
         <p className={`font-medium text-sm truncate ${selected ? 'text-primary-foreground' : 'text-foreground'}`}>
           {member.fullName}
+          {isSelf && (
+            <span className={`ml-1.5 text-[10px] font-semibold px-1.5 py-0.5 rounded-full align-middle ${selected ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-primary/10 text-primary'}`}>
+              You
+            </span>
+          )}
         </p>
         {member.profession && (
           <p className={`text-xs truncate mt-0.5 ${selected ? 'text-primary-foreground/70' : 'text-muted-foreground'}`}>
@@ -190,7 +195,7 @@ function MemberProfile({ member, onBack }: { member: FullMember; onBack?: () => 
 
 /* ── Member list panel (shared between mobile & desktop) ── */
 function MemberList({
-  members, loading, loadingMore, total, search, selectedId,
+  members, loading, loadingMore, total, search, selectedId, selfId,
   onSearch, onSelect, listRef, onScroll,
 }: {
   members: ListMember[];
@@ -199,6 +204,7 @@ function MemberList({
   total: number;
   search: string;
   selectedId: string | null;
+  selfId?: string;
   onSearch: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onSelect: (m: ListMember) => void;
   listRef: React.RefObject<HTMLDivElement>;
@@ -245,6 +251,7 @@ function MemberList({
                 key={m.id}
                 member={m}
                 selected={selectedId === m.id}
+                isSelf={m.id === selfId}
                 onClick={() => onSelect(m)}
               />
             ))}
@@ -294,12 +301,30 @@ export default function MemberDirectoryPage() {
       .finally(() => setStatusLoading(false));
   }, [user]);
 
+  const sortWithSelfFirst = useCallback((list: ListMember[], replace: boolean, prev: ListMember[]) => {
+    const selfId = user?.id;
+    if (replace) {
+      const self = selfId ? list.find(m => m.id === selfId) : undefined;
+      const rest = list.filter(m => m.id !== selfId).sort((a, b) =>
+        a.fullName.localeCompare(b.fullName, 'en', { sensitivity: 'base' })
+      );
+      return self ? [self, ...rest] : rest;
+    } else {
+      // Load more: self is already pinned at top; just sort new items and append
+      const selfAlreadyLoaded = selfId ? prev.some(m => m.id === selfId) : false;
+      const newItems = list
+        .filter(m => !selfAlreadyLoaded || m.id !== selfId)
+        .sort((a, b) => a.fullName.localeCompare(b.fullName, 'en', { sensitivity: 'base' }));
+      return [...prev, ...newItems];
+    }
+  }, [user?.id]);
+
   const fetchPage = useCallback(async (q: string, offset: number, replace: boolean) => {
     if (!user) return;
     if (replace) setLoading(true); else setLoadingMore(true);
     try {
       const res = await getMemberDirectory({ search: q, offset });
-      setMembers(prev => replace ? res.members : [...prev, ...res.members]);
+      setMembers(prev => sortWithSelfFirst(res.members, replace, prev));
       setHasMore(res.hasMore);
       setTotal(res.total);
       offsetRef.current = offset + res.members.length;
@@ -309,7 +334,7 @@ export default function MemberDirectoryPage() {
       setLoading(false);
       setLoadingMore(false);
     }
-  }, [user]);
+  }, [user, sortWithSelfFirst]);
 
   useEffect(() => {
     if (user) { offsetRef.current = 0; fetchPage('', 0, true); }
@@ -399,6 +424,7 @@ export default function MemberDirectoryPage() {
 
   const listProps = {
     members, loading, loadingMore, total, search, selectedId,
+    selfId: user?.id,
     onSearch: handleSearch,
     onSelect: handleSelectMember,
     listRef,
