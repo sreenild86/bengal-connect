@@ -37,7 +37,10 @@ export default function BirthdayAdminPanel() {
   const [colorScheme, setColorScheme] = useState('festive');
 
   useEffect(() => {
-    Promise.all([getSiteSettings({}), getBirthdayData({})])
+    const localNow = new Date();
+    const localMM = String(localNow.getMonth() + 1).padStart(2, '0');
+    const localDD = String(localNow.getDate()).padStart(2, '0');
+    Promise.all([getSiteSettings({}), getBirthdayData({ todayDate: `${localMM}-${localDD}` })])
       .then(([{ settings }, bday]) => {
         // Default is enabled — only explicitly 'false' disables it
         setEnabled(settings['birthday_enabled'] !== 'false');

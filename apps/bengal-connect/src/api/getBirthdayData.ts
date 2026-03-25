@@ -55,8 +55,8 @@ export default createEndpoint({
         const dobMM = parts[1];
         const dobDD = parts[2]?.slice(0, 2);
         if (dobMM === todayMM && dobDD === todayDD) {
-          const firstName = m.fullName?.split(' ')[0] ?? 'Member';
-          celebrants.push(firstName);
+          const fullName = m.fullName?.trim() || 'Member';
+          celebrants.push(fullName);
         }
       } catch {
         // ignore malformed dates
