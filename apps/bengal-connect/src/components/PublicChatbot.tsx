@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { useAuth } from 'zite-auth-sdk';
-import { MessageCircle, X, Send, Bot, Sparkles, Search, ArrowLeft, UserRoundSearch, CheckCircle2 } from 'lucide-react';
+import { MessageCircle, X, Send, Bot, Sparkles, Search, ArrowLeft, UserRoundSearch, CheckCircle2, ScrollText } from 'lucide-react';
 import { publicChat, chatSearchProfession, requestContactPermission } from 'zite-endpoints-sdk';
 import type { ChatSearchProfessionOutputType } from 'zite-endpoints-sdk';
 import { toast } from 'sonner';
@@ -172,6 +172,21 @@ export default function PublicChatbot() {
               <X size={18} />
             </button>
           </div>
+
+          {/* Quick links bar */}
+          {!showSearch && (
+            <div className="mx-3 mt-2.5 flex items-center gap-2 flex-wrap">
+              <a
+                href="/community-rules"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border bg-muted/40 hover:bg-muted/80 transition-colors text-xs font-medium text-foreground"
+              >
+                <ScrollText size={13} className="text-muted-foreground" />
+                Community Rules
+              </a>
+            </div>
+          )}
 
           {/* Member search button bar */}
           {canSearch && !showSearch && (
