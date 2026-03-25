@@ -33,10 +33,8 @@ export default function TournamentsManagerPanel({ isAdmin = false }: { isAdmin?:
   const [editing, setEditing] = useState<Tournament | null | 'new'>(null);
   const [deleting, setDeleting] = useState<Tournament | null>(null);
 
-  const currentMonth = MONTHS[new Date().getMonth()];
   const currentYear = new Date().getFullYear();
   const [selectedYear, setSelectedYear] = useState(String(currentYear));
-  const [selectedMonth, setSelectedMonth] = useState(currentMonth);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -57,10 +55,10 @@ export default function TournamentsManagerPanel({ isAdmin = false }: { isAdmin?:
     return Array.from(years).sort((a, b) => b - a);
   }, [tournaments, currentYear]);
 
-  // Filter tournaments by selected year & month
+  // Filter tournaments by selected year
   const filtered = useMemo(() =>
-    tournaments.filter(t => t.year === Number(selectedYear) && t.month === selectedMonth),
-    [tournaments, selectedYear, selectedMonth]
+    tournaments.filter(t => t.year === Number(selectedYear)),
+    [tournaments, selectedYear]
   );
 
   // Sports that have tournaments in this month/year
@@ -109,15 +107,6 @@ export default function TournamentsManagerPanel({ isAdmin = false }: { isAdmin?:
             </SelectContent>
           </Select>
         </div>
-        <div>
-          <label className="text-xs font-semibold text-muted-foreground mb-1.5 block">Month</label>
-          <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-            <SelectTrigger className="w-[150px]"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              {MONTHS.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}
-            </SelectContent>
-          </Select>
-        </div>
         <div className="flex-1" />
         <Button size="sm" onClick={() => setEditing('new')} className="gap-1.5">
           <Plus size={14} /> Create Tournament
@@ -128,7 +117,7 @@ export default function TournamentsManagerPanel({ isAdmin = false }: { isAdmin?:
       {activeSportIds.length === 0 ? (
         <div className="text-center py-16 border border-dashed border-border rounded-xl text-muted-foreground">
           <Trophy size={36} className="mx-auto mb-3 opacity-30" />
-          <p className="text-sm">No tournaments in {selectedMonth} {selectedYear}.</p>
+          <p className="text-sm">No tournaments in {selectedYear}.</p>
           <p className="text-xs mt-1">Click &quot;Create Tournament&quot; to add one.</p>
         </div>
       ) : (

@@ -18,8 +18,6 @@ import { Markdown } from '@/components/markdown';
 type Sport = GetSportsOutputType['sports'][0];
 type Tournament = GetTournamentsOutputType['tournaments'][0];
 
-const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-
 export default function SportsPage() {
   const { user, loginWithRedirect } = useAuth();
   const [sports, setSports] = useState<Sport[]>([]);
@@ -27,7 +25,6 @@ export default function SportsPage() {
   const [loading, setLoading] = useState(true);
   const [selectedSport, setSelectedSport] = useState<string>('all');
   const [selectedYear, setSelectedYear] = useState<string>(String(new Date().getFullYear()));
-  const [selectedMonth, setSelectedMonth] = useState<string>('all');
   const [viewingTournament, setViewingTournament] = useState<string | null>(null);
   const [showMyParticipations, setShowMyParticipations] = useState(false);
   const [registeringTournament, setRegisteringTournament] = useState<Tournament | null>(null);
@@ -55,10 +52,9 @@ export default function SportsPage() {
   const filtered = useMemo(() => {
     return tournaments.filter(t => {
       if (selectedSport !== 'all' && t.sportId !== selectedSport) return false;
-      if (selectedMonth !== 'all' && t.month !== selectedMonth) return false;
       return true;
     });
-  }, [tournaments, selectedSport, selectedMonth]);
+  }, [tournaments, selectedSport]);
 
   const years = useMemo(() => {
     const y = new Date().getFullYear();
@@ -144,13 +140,6 @@ export default function SportsPage() {
           <SelectTrigger className="w-[120px]"><SelectValue /></SelectTrigger>
           <SelectContent>
             {years.map(y => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-          <SelectTrigger className="w-[160px]"><SelectValue placeholder="All Months" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Months</SelectItem>
-            {MONTHS.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}
           </SelectContent>
         </Select>
       </div>
