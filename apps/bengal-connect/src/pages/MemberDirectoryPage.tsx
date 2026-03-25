@@ -200,11 +200,6 @@ function MemberList({
             className="pl-9 h-9 text-sm"
           />
         </div>
-        {!loading && (
-          <p className="text-xs text-muted-foreground mt-2 px-1">
-            {total} member{total !== 1 ? 's' : ''}
-          </p>
-        )}
       </div>
 
       {/* List */}
