@@ -19,9 +19,10 @@ const statusConfig = {
   Rejected: { color: 'bg-red-100 text-red-800 border-red-200', icon: XCircle },
 };
 
-const MEMBER_COLUMNS = ['fullName', 'email', 'phone', 'profession', 'hometown', 'status', 'registeredAt'];
+const MEMBER_COLUMNS = ['fullName', 'status', 'email', 'phone', 'profession', 'hometown', 'registeredAt'];
 const MEMBER_LABELS: Record<string, string> = {
   fullName: 'Name',
+  status: 'Status',
   email: 'Email',
   phone: 'Phone',
   profession: 'Profession',
@@ -30,7 +31,6 @@ const MEMBER_LABELS: Record<string, string> = {
   dateOfBirth: 'Date of Birth',
   aboutMe: 'About',
   interests: 'Interests',
-  status: 'Status',
   registeredAt: 'Registered',
 };
 
