@@ -10,6 +10,7 @@ export default createEndpoint({
       id: z.string(), fullName: z.string(), email: z.string(), phone: z.string(),
       eventId: z.string(), eventTitle: z.string(), status: z.string(),
       entryPassId: z.string(), foodPreference: z.string(), numberOfPeople: z.number(),
+      companionNames: z.string(),
       paymentScreenshotUrl: z.string(), registeredAt: z.string(),
     })),
   }),
@@ -64,6 +65,7 @@ export default createEndpoint({
           status: r.status ?? 'Pending', entryPassId: (r as any).entryPassId ?? '',
           foodPreference: (r as any).foodPreference ?? '',
           numberOfPeople: (r as any).numberOfPeople ?? 1,
+          companionNames: (r as any).companionNames ?? '',
           paymentScreenshotUrl: (r as any).paymentScreenshot?.[0]?.url ?? '',
           registeredAt: r.registeredAt ?? '',
         };

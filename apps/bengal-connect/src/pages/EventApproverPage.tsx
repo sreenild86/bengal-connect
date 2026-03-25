@@ -198,7 +198,6 @@ function CheckInScanner({ checkedInLog, setCheckedInLog }: { checkedInLog: Check
                   <InfoRow label="Name" value={result.fullName} />
                   <InfoRow label="Event" value={result.eventTitle} />
                   <InfoRow label="Phone" value={result.phone || '—'} />
-                  <InfoRow label="Food" value={result.foodPreference ? `${result.foodPreference === 'Veg' ? '🥬' : '🍖'} ${result.foodPreference}` : '—'} />
                   <InfoRow label="People" value={String(result.numberOfPeople)} />
                   {result.companionNames && (
                     <div className="pt-1">
@@ -382,6 +381,7 @@ function RegistrationManager({ isAdmin }: { isAdmin: boolean }) {
     return r.fullName.toLowerCase().includes(q) || r.phone.includes(q) || r.email.toLowerCase().includes(q);
   });
 
+  const totalHeadcount = registrations.reduce((sum, r) => sum + (r.numberOfPeople || 1), 0);
   const pendingCount = registrations.filter(r => r.status === 'Pending').length;
   const approvedCount = registrations.filter(r => r.status === 'Approved').length;
   const checkedInCount = registrations.filter(r => r.status === 'Checked In').reduce((sum, r) => sum + (r.numberOfPeople || 1), 0);
@@ -389,8 +389,9 @@ function RegistrationManager({ isAdmin }: { isAdmin: boolean }) {
   return (
     <>
       {/* Stats */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
-        <StatCard icon={<Users size={16} className="text-primary" />} label="Total" value={registrations.length} />
+      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-5">
+        <StatCard icon={<Users size={16} className="text-primary" />} label="Registrations" value={registrations.length} />
+        <StatCard icon={<Users size={16} className="text-indigo-600" />} label="Total Head-count" value={totalHeadcount} highlight />
         <StatCard icon={<CheckCircle2 size={16} className="text-green-600" />} label="Approved" value={approvedCount} />
         <StatCard icon={<CalendarDays size={16} className="text-amber-600" />} label="Pending" value={pendingCount} />
         <StatCard icon={<ScanLine size={16} className="text-emerald-600" />} label="Checked In (People)" value={checkedInCount} />
@@ -434,8 +435,8 @@ function RegistrationManager({ isAdmin }: { isAdmin: boolean }) {
               <tr>
                 <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide">Name</th>
                 <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide">Phone</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide">Food</th>
                 <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide">People</th>
+                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide">Companions</th>
                 <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide">Status</th>
                 <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide">Payment</th>
                 <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide">Actions</th>
@@ -450,14 +451,19 @@ function RegistrationManager({ isAdmin }: { isAdmin: boolean }) {
                     {r.eventTitle && <p className="text-xs text-primary">{r.eventTitle}</p>}
                   </td>
                   <td className="px-4 py-3 text-xs text-muted-foreground">{r.phone || '—'}</td>
-                  <td className="px-4 py-3">
-                    {r.foodPreference ? (
-                      <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${r.foodPreference === 'Veg' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
-                        {r.foodPreference === 'Veg' ? '🥬' : '🍖'} {r.foodPreference}
-                      </span>
+                  <td className="px-4 py-3 text-xs font-medium">{r.numberOfPeople}</td>
+                  <td className="px-4 py-3 text-xs text-muted-foreground">
+                    {r.companionNames ? (
+                      <div className="space-y-0.5">
+                        {r.companionNames.split('\n').filter((n: string) => n.trim()).map((name: string, i: number) => (
+                          <div key={i} className="flex items-center gap-1">
+                            <span className="w-3.5 h-3.5 rounded-full bg-primary/10 text-primary flex items-center justify-center text-[9px] font-bold shrink-0">{i + 1}</span>
+                            <span className="truncate max-w-[120px]">{name.trim()}</span>
+                          </div>
+                        ))}
+                      </div>
                     ) : '—'}
                   </td>
-                  <td className="px-4 py-3 text-xs font-medium">{r.numberOfPeople}</td>
                   <td className="px-4 py-3"><StatusBadge status={r.status} /></td>
                   <td className="px-4 py-3">
                     {r.paymentScreenshotUrl ? (
@@ -512,11 +518,11 @@ function RegistrationManager({ isAdmin }: { isAdmin: boolean }) {
   );
 }
 
-function StatCard({ icon, label, value }: { icon: React.ReactNode; label: string; value: number }) {
+function StatCard({ icon, label, value, highlight }: { icon: React.ReactNode; label: string; value: number; highlight?: boolean }) {
   return (
-    <div className="rounded-xl border border-border bg-card p-3 flex items-center gap-3">
-      <div className="w-9 h-9 rounded-lg bg-muted flex items-center justify-center">{icon}</div>
-      <div><p className="text-xl font-bold text-foreground">{value}</p><p className="text-xs text-muted-foreground">{label}</p></div>
+    <div className={`rounded-xl border p-3 flex items-center gap-3 ${highlight ? 'border-primary/40 bg-primary/5' : 'border-border bg-card'}`}>
+      <div className={`w-9 h-9 rounded-lg flex items-center justify-center ${highlight ? 'bg-primary/10' : 'bg-muted'}`}>{icon}</div>
+      <div><p className={`text-xl font-bold ${highlight ? 'text-primary' : 'text-foreground'}`}>{value}</p><p className="text-xs text-muted-foreground">{label}</p></div>
     </div>
   );
 }
