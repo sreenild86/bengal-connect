@@ -21,6 +21,7 @@ export default createEndpoint({
       eventTitle: z.string().optional(),
       registeredAt: z.string().optional(),
       status: z.string().optional(),
+      noOfPeople: z.string().optional(),
       customResponses: z.string().optional(),
     })),
   }),
