@@ -291,8 +291,8 @@ function CouponTable({ coupons, onAssign, loading }: {
                 </td>
                 <td className="px-3 py-2.5 text-right">
                   {c.status === 'Active' ? (
-                    <Button size="sm" variant="outline" onClick={() => onAssign(c)} className="h-7 text-xs gap-1">
-                      <UserPlus size={11} /> Assign
+                    <Button size="sm" variant={c.assignedToName ? 'default' : 'outline'} onClick={() => onAssign(c)} className="h-7 text-xs gap-1">
+                      <UserPlus size={11} /> {c.assignedToName ? 'Re-assign' : 'Assign'}
                     </Button>
                   ) : (
                     <span className="text-[10px] text-muted-foreground">
