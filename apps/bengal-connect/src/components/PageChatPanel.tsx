@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useAuth } from 'zite-auth-sdk';
-import { getPageMessages, sendPageMessage, adminDeletePageMessage, getApprovedMemberNames } from 'zite-endpoints-sdk';
-import type { GetPageMessagesOutputType, GetApprovedMemberNamesOutputType } from 'zite-endpoints-sdk';
+import { getPageMessages, sendPageMessage, adminDeletePageMessage, getPageChatMembers } from 'zite-endpoints-sdk';
+import type { GetPageMessagesOutputType, GetPageChatMembersOutputType } from 'zite-endpoints-sdk';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
@@ -10,7 +10,7 @@ import { toast } from 'sonner';
 import { motion, AnimatePresence } from 'framer-motion';
 
 type Message = GetPageMessagesOutputType['messages'][0];
-type Member = GetApprovedMemberNamesOutputType['members'][0];
+type Member = GetPageChatMembersOutputType['members'][0];
 
 const MENTION_REGEX = new RegExp('@([\\w][^@]*)$');
 
@@ -100,7 +100,7 @@ export default function PageChatPanel({ slug, loginWithRedirect }: {
 
   useEffect(() => {
     if (user) {
-      getApprovedMemberNames({}).then(r => setMembers(r.members)).catch(() => {});
+      getPageChatMembers({ slug }).then(r => setMembers(r.members)).catch(() => {});
     }
   }, [user]);
 
