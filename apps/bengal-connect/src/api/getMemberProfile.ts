@@ -17,6 +17,7 @@ export default createEndpoint({
       interests: z.array(z.string()),
       registeredAt: z.string().optional(),
       eventCount: z.number(),
+      customRole: z.string().optional(),
     }),
   }),
   execute: async ({ input }) => {
@@ -48,6 +49,7 @@ export default createEndpoint({
         interests: m.interests ?? [],
         registeredAt: m.registeredAt,
         eventCount,
+        customRole: m.customRole || undefined,
       },
     };
   },

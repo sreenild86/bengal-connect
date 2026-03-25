@@ -18,6 +18,7 @@ export default createEndpoint({
     interests: z.array(z.string()).optional(),
     profilePhotoUrl: z.string().optional(),
     status: z.string().optional(),
+    customRole: z.string().optional(),
     isProfileComplete: z.boolean(),
     hasRegistered: z.boolean(),
   }),
@@ -58,6 +59,7 @@ export default createEndpoint({
       interests: Array.isArray(member.interests) ? member.interests : [],
       profilePhotoUrl,
       status: member.status,
+      customRole: member.customRole || undefined,
       isProfileComplete,
       hasRegistered: true,
     };

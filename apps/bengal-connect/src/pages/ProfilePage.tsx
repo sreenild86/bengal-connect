@@ -171,9 +171,16 @@ export default function ProfilePage() {
                     : 'Add your profession, neighbourhood, and interests to complete your profile.'}
                 </p>
               </div>
-              {profile.status && (
-                <Badge variant="outline" className="shrink-0 text-xs">{profile.status}</Badge>
-              )}
+              <div className="flex items-center gap-2 shrink-0 flex-wrap justify-end">
+                {profile.customRole && (
+                  <Badge className="text-xs bg-primary/10 text-primary border-primary/30 hover:bg-primary/10">
+                    🏷️ {profile.customRole}
+                  </Badge>
+                )}
+                {profile.status && (
+                  <Badge variant="outline" className="text-xs">{profile.status}</Badge>
+                )}
+              </div>
             </div>
 
             {/* WhatsApp community invite — shown when profile is complete & approved */}

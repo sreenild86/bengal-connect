@@ -10,6 +10,7 @@ const memberSchema = z.object({
   profession: z.string(),
   profilePhotoUrl: z.string(),
   isSelf: z.boolean(),
+  customRole: z.string().optional(),
 });
 
 export default createEndpoint({
@@ -29,20 +30,21 @@ export default createEndpoint({
     const offset = input.offset ?? 0;
     const callerEmail = context.user.email;
 
-    const toMember = (m: { id: string; fullName?: string; hometown?: string; profession?: string; profilePhoto?: { url: string }[] | null; email?: string }) => ({
+    const toMember = (m: { id: string; fullName?: string; hometown?: string; profession?: string; profilePhoto?: { url: string }[] | null; email?: string; customRole?: string }) => ({
       id: m.id,
       fullName: m.fullName ?? '',
       hometown: m.hometown ?? '',
       profession: m.profession ?? '',
       profilePhotoUrl: m.profilePhoto?.[0]?.url ?? '',
       isSelf: m.email === callerEmail,
+      customRole: m.customRole || undefined,
     });
 
     if (search) {
       const { records } = await Members.findAll({
         filters: { status: 'Approved' },
         limit: 2000,
-        fields: ['fullName', 'hometown', 'profession', 'profilePhoto', 'email'],
+        fields: ['fullName', 'hometown', 'profession', 'profilePhoto', 'email', 'customRole'],
       });
 
       const filtered = records.filter(m =>
@@ -65,7 +67,7 @@ export default createEndpoint({
     const { records: allRecords } = await Members.findAll({
       filters: { status: 'Approved' },
       limit: 2000,
-      fields: ['fullName', 'hometown', 'profession', 'profilePhoto', 'email'],
+      fields: ['fullName', 'hometown', 'profession', 'profilePhoto', 'email', 'customRole'],
     });
 
     const sorted = sortWithSelfFirst(allRecords, callerEmail);

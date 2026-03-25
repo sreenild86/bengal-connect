@@ -52,6 +52,11 @@ function MemberListItem({
             {member.profession}
           </p>
         )}
+        {member.customRole && (
+          <span className={`inline-block mt-0.5 text-[10px] font-semibold px-1.5 py-0.5 rounded-full leading-tight ${selected ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-primary/10 text-primary'}`}>
+            🏷️ {member.customRole}
+          </span>
+        )}
       </div>
       <ChevronRight size={14} className={selected ? 'text-primary-foreground/50' : 'text-muted-foreground/30'} />
     </button>
@@ -129,6 +134,11 @@ function MemberProfile({ member, onBack }: { member: FullMember; onBack?: () => 
                 <Briefcase size={13} />
                 {member.profession}
               </p>
+            )}
+            {member.customRole && (
+              <span className="inline-flex items-center gap-1 mt-2 text-xs font-semibold px-2.5 py-1 rounded-full bg-primary/10 text-primary border border-primary/20">
+                🏷️ {member.customRole}
+              </span>
             )}
           </div>
         </div>
