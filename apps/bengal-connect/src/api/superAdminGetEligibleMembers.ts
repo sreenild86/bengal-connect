@@ -1,59 +1,76 @@
 import { z } from 'zod';
-import { createEndpoint, CouponEligibleMembers, Events, Tournaments, ZiteError } from 'zite-integrations-backend-sdk';
+import { createEndpoint, Members, ZiteError } from 'zite-integrations-backend-sdk';
 
 export default createEndpoint({
   authenticated: true,
-  description: 'Get coupon eligible members list, plus events/tournaments for import sources',
+  description: 'Get approved BBB members who have special tags assigned, plus all approved members for tag assignment',
   inputSchema: z.object({
-    categoryFilter: z.enum(['all', 'Player', 'Event Performer', 'Normal Member']).optional(),
+    tagFilter: z.string().optional(), // filter by a specific tag, or 'all'
   }),
   outputSchema: z.object({
-    members: z.array(z.object({
+    taggedMembers: z.array(z.object({
       id: z.string(),
       name: z.string(),
       email: z.string(),
       phone: z.string(),
-      category: z.string(),
-      source: z.string(),
-      eventOrTournament: z.string(),
-      couponAssigned: z.boolean(),
-      assignedCouponCode: z.string(),
-      addedAt: z.string(),
+      tags: z.array(z.string()),
+      profilePhoto: z.string(),
     })),
-    events: z.array(z.object({ id: z.string(), name: z.string() })),
-    tournaments: z.array(z.object({ id: z.string(), name: z.string() })),
+    allApprovedMembers: z.array(z.object({
+      id: z.string(),
+      name: z.string(),
+      email: z.string(),
+      phone: z.string(),
+      tags: z.array(z.string()),
+    })),
+    availableTags: z.array(z.string()),
   }),
   execute: async ({ input, context }) => {
     if (context.user.role !== 'Super Admin') {
       throw new ZiteError({ code: 'FORBIDDEN', message: 'Super Admin only' });
     }
 
-    const filters: any = {};
-    if (input.categoryFilter && input.categoryFilter !== 'all') {
-      filters.category = input.categoryFilter;
+    const availableTags = [
+      'Cricket Champions',
+      'Cricket Runners',
+      'Badminton Finalists',
+      'Event Performers',
+    ];
+
+    // Fetch all approved members
+    const { records: allMembers } = await Members.findAll({
+      filters: { status: 'Approved' },
+      limit: 2000,
+      fields: ['fullName', 'email', 'phone', 'specialTags', 'profilePhoto'],
+    });
+
+    // Tagged members = those with at least one specialTag
+    let taggedMembers = allMembers.filter(m => m.specialTags && m.specialTags.length > 0);
+
+    // Apply tag filter
+    if (input.tagFilter && input.tagFilter !== 'all') {
+      taggedMembers = taggedMembers.filter(m =>
+        m.specialTags?.includes(input.tagFilter!)
+      );
     }
 
-    const [{ records: members }, { records: events }, { records: tournaments }] = await Promise.all([
-      CouponEligibleMembers.findAll({ filters, limit: 500 }),
-      Events.findAll({ limit: 50, fields: ['eventTitle'] }),
-      Tournaments.findAll({ limit: 50, fields: ['tournamentName'] }),
-    ]);
-
     return {
-      members: members.map(m => ({
+      taggedMembers: taggedMembers.map(m => ({
         id: m.id,
-        name: m.name ?? '',
+        name: m.fullName ?? '',
         email: m.email ?? '',
         phone: m.phone ?? '',
-        category: m.category ?? 'Normal Member',
-        source: m.source ?? 'Manual',
-        eventOrTournament: m.eventOrTournament ?? '',
-        couponAssigned: m.couponAssigned ?? false,
-        assignedCouponCode: m.assignedCouponCode ?? '',
-        addedAt: m.addedAt ?? '',
+        tags: m.specialTags ?? [],
+        profilePhoto: m.profilePhoto?.[0]?.url ?? '',
       })),
-      events: events.map(e => ({ id: e.id, name: e.eventTitle ?? '' })),
-      tournaments: tournaments.map(t => ({ id: t.id, name: t.tournamentName ?? '' })),
+      allApprovedMembers: allMembers.map(m => ({
+        id: m.id,
+        name: m.fullName ?? '',
+        email: m.email ?? '',
+        phone: m.phone ?? '',
+        tags: m.specialTags ?? [],
+      })),
+      availableTags,
     };
   },
 });

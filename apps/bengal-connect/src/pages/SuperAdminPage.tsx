@@ -442,7 +442,7 @@ const TAB_OPTIONS = [
   { value: 'community-rules', label: '📋 Community Rules' },
   { value: 'error-console', label: '🐛 Error Console' },
   { value: 'coupons', label: '🎟 Coupon Console' },
-  { value: 'eligible-members', label: '👥 Member Lists' },
+  { value: 'eligible-members', label: '🏷️ Member Tags' },
 ];
 
 /* ─── Main Page ─── */
@@ -591,8 +591,8 @@ export default function SuperAdminPage() {
         {/* Member Lists */}
         <TabsContent value="eligible-members">
           <div className="mb-4">
-            <h2 className="text-lg font-semibold flex items-center gap-2">👥 Member List Console</h2>
-            <p className="text-sm text-muted-foreground">Add players, event performers, and members to the coupon-eligible list. Import from tournaments, events, or approved members.</p>
+            <h2 className="text-lg font-semibold flex items-center gap-2">🏷️ Member Tags Console</h2>
+            <p className="text-sm text-muted-foreground">Assign special tags (Cricket Champions, Badminton Finalists, Event Performers, etc.) to BBB members. Tagged members are eligible for coupon assignment.</p>
           </div>
           <EligibleMembersPanel />
         </TabsContent>

@@ -1,9 +1,9 @@
 import { z } from 'zod';
-import { createEndpoint, DiscountCoupons, CouponEligibleMembers, ZiteError } from 'zite-integrations-backend-sdk';
+import { createEndpoint, DiscountCoupons, Members, ZiteError } from 'zite-integrations-backend-sdk';
 
 export default createEndpoint({
   authenticated: true,
-  description: 'Get all coupons with optional status filter, plus eligible members for assignment',
+  description: 'Get all coupons with optional status filter, plus tagged members for assignment',
   inputSchema: z.object({
     statusFilter: z.enum(['all', 'Active', 'Used']).optional(),
   }),
@@ -39,10 +39,17 @@ export default createEndpoint({
       filters.status = input.statusFilter;
     }
 
-    const [{ records: coupons }, { records: eligibleMembers }] = await Promise.all([
+    const [{ records: coupons }, { records: allMembers }] = await Promise.all([
       DiscountCoupons.findAll({ filters, limit: 500 }),
-      CouponEligibleMembers.findAll({ limit: 500 }),
+      Members.findAll({
+        filters: { status: 'Approved' },
+        limit: 2000,
+        fields: ['fullName', 'email', 'phone', 'specialTags'],
+      }),
     ]);
+
+    // Only members with special tags are eligible for coupon assignment
+    const taggedMembers = allMembers.filter(m => m.specialTags && m.specialTags.length > 0);
 
     return {
       coupons: coupons.map(c => ({
@@ -58,12 +65,12 @@ export default createEndpoint({
         usedByEmail: c.usedByEmail ?? '',
         usedAt: c.usedAt ?? '',
       })),
-      members: eligibleMembers.map(m => ({
+      members: taggedMembers.map(m => ({
         id: m.id,
-        name: m.name ?? '',
+        name: m.fullName ?? '',
         email: m.email ?? '',
         phone: m.phone ?? '',
-        category: m.category ?? 'Normal Member',
+        category: (m.specialTags ?? []).join(', '),
       })),
     };
   },
