@@ -55,26 +55,27 @@ export default function Navbar() {
         </nav>
 
         <div className="hidden md:flex items-center gap-2">
-          {!isLoading && !user && <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
+          {!isLoading && !user && <Button size="sm" onClick={() => loginWithRedirect()}>Sign In</Button>}
+          {user && <div className="flex flex-col sm:flex-row gap-1 justify-center pt-2">
               <Link to="https://chat.whatsapp.com/DnYncXCuudVCAqbPXXW83i?mode=gi_t" className="font-bold flex items-center gap-1">
                   <img
                     src="https://uploads.zite.com/orgid-525266/zite-uploads/7leyc5rnts/R70axAleAmKXkYBT24rLKU2fF54VqdsK_WhatsApp_logo_on_transparent_background.png"
                     alt="WhatsApp"
-                    className="w-8 h-8 object-contain"
+                    className="w-12 h-12 object-contain"
                   />
-                </Link><Button size="sm" onClick={() => loginWithRedirect()}>Sign In</Button></div>}
-          {user &&
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm">{user.firstName ?? user.email}</Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem asChild><Link to="/profile">My Profile</Link></DropdownMenuItem>
-                {user.role === 'Admin' && <DropdownMenuItem asChild><Link to="/admin">Admin Panel</Link></DropdownMenuItem>}
-                {user.role === 'Admin' && <DropdownMenuItem asChild><Link to="/admin/telemetry">Telemetry</Link></DropdownMenuItem>}
-                <DropdownMenuItem onClick={() => logout()}>Sign Out</DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+                </Link>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline" size="sm">{user.firstName ?? user.email}</Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem asChild><Link to="/profile">My Profile</Link></DropdownMenuItem>
+                    {user.role === 'Admin' && <DropdownMenuItem asChild><Link to="/admin">Admin Panel</Link></DropdownMenuItem>}
+                    {user.role === 'Admin' && <DropdownMenuItem asChild><Link to="/admin/telemetry">Telemetry</Link></DropdownMenuItem>}
+                    <DropdownMenuItem onClick={() => logout()}>Sign Out</DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+            </div>
             }
         </div>
 
