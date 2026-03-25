@@ -41,10 +41,10 @@ export default function App() {
                 className="w-16 h-16 object-contain"
               />
             </Link>
-            <Link to="https://chat.whatsapp.com/DnYncXCuudVCAqbPXXW83i?mode=gi_t" className="font-bold flex items-center gap-1">
+            <Link to="https://www.instagram.com/bongo_buddies_in_bengaluru?igsh=MXF2YnhrdjNxMng0Mg==" className="font-bold flex items-center gap-1">
               <img
                 src="https://uploads.zite.com/orgid-525266/zite-uploads/7leyc5rnts/L1Cintj6XoWXUdPRpLwApvr67Kl01JHG_instagram-circle-logo-icon-ig-app-transparent-background-premium-social-media-design-for-digital-download-free-png.webp"
-                alt="WhatsApp"
+                alt="Instagram"
                 className="w-16 h-16 object-contain"
               />
             </Link>
