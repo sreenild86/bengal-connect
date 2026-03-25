@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { getPublicEvents, getPublicAnnouncements, getHeroSlides, trackTelemetry, getMyProfile, getBirthdayData } from 'zite-endpoints-sdk';
 import type { GetPublicEventsOutputType, GetPublicAnnouncementsOutputType, GetHeroSlidesOutputType, GetBirthdayDataOutputType } from 'zite-endpoints-sdk';
 import HomeBirthdayBanner from '@/components/HomeBirthdayBanner';
+import LiveVideoSection from '@/components/LiveVideoSection';
 import { useAuth } from 'zite-auth-sdk';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -129,6 +130,9 @@ export default function HomePage() {
             </div>
           </>}
       </section>
+
+      {/* Live Video Section */}
+      <LiveVideoSection />
 
       {/* Announcements */}
       <section className="container mx-auto px-4 py-12 max-w-5xl">

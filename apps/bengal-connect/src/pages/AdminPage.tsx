@@ -26,6 +26,7 @@ import BackgroundSettingsPanel from '@/components/admin/BackgroundSettingsPanel'
 import EventRegistrationsAdminPanel from '@/components/admin/EventRegistrationsAdminPanel';
 import StoriesAdminPanel from '@/components/admin/StoriesAdminPanel';
 import BirthdayAdminPanel from '@/components/admin/BirthdayAdminPanel';
+import LiveStreamPanel from '@/components/admin/LiveStreamPanel';
 
 type AdminData = AdminGetAllOutputType;
 type Slide = AdminGetSlidesOutputType['slides'][0];
@@ -43,6 +44,7 @@ const TAB_OPTIONS = [
   { value: 'stories', label: '📖 Stories' },
   { value: 'birthdays', label: '🎂 Birthdays' },
   { value: 'backgrounds', label: '🖼️ Backgrounds' },
+  { value: 'live', label: '🔴 Live' },
 ];
 
 export default function AdminPage() {
@@ -266,6 +268,19 @@ export default function AdminPage() {
             <p className="text-sm text-muted-foreground">Upload blurred background images for each page.</p>
           </div>
           <BackgroundSettingsPanel />
+        </TabsContent>
+
+        {/* Live Streaming */}
+        <TabsContent value="live">
+          <div className="mb-6">
+            <h2 className="text-lg font-semibold flex items-center gap-2">
+              🔴 Live Event Broadcasting
+            </h2>
+            <p className="text-sm text-muted-foreground mt-1">
+              Record a live event directly from your camera. A LIVE banner shows on the Home page while recording, and the video is auto-saved to the Gallery when you stop.
+            </p>
+          </div>
+          <LiveStreamPanel />
         </TabsContent>
       </Tabs>
     </div>
