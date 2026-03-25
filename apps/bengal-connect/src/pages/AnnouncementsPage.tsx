@@ -47,7 +47,7 @@ export default function AnnouncementsPage() {
                 </div>
               </CardHeader>
               <CardContent className="pt-0 space-y-2">
-                {a.content && <p className="text-sm text-muted-foreground">{a.content}</p>}
+                {a.content && <p className="text-sm text-muted-foreground font-bold mb-8 whitespace-pre-line">{a.content}</p>}
                 <div className="flex flex-wrap gap-4 text-xs text-muted-foreground">
                   {a.location && <span className="flex items-center gap-1"><MapPin size={11} />{a.location}</span>}
                   {a.eventDate && <span className="flex items-center gap-1"><CalendarDays size={11} />{format(new Date(a.eventDate), 'MMMM d, yyyy')}</span>}
