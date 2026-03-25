@@ -19,6 +19,7 @@ export default createEndpoint({
       interests: z.array(z.string()).optional(),
       status: z.string().optional(),
       registeredAt: z.string().optional(),
+      whatsAppMember: z.boolean().optional(),
     })),
   }),
   execute: async ({ context }) => {
@@ -38,6 +39,7 @@ export default createEndpoint({
         interests: m.interests as string[] | undefined,
         status: m.status,
         registeredAt: m.registeredAt,
+        whatsAppMember: m.whatsAppMember ?? false,
       })),
     };
   },

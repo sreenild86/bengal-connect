@@ -28,6 +28,7 @@ import StoriesAdminPanel from '@/components/admin/StoriesAdminPanel';
 import BirthdayAdminPanel from '@/components/admin/BirthdayAdminPanel';
 import LiveStreamPanel from '@/components/admin/LiveStreamPanel';
 import FormSubmissionsPanel from '@/components/admin/FormSubmissionsPanel';
+import WhatsAppGroupPanel from '@/components/admin/WhatsAppGroupPanel';
 
 type AdminData = AdminGetAllOutputType;
 type Slide = AdminGetSlidesOutputType['slides'][0];
@@ -46,6 +47,7 @@ const TAB_OPTIONS = [
   { value: 'stories', label: '📖 Stories' },
   { value: 'birthdays', label: '🎂 Birthdays' },
   { value: 'backgrounds', label: '🖼️ Backgrounds' },
+  { value: 'whatsapp', label: '💬 WhatsApp Group' },
   { value: 'live', label: '🔴 Live' },
 ];
 
@@ -279,6 +281,15 @@ export default function AdminPage() {
             <p className="text-sm text-muted-foreground">Upload blurred background images for each page.</p>
           </div>
           <BackgroundSettingsPanel />
+        </TabsContent>
+
+        {/* WhatsApp Group */}
+        <TabsContent value="whatsapp">
+          <div className="mb-4">
+            <h2 className="text-lg font-semibold">WhatsApp Group Tracker</h2>
+            <p className="text-sm text-muted-foreground">Track which approved members have joined the WhatsApp group. Reject members who haven't joined.</p>
+          </div>
+          <WhatsAppGroupPanel />
         </TabsContent>
 
         {/* Live Streaming */}
