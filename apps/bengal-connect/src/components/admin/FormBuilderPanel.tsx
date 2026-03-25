@@ -315,9 +315,9 @@ export default function FormBuilderPanel() {
   };
 
   return (
-    <div className="flex gap-6 min-h-[520px]">
+    <div className="flex flex-col md:flex-row gap-6 min-h-[520px]">
       {/* Left: Forms List */}
-      <div className="w-64 shrink-0 flex flex-col gap-2">
+      <div className="w-full md:w-64 md:shrink-0 flex flex-col gap-2">
         <div className="flex items-center justify-between mb-1">
           <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Forms</p>
           <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => setEditingForm({ formType: 'Custom', active: true })}>
@@ -360,15 +360,15 @@ export default function FormBuilderPanel() {
         ) : (
           <>
             {/* Form header */}
-            <div className="flex items-center justify-between mb-4">
+            <div className="flex flex-col gap-3 mb-4">
               <div>
-                <h3 className="font-semibold text-lg flex items-center gap-2">
+                <h3 className="font-semibold text-lg flex items-center gap-2 flex-wrap">
                   {selectedForm?.formName}
                   <Badge variant="secondary" className="text-xs">{selectedForm?.formType}</Badge>
                 </h3>
                 {selectedForm?.description && <p className="text-sm text-muted-foreground">{selectedForm.description}</p>}
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 {selectedVisibility !== 'Draft' && (
                   <Button size="sm" variant="outline" onClick={handleCopyLink}>
                     {copied ? <Check size={13} className="mr-1 text-green-600" /> : <Link2 size={13} className="mr-1" />}
@@ -439,7 +439,7 @@ export default function FormBuilderPanel() {
                   const hasCondition = !!parseCondition((field as any).condition);
                   return (
                     <div key={field.id}
-                      className={`flex items-center gap-3 border rounded-xl px-4 py-3 transition-all ${field.active ? 'bg-card border-border' : 'bg-muted/30 border-dashed opacity-60'}`}>
+                      className={`flex flex-wrap items-center gap-3 border rounded-xl px-4 py-3 transition-all ${field.active ? 'bg-card border-border' : 'bg-muted/30 border-dashed opacity-60'}`}>
                       <div className="flex flex-col gap-0.5 text-muted-foreground/40">
                         <ChevronUp size={14} className="cursor-pointer hover:text-foreground" onClick={() => moveField(index, -1)} />
                         <ChevronDown size={14} className="cursor-pointer hover:text-foreground" onClick={() => moveField(index, 1)} />
