@@ -72,7 +72,7 @@ export default function RegisterPage() {
     } finally { setLoading(false); }
   };
 
-  if (!submitted) {
+  if (submitted) {
     return (
       <div className="min-h-[70vh] flex items-center justify-center px-4">
         <div className="text-center max-w-md">
