@@ -11,6 +11,7 @@ export default createEndpoint({
       entryPassId: z.string(), assignedTeam: z.string(), registeredAt: z.string(),
       paymentScreenshotUrl: z.string(),
       playingPosition: z.string(),
+      level: z.string(),
     })),
   }),
   execute: async ({ input, context }) => {
@@ -36,6 +37,7 @@ export default createEndpoint({
         registeredAt: r.registeredAt ?? '',
         paymentScreenshotUrl: r.paymentScreenshot?.[0]?.url ?? '',
         playingPosition: (r as any).playingPosition ?? '',
+        level: (r as any).level ?? '',
       })),
     };
   },

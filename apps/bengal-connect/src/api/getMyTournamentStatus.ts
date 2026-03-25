@@ -16,6 +16,7 @@ export default createEndpoint({
       assignedTeam: z.string(),
       registeredAt: z.string(),
       playingPosition: z.string(),
+      level: z.string(),
       phone: z.string(),
       memberName: z.string(),
     })),
@@ -58,6 +59,7 @@ export default createEndpoint({
           assignedTeam: r.assignedTeam ?? '',
           registeredAt: r.registeredAt ?? '',
           playingPosition: (r as any).playingPosition ?? '',
+          level: (r as any).level ?? '',
           phone: r.phone ?? '',
           memberName: r.memberName ?? '',
         };

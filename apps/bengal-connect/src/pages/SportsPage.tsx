@@ -234,6 +234,7 @@ function RegistrationDialog({ tournament: t, onClose, onSuccess }: {
   const [preview, setPreview] = useState<string>('');
   const [uploading, setUploading] = useState(false);
   const [playingPosition, setPlayingPosition] = useState('');
+  const [level, setLevel] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -248,10 +249,11 @@ function RegistrationDialog({ tournament: t, onClose, onSuccess }: {
   const handleSubmit = async () => {
     if (!file) { toast.error('Please upload a payment screenshot'); return; }
     if (!playingPosition.trim()) { toast.error('Please enter your playing position'); return; }
+    if (!level) { toast.error('Please select your level'); return; }
     setUploading(true);
     try {
       const { fileUrl } = await uploadFile({ data: file, filename: file.name });
-      await joinTournament({ tournamentId: t.id, paymentScreenshotUrl: fileUrl, playingPosition: playingPosition.trim() });
+      await joinTournament({ tournamentId: t.id, paymentScreenshotUrl: fileUrl, playingPosition: playingPosition.trim(), level });
       toast.success('Registration submitted! Your payment will be reviewed by the organiser.');
       onSuccess();
     } catch (e: any) {
@@ -308,6 +310,20 @@ function RegistrationDialog({ tournament: t, onClose, onSuccess }: {
             />
           </div>
 
+          {/* Level */}
+          <div>
+            <label className="text-xs font-semibold text-foreground mb-1.5 block">Level *</label>
+            <Select value={level} onValueChange={setLevel}>
+              <SelectTrigger><SelectValue placeholder="Select your level" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="Beginner">Beginner</SelectItem>
+                <SelectItem value="Amateur">Amateur</SelectItem>
+                <SelectItem value="Intermediate">Intermediate</SelectItem>
+                <SelectItem value="Advanced">Advanced</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
           {/* Payment Screenshot Upload */}
           <div>
             <label className="text-xs font-semibold text-foreground mb-2 block">Payment Screenshot *</label>
@@ -335,7 +351,7 @@ function RegistrationDialog({ tournament: t, onClose, onSuccess }: {
           </div>
 
           <div className="flex gap-2">
-            <Button className="flex-1" onClick={handleSubmit} disabled={uploading || !file || !playingPosition.trim()}>
+            <Button className="flex-1" onClick={handleSubmit} disabled={uploading || !file || !playingPosition.trim() || !level}>
               {uploading ? 'Submitting…' : 'Submit Registration'}
             </Button>
             <Button variant="outline" onClick={onClose}>Cancel</Button>

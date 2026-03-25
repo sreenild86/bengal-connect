@@ -7,6 +7,7 @@ export default createEndpoint({
     tournamentId: z.string(),
     paymentScreenshotUrl: z.string().optional(),
     playingPosition: z.string().optional(),
+    level: z.string().optional(),
   }),
   outputSchema: z.object({ success: z.boolean(), entryPassId: z.string() }),
   execute: async ({ input, context }) => {
@@ -61,6 +62,7 @@ export default createEndpoint({
       status: 'Pending',
       entryPassId,
       playingPosition: input.playingPosition ?? '',
+      level: input.level ?? '',
     };
 
     if (input.paymentScreenshotUrl) {
