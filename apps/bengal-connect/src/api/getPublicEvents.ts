@@ -29,7 +29,7 @@ export default createEndpoint({
     // Also get Upcoming events and filter by member role
     let upcomingVisible: typeof published = [];
     if (input.userEmail) {
-      const member = await Members.findOne({ filters: { email: input.userEmail, status: 'Approved' } });
+      const member = await Members.findOne({ filters: { email: input.userEmail } });
       if (member) {
         const memberRoles = (member.customRole ?? '').split(',').map(s => s.trim()).filter(Boolean);
         const { records: upcoming } = await Events.findAll({ filters: { status: 'Upcoming' } });
