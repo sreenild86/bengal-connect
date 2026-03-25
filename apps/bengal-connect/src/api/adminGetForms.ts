@@ -37,12 +37,16 @@ export default createEndpoint({
       });
     }
 
-    // Seed core member fields linked to the member form (upsert by fieldKey)
+    // Seed core member fields ONLY if they don't exist yet — never overwrite existing values
     const memberFormId = memberForm.id;
-    await FormFields.bulkCreate({
-      records: CORE_MEMBER_FIELDS.map(f => ({ ...f, formId: memberFormId })),
-      matchOn: ['fieldKey'],
-    });
+    const existingFields = await FormFields.findAll({ filters: { formId: memberFormId }, limit: 200 });
+    const existingKeys = new Set(existingFields.records.map(f => f.fieldKey));
+    const missingFields = CORE_MEMBER_FIELDS.filter(f => !existingKeys.has(f.fieldKey));
+    if (missingFields.length > 0) {
+      await FormFields.bulkCreate({
+        records: missingFields.map(f => ({ ...f, formId: memberFormId })),
+      });
+    }
 
     const result = await Forms.findAll({ limit: 200 });
     return {
