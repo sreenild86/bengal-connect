@@ -50,7 +50,7 @@ export default function EventsPage() {
                 )}
                 <CardContent className="p-4 space-y-2">
                   <h3 className="font-semibold text-foreground text-base">{event.eventTitle}</h3>
-                  {event.description && <p className="text-xs text-muted-foreground line-clamp-2">{event.description}</p>}
+                  {event.description && <p className="text-xs text-muted-foreground font-semibold line-clamp-2">{event.description}</p>}
                   <div className="flex flex-col gap-1 mt-2">
                     {event.location && <span className="text-xs text-muted-foreground flex items-center gap-1"><MapPin size={11} />{event.location}</span>}
                     {event.eventDate && <span className="text-xs text-muted-foreground flex items-center gap-1"><CalendarDays size={11} />{format(new Date(event.eventDate), 'MMMM d, yyyy · h:mm a')}</span>}
