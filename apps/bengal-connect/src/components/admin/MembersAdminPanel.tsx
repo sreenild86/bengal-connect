@@ -435,18 +435,7 @@ export default function MembersAdminPanel() {
         </div>
       </div>
 
-      {/* Grid 1 — Pending Review */}
-      <SectionTable
-        title="Pending Review"
-        badge={`${otherMembers.length} awaiting`}
-        badgeClass="bg-yellow-100 text-yellow-800 border-yellow-200"
-        members={otherMembers}
-        onEdit={setViewing}
-        onDelete={deleteMember}
-        defaultStatus="Verifying"
-      />
-
-      {/* Grid 2 — Approved Members */}
+      {/* Grid 1 — Approved Members */}
       <SectionTable
         title="Approved Members"
         badge={`${approvedMembers.length} members`}
@@ -456,6 +445,17 @@ export default function MembersAdminPanel() {
         onDelete={deleteMember}
         defaultStatus="Approved"
         columns={APPROVED_MEMBER_COLUMNS}
+      />
+
+      {/* Grid 2 — Pending Review */}
+      <SectionTable
+        title="Pending Review"
+        badge={`${otherMembers.length} awaiting`}
+        badgeClass="bg-yellow-100 text-yellow-800 border-yellow-200"
+        members={otherMembers}
+        onEdit={setViewing}
+        onDelete={deleteMember}
+        defaultStatus="Verifying"
       />
 
       {/* ── Stale Registration Maintenance ─────────────────────────────── */}
