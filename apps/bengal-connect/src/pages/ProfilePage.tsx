@@ -402,41 +402,45 @@ export default function ProfilePage() {
 
         {/* Status Banner */}
         {profile && (
-          <div className={`rounded-xl border ${profile.isProfileComplete ? 'bg-green-50 border-green-200 text-green-800' : 'bg-amber-50 border-amber-200 text-amber-800'}`}>
-            <div className="flex items-center gap-3 p-4">
-              {profile.isProfileComplete
-                ? <CheckCircle2 size={20} className="shrink-0" />
-                : <AlertCircle size={20} className="shrink-0" />}
-              <div className="flex-1 min-w-0">
-                <p className="font-semibold text-sm">
-                  {profile.isProfileComplete ? 'Profile Complete 🎉' : 'Profile Incomplete'}
-                </p>
-                <p className="text-xs opacity-80">
-                  {profile.isProfileComplete
-                    ? 'Your profile is complete. Welcome to the community!'
-                    : 'Add your profession, neighbourhood, and interests to complete your profile.'}
-                </p>
+          <div>
+            <div className={`rounded-xl border ${profile.isProfileComplete ? 'bg-green-50 border-green-200 text-green-800' : 'bg-amber-50 border-amber-200 text-amber-800'}`}>
+              <div className="flex items-center gap-3 p-4">
+                {profile.isProfileComplete
+                  ? <CheckCircle2 size={20} className="shrink-0" />
+                  : <AlertCircle size={20} className="shrink-0" />}
+                <div className="flex-1 min-w-0">
+                  <p className="font-semibold text-sm">
+                    {profile.isProfileComplete ? 'Profile Complete 🎉' : 'Profile Incomplete'}
+                  </p>
+                  <p className="text-xs opacity-80">
+                    {profile.isProfileComplete
+                      ? 'Your profile is complete. Welcome to the community!'
+                      : 'Add your profession, neighbourhood, and interests to complete your profile.'}
+                  </p>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
+                  {profile.isAdmin && <AdminTag />}
+                  {profile.customRoles?.map(r => <RoleTag key={r.name} label={r.name} color={r.color} />)}
+                  {profile.status && <Badge variant="outline" className="text-xs">{profile.status}</Badge>}
+                </div>
               </div>
-              <div className="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
-                {profile.isAdmin && <AdminTag />}
-                {profile.customRoles?.map(r => <RoleTag key={r.name} label={r.name} color={r.color} />)}
-                {profile.status && <Badge variant="outline" className="text-xs">{profile.status}</Badge>}
-              </div>
+              {profile.isProfileComplete && profile.status === 'Approved' && (
+                <div className="flex items-center gap-3 px-4 pb-4 pt-1 border-t border-green-200 mt-1">
+                  <a href="https://chat.whatsapp.com/DnYncXCuudVCAqbPXXW83i?mode=gi_t" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 group">
+                    <img
+                      src="https://uploads.zite.com/orgid-525266/zite-uploads/7leyc5rnts/JOX5IBX7J1KntWJJ9U9rrOIH6Z3yzlUn_WhatsApp.svg.webp"
+                      alt="WhatsApp" className="w-9 h-9 object-contain shrink-0"
+                    />
+                    <div>
+                      <p className="text-sm font-semibold group-hover:underline">Join our WhatsApp Community</p>
+                      <p className="text-xs opacity-70">Connect with fellow Bongo Buddies members</p>
+                    </div>
+                  </a>
+                </div>
+              )}
             </div>
-            {profile.isProfileComplete && profile.status === 'Approved' && (
-              <div className="flex items-center gap-3 px-4 pb-4 pt-1 border-t border-green-200 mt-1">
-                <a href="https://chat.whatsapp.com/DnYncXCuudVCAqbPXXW83i?mode=gi_t" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 group">
-                  <img
-                    src="https://uploads.zite.com/orgid-525266/zite-uploads/7leyc5rnts/JOX5IBX7J1KntWJJ9U9rrOIH6Z3yzlUn_WhatsApp.svg.webp"
-                    alt="WhatsApp" className="w-9 h-9 object-contain shrink-0"
-                  />
-                  <div>
-                    <p className="text-sm font-semibold group-hover:underline">Join our WhatsApp Community</p>
-                    <p className="text-xs opacity-70">Connect with fellow Bongo Buddies members</p>
-                  </div>
-                </a>
-              </div>
-            )}
+            <div className="rounded-xl border bg-green-50 border-green-200 text-green-800">
+            </div>
           </div>
         )}
 
