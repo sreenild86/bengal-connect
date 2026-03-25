@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from 'zite-auth-sdk';
 import {
-  getMyProfile, saveMyProfile, getFormFields, getApprovedMemberNames, trackTelemetry,
+  getMyProfile, saveMyProfile, getFormFields, getApprovedMemberNames,
   getCommunityRules,
 } from 'zite-endpoints-sdk';
 import type { GetMyProfileOutputType, GetFormFieldsOutputType, GetApprovedMemberNamesOutputType } from 'zite-endpoints-sdk';
@@ -322,7 +322,6 @@ export default function ProfilePage() {
   }, [authLoading, user, loginWithRedirect]);
 
   useEffect(() => {
-    trackTelemetry({ eventType: 'page_view', page: '/profile', userAgent: navigator.userAgent, referrer: document.referrer }).catch(() => {});
     getCommunityRules({}).then(res => setCommunityRules(res.rules)).catch(() => {});
   }, []);
 

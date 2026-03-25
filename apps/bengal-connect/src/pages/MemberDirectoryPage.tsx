@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useAuth } from 'zite-auth-sdk';
-import { getMemberDirectory, getMemberProfile, getMyProfile, trackTelemetry, getPageChatMembers } from 'zite-endpoints-sdk';
+import { getMemberDirectory, getMemberProfile, getMyProfile, getPageChatMembers } from 'zite-endpoints-sdk';
 import type { GetMemberDirectoryOutputType, GetMemberProfileOutputType } from 'zite-endpoints-sdk';
 import { Link } from 'react-router-dom';
 import { Input } from '@/components/ui/input';
@@ -387,9 +387,7 @@ export default function MemberDirectoryPage() {
     }
   }, [user]);
 
-  useEffect(() => {
-    trackTelemetry({ eventType: 'page_view', page: '/members', userAgent: navigator.userAgent, referrer: document.referrer }).catch(() => {});
-  }, []);
+
 
   // Fetch chat members roster when chat tab is active
   useEffect(() => {

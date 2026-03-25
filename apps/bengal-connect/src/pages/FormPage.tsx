@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { useAuth } from 'zite-auth-sdk';
-import { getFormById, submitForm, updateMySubmission, getApprovedMemberNames, trackTelemetry } from 'zite-endpoints-sdk';
+import { getFormById, submitForm, updateMySubmission, getApprovedMemberNames } from 'zite-endpoints-sdk';
 import type { GetFormByIdOutputType } from 'zite-endpoints-sdk';
 import { uploadFile } from 'zite-file-upload-sdk';
 import { Button } from '@/components/ui/button';
@@ -543,7 +543,6 @@ export default function FormPage() {
 
   // Fetch on mount / formId change
   useEffect(() => {
-    if (formId) trackTelemetry({ eventType: 'page_view', page: `/forms/${formId}`, userAgent: navigator.userAgent, referrer: document.referrer }).catch(() => {});
     fetchForm();
   }, [fetchForm]);
 

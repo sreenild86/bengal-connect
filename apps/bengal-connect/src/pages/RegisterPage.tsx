@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from 'zite-auth-sdk';
 import {
   registerMember, getFormFields, getMyProfile,
-  verifyAndApproveMember, getApprovedMemberNames, trackTelemetry,
+  verifyAndApproveMember, getApprovedMemberNames,
   getCommunityRules,
 } from 'zite-endpoints-sdk';
 import type { GetFormFieldsOutputType, GetApprovedMemberNamesOutputType } from 'zite-endpoints-sdk';
@@ -316,7 +316,6 @@ export default function RegisterPage() {
   }, [setStr]);
 
   useEffect(() => {
-    trackTelemetry({ eventType: 'page_view', page: '/register', userAgent: navigator.userAgent, referrer: document.referrer }).catch(() => {});
     getCommunityRules({}).then(res => setCommunityRules(res.rules)).catch(() => {});
   }, []);
 

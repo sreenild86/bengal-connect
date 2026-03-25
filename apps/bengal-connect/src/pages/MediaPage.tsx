@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback, useRef } from 'react';
 import { useAuth } from 'zite-auth-sdk';
 import {
   getMediaGallery, adminGetMediaGallery, adminToggleStatus,
-  trackTelemetry, getMyProfile, memberSaveFolder, adminSaveFolder,
+  getMyProfile, memberSaveFolder, adminSaveFolder,
   adminDeleteMedia, adminDeleteFolder,
 } from 'zite-endpoints-sdk';
 import type { GetMediaGalleryOutputType } from 'zite-endpoints-sdk';
@@ -283,7 +283,6 @@ export default function MediaPage() {
   }, [authLoading, isAdmin]);
 
   useEffect(() => {
-    trackTelemetry({ eventType: 'page_view', page: '/media', userAgent: navigator.userAgent, referrer: document.referrer }).catch(() => {});
     loadMedia('all', 0, true);
   }, [loadMedia]);
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getPublicAnnouncements, trackTelemetry } from 'zite-endpoints-sdk';
+import { getPublicAnnouncements } from 'zite-endpoints-sdk';
 import type { GetPublicAnnouncementsOutputType } from 'zite-endpoints-sdk';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -19,7 +19,6 @@ export default function AnnouncementsPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    trackTelemetry({ eventType: 'page_view', page: '/announcements', userAgent: navigator.userAgent, referrer: document.referrer }).catch(() => {});
     getPublicAnnouncements({}).then(r => setAnnouncements(r.announcements)).finally(() => setLoading(false));
   }, []);
 

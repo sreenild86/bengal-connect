@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from 'zite-auth-sdk';
-import { getPublicStories, trackTelemetry } from 'zite-endpoints-sdk';
+import { getPublicStories } from 'zite-endpoints-sdk';
 import type { GetPublicStoriesOutputType } from 'zite-endpoints-sdk';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -150,9 +150,7 @@ export default function StoriesPage() {
     } finally { setLoading(false); setLoadingMore(false); }
   }, []);
 
-  useEffect(() => {
-    trackTelemetry({ eventType: 'page_view', page: '/stories', userAgent: navigator.userAgent, referrer: document.referrer }).catch(() => {});
-  }, []);
+
 
   useEffect(() => { offsetRef.current = 0; fetchPage(activeCategory, 0, true); }, [activeCategory, fetchPage]);
 

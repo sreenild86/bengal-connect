@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from 'zite-auth-sdk';
-import { getPublicEvents, trackTelemetry } from 'zite-endpoints-sdk';
+import { getPublicEvents } from 'zite-endpoints-sdk';
 import type { GetPublicEventsOutputType } from 'zite-endpoints-sdk';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -20,7 +20,6 @@ export default function EventsPage() {
   const [search, setSearch] = useState('');
 
   useEffect(() => {
-    trackTelemetry({ eventType: 'page_view', page: '/events', userAgent: navigator.userAgent, referrer: document.referrer }).catch(() => {});
     getPublicEvents({}).then(r => setEvents(r.events)).finally(() => setLoading(false));
   }, []);
 

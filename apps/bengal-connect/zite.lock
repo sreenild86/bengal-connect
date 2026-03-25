@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "generatedAt": "2026-06-09T10:14:09.425Z",
+  "generatedAt": "2026-06-09T12:36:09.883Z",
   "integrations": {
     "bengali-community": {
       "idMappings": {
@@ -15,7 +15,6 @@
           "MediaFolders": "tbhSgrz1RoJ",
           "Media": "tjseP55tBqV",
           "Announcements": "tmTWqumrYtJ",
-          "Telemetry": "t8nnCVxXKju",
           "HeroSlides": "t8Y4zijUTRY",
           "SiteSettings": "twv62RZ3fUS",
           "Stories": "tjWcCTFzCEy",
@@ -130,15 +129,6 @@
             "eventDate": "fpfCF58FdWW",
             "status": "ffyds9eC6AW",
             "createdAt": "fr4Gg5vJpe9"
-          },
-          "Telemetry": {
-            "eventType": "f8PmpctDS7w",
-            "page": "f8Jj2udu9WD",
-            "userAgent": "fnMnM6riP4E",
-            "ipAddress": "fpGicbbGZcQ",
-            "referrer": "fbY1NbRSzVB",
-            "timestamp": "fsCzmiJ8Y6q",
-            "metadata": "f1xTs6sfysE"
           },
           "HeroSlides": {
             "label": "ffiUbffg1Bm",

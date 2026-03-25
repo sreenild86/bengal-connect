@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useAuth } from 'zite-auth-sdk';
-import { getPublicEvents, getFormFields, registerForEvent, trackTelemetry } from 'zite-endpoints-sdk';
+import { getPublicEvents, getFormFields, registerForEvent } from 'zite-endpoints-sdk';
 import type { GetPublicEventsOutputType, GetFormFieldsOutputType } from 'zite-endpoints-sdk';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -40,7 +40,6 @@ export default function EventDetailPage() {
   const [registered, setRegistered] = useState(false);
 
   const fetchEventData = useCallback(() => {
-    trackTelemetry({ eventType: 'page_view', page: `/events/${id}`, userAgent: navigator.userAgent, referrer: document.referrer }).catch(() => {});
     getPublicEvents({}).then(async r => {
       const found = r.events.find(e => e.id === id) ?? null;
       setEvent(found);

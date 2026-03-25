@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getPublicEvents, getPublicAnnouncements, getHeroSlides, trackTelemetry, getMyProfile, getBirthdayData } from 'zite-endpoints-sdk';
+import { getPublicEvents, getPublicAnnouncements, getHeroSlides, getMyProfile, getBirthdayData } from 'zite-endpoints-sdk';
 import type { GetPublicEventsOutputType, GetPublicAnnouncementsOutputType, GetHeroSlidesOutputType, GetBirthdayDataOutputType } from 'zite-endpoints-sdk';
 import HomeBirthdayBanner from '@/components/HomeBirthdayBanner';
 import LiveVideoSection from '@/components/LiveVideoSection';
@@ -45,14 +45,6 @@ export default function HomePage() {
   }, [user, authLoading]);
 
   useEffect(() => {
-    // Fire telemetry immediately (fire-and-forget, low priority)
-    trackTelemetry({
-      eventType: 'page_view',
-      page: '/',
-      userAgent: navigator.userAgent,
-      referrer: document.referrer,
-    }).catch(() => {});
-
     // Stagger data fetches to stay under rate limits:
     // t=0ms:   hero slides (visual, highest priority)
     // t=200ms: events
