@@ -196,17 +196,17 @@ function UsersTab({ userId, onRoleChange }: { userId: string; onRoleChange: () =
       </div>
 
       {/* Table */}
-      <div className="rounded-xl border border-border overflow-hidden">
+      <div className="rounded-xl border border-border overflow-hidden bg-card">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-muted/50">
+            <thead className="bg-muted/60">
               <tr>
-                <th className="px-4 py-3 text-left font-medium text-muted-foreground">Name</th>
-                <th className="px-4 py-3 text-left font-medium text-muted-foreground">Email</th>
-                <th className="px-4 py-3 text-left font-medium text-muted-foreground hidden sm:table-cell">Phone</th>
-                <th className="px-4 py-3 text-left font-medium text-muted-foreground">Role</th>
-                <th className="px-4 py-3 text-left font-medium text-muted-foreground hidden md:table-cell">Joined</th>
-                <th className="px-4 py-3 text-right font-medium text-muted-foreground w-28">Action</th>
+                <th className="px-4 py-3 text-left font-semibold text-foreground text-xs uppercase tracking-wide">Name</th>
+                <th className="px-4 py-3 text-left font-semibold text-foreground text-xs uppercase tracking-wide">Email</th>
+                <th className="px-4 py-3 text-left font-semibold text-foreground text-xs uppercase tracking-wide hidden sm:table-cell">Phone</th>
+                <th className="px-4 py-3 text-left font-semibold text-foreground text-xs uppercase tracking-wide">Role</th>
+                <th className="px-4 py-3 text-left font-semibold text-foreground text-xs uppercase tracking-wide hidden md:table-cell">Joined</th>
+                <th className="px-4 py-3 text-right font-semibold text-foreground text-xs uppercase tracking-wide w-28">Action</th>
               </tr>
             </thead>
             <tbody>
@@ -224,7 +224,7 @@ function UsersTab({ userId, onRoleChange }: { userId: string; onRoleChange: () =
                 const role = u.role ?? 'Member';
                 const canChange = !isSelf && role !== 'Super Admin';
                 return (
-                  <tr key={u.id} className={`border-t border-border transition-colors hover:bg-muted/30 ${i % 2 !== 0 ? 'bg-muted/20' : ''}`}>
+                  <tr key={u.id} className={`border-t border-border transition-colors hover:bg-muted/30 ${i % 2 !== 0 ? 'bg-muted/20' : 'bg-card'}`}>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
                         <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center text-xs font-bold text-primary shrink-0">
@@ -350,16 +350,16 @@ function ActivitiesTab({ roleFilter, title, description, emptyText }: {
       </div>
 
       {/* Table */}
-      <div className="rounded-xl border border-border overflow-hidden">
+      <div className="rounded-xl border border-border overflow-hidden bg-card">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-muted/50">
+            <thead className="bg-muted/60">
               <tr>
-                <th className="px-4 py-3 text-left font-medium text-muted-foreground">Actor</th>
-                <th className="px-4 py-3 text-left font-medium text-muted-foreground">Action</th>
-                <th className="px-4 py-3 text-left font-medium text-muted-foreground hidden md:table-cell">Details</th>
-                <th className="px-4 py-3 text-left font-medium text-muted-foreground hidden sm:table-cell">Target</th>
-                <th className="px-4 py-3 text-left font-medium text-muted-foreground">When</th>
+                <th className="px-4 py-3 text-left font-semibold text-foreground text-xs uppercase tracking-wide">Actor</th>
+                <th className="px-4 py-3 text-left font-semibold text-foreground text-xs uppercase tracking-wide">Action</th>
+                <th className="px-4 py-3 text-left font-semibold text-foreground text-xs uppercase tracking-wide">Details</th>
+                <th className="px-4 py-3 text-left font-semibold text-foreground text-xs uppercase tracking-wide">Target</th>
+                <th className="px-4 py-3 text-left font-semibold text-foreground text-xs uppercase tracking-wide">When</th>
               </tr>
             </thead>
             <tbody>
@@ -371,7 +371,7 @@ function ActivitiesTab({ roleFilter, title, description, emptyText }: {
                 ))
               ) : activities.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="text-center py-10 text-muted-foreground">
+                  <td colSpan={5} className="text-center py-10 text-muted-foreground bg-card">
                     <Activity size={28} className="mx-auto mb-2 opacity-30" />
                     <p className="text-sm">{emptyText}</p>
                   </td>
@@ -381,10 +381,10 @@ function ActivitiesTab({ roleFilter, title, description, emptyText }: {
                   ? (() => { try { return format(new Date(a.performedAt), 'MMM d, h:mm a'); } catch { return '—'; } })()
                   : '—';
                 return (
-                  <tr key={a.id} className={`border-t border-border transition-colors hover:bg-muted/30 ${i % 2 !== 0 ? 'bg-muted/20' : ''}`}>
+                  <tr key={a.id} className={`border-t border-border transition-colors hover:bg-muted/30 ${i % 2 !== 0 ? 'bg-muted/20' : 'bg-card'}`}>
                     <td className="px-4 py-3">
                       <div className="min-w-0">
-                        <p className="font-medium text-foreground truncate max-w-[140px]">{a.actorName}</p>
+                        <p className="font-medium text-foreground">{a.actorName}</p>
                         <div className="flex items-center gap-1.5 mt-0.5">
                           <RoleBadge role={a.actorRole} />
                         </div>
@@ -398,19 +398,22 @@ function ActivitiesTab({ roleFilter, title, description, emptyText }: {
                     <td className="px-4 py-3">
                       <Badge variant="outline" className="text-xs font-medium">{a.action}</Badge>
                     </td>
-                    <td className="px-4 py-3 text-muted-foreground text-xs leading-relaxed hidden md:table-cell max-w-[200px] truncate">
-                      {a.details}
-                    </td>
-                    <td className="px-4 py-3 hidden sm:table-cell">
-                      {a.targetType ? (
-                        <p className="text-xs text-muted-foreground truncate max-w-[140px]">
-                          <span className="font-medium text-foreground">{a.targetType}:</span> {a.targetName}
-                        </p>
-                      ) : '—'}
+                    <td className="px-4 py-3">
+                      <p className="text-sm text-foreground leading-relaxed break-words">
+                        {a.details || <span className="text-muted-foreground">—</span>}
+                      </p>
                     </td>
                     <td className="px-4 py-3">
-                      <p className="text-xs text-muted-foreground flex items-center gap-1 whitespace-nowrap">
-                        <Clock size={10} /> {performedAtStr}
+                      {a.targetType ? (
+                        <div className="space-y-0.5">
+                          <p className="text-xs font-semibold text-foreground">{a.targetType}</p>
+                          <p className="text-sm text-foreground break-words">{a.targetName || '—'}</p>
+                        </div>
+                      ) : <span className="text-muted-foreground text-sm">—</span>}
+                    </td>
+                    <td className="px-4 py-3">
+                      <p className="text-xs text-foreground flex items-center gap-1 whitespace-nowrap">
+                        <Clock size={10} className="text-muted-foreground" /> {performedAtStr}
                       </p>
                     </td>
                   </tr>
