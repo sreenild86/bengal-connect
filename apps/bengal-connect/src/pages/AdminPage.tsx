@@ -32,6 +32,7 @@ import WhatsAppGroupPanel from '@/components/admin/WhatsAppGroupPanel';
 import ChatSummaryPanel from '@/components/admin/ChatSummaryPanel';
 import RoleManagementPanel from '@/components/admin/RoleManagementPanel';
 import PageAccessPanel from '@/components/admin/PageAccessPanel';
+import YoutubeVideosAdminPanel from '@/components/admin/YoutubeVideosAdminPanel';
 
 type AdminData = AdminGetAllOutputType;
 type Slide = AdminGetSlidesOutputType['slides'][0];
@@ -55,6 +56,7 @@ const TAB_OPTIONS = [
   { value: 'live', label: '🔴 Live' },
   { value: 'roles', label: '🎭 Roles' },
   { value: 'pages', label: '📄 Page Access' },
+  { value: 'youtube', label: '▶️ YouTube Videos' },
 ];
 
 export default function AdminPage() {
@@ -323,6 +325,15 @@ export default function AdminPage() {
             <p className="text-sm text-muted-foreground">Control which roles can view each page, and create new custom pages with role-based access and form fields.</p>
           </div>
           <PageAccessPanel />
+        </TabsContent>
+
+        {/* YouTube Videos */}
+        <TabsContent value="youtube">
+          <div className="mb-4">
+            <h2 className="text-lg font-semibold">YouTube Videos</h2>
+            <p className="text-sm text-muted-foreground">Manage community YouTube videos shown on the home page below the carousel.</p>
+          </div>
+          <YoutubeVideosAdminPanel />
         </TabsContent>
 
         {/* Live Streaming */}

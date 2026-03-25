@@ -4,6 +4,7 @@ import { getPublicEvents, getPublicAnnouncements, getHeroSlides, trackTelemetry,
 import type { GetPublicEventsOutputType, GetPublicAnnouncementsOutputType, GetHeroSlidesOutputType, GetBirthdayDataOutputType } from 'zite-endpoints-sdk';
 import HomeBirthdayBanner from '@/components/HomeBirthdayBanner';
 import LiveVideoSection from '@/components/LiveVideoSection';
+import YoutubeVideoSection from '@/components/YoutubeVideoSection';
 import { useAuth } from 'zite-auth-sdk';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -154,6 +155,9 @@ export default function HomePage() {
 
       {/* Live Video Section */}
       <LiveVideoSection />
+
+      {/* YouTube Community Videos */}
+      <YoutubeVideoSection />
 
       {/* Announcements */}
       <section className="container mx-auto px-4 py-12 max-w-5xl">
