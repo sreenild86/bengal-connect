@@ -16,15 +16,25 @@ export default createEndpoint({
     if (!tournament) throw new ZiteError({ code: 'NOT_FOUND', message: 'Tournament not found.' });
     if (tournament.status !== 'Registration Open') throw new ZiteError({ code: 'BAD_REQUEST', message: 'Registration is not open for this tournament.' });
 
-    const existing = await TournamentParticipants.findOne({
+    // Check for existing registration — allow re-registration if previously rejected
+    const { records: existingRecords } = await TournamentParticipants.findAll({
       filters: { memberEmail: context.user.email, tournament: input.tournamentId },
+      limit: 10,
     });
-    if (existing) throw new ZiteError({ code: 'CONFLICT', message: 'You have already registered for this tournament.' });
+    const existing = existingRecords[0];
+    if (existing) {
+      if (existing.status === 'Rejected') {
+        // Delete the rejected record so they can re-register fresh
+        await TournamentParticipants.delete({ id: existing.id });
+      } else {
+        throw new ZiteError({ code: 'CONFLICT', message: 'You have already registered for this tournament.' });
+      }
+    }
 
-    // Check max participants — auto-close if full
+    // Check max participants (exclude rejected) — auto-close if full
     if (tournament.maxParticipants && tournament.maxParticipants > 0) {
       const { records: allP } = await TournamentParticipants.findAll({
-        filters: { tournament: input.tournamentId },
+        filters: { tournament: input.tournamentId, status: { not: 'Rejected' } },
         limit: 2000,
         fields: ['id'],
       });
@@ -57,10 +67,10 @@ export default createEndpoint({
 
     await TournamentParticipants.create({ record });
 
-    // Check if this was the last slot — auto-close
+    // Check if this was the last slot (exclude rejected) — auto-close
     if (tournament.maxParticipants && tournament.maxParticipants > 0) {
       const { records: afterAll } = await TournamentParticipants.findAll({
-        filters: { tournament: input.tournamentId },
+        filters: { tournament: input.tournamentId, status: { not: 'Rejected' } },
         limit: 2000,
         fields: ['id'],
       });

@@ -46,7 +46,7 @@ export default function SportsPage() {
   useEffect(() => {
     if (user) {
       getMyTournamentStatus({}).then(r => {
-        setMyRegistrations(new Set(r.participations.map(p => p.tournamentId)));
+        setMyRegistrations(new Set(r.participations.filter(p => p.status !== 'Rejected').map(p => p.tournamentId)));
       }).catch(() => {});
     }
   }, [user]);
@@ -217,7 +217,7 @@ export default function SportsPage() {
               </DialogTitle>
             </DialogHeader>
             <div className="prose prose-sm max-w-none">
-              <Markdown content={showRules.rules} />
+              <Markdown>{showRules.rules}</Markdown>
             </div>
           </DialogContent>
         </Dialog>

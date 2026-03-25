@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import {
   getSports, getTournaments, adminSaveTournament, adminDeleteTournament,
-  adminGetTournamentParticipants, adminUpdateParticipantStatus,
+  adminGetTournamentParticipants, adminUpdateParticipantStatus, adminDeleteParticipant,
   adminSaveTournamentTeam, adminDeleteTournamentTeam,
   adminSaveTournamentFixture, getTournamentDetails,
 } from 'zite-endpoints-sdk';
@@ -26,7 +26,7 @@ type Fixture = GetTournamentDetailsOutputType['fixtures'][0];
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const STATUSES = ['Draft','Registration Open','Registration Closed','In Progress','Completed'];
 
-export default function TournamentsManagerPanel() {
+export default function TournamentsManagerPanel({ isAdmin = false }: { isAdmin?: boolean }) {
   const [sports, setSports] = useState<Sport[]>([]);
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
   const [loading, setLoading] = useState(true);
@@ -56,7 +56,7 @@ export default function TournamentsManagerPanel() {
   if (loading) return <div className="space-y-3">{[1,2,3].map(i => <Skeleton key={i} className="h-20 rounded-xl" />)}</div>;
 
   if (managing) {
-    return <TournamentManager tournament={managing} sports={sports} onBack={() => { setManaging(null); load(); }} />;
+    return <TournamentManager tournament={managing} sports={sports} isAdmin={isAdmin} onBack={() => { setManaging(null); load(); }} />;
   }
 
   return (
@@ -86,7 +86,7 @@ export default function TournamentsManagerPanel() {
               <div className="flex gap-1 shrink-0">
                 <Button variant="ghost" size="icon" className="h-8 w-8" title="Manage" onClick={() => setManaging(t)}><Settings size={14} /></Button>
                 <Button variant="ghost" size="icon" className="h-8 w-8" title="Edit" onClick={() => setEditing(t)}><Pencil size={14} /></Button>
-                <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" title="Delete" onClick={() => setDeleting(t)}><Trash2 size={14} /></Button>
+                {isAdmin && <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" title="Delete" onClick={() => setDeleting(t)}><Trash2 size={14} /></Button>}
               </div>
             </div>
           ))}
@@ -201,7 +201,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 }
 
 // ─── Tournament Manager (participants, teams, fixtures) ───────────
-function TournamentManager({ tournament, sports, onBack }: { tournament: Tournament; sports: Sport[]; onBack: () => void }) {
+function TournamentManager({ tournament, sports, isAdmin, onBack }: { tournament: Tournament; sports: Sport[]; isAdmin: boolean; onBack: () => void }) {
   const [participants, setParticipants] = useState<Participant[]>([]);
   const [details, setDetails] = useState<GetTournamentDetailsOutputType | null>(null);
   const [loading, setLoading] = useState(true);
@@ -243,7 +243,7 @@ function TournamentManager({ tournament, sports, onBack }: { tournament: Tournam
         </TabsList>
 
         <TabsContent value="participants">
-          <ParticipantsTab participants={participants} tournamentId={tournament.id} onRefresh={loadAll} />
+          <ParticipantsTab participants={participants} tournamentId={tournament.id} isAdmin={isAdmin} onRefresh={loadAll} />
         </TabsContent>
         <TabsContent value="teams">
           <TeamsTab teams={details?.teams ?? []} tournamentId={tournament.id} onRefresh={loadAll} />
@@ -257,8 +257,9 @@ function TournamentManager({ tournament, sports, onBack }: { tournament: Tournam
 }
 
 // ─── Participants Tab ─────────────────────────────────────────────
-function ParticipantsTab({ participants, tournamentId, onRefresh }: { participants: Participant[]; tournamentId: string; onRefresh: () => void }) {
+function ParticipantsTab({ participants, tournamentId, isAdmin, onRefresh }: { participants: Participant[]; tournamentId: string; isAdmin: boolean; onRefresh: () => void }) {
   const [updating, setUpdating] = useState<string | null>(null);
+  const [deletingParticipant, setDeletingParticipant] = useState<Participant | null>(null);
 
   const handleStatus = async (id: string, status: 'Approved' | 'Rejected') => {
     setUpdating(id);
@@ -267,9 +268,17 @@ function ParticipantsTab({ participants, tournamentId, onRefresh }: { participan
     finally { setUpdating(null); }
   };
 
+  const handleDeleteParticipant = async () => {
+    if (!deletingParticipant) return;
+    try { await adminDeleteParticipant({ id: deletingParticipant.id }); toast.success('Participant removed'); onRefresh(); }
+    catch { toast.error('Failed to delete'); }
+    setDeletingParticipant(null);
+  };
+
   if (participants.length === 0) return <div className="text-center py-10 text-muted-foreground">No participants registered yet</div>;
 
   return (
+    <>
     <div className="rounded-xl border border-border overflow-hidden bg-card">
       <table className="w-full text-sm">
         <thead className="bg-muted/60">
@@ -302,29 +311,49 @@ function ParticipantsTab({ participants, tournamentId, onRefresh }: { participan
                 ) : <span className="text-xs text-muted-foreground">—</span>}
               </td>
               <td className="px-4 py-3 text-right">
-                {p.status === 'Pending' && (
-                  <div className="flex gap-1 justify-end">
-                    <Button size="sm" variant="outline" className="h-7 text-xs gap-1 text-green-600" disabled={updating === p.id} onClick={() => handleStatus(p.id, 'Approved')}>
-                      <CheckCircle2 size={11} /> Approve
+                <div className="flex gap-1 justify-end">
+                  {p.status === 'Pending' && (
+                    <>
+                      <Button size="sm" variant="outline" className="h-7 text-xs gap-1 text-green-600" disabled={updating === p.id} onClick={() => handleStatus(p.id, 'Approved')}>
+                        <CheckCircle2 size={11} /> Approve
+                      </Button>
+                      <Button size="sm" variant="outline" className="h-7 text-xs gap-1 text-red-500" disabled={updating === p.id} onClick={() => handleStatus(p.id, 'Rejected')}>
+                        <XCircle size={11} /> Reject
+                      </Button>
+                    </>
+                  )}
+                  {p.status === 'Approved' && (
+                    <Button size="sm" variant="ghost" className="h-7 text-xs gap-1" disabled={updating === p.id} onClick={() => handleStatus(p.id, 'Rejected')}>
+                      Revoke
                     </Button>
-                    <Button size="sm" variant="outline" className="h-7 text-xs gap-1 text-red-500" disabled={updating === p.id} onClick={() => handleStatus(p.id, 'Rejected')}>
-                      <XCircle size={11} /> Reject
+                  )}
+                  {p.status === 'Rejected' && isAdmin && (
+                    <Button size="sm" variant="ghost" className="h-7 text-xs gap-1" disabled={updating === p.id} onClick={() => handleStatus(p.id, 'Approved')}>
+                      Approve
                     </Button>
-                  </div>
-                )}
-                {p.status !== 'Pending' && (
-                  <div className="flex gap-1 justify-end">
-                    <Button size="sm" variant="ghost" className="h-7 text-xs gap-1" disabled={updating === p.id} onClick={() => handleStatus(p.id, p.status === 'Approved' ? 'Rejected' : 'Approved')}>
-                      {p.status === 'Approved' ? 'Revoke' : 'Approve'}
+                  )}
+                  {isAdmin && (
+                    <Button size="sm" variant="ghost" className="h-7 text-xs gap-1 text-destructive" disabled={updating === p.id} onClick={() => setDeletingParticipant(p)}>
+                      <Trash2 size={11} />
                     </Button>
-                  </div>
-                )}
+                  )}
+                </div>
               </td>
             </tr>
           ))}
         </tbody>
       </table>
     </div>
+    <AlertDialog open={!!deletingParticipant} onOpenChange={o => !o && setDeletingParticipant(null)}>
+      <AlertDialogContent>
+        <AlertDialogHeader><AlertDialogTitle>Remove "{deletingParticipant?.memberName}"?</AlertDialogTitle><AlertDialogDescription>This will permanently delete this participant's registration.</AlertDialogDescription></AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction onClick={handleDeleteParticipant} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">Delete</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+    </>
   );
 }
 

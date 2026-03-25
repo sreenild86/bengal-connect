@@ -123,7 +123,7 @@ export default function SportsRulesPanel({ isAdmin }: { isAdmin: boolean }) {
               <MarkdownEditor
                 content={rules}
                 onChange={setRules}
-                placeholder={`Write the rules and guidelines for ${currentSport?.sportName ?? 'this sport'}...\n\nExample:\n# General Rules\n- Rule 1\n- Rule 2\n\n# Match Format\n- Format details here\n\n# Player Conduct\n- Conduct guidelines`}
+                height="dynamic-lg"
               />
             </div>
           </div>

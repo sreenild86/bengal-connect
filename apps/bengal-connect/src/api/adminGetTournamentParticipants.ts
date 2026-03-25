@@ -19,8 +19,13 @@ export default createEndpoint({
     const isOrganiser = customRoles.some(r => r.toLowerCase().includes('organiser') || r.toLowerCase().includes('organizer') || r.toUpperCase().includes('TO'));
     if (!isAdmin && !isOrganiser) throw new ZiteError({ code: 'FORBIDDEN', message: 'Access denied.' });
 
+    // Organisers don't see rejected participants; admins see all
+    const filters: Record<string, unknown> = { tournament: input.tournamentId };
+    if (!isAdmin) {
+      filters.status = { not: 'Rejected' };
+    }
     const { records } = await TournamentParticipants.findAll({
-      filters: { tournament: input.tournamentId }, limit: 2000,
+      filters, limit: 2000,
     });
     return {
       participants: records.map(r => ({

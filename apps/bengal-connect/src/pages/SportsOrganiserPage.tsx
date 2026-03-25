@@ -39,7 +39,7 @@ export default function SportsOrganiserPage() {
           {isAdmin && <TabsTrigger value="sports" className="gap-1.5"><Medal size={13} /> Manage Sports</TabsTrigger>}
         </TabsList>
         <TabsContent value="tournaments">
-          <TournamentsManagerPanel />
+          <TournamentsManagerPanel isAdmin={isAdmin} />
         </TabsContent>
         <TabsContent value="rules">
           <SportsRulesPanel isAdmin={isAdmin} />
