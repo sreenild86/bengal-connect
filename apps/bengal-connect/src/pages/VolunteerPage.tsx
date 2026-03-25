@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from 'zite-auth-sdk';
-import { useSearchParams } from 'react-router-dom';
 import { volunteerGetSubmissions, volunteerUpdateStatus, volunteerSendNote } from 'zite-endpoints-sdk';
 import type { VolunteerGetSubmissionsOutputType } from 'zite-endpoints-sdk';
 import { Card, CardContent } from '@/components/ui/card';
@@ -14,10 +13,9 @@ import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import {
   ClipboardList, Eye, CheckCircle2, Clock, RefreshCw,
-  Search, ImageIcon, ExternalLink, MessageSquare, Send, HandHeart, MapPin,
+  Search, ImageIcon, ExternalLink, MessageSquare, Send, HandHeart,
 } from 'lucide-react';
 import { format } from 'date-fns';
-import ZoneMembersPanel from '@/components/volunteer/ZoneMembersPanel';
 
 type Submission = VolunteerGetSubmissionsOutputType['submissions'][0];
 type FormOption = VolunteerGetSubmissionsOutputType['forms'][0];
@@ -170,31 +168,57 @@ function SubmissionDetailDialog({ submission, open, onClose, onMarkReviewed, onN
   );
 }
 
-/* ─── Form Submissions Panel ─── */
-function FormSubmissionsPanel() {
-  const { user } = useAuth();
+/* ─── Main Volunteer Page ─── */
+export default function VolunteerPage() {
+  const { user, isLoading, loginWithRedirect } = useAuth();
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [forms, setForms] = useState<FormOption[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [filterForm, setFilterForm] = useState('all');
   const [filterStatus, setFilterStatus] = useState<'all' | 'New' | 'Reviewed'>('all');
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<Submission | null>(null);
+  const [volunteerName, setVolunteerName] = useState('');
+
+  useEffect(() => {
+    if (!isLoading && !user) loginWithRedirect({ redirectUrl: window.location.href });
+  }, [isLoading, user, loginWithRedirect]);
 
   const load = async () => {
     setLoading(true);
+    setError('');
     try {
       const res = await volunteerGetSubmissions({ status: filterStatus });
       setSubmissions(res.submissions);
       setForms(res.forms);
-    } catch {
-      toast.error('Failed to load submissions');
+      setVolunteerName(res.volunteerName);
+    } catch (e: any) {
+      if (e?.message?.includes('Volunteer') || e?.message?.includes('FORBIDDEN')) {
+        setError('You need the "Volunteer" role to access this page.');
+      } else {
+        toast.error('Failed to load submissions');
+      }
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => { if (user) load(); }, [user, filterStatus]);
+
+  if (isLoading || !user) return null;
+
+  if (error) {
+    return (
+      <div className="container mx-auto px-4 py-20 text-center">
+        <div className="w-16 h-16 rounded-full bg-destructive/10 flex items-center justify-center mx-auto mb-4">
+          <HandHeart size={28} className="text-destructive" />
+        </div>
+        <h1 className="text-xl font-bold text-foreground">Access Restricted</h1>
+        <p className="text-muted-foreground mt-2">{error}</p>
+      </div>
+    );
+  }
 
   const handleMarkReviewed = async (id: string) => {
     try {
@@ -233,9 +257,22 @@ function FormSubmissionsPanel() {
   const newCount = submissions.filter(s => s.status === 'New').length;
 
   return (
-    <div className="space-y-4">
+    <div className="container mx-auto px-4 py-6 max-w-5xl">
+      {/* Header */}
+      <div className="flex items-center gap-3 mb-6">
+        <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+          <HandHeart size={20} className="text-primary" />
+        </div>
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Volunteer Dashboard</h1>
+          <p className="text-sm text-muted-foreground">
+            Welcome, {volunteerName}! Review form submissions and send notes to members.
+          </p>
+        </div>
+      </div>
+
       {/* Stats */}
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-3 gap-3 mb-5">
         {[
           { label: 'Total', value: submissions.length, icon: '📋' },
           { label: 'New', value: newCount, icon: '🔔', highlight: newCount > 0 },
@@ -253,7 +290,7 @@ function FormSubmissionsPanel() {
       </div>
 
       {/* Filters */}
-      <div className="flex flex-wrap gap-2 items-center">
+      <div className="flex flex-wrap gap-2 items-center mb-4">
         <div className="relative flex-1 min-w-[160px]">
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <Input placeholder="Search by name, email…" className="pl-8 h-9 text-sm" value={search} onChange={e => setSearch(e.target.value)} />
@@ -333,94 +370,6 @@ function FormSubmissionsPanel() {
         onMarkReviewed={handleMarkReviewed}
         onNoteSent={handleNoteSent}
       />
-    </div>
-  );
-}
-
-/* ─── Main Volunteer Page with Sub-menu ─── */
-const TABS = [
-  { key: 'submissions', label: 'Form Submissions', icon: <ClipboardList size={15} /> },
-  { key: 'zones', label: 'Zone-wise Members', icon: <MapPin size={15} /> },
-] as const;
-
-type TabKey = typeof TABS[number]['key'];
-
-export default function VolunteerPage() {
-  const { user, isLoading, loginWithRedirect } = useAuth();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const [error, setError] = useState('');
-  const [volunteerName, setVolunteerName] = useState('');
-
-  const activeTab = (searchParams.get('tab') as TabKey) || 'submissions';
-  const setActiveTab = (tab: TabKey) => setSearchParams({ tab });
-
-  useEffect(() => {
-    if (!isLoading && !user) loginWithRedirect({ redirectUrl: window.location.href });
-  }, [isLoading, user, loginWithRedirect]);
-
-  // Quick check volunteer access
-  useEffect(() => {
-    if (!user) return;
-    const role = user.role;
-    if (role === 'Admin' || role === 'Super Admin') {
-      setVolunteerName(user.firstName || user.email);
-      return;
-    }
-    // For non-admin users, the endpoint itself will check volunteer role
-    // We'll just set the name
-    setVolunteerName(user.firstName || user.email);
-  }, [user]);
-
-  if (isLoading || !user) return null;
-
-  if (error) {
-    return (
-      <div className="container mx-auto px-4 py-20 text-center">
-        <div className="w-16 h-16 rounded-full bg-destructive/10 flex items-center justify-center mx-auto mb-4">
-          <HandHeart size={28} className="text-destructive" />
-        </div>
-        <h1 className="text-xl font-bold text-foreground">Access Restricted</h1>
-        <p className="text-muted-foreground mt-2">{error}</p>
-      </div>
-    );
-  }
-
-  return (
-    <div className="container mx-auto px-4 py-6 max-w-5xl">
-      {/* Header */}
-      <div className="flex items-center gap-3 mb-6">
-        <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
-          <HandHeart size={20} className="text-primary" />
-        </div>
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Volunteer Dashboard</h1>
-          <p className="text-sm text-muted-foreground">
-            Welcome, {volunteerName}! Manage submissions and view zone-wise members.
-          </p>
-        </div>
-      </div>
-
-      {/* Sub-menu tabs */}
-      <div className="flex gap-1 p-1 bg-muted/50 rounded-xl mb-6 border border-border">
-        {TABS.map(tab => (
-          <button
-            key={tab.key}
-            onClick={() => setActiveTab(tab.key)}
-            className={`flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-all ${
-              activeTab === tab.key
-                ? 'bg-background text-foreground shadow-sm border border-border'
-                : 'text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            {tab.icon}
-            {tab.label}
-          </button>
-        ))}
-      </div>
-
-      {/* Tab content */}
-      {activeTab === 'submissions' && <FormSubmissionsPanel />}
-      {activeTab === 'zones' && <ZoneMembersPanel />}
     </div>
   );
 }

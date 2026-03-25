@@ -12,6 +12,7 @@ import AdminPage from '@/pages/AdminPage';
 import SuperAdminPage from '@/pages/SuperAdminPage';
 import VolunteerPage from '@/pages/VolunteerPage';
 // TelemetryPage removed — replaced by Zone-wise Members in Volunteer Dashboard
+import ZoneMembersPage from '@/pages/ZoneMembersPage';
 import RegisterPage from '@/pages/RegisterPage';
 import ProfilePage from '@/pages/ProfilePage';
 import StoriesPage from '@/pages/StoriesPage';
@@ -259,6 +260,7 @@ function AppContent() {
             <Route path="/admin/telemetry" element={<Navigate to="/volunteer?tab=zones" replace />} />
             <Route path="/admin/super" element={<SuperAdminPage />} />
             <Route path="/volunteer" element={<VolunteerPage />} />
+            <Route path="/volunteer/zones" element={<ZoneMembersPage />} />
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/forms/:formId" element={<FormPage />} />

@@ -6,7 +6,7 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Menu, X, TriangleAlert } from 'lucide-react';
+import { Menu, X, TriangleAlert, ChevronDown, HandHeart, ClipboardList, MapPin } from 'lucide-react';
 import { useState, useEffect, useMemo } from 'react';
 import { getMyProfile, deleteMyAccount, GetMyProfileOutputType } from 'zite-endpoints-sdk';
 import { useNavConfig } from '@/App';
@@ -26,7 +26,6 @@ const ALL_BASE_LINKS = [
 
 const ADMIN_LINKS = [
   { to: '/admin', label: 'Admin' },
-  { to: '/volunteer', label: '🤝 Volunteer' },
 ];
 const SUPER_ADMIN_LINKS = [
   { to: '/admin/super', label: '👑 Super Admin' },
@@ -40,6 +39,7 @@ export default function Navbar() {
   const [memberFullName, setMemberFullName] = useState<string | undefined>(undefined);
   const [memberJoinedAs, setMemberJoinedAs] = useState<string | undefined>(undefined);
   const [isVolunteer, setIsVolunteer] = useState(false);
+  const [customRoleNames, setCustomRoleNames] = useState<string[]>([]);
   const navConfigFromContext = useNavConfig();
 
   // Delete account dialog state
@@ -49,19 +49,21 @@ export default function Navbar() {
   useEffect(() => {
     if (isLoading) return;
     if (user) {
-      // Delay 600ms so Navbar's getMyProfile doesn't collide with page-load requests
       const t = setTimeout(() => {
         getMyProfile({}).then((profile: GetMyProfileOutputType) => {
           setMemberStatus(profile.status);
           if (profile.fullName) setMemberFullName(profile.fullName);
           if (profile.joinedAs) setMemberJoinedAs(profile.joinedAs);
-          setIsVolunteer((profile.customRoles ?? []).some(r => r.name.toLowerCase() === 'volunteer'));
+          const roles = profile.customRoles ?? [];
+          setIsVolunteer(roles.some(r => r.name.toLowerCase() === 'volunteer'));
+          setCustomRoleNames(roles.map(r => r.name));
         }).catch(() => {});
       }, 600);
       return () => clearTimeout(t);
     } else {
       setMemberStatus(undefined);
       setMemberFullName(undefined);
+      setCustomRoleNames([]);
     }
   }, [user, isLoading]);
 
@@ -79,6 +81,25 @@ export default function Navbar() {
     label: `${p.icon ? p.icon + ' ' : ''}${p.pageName}`,
   }));
 
+  // "Your Role" menu items — volunteer/admin items + custom pages
+  const hasVolunteerAccess = isAdmin || isVolunteer;
+  const yourRoleItems = useMemo(() => {
+    const items: { to: string; label: string; icon?: React.ReactNode }[] = [];
+    // Volunteer items (for volunteers, admins, super admins)
+    if (hasVolunteerAccess) {
+      items.push({ to: '/volunteer', label: '📋 Form Submissions' });
+      items.push({ to: '/volunteer/zones', label: '📍 Zone-wise Members' });
+    }
+    // Custom pages
+    for (const cp of customPageLinks) {
+      items.push({ to: cp.to, label: cp.label });
+    }
+    return items;
+  }, [hasVolunteerAccess, customPageLinks]);
+
+  const showYourRole = user && yourRoleItems.length > 0;
+
+  // Main nav links — WITHOUT custom pages (those go under "Your Role")
   const navLinks = useMemo(() => {
     if (isAdmin) {
       return [
@@ -89,23 +110,19 @@ export default function Navbar() {
         { to: '/media', label: 'Gallery' },
         { to: '/events', label: 'Events' },
         { to: '/announcements', label: 'Announcements' },
-        ...customPageLinks,
       ];
     }
     if (user) {
       const base = ALL_BASE_LINKS
         .filter(l => l.slug !== 'register')
         .filter(l => !hiddenSlugs.includes(l.slug));
-      return [...base.map(l => ({ to: l.to, label: l.label })), ...customPageLinks];
+      return base.map(l => ({ to: l.to, label: l.label }));
     }
-    return [
-      ...ALL_BASE_LINKS
-        .filter(l => l.slug !== 'members')
-        .filter(l => !hiddenSlugs.includes(l.slug))
-        .map(l => ({ to: l.to, label: l.label })),
-      ...customPageLinks,
-    ];
-  }, [isAdmin, user, hiddenSlugs, customPageLinks]);
+    return ALL_BASE_LINKS
+      .filter(l => l.slug !== 'members')
+      .filter(l => !hiddenSlugs.includes(l.slug))
+      .map(l => ({ to: l.to, label: l.label }));
+  }, [isAdmin, user, hiddenSlugs]);
 
   const handleDeleteAccount = async () => {
     setDeleting(true);
@@ -120,6 +137,8 @@ export default function Navbar() {
       setDeleting(false);
     }
   };
+
+  const isYourRoleActive = yourRoleItems.some(item => location.pathname === item.to || location.pathname.startsWith(item.to + '/'));
 
   return (
     <>
@@ -137,6 +156,36 @@ export default function Navbar() {
                 {link.label}
               </Link>
             ))}
+
+            {/* "Your Role" dropdown */}
+            {showYourRole && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button className={`text-xs font-medium transition-colors hover:text-primary inline-flex items-center gap-1 ${isYourRoleActive ? 'text-primary' : 'text-muted-foreground'}`}>
+                    🎭 Your Role <ChevronDown size={12} />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="min-w-[180px]">
+                  {hasVolunteerAccess && (
+                    <>
+                      <DropdownMenuItem asChild>
+                        <Link to="/volunteer" className="gap-2">📋 Form Submissions</Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem asChild>
+                        <Link to="/volunteer/zones" className="gap-2">📍 Zone-wise Members</Link>
+                      </DropdownMenuItem>
+                    </>
+                  )}
+                  {hasVolunteerAccess && customPageLinks.length > 0 && <DropdownMenuSeparator />}
+                  {customPageLinks.map(cp => (
+                    <DropdownMenuItem key={cp.to} asChild>
+                      <Link to={cp.to}>{cp.label}</Link>
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+
             {isAdmin && ADMIN_LINKS.map(link => (
               <Link key={link.to} to={link.to} className={`text-xs font-medium transition-colors hover:text-primary ${location.pathname === link.to ? 'text-primary' : 'text-muted-foreground'}`}>
                 {link.label}
@@ -190,7 +239,6 @@ export default function Navbar() {
                     {isApproved && <DropdownMenuItem asChild><Link to="/my-submissions">My Submissions</Link></DropdownMenuItem>}
                     {isAdmin && <DropdownMenuItem asChild><Link to="/admin">Admin Panel</Link></DropdownMenuItem>}
                     {isSuperAdmin && <DropdownMenuItem asChild><Link to="/admin/super">👑 Super Admin</Link></DropdownMenuItem>}
-                    {(isAdmin || isVolunteer) && <DropdownMenuItem asChild><Link to="/volunteer">🤝 Volunteer Panel</Link></DropdownMenuItem>}
                     <DropdownMenuItem onClick={() => logout()}>Sign Out</DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
@@ -212,6 +260,31 @@ export default function Navbar() {
                 {link.label}
               </Link>
             ))}
+
+            {/* Your Role section in mobile */}
+            {showYourRole && (
+              <>
+                <div className="text-[11px] uppercase tracking-widest text-muted-foreground/70 font-semibold pt-2 border-t border-border">
+                  🎭 Your Role
+                </div>
+                {hasVolunteerAccess && (
+                  <>
+                    <Link to="/volunteer" onClick={() => setOpen(false)} className="text-sm font-medium text-muted-foreground hover:text-primary pl-3">
+                      📋 Form Submissions
+                    </Link>
+                    <Link to="/volunteer/zones" onClick={() => setOpen(false)} className="text-sm font-medium text-muted-foreground hover:text-primary pl-3">
+                      📍 Zone-wise Members
+                    </Link>
+                  </>
+                )}
+                {customPageLinks.map(cp => (
+                  <Link key={cp.to} to={cp.to} onClick={() => setOpen(false)} className="text-sm font-medium text-muted-foreground hover:text-primary pl-3">
+                    {cp.label}
+                  </Link>
+                ))}
+              </>
+            )}
+
             {isAdmin && ADMIN_LINKS.map(link => (
               <Link key={link.to} to={link.to} onClick={() => setOpen(false)} className="text-sm font-medium text-muted-foreground hover:text-primary">
                 {link.label}
@@ -224,7 +297,6 @@ export default function Navbar() {
             ))}
             {user && <Link to="/profile" onClick={() => setOpen(false)} className="text-sm font-medium text-muted-foreground hover:text-primary">My Profile</Link>}
             {user && isApproved && <Link to="/my-submissions" onClick={() => setOpen(false)} className="text-sm font-medium text-muted-foreground hover:text-primary">My Submissions</Link>}
-            {user && (isAdmin || isVolunteer) && <Link to="/volunteer" onClick={() => setOpen(false)} className="text-sm font-medium text-muted-foreground hover:text-primary">🤝 Volunteer Panel</Link>}
             {user && !isAdmin && !isSuperAdmin && (
               <button
                 onClick={() => { setOpen(false); setShowDeleteDialog(true); }}
