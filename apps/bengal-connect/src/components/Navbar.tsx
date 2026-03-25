@@ -33,7 +33,7 @@ export default function Navbar() {
       <div className="container mx-auto px-4 flex items-center justify-between h-16">
         <Link to="/" className="flex items-center gap-2">
           <img src="https://uploads.zite.com/orgid-525266/zite-uploads/7leyc5rnts/Hbp11G28gjj9kyUgi1KrIX7fKpOi6Jt4_Bongo_Buddies_cultural_emblem.png" alt="Bongo Buddies Bengaluru logo" className="h-11 w-11 rounded-full object-cover" />
-          <span className='font-bold text-lg text-primary'>ಬೆಂಗಳೂರಿನಲ್ಲಿ ಬಾಂಗ್ ಬಡ್ಡೀಸ್</span>
+          <span className='font-bold text-lg text-primary'>বঙ্গ বাডিজ ইন বেঙ্গালুরু</span>
         </Link>
 
         {/* Desktop nav */}
