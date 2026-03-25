@@ -2,37 +2,37 @@ import { z } from 'zod';
 import { createEndpoint, Events, EventRegistrations, Tournaments, TournamentParticipants, EventHistory, ZiteError } from 'zite-integrations-backend-sdk';
 
 export default createEndpoint({
-  description: 'Archive past events and tournaments: extract registrations to JSON, save in EventHistory, delete registrations from DB',
+  description: 'Archive a single completed event or tournament: extract registrations to JSON, save in EventHistory, delete registrations from DB',
   authenticated: true,
-  inputSchema: z.object({}),
-  outputSchema: z.object({
-    archivedEvents: z.number(),
-    archivedTournaments: z.number(),
-    totalRegistrationsArchived: z.number(),
+  inputSchema: z.object({
+    eventId: z.string().optional(),
+    tournamentId: z.string().optional(),
   }),
-  execute: async ({ context }) => {
+  outputSchema: z.object({
+    success: z.boolean(),
+    title: z.string(),
+    registrationsArchived: z.number(),
+  }),
+  execute: async ({ input, context }) => {
     if (context.user.role !== 'Admin' && context.user.role !== 'Super Admin') {
       throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
     }
+    if (!input.eventId && !input.tournamentId) {
+      throw new ZiteError({ code: 'BAD_REQUEST', message: 'Provide either eventId or tournamentId' });
+    }
 
     const now = new Date();
-    let archivedEvents = 0;
-    let archivedTournaments = 0;
-    let totalRegs = 0;
 
-    // --- Archive past EVENTS ---
-    const { records: allEvents } = await Events.findAll({ limit: 500 });
-    const pastEvents = allEvents.filter(e => {
-      if (!e.eventDate) return false;
-      return new Date(e.eventDate) < now;
-    });
+    // --- Archive a single EVENT ---
+    if (input.eventId) {
+      const event = await Events.findOne({ id: input.eventId });
+      if (!event) throw new ZiteError({ code: 'NOT_FOUND', message: 'Event not found' });
 
-    for (const event of pastEvents) {
       // Check if already archived
       const existing = await EventHistory.findOne({ filters: { sourceId: event.id } });
-      if (existing) continue;
+      if (existing) throw new ZiteError({ code: 'CONFLICT', message: 'This event is already archived.' });
 
-      // Fetch all registrations for this event
+      // Fetch all registrations
       const allRegs: any[] = [];
       let offset = 0;
       let hasMore = true;
@@ -47,9 +47,6 @@ export default createEndpoint({
         offset += batch.records.length;
       }
 
-      if (allRegs.length === 0) continue;
-
-      // Store registration data as JSON
       const regData = allRegs.map(r => ({
         fullName: r.fullName ?? '',
         email: r.email ?? '',
@@ -66,7 +63,6 @@ export default createEndpoint({
         customResponses: r.customResponses ?? '',
       }));
 
-      // Save to EventHistory
       await EventHistory.create({
         record: {
           title: event.eventTitle ?? 'Untitled Event',
@@ -85,21 +81,16 @@ export default createEndpoint({
         await EventRegistrations.delete({ id: reg.id });
       }
 
-      archivedEvents++;
-      totalRegs += allRegs.length;
+      return { success: true, title: event.eventTitle ?? 'Event', registrationsArchived: allRegs.length };
     }
 
-    // --- Archive past TOURNAMENTS ---
-    const { records: allTournaments } = await Tournaments.findAll({ limit: 500 });
-    const pastTournaments = allTournaments.filter(t => {
-      if (t.endDate) return new Date(t.endDate) < now;
-      if (t.startDate) return new Date(t.startDate) < now;
-      return false;
-    });
+    // --- Archive a single TOURNAMENT ---
+    if (input.tournamentId) {
+      const tournament = await Tournaments.findOne({ id: input.tournamentId });
+      if (!tournament) throw new ZiteError({ code: 'NOT_FOUND', message: 'Tournament not found' });
 
-    for (const tournament of pastTournaments) {
       const existing = await EventHistory.findOne({ filters: { sourceId: tournament.id } });
-      if (existing) continue;
+      if (existing) throw new ZiteError({ code: 'CONFLICT', message: 'This tournament is already archived.' });
 
       const allParts: any[] = [];
       let offset = 0;
@@ -114,8 +105,6 @@ export default createEndpoint({
         hasMore = batch.hasMore;
         offset += batch.records.length;
       }
-
-      if (allParts.length === 0) continue;
 
       const partData = allParts.map(p => ({
         memberName: p.memberName ?? '',
@@ -147,10 +136,9 @@ export default createEndpoint({
         await TournamentParticipants.delete({ id: p.id });
       }
 
-      archivedTournaments++;
-      totalRegs += allParts.length;
+      return { success: true, title: tournament.tournamentName ?? 'Tournament', registrationsArchived: allParts.length };
     }
 
-    return { archivedEvents, archivedTournaments, totalRegistrationsArchived: totalRegs };
+    return { success: false, title: '', registrationsArchived: 0 };
   },
 });

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { adminGetHistory, adminArchivePastEvents, adminGetArchivedRegistrations, adminDeleteHistory } from 'zite-endpoints-sdk';
+import { adminGetHistory, adminGetArchivedRegistrations, adminDeleteHistory } from 'zite-endpoints-sdk';
 import type { AdminGetHistoryOutputType, AdminGetArchivedRegistrationsOutputType } from 'zite-endpoints-sdk';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -16,7 +16,6 @@ export default function HistoryPanel() {
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [archiving, setArchiving] = useState(false);
   const [viewData, setViewData] = useState<AdminGetArchivedRegistrationsOutputType | null>(null);
   const [viewLoading, setViewLoading] = useState(false);
 
@@ -28,20 +27,6 @@ export default function HistoryPanel() {
       setLoaded(true);
     } catch { toast.error('Failed to load history'); }
     finally { setLoading(false); }
-  };
-
-  const handleArchive = async () => {
-    setArchiving(true);
-    try {
-      const res = await adminArchivePastEvents({});
-      if (res.archivedEvents === 0 && res.archivedTournaments === 0) {
-        toast.info('No past events or tournaments to archive.');
-      } else {
-        toast.success(`Archived ${res.archivedEvents} events, ${res.archivedTournaments} tournaments (${res.totalRegistrationsArchived} registrations)`);
-      }
-      load();
-    } catch { toast.error('Archive failed'); }
-    finally { setArchiving(false); }
   };
 
   const handleView = async (item: HistoryItem) => {
@@ -63,7 +48,6 @@ export default function HistoryPanel() {
   };
 
   const handleDownloadCSV = async (item: HistoryItem) => {
-    setViewLoading(true);
     try {
       const res = await adminGetArchivedRegistrations({ historyId: item.id });
       const regs = res.registrations;
@@ -86,14 +70,14 @@ export default function HistoryPanel() {
       URL.revokeObjectURL(url);
       toast.success('CSV downloaded');
     } catch { toast.error('Failed to download'); }
-    finally { setViewLoading(false); }
   };
 
   if (!loaded) {
     return (
       <div className="flex flex-col items-center justify-center py-20 gap-4 text-center">
         <Archive size={40} className="text-muted-foreground" />
-        <p className="text-muted-foreground">View archived registrations from past events and tournaments.</p>
+        <p className="text-muted-foreground">View archived registrations from completed events and tournaments.</p>
+        <p className="text-xs text-muted-foreground max-w-md">To archive an event or tournament, go to the <strong>Events</strong> or <strong>Sports</strong> tab and click the <strong>Archive</strong> button on any completed item.</p>
         <Button onClick={load} disabled={loading}>{loading ? 'Loading...' : 'Load History'}</Button>
       </div>
     );
@@ -101,27 +85,22 @@ export default function HistoryPanel() {
 
   return (
     <div>
-      {/* Toolbar */}
-      <div className="flex flex-wrap items-center gap-3 mb-5">
-        <Button onClick={handleArchive} disabled={archiving} className="gap-1.5">
-          <Archive size={14} />
-          {archiving ? 'Archiving...' : 'Archive Past Events'}
-        </Button>
-        <Button variant="outline" size="sm" onClick={load} disabled={loading} className="gap-1 ml-auto">
+      <div className="flex items-center gap-3 mb-5">
+        <p className="text-xs text-muted-foreground flex-1">
+          Archived registrations from completed events and tournaments. Use the Archive button in the Events or Sports tabs to add items here.
+        </p>
+        <Button variant="outline" size="sm" onClick={load} disabled={loading} className="gap-1 shrink-0">
           <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />Refresh
         </Button>
       </div>
-
-      <p className="text-xs text-muted-foreground mb-4">
-        Click "Archive Past Events" to extract registrations from all past events and tournaments into downloadable records, then clean up the database.
-      </p>
 
       {loading ? (
         <div className="space-y-3">{[1,2,3].map(i => <Skeleton key={i} className="h-24 rounded-xl" />)}</div>
       ) : history.length === 0 ? (
         <div className="text-center py-16 text-muted-foreground">
           <Archive size={36} className="mx-auto mb-3 opacity-30" />
-          <p>No archived history yet. Past events will appear here after archiving.</p>
+          <p>No archived history yet.</p>
+          <p className="text-xs mt-1">Mark events or tournaments as completed and archive them to see them here.</p>
         </div>
       ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -213,7 +192,7 @@ function HistoryCard({ item, onView, onDownload, onDelete }: {
               <AlertDialogHeader>
                 <AlertDialogTitle>Delete archived record?</AlertDialogTitle>
                 <AlertDialogDescription>
-                  This will permanently delete the archived registration data for "{item.title}". This cannot be undone.
+                  This will permanently delete the archived registration data for &quot;{item.title}&quot;. This cannot be undone.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>

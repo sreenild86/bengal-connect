@@ -15,7 +15,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from 'sonner';
-import { Plus, Pencil, Trash2, Users, Swords, Medal, CheckCircle2, XCircle, Trophy, Image, ExternalLink, Download, Search, RefreshCw, ChevronDown, ChevronUp, MapPin, Calendar } from 'lucide-react';
+import { Plus, Pencil, Trash2, Users, Swords, Medal, CheckCircle2, XCircle, Trophy, Image, ExternalLink, Download, Search, RefreshCw, ChevronDown, ChevronUp, MapPin, Calendar, Archive } from 'lucide-react';
+import { adminArchivePastEvents } from 'zite-endpoints-sdk';
 
 type Sport = GetSportsOutputType['sports'][0];
 type Tournament = GetTournamentsOutputType['tournaments'][0];
@@ -248,6 +249,17 @@ function TournamentCard({ tournament: t, sports, isAdmin, onEdit, onDelete, onRe
         </div>
         <div className="flex items-center gap-1 shrink-0" onClick={e => e.stopPropagation()}>
           <Button variant="ghost" size="icon" className="h-8 w-8" title="Edit" onClick={onEdit}><Pencil size={14} /></Button>
+          {isAdmin && (
+            <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-primary" title="Archive to History"
+              onClick={async () => {
+                try {
+                  const res = await adminArchivePastEvents({ tournamentId: t.id });
+                  toast.success(`Archived "${res.title}" with ${res.registrationsArchived} registrations`);
+                  onRefresh();
+                } catch (e: any) { toast.error(e.message || 'Archive failed'); }
+              }}
+            ><Archive size={14} /></Button>
+          )}
           {isAdmin && <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" title="Delete" onClick={onDelete}><Trash2 size={14} /></Button>}
         </div>
         <div className="shrink-0 text-muted-foreground">

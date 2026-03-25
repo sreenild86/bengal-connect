@@ -6,6 +6,7 @@ import {
   adminSaveMedia, adminDeleteMedia,
   adminGetSlides, adminSaveSlide, adminDeleteSlide,
   adminGetAllMedia,
+  adminArchivePastEvents,
 } from 'zite-endpoints-sdk';
 import type { AdminGetAllOutputType, AdminGetSlidesOutputType, AdminGetAllMediaOutputType } from 'zite-endpoints-sdk';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -19,7 +20,7 @@ import MediaForm from '@/components/admin/MediaForm';
 import SlideForm from '@/components/admin/SlideForm';
 import AdminTable from '@/components/admin/AdminTable';
 import SlidesAdminTable from '@/components/admin/SlidesAdminTable';
-import { Plus } from 'lucide-react';
+import { Plus, Archive } from 'lucide-react';
 import MembersAdminPanel from '@/components/admin/MembersAdminPanel';
 import FormBuilderPanel from '@/components/admin/FormBuilderPanel';
 import BackgroundSettingsPanel from '@/components/admin/BackgroundSettingsPanel';
@@ -126,6 +127,18 @@ export default function AdminPage() {
     await adminDeleteSlide({ id }); toast.success('Deleted'); loadData();
   };
 
+  const [archivingId, setArchivingId] = useState<string | null>(null);
+  const handleArchiveEvent = async (id: string, title: string) => {
+    setArchivingId(id);
+    try {
+      const res = await adminArchivePastEvents({ eventId: id });
+      toast.success(`Archived "${res.title}" with ${res.registrationsArchived} registrations`);
+      loadData();
+    } catch (e: any) {
+      toast.error(e.message || 'Archive failed');
+    } finally { setArchivingId(null); }
+  };
+
   const activeLabel = TAB_OPTIONS.find(t => t.value === activeTab)?.label ?? 'Select section';
 
   return (
@@ -187,6 +200,18 @@ export default function AdminPage() {
               labels={{ eventTitle: 'Title', location: 'Location', eventDate: 'Date', status: 'Status' }}
               onEdit={r => setEditingEvent(r as AdminData['events'][0])}
               onDelete={handleDeleteEvent}
+              extraActions={r => (
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  className="h-7 w-7 text-muted-foreground hover:text-primary"
+                  title="Archive to History"
+                  disabled={archivingId === (r.id as string)}
+                  onClick={() => handleArchiveEvent(r.id as string, (r.eventTitle as string) ?? 'Event')}
+                >
+                  <Archive size={13} />
+                </Button>
+              )}
             />
           )}
           {editingEvent !== null && (
