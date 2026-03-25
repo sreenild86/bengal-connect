@@ -12,11 +12,11 @@ import AdminTable from '@/components/admin/AdminTable';
 type Registration = AdminGetEventRegistrationsOutputType['registrations'][0];
 type EventOption = AdminGetEventRegistrationsOutputType['events'][0];
 
-const REG_COLUMNS = ['fullName', 'noOfPeople', 'phone', 'eventTitle', 'status', 'registeredAt'];
+const REG_COLUMNS = ['fullName', 'noOfPeople', 'food', 'eventTitle', 'status', 'registeredAt'];
 const REG_LABELS: Record<string, string> = {
   fullName: 'Name',
   noOfPeople: 'No of People',
-  phone: 'Phone',
+  food: 'Food',
   eventTitle: 'Event',
   status: 'Status',
   registeredAt: 'Registered At',
@@ -54,14 +54,14 @@ export default function EventRegistrationsAdminPanel() {
   const exportToExcel = () => {
     if (registrations.length === 0) { toast.error('No registrations to export.'); return; }
     const selectedEventName = events.find(e => e.id === selectedEventId)?.eventTitle ?? 'All Events';
-    const headers = ['Full Name', 'No of People', 'Phone', 'Event', 'Status', 'Registered At', 'Custom Responses'];
+    const headers = ['Full Name', 'No of People', 'Food', 'Event', 'Status', 'Registered At', 'Custom Responses'];
     const escape = (val?: string) => {
       if (!val) return '';
       const str = String(val).replace(/"/g, '""');
       return str.includes(',') || str.includes('\n') || str.includes('"') ? `"${str}"` : str;
     };
     const rows = registrations.map(r => [
-      escape(r.fullName), escape(r.noOfPeople), escape(r.phone), escape(r.eventTitle),
+      escape(r.fullName), escape(r.noOfPeople), escape(JSON.parse(r.customResponses).food), escape(r.eventTitle),
       escape(r.status),
       escape(r.registeredAt ? format(new Date(r.registeredAt), 'yyyy-MM-dd HH:mm') : undefined),
       escape(r.customResponses),

@@ -22,6 +22,7 @@ export default createEndpoint({
       registeredAt: z.string().optional(),
       status: z.string().optional(),
       noOfPeople: z.string().optional(),
+      food: z.string().optional(),
       customResponses: z.string().optional(),
     })),
   }),
@@ -56,6 +57,7 @@ export default createEndpoint({
           registeredAt: r.registeredAt,
           status: r.status,
           noOfPeople: JSON.parse(r.customResponses).noOfPeople,
+          food: JSON.parse(r.customResponses).food,
           customResponses: r.customResponses,
         };
       }),
