@@ -25,11 +25,11 @@ export default createEndpoint({
       throw new ZiteError({ code: 'NOT_FOUND', message: 'Member not found' });
     }
 
-    // Count event registrations by this member's email
+    // Count event registrations matching this member's full name
     let eventCount = 0;
-    if (m.email) {
+    if (m.fullName) {
       const { records } = await EventRegistrations.findAll({
-        filters: { email: m.email },
+        filters: { fullName: m.fullName },
         limit: 2000,
         fields: ['id'],
       });
