@@ -1,8 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from 'zite-auth-sdk';
-import { getCustomPage, submitCustomPageForm, getPageUploads, getPageMembers, getPageMemberContent } from 'zite-endpoints-sdk';
-import type { GetCustomPageOutputType, GetPageUploadsOutputType, GetPageMembersOutputType, GetPageMemberContentOutputType } from 'zite-endpoints-sdk';
+import {
+  getCustomPage, submitCustomPageForm, getPageUploads, getPageMembers,
+  getPageMemberContent, getPageAllSubmissions, updateMySubmission, deleteMySubmission,
+} from 'zite-endpoints-sdk';
+import type {
+  GetCustomPageOutputType, GetPageUploadsOutputType, GetPageMembersOutputType,
+  GetPageMemberContentOutputType, GetPageAllSubmissionsOutputType,
+} from 'zite-endpoints-sdk';
 import { uploadFile } from 'zite-file-upload-sdk';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -11,20 +17,24 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { toast } from 'sonner';
-import { CheckCircle2, Lock, LogIn, Music, Video, Upload, X, FileAudio, FileVideo, Users, Search, ChevronRight, Briefcase, ArrowLeft, UserCircle2, Plus } from 'lucide-react';
+import {
+  CheckCircle2, Lock, LogIn, Music, Video, Upload, X, FileAudio, FileVideo,
+  Users, Search, ChevronRight, Briefcase, ArrowLeft, UserCircle2, Plus,
+  Pencil, Trash2, LayoutGrid,
+} from 'lucide-react';
 
 type PageData = GetCustomPageOutputType;
 type Field = PageData['fields'][0];
 type MediaFile = PageData['page'] extends null ? never : NonNullable<PageData['page']>['mediaFiles'][0];
+type AllSubmission = GetPageAllSubmissionsOutputType['submissions'][0];
 
 // ── Keyword-based theme detection ─────────────────────────────────────────────
-interface PageTheme {
-  gradient: string;
-  patternColor: string;
-  emoji: string;
-  label: string;
-}
+interface PageTheme { gradient: string; patternColor: string; emoji: string; label: string; }
 
 function detectTheme(title: string): PageTheme {
   const t = title.toLowerCase();
@@ -87,27 +97,21 @@ function MemberUploadsGallery({ uploads }: { uploads: UploadItem[] }) {
     <div key={`${item.submissionId}-${item.fieldKey}`} className="rounded-xl border border-border bg-card p-3 space-y-2">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          {item.fileType === 'audio'
-            ? <FileAudio size={14} className="text-amber-600 shrink-0" />
-            : item.fileType === 'video'
-            ? <FileVideo size={14} className="text-blue-600 shrink-0" />
-            : <Upload size={14} className="text-muted-foreground shrink-0" />
-          }
+          {item.fileType === 'audio' ? <FileAudio size={14} className="text-amber-600 shrink-0" />
+            : item.fileType === 'video' ? <FileVideo size={14} className="text-blue-600 shrink-0" />
+            : <Upload size={14} className="text-muted-foreground shrink-0" />}
           <div className="min-w-0">
             <p className="text-xs font-medium truncate">{item.fieldLabel}</p>
             <p className="text-[10px] text-muted-foreground truncate">{item.submittedByEmail} · {formatDate(item.submittedAt)}</p>
           </div>
         </div>
       </div>
-      {item.fileType === 'audio' && (
-        <audio controls src={item.fileUrl} className="w-full" style={{ height: 36 }} />
-      )}
-      {item.fileType === 'video' && (
-        <video controls src={item.fileUrl} className="w-full rounded-lg max-h-56" />
-      )}
+      {item.fileType === 'audio' && <audio controls src={item.fileUrl} className="w-full" style={{ height: 36 }} />}
+      {item.fileType === 'video' && <video controls src={item.fileUrl} className="w-full rounded-lg max-h-56" />}
       {item.fileType === 'unknown' && (
-        <a href={item.fileUrl} target="_blank" rel="noreferrer"
-          className="text-xs text-primary underline truncate block">{item.fileUrl.split('/').pop()?.split('?')[0]}</a>
+        <a href={item.fileUrl} target="_blank" rel="noreferrer" className="text-xs text-primary underline truncate block">
+          {item.fileUrl.split('/').pop()?.split('?')[0]}
+        </a>
       )}
     </div>
   );
@@ -115,8 +119,7 @@ function MemberUploadsGallery({ uploads }: { uploads: UploadItem[] }) {
   return (
     <div className="rounded-xl border border-border bg-muted/20 p-4 space-y-4">
       <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
-        <Users size={15} className="text-primary" />
-        Member Uploads
+        <Users size={15} className="text-primary" /> Member Uploads
         <span className="ml-auto text-xs font-normal text-muted-foreground">{uploads.length} file{uploads.length !== 1 ? 's' : ''}</span>
       </div>
       {videos.length > 0 && (
@@ -145,7 +148,6 @@ function MemberUploadsGallery({ uploads }: { uploads: UploadItem[] }) {
 function MediaUploadField({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder?: string | null }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
-
   const AUDIO_EXTS = ['mp3', 'wav', 'ogg', 'm4a', 'aac', 'flac'];
   const VIDEO_EXTS = ['mp4', 'webm', 'mov', 'avi', 'mkv'];
   const ext = value ? value.split('.').pop()?.toLowerCase().split('?')[0] ?? '' : '';
@@ -155,21 +157,18 @@ function MediaUploadField({ value, onChange, placeholder }: { value: string; onC
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const sizeMB = file.size / 1024 / 1024;
-    if (sizeMB > 25) { toast.error('File too large (max 25 MB)'); return; }
+    if (file.size / 1024 / 1024 > 25) { toast.error('File too large (max 25 MB)'); return; }
     setUploading(true);
     try {
       const { fileUrl } = await uploadFile({ data: file, filename: file.name });
-      onChange(fileUrl);
-      toast.success('File uploaded!');
+      onChange(fileUrl); toast.success('File uploaded!');
     } catch { toast.error('Upload failed. Please try again.'); }
     finally { setUploading(false); if (inputRef.current) inputRef.current.value = ''; }
   };
 
   return (
     <div className="space-y-2">
-      <input ref={inputRef} type="file" className="hidden" accept="audio/*,video/*,.mp3,.wav,.ogg,.m4a,.aac,.mp4,.webm,.mov,.avi"
-        onChange={handleFile} />
+      <input ref={inputRef} type="file" className="hidden" accept="audio/*,video/*,.mp3,.wav,.ogg,.m4a,.aac,.mp4,.webm,.mov,.avi" onChange={handleFile} />
       {value ? (
         <div className="rounded-xl border border-border bg-muted/30 p-3 space-y-2">
           <div className="flex items-center justify-between gap-2">
@@ -177,9 +176,7 @@ function MediaUploadField({ value, onChange, placeholder }: { value: string; onC
               {isAudio ? <FileAudio size={16} className="text-amber-600 shrink-0" /> : isVideo ? <FileVideo size={16} className="text-blue-600 shrink-0" /> : <Upload size={16} className="text-muted-foreground shrink-0" />}
               <span className="text-xs text-muted-foreground truncate">{value.split('/').pop()?.split('?')[0] ?? 'Uploaded file'}</span>
             </div>
-            <button type="button" onClick={() => onChange('')} className="text-muted-foreground hover:text-destructive shrink-0">
-              <X size={14} />
-            </button>
+            <button type="button" onClick={() => onChange('')} className="text-muted-foreground hover:text-destructive shrink-0"><X size={14} /></button>
           </div>
           {isAudio && <audio controls src={value} className="w-full" style={{ height: 36 }} />}
           {isVideo && <video controls src={value} className="w-full rounded-lg max-h-48" />}
@@ -206,35 +203,26 @@ function MediaUploadField({ value, onChange, placeholder }: { value: string; onC
 // ── Field Renderer ────────────────────────────────────────────────────────────
 function FieldRenderer({ field, value, onChange }: { field: Field; value: string; onChange: (v: string) => void }) {
   switch (field.fieldType) {
-    case 'long_text':
-      return <Textarea className="w-full" placeholder={field.placeholder} value={value} onChange={e => onChange(e.target.value)} rows={4} />;
-    case 'number':
-      return <Input type="number" className="w-full" placeholder={field.placeholder} value={value} onChange={e => onChange(e.target.value)} />;
-    case 'date':
-      return <Input type="date" className="w-full" value={value} onChange={e => onChange(e.target.value)} />;
-    case 'email':
-      return <Input type="email" className="w-full" placeholder={field.placeholder ?? 'email@example.com'} value={value} onChange={e => onChange(e.target.value)} />;
-    case 'phone':
-      return <Input type="tel" className="w-full" placeholder={field.placeholder ?? '+91 00000 00000'} value={value} onChange={e => onChange(e.target.value)} />;
-    case 'checkbox':
-      return (
-        <div className="flex items-center gap-2">
-          <Checkbox id={field.id} checked={value === 'true'} onCheckedChange={v => onChange(v ? 'true' : 'false')} />
-          <label htmlFor={field.id} className="text-sm cursor-pointer">{field.fieldLabel}</label>
-        </div>
-      );
-    case 'dropdown':
-      return (
-        <Select value={value} onValueChange={onChange}>
-          <SelectTrigger className="w-full"><SelectValue placeholder={field.placeholder ?? 'Select an option…'} /></SelectTrigger>
-          <SelectContent>{field.options.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent>
-        </Select>
-      );
+    case 'long_text': return <Textarea className="w-full" placeholder={field.placeholder} value={value} onChange={e => onChange(e.target.value)} rows={4} />;
+    case 'number': return <Input type="number" className="w-full" placeholder={field.placeholder} value={value} onChange={e => onChange(e.target.value)} />;
+    case 'date': return <Input type="date" className="w-full" value={value} onChange={e => onChange(e.target.value)} />;
+    case 'email': return <Input type="email" className="w-full" placeholder={field.placeholder ?? 'email@example.com'} value={value} onChange={e => onChange(e.target.value)} />;
+    case 'phone': return <Input type="tel" className="w-full" placeholder={field.placeholder ?? '+91 00000 00000'} value={value} onChange={e => onChange(e.target.value)} />;
+    case 'checkbox': return (
+      <div className="flex items-center gap-2">
+        <Checkbox id={field.id} checked={value === 'true'} onCheckedChange={v => onChange(v ? 'true' : 'false')} />
+        <label htmlFor={field.id} className="text-sm cursor-pointer">{field.fieldLabel}</label>
+      </div>
+    );
+    case 'dropdown': return (
+      <Select value={value} onValueChange={onChange}>
+        <SelectTrigger className="w-full"><SelectValue placeholder={field.placeholder ?? 'Select an option…'} /></SelectTrigger>
+        <SelectContent>{field.options.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent>
+      </Select>
+    );
     case 'upload_audio_video':
-    case 'Upload Audio/Video':
-      return <MediaUploadField value={value} onChange={onChange} placeholder={field.placeholder} />;
-    default:
-      return <Input className="w-full" placeholder={field.placeholder} value={value} onChange={e => onChange(e.target.value)} />;
+    case 'Upload Audio/Video': return <MediaUploadField value={value} onChange={onChange} placeholder={field.placeholder} />;
+    default: return <Input className="w-full" placeholder={field.placeholder} value={value} onChange={e => onChange(e.target.value)} />;
   }
 }
 
@@ -247,28 +235,14 @@ function MediaSection({ mediaFiles }: { mediaFiles: MediaFile[] }) {
     <div className="space-y-3">
       {audios.length > 0 && (
         <div className="rounded-xl border border-border bg-card p-4 space-y-3">
-          <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
-            <Music size={15} className="text-primary" /> Audio Files
-          </div>
-          {audios.map(f => (
-            <div key={f.id} className="space-y-1">
-              <p className="text-xs font-medium text-muted-foreground">{f.name}</p>
-              <audio controls className="w-full" src={f.url} style={{ height: 36 }} />
-            </div>
-          ))}
+          <div className="flex items-center gap-2 text-sm font-semibold text-foreground"><Music size={15} className="text-primary" /> Audio Files</div>
+          {audios.map(f => (<div key={f.id} className="space-y-1"><p className="text-xs font-medium text-muted-foreground">{f.name}</p><audio controls className="w-full" src={f.url} style={{ height: 36 }} /></div>))}
         </div>
       )}
       {videos.length > 0 && (
         <div className="rounded-xl border border-border bg-card p-4 space-y-3">
-          <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
-            <Video size={15} className="text-primary" /> Video Files
-          </div>
-          {videos.map(f => (
-            <div key={f.id} className="space-y-1">
-              <p className="text-xs font-medium text-muted-foreground">{f.name}</p>
-              <video controls className="w-full rounded-lg max-h-64" src={f.url} />
-            </div>
-          ))}
+          <div className="flex items-center gap-2 text-sm font-semibold text-foreground"><Video size={15} className="text-primary" /> Video Files</div>
+          {videos.map(f => (<div key={f.id} className="space-y-1"><p className="text-xs font-medium text-muted-foreground">{f.name}</p><video controls className="w-full rounded-lg max-h-64" src={f.url} /></div>))}
         </div>
       )}
     </div>
@@ -277,40 +251,210 @@ function MediaSection({ mediaFiles }: { mediaFiles: MediaFile[] }) {
 
 // ── Form renderer by layout ───────────────────────────────────────────────────
 function FormFields({ fields, responses, onChange, layout }: {
-  fields: Field[];
-  responses: Record<string, string>;
-  onChange: (key: string, val: string) => void;
-  layout: string;
+  fields: Field[]; responses: Record<string, string>; onChange: (key: string, val: string) => void; layout: string;
 }) {
   const renderField = (field: Field) => (
     <div key={field.id} className={layout === 'card_grid' ? 'rounded-xl border border-border bg-card p-4' : ''}>
       {field.fieldType !== 'checkbox' && (
-        <label className="block text-sm font-semibold mb-1.5">
-          {field.fieldLabel}
-          {field.required && <span className="text-destructive ml-1">*</span>}
-        </label>
+        <label className="block text-sm font-semibold mb-1.5">{field.fieldLabel}{field.required && <span className="text-destructive ml-1">*</span>}</label>
       )}
       <FieldRenderer field={field} value={responses[field.fieldKey] ?? ''} onChange={v => onChange(field.fieldKey, v)} />
     </div>
   );
+  if (layout === 'two_column') return <div className="grid sm:grid-cols-2 gap-4">{fields.map(renderField)}</div>;
+  if (layout === 'card_grid') return <div className="grid sm:grid-cols-2 gap-3">{fields.map(renderField)}</div>;
+  if (layout === 'minimal') return <div className="space-y-5">{fields.map(renderField)}</div>;
+  return <div className="rounded-xl border border-border bg-card p-6 space-y-5">{fields.map(renderField)}</div>;
+}
 
-  if (layout === 'two_column') {
+// ── Shared helper ─────────────────────────────────────────────────────────────
+function getFileType(url: string) {
+  const ext = url.split('.').pop()?.toLowerCase().split('?')[0] ?? '';
+  if (['mp3', 'wav', 'ogg', 'm4a', 'aac', 'flac'].includes(ext)) return 'audio';
+  if (['mp4', 'webm', 'mov', 'avi', 'mkv'].includes(ext)) return 'video';
+  return 'other';
+}
+
+function formatDate(iso: string) {
+  try { return new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }); } catch { return iso; }
+}
+
+function initials(name: string) {
+  return name.split(' ').map(n => n[0]).filter(Boolean).join('').slice(0, 2).toUpperCase();
+}
+
+// ── Field values (read-only) ──────────────────────────────────────────────────
+function FieldValueView({ fieldKey, fieldLabel, value }: { fieldKey: string; fieldLabel: string; value: string }) {
+  const ft = getFileType(value);
+  return (
+    <div>
+      <p className="text-xs font-semibold text-muted-foreground mb-1.5">{fieldLabel}</p>
+      {ft === 'audio' ? (
+        <audio controls src={value} className="w-full" style={{ height: 36 }} />
+      ) : ft === 'video' ? (
+        <video controls src={value} className="w-full rounded-lg max-h-48" />
+      ) : value.startsWith('http') ? (
+        <a href={value} target="_blank" rel="noreferrer" className="text-xs text-primary underline break-all">{value.split('/').pop()?.split('?')[0]}</a>
+      ) : (
+        <p className="text-sm leading-relaxed whitespace-pre-line">{value}</p>
+      )}
+    </div>
+  );
+}
+
+// ── All Submissions Board ─────────────────────────────────────────────────────
+function AllSubmissionsBoard({ slug, fields, currentUserEmail }: {
+  slug: string; fields: Field[]; currentUserEmail?: string;
+}) {
+  const [allSubs, setAllSubs] = useState<AllSubmission[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editResponses, setEditResponses] = useState<Record<string, string>>({});
+  const [saving, setSaving] = useState(false);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  const load = () => {
+    setLoading(true);
+    getPageAllSubmissions({ slug })
+      .then(d => setAllSubs(d.submissions))
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  };
+
+  useEffect(() => { load(); }, [slug]);
+
+  const startEdit = (sub: AllSubmission) => {
+    const init: Record<string, string> = {};
+    fields.forEach(f => { init[f.fieldKey] = f.fieldType === 'checkbox' ? 'false' : ''; });
+    sub.fields.forEach(f => { init[f.fieldKey] = f.value; });
+    setEditResponses(init);
+    setEditingId(sub.id);
+  };
+
+  const handleSave = async () => {
+    if (!editingId) return;
+    setSaving(true);
+    try {
+      await updateMySubmission({ submissionId: editingId, responses: editResponses });
+      toast.success('Submission updated!');
+      setEditingId(null);
+      load();
+    } catch { toast.error('Failed to update'); }
+    finally { setSaving(false); }
+  };
+
+  const handleDelete = async () => {
+    if (!confirmDeleteId) return;
+    setDeleting(true);
+    try {
+      await deleteMySubmission({ submissionId: confirmDeleteId });
+      toast.success('Submission deleted');
+      setAllSubs(prev => prev.filter(s => s.id !== confirmDeleteId));
+      setConfirmDeleteId(null);
+    } catch { toast.error('Failed to delete'); }
+    finally { setDeleting(false); }
+  };
+
+  if (loading) {
     return (
-      <div className="grid sm:grid-cols-2 gap-4">
-        {fields.map(renderField)}
+      <div className="p-5 space-y-4 max-w-2xl mx-auto">
+        {[...Array(4)].map((_, i) => <Skeleton key={i} className="h-36 rounded-xl" />)}
       </div>
     );
   }
-  if (layout === 'card_grid') {
-    return <div className="grid sm:grid-cols-2 gap-3">{fields.map(renderField)}</div>;
+
+  if (allSubs.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
+        <LayoutGrid size={40} className="mb-3 opacity-20" />
+        <p className="font-medium">No submissions yet</p>
+        <p className="text-sm mt-1">Switch to Members to add your first submission.</p>
+      </div>
+    );
   }
-  if (layout === 'minimal') {
-    return <div className="space-y-5">{fields.map(renderField)}</div>;
-  }
-  // default
+
+  const uniqueMembers = new Set(allSubs.map(s => s.submittedByEmail)).size;
+
   return (
-    <div className="rounded-xl border border-border bg-card p-6 space-y-5">
-      {fields.map(renderField)}
+    <div className="p-4 md:p-6 space-y-4 max-w-2xl mx-auto w-full">
+      <p className="text-xs text-muted-foreground font-medium">
+        {allSubs.length} submission{allSubs.length !== 1 ? 's' : ''} from {uniqueMembers} member{uniqueMembers !== 1 ? 's' : ''}
+      </p>
+
+      {allSubs.map(sub => {
+        const isOwn = sub.submittedByEmail === currentUserEmail;
+        const isEditing = editingId === sub.id;
+
+        return (
+          <div key={sub.id} className={`rounded-xl border bg-card p-4 space-y-3 transition-shadow hover:shadow-sm ${isOwn ? 'border-primary/40' : 'border-border'}`}>
+            {/* Header row */}
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <Avatar className="w-9 h-9 shrink-0">
+                  <AvatarImage src={sub.memberPhotoUrl} alt={sub.memberName} className="object-cover" />
+                  <AvatarFallback className="text-xs font-semibold bg-primary/10 text-primary">{initials(sub.memberName)}</AvatarFallback>
+                </Avatar>
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold truncate">
+                    {sub.memberName}
+                    {isOwn && <span className="ml-1.5 text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded-full font-medium align-middle">You</span>}
+                  </p>
+                  <p className="text-[11px] text-muted-foreground">{formatDate(sub.submittedAt)}</p>
+                </div>
+              </div>
+              {isOwn && !isEditing && (
+                <div className="flex gap-1.5 shrink-0">
+                  <Button size="sm" variant="outline" className="h-7 text-xs px-2.5" onClick={() => startEdit(sub)}>
+                    <Pencil size={11} className="mr-1" />Edit
+                  </Button>
+                  <Button size="sm" variant="outline" className="h-7 text-xs px-2.5 text-destructive border-destructive/30 hover:bg-destructive/5" onClick={() => setConfirmDeleteId(sub.id)}>
+                    <Trash2 size={11} className="mr-1" />Delete
+                  </Button>
+                </div>
+              )}
+            </div>
+
+            {/* Field values or edit form */}
+            {!isEditing ? (
+              <div className="space-y-3 pt-1 border-t border-border/50">
+                {sub.fields.map(f => <FieldValueView key={f.fieldKey} fieldKey={f.fieldKey} fieldLabel={f.fieldLabel} value={f.value} />)}
+              </div>
+            ) : (
+              <div className="space-y-3 pt-3 border-t border-primary/20">
+                <p className="text-xs font-semibold text-primary flex items-center gap-1.5"><Pencil size={11} />Edit your submission</p>
+                {fields.map(f => (
+                  <div key={f.id}>
+                    {f.fieldType !== 'checkbox' && (
+                      <label className="block text-xs font-semibold mb-1.5">{f.fieldLabel}{f.required && <span className="text-destructive ml-1">*</span>}</label>
+                    )}
+                    <FieldRenderer field={f} value={editResponses[f.fieldKey] ?? ''} onChange={v => setEditResponses(p => ({ ...p, [f.fieldKey]: v }))} />
+                  </div>
+                ))}
+                <div className="flex gap-2 pt-1">
+                  <Button size="sm" className="flex-1" onClick={handleSave} disabled={saving}>{saving ? 'Saving…' : 'Save Changes'}</Button>
+                  <Button size="sm" variant="outline" onClick={() => setEditingId(null)} disabled={saving}>Cancel</Button>
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      })}
+
+      <AlertDialog open={!!confirmDeleteId} onOpenChange={open => !open && setConfirmDeleteId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete this submission?</AlertDialogTitle>
+            <AlertDialogDescription>This cannot be undone. Your submission will be permanently removed from the shared board.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDelete} disabled={deleting} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              {deleting ? 'Deleting…' : 'Delete'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
@@ -319,9 +463,7 @@ function FormFields({ fields, responses, onChange, layout }: {
 type PageMember = GetPageMembersOutputType['members'][0];
 type MemberContent = GetPageMemberContentOutputType;
 
-function initials(name: string) {
-  return name.split(' ').map(n => n[0]).filter(Boolean).join('').slice(0, 2).toUpperCase();
-}
+type MemberSubmission = MemberContent['submissions'][0];
 
 function MemberCard({ member, selected, onClick }: { member: PageMember; selected: boolean; onClick: () => void }) {
   return (
@@ -329,9 +471,7 @@ function MemberCard({ member, selected, onClick }: { member: PageMember; selecte
       className={`w-full flex items-center gap-3 px-3 py-3 text-left rounded-xl transition-colors ${selected ? 'bg-primary text-primary-foreground' : 'hover:bg-muted/60'}`}>
       <Avatar className="w-10 h-10 shrink-0">
         <AvatarImage src={member.profilePhotoUrl} alt={member.fullName} className="object-cover" />
-        <AvatarFallback className={`text-sm font-semibold ${selected ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-primary/10 text-primary'}`}>
-          {initials(member.fullName)}
-        </AvatarFallback>
+        <AvatarFallback className={`text-sm font-semibold ${selected ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-primary/10 text-primary'}`}>{initials(member.fullName)}</AvatarFallback>
       </Avatar>
       <div className="min-w-0 flex-1">
         <p className={`font-medium text-sm truncate ${selected ? 'text-primary-foreground' : ''}`}>{member.fullName}</p>
@@ -350,25 +490,37 @@ function MemberCard({ member, selected, onClick }: { member: PageMember; selecte
 }
 
 function MemberContentPanel({ slug, member, pageId, fields, currentUserEmail, onSubmitted, onBack }: {
-  slug: string;
-  member: PageMember;
-  pageId: string;
-  fields: Field[];
-  currentUserEmail?: string;
-  onSubmitted: () => void;
-  onBack?: () => void;
+  slug: string; member: PageMember; pageId: string; fields: Field[];
+  currentUserEmail?: string; onSubmitted: () => void; onBack?: () => void;
 }) {
   const [content, setContent] = useState<MemberContent | null>(null);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [responses, setResponses] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
+
+  // Edit state
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editResponses, setEditResponses] = useState<Record<string, string>>({});
+  const [saving, setSaving] = useState(false);
+
+  // Delete state
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
   const isSelf = member.email === currentUserEmail;
+
+  const reload = async () => {
+    const d = await getPageMemberContent({ slug, memberId: member.id });
+    setContent(d);
+    return d;
+  };
 
   useEffect(() => {
     setLoading(true);
     setContent(null);
     setShowForm(false);
+    setEditingId(null);
     getPageMemberContent({ slug, memberId: member.id })
       .then(d => { setContent(d); if (isSelf && d.submissions.length === 0) setShowForm(true); })
       .catch(() => {})
@@ -387,19 +539,41 @@ function MemberContentPanel({ slug, member, pageId, fields, currentUserEmail, on
       toast.success('Submitted!');
       setShowForm(false);
       onSubmitted();
-      const d = await getPageMemberContent({ slug, memberId: member.id });
-      setContent(d);
+      await reload();
     } catch { toast.error('Failed to submit'); }
     finally { setSubmitting(false); }
   };
 
-  const AUDIO_EXTS = ['mp3', 'wav', 'ogg', 'm4a', 'aac', 'flac'];
-  const VIDEO_EXTS = ['mp4', 'webm', 'mov', 'avi', 'mkv'];
-  const getFileType = (url: string) => {
-    const ext = url.split('.').pop()?.toLowerCase().split('?')[0] ?? '';
-    if (AUDIO_EXTS.includes(ext)) return 'audio';
-    if (VIDEO_EXTS.includes(ext)) return 'video';
-    return 'other';
+  const startEdit = (sub: MemberSubmission) => {
+    const init: Record<string, string> = {};
+    fields.forEach(f => { init[f.fieldKey] = f.fieldType === 'checkbox' ? 'false' : ''; });
+    sub.fields.forEach(f => { init[f.fieldKey] = f.value; });
+    setEditResponses(init);
+    setEditingId(sub.id);
+  };
+
+  const handleSaveEdit = async () => {
+    if (!editingId) return;
+    setSaving(true);
+    try {
+      await updateMySubmission({ submissionId: editingId, responses: editResponses });
+      toast.success('Submission updated!');
+      setEditingId(null);
+      await reload();
+    } catch { toast.error('Failed to update'); }
+    finally { setSaving(false); }
+  };
+
+  const handleDeleteSub = async () => {
+    if (!confirmDeleteId) return;
+    setDeleting(true);
+    try {
+      await deleteMySubmission({ submissionId: confirmDeleteId });
+      toast.success('Submission deleted');
+      setConfirmDeleteId(null);
+      await reload();
+    } catch { toast.error('Failed to delete'); }
+    finally { setDeleting(false); }
   };
 
   return (
@@ -417,7 +591,8 @@ function MemberContentPanel({ slug, member, pageId, fields, currentUserEmail, on
             <AvatarFallback className="text-2xl font-bold bg-primary/10 text-primary">{initials(member.fullName)}</AvatarFallback>
           </Avatar>
           <div>
-            <h2 className="text-xl font-bold leading-tight">{member.fullName}
+            <h2 className="text-xl font-bold leading-tight">
+              {member.fullName}
               {isSelf && <span className="ml-2 text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full font-semibold align-middle">You</span>}
             </h2>
             {member.profession && <p className="text-muted-foreground text-sm mt-1 flex items-center justify-center gap-1.5"><Briefcase size={13} />{member.profession}</p>}
@@ -433,39 +608,54 @@ function MemberContentPanel({ slug, member, pageId, fields, currentUserEmail, on
 
         {!loading && content && (
           <>
-            {/* Submissions (form fields) */}
+            {/* Submissions */}
             {content.submissions.length > 0 && (
               <div className="space-y-4">
                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
                   {content.submissions.length} Submission{content.submissions.length !== 1 ? 's' : ''}
                 </p>
                 {content.submissions.map((sub, idx) => (
-                  <div key={sub.id} className="rounded-xl border border-border bg-card p-4 space-y-4">
-                    <div className="flex items-center justify-between">
-                      {content.submissions.length > 1 && (
-                        <span className="text-xs font-semibold text-primary">#{idx + 1}</span>
-                      )}
-                      <p className="text-[10px] text-muted-foreground ml-auto">
-                        {sub.submittedAt ? new Date(sub.submittedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : ''}
-                      </p>
-                    </div>
-                    {sub.fields.map(f => {
-                      const ft = getFileType(f.value);
-                      return (
-                        <div key={f.fieldKey}>
-                          <p className="text-xs font-semibold text-muted-foreground mb-1.5">{f.fieldLabel}</p>
-                          {ft === 'audio' ? (
-                            <audio controls src={f.value} className="w-full" style={{ height: 36 }} />
-                          ) : ft === 'video' ? (
-                            <video controls src={f.value} className="w-full rounded-lg max-h-48" />
-                          ) : f.value.startsWith('http') ? (
-                            <a href={f.value} target="_blank" rel="noreferrer" className="text-xs text-primary underline break-all">{f.value.split('/').pop()?.split('?')[0]}</a>
-                          ) : (
-                            <p className="text-sm leading-relaxed">{f.value}</p>
-                          )}
+                  <div key={sub.id} className={`rounded-xl border bg-card p-4 space-y-4 ${isSelf ? 'border-primary/30' : 'border-border'}`}>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        {content.submissions.length > 1 && <span className="text-xs font-semibold text-primary">#{idx + 1}</span>}
+                        <p className="text-[11px] text-muted-foreground">{sub.submittedAt ? formatDate(sub.submittedAt) : ''}</p>
+                      </div>
+                      {isSelf && editingId !== sub.id && (
+                        <div className="flex gap-1.5">
+                          <Button size="sm" variant="outline" className="h-7 text-xs px-2.5" onClick={() => startEdit(sub)}>
+                            <Pencil size={11} className="mr-1" />Edit
+                          </Button>
+                          <Button size="sm" variant="outline" className="h-7 text-xs px-2.5 text-destructive border-destructive/30 hover:bg-destructive/5" onClick={() => setConfirmDeleteId(sub.id)}>
+                            <Trash2 size={11} className="mr-1" />Delete
+                          </Button>
                         </div>
-                      );
-                    })}
+                      )}
+                    </div>
+
+                    {/* Read-only view */}
+                    {editingId !== sub.id ? (
+                      <div className="space-y-3">
+                        {sub.fields.map(f => <FieldValueView key={f.fieldKey} fieldKey={f.fieldKey} fieldLabel={f.fieldLabel} value={f.value} />)}
+                      </div>
+                    ) : (
+                      /* Inline edit form */
+                      <div className="space-y-3 border-t border-primary/20 pt-3">
+                        <p className="text-xs font-semibold text-primary flex items-center gap-1.5"><Pencil size={11} />Edit submission</p>
+                        {fields.map(f => (
+                          <div key={f.id}>
+                            {f.fieldType !== 'checkbox' && (
+                              <label className="block text-xs font-semibold mb-1.5">{f.fieldLabel}{f.required && <span className="text-destructive ml-1">*</span>}</label>
+                            )}
+                            <FieldRenderer field={f} value={editResponses[f.fieldKey] ?? ''} onChange={v => setEditResponses(p => ({ ...p, [f.fieldKey]: v }))} />
+                          </div>
+                        ))}
+                        <div className="flex gap-2 pt-1">
+                          <Button size="sm" className="flex-1" onClick={handleSaveEdit} disabled={saving}>{saving ? 'Saving…' : 'Save Changes'}</Button>
+                          <Button size="sm" variant="outline" onClick={() => setEditingId(null)} disabled={saving}>Cancel</Button>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>
@@ -478,7 +668,7 @@ function MemberContentPanel({ slug, member, pageId, fields, currentUserEmail, on
               </div>
             )}
 
-            {/* Self: add/update form */}
+            {/* Self: add submission form */}
             {isSelf && (
               <div className="pt-2">
                 {!showForm ? (
@@ -487,7 +677,7 @@ function MemberContentPanel({ slug, member, pageId, fields, currentUserEmail, on
                   </Button>
                 ) : (
                   <div className="rounded-xl border border-primary/30 bg-primary/5 p-4 space-y-4">
-                    <p className="text-sm font-semibold text-primary">Your Submission</p>
+                    <p className="text-sm font-semibold text-primary">New Submission</p>
                     {fields.map(field => (
                       <div key={field.id}>
                         {field.fieldType !== 'checkbox' && (
@@ -507,14 +697,28 @@ function MemberContentPanel({ slug, member, pageId, fields, currentUserEmail, on
           </>
         )}
       </div>
+
+      {/* Delete confirmation */}
+      <AlertDialog open={!!confirmDeleteId} onOpenChange={open => !open && setConfirmDeleteId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete this submission?</AlertDialogTitle>
+            <AlertDialogDescription>This cannot be undone. This submission will be permanently removed.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDeleteSub} disabled={deleting} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              {deleting ? 'Deleting…' : 'Delete'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
 
 function MemberDirectoryLayoutWrapper({ slug, page, fields, user, loginWithRedirect }: {
-  slug: string;
-  page: NonNullable<GetCustomPageOutputType['page']>;
-  fields: Field[];
+  slug: string; page: NonNullable<GetCustomPageOutputType['page']>; fields: Field[];
   user: { email: string; id: string } | undefined;
   loginWithRedirect: (opts?: { redirectUrl?: string }) => void;
 }) {
@@ -524,6 +728,7 @@ function MemberDirectoryLayoutWrapper({ slug, page, fields, user, loginWithRedir
   const [selectedMember, setSelectedMember] = useState<PageMember | null>(null);
   const [mobileView, setMobileView] = useState<'list' | 'detail'>('list');
   const [search, setSearch] = useState('');
+  const [activeTab, setActiveTab] = useState<'members' | 'board'>('members');
   const theme = detectTheme(page.pageName);
 
   const loadMembers = (s: string) => {
@@ -540,11 +745,7 @@ function MemberDirectoryLayoutWrapper({ slug, page, fields, user, loginWithRedir
     !search || m.fullName.toLowerCase().includes(search.toLowerCase()) || m.profession.toLowerCase().includes(search.toLowerCase())
   );
 
-  const handleSelect = (m: PageMember) => {
-    setSelectedMember(m);
-    setMobileView('detail');
-  };
-
+  const handleSelect = (m: PageMember) => { setSelectedMember(m); setMobileView('detail'); };
   const handleSubmitted = () => loadMembers(slug);
 
   const listPanel = (
@@ -571,15 +772,8 @@ function MemberDirectoryLayoutWrapper({ slug, page, fields, user, loginWithRedir
   );
 
   const detailPanel = selectedMember ? (
-    <MemberContentPanel
-      slug={slug}
-      member={selectedMember}
-      pageId={pageId}
-      fields={fields}
-      currentUserEmail={user?.email}
-      onSubmitted={handleSubmitted}
-      onBack={() => setMobileView('list')}
-    />
+    <MemberContentPanel slug={slug} member={selectedMember} pageId={pageId} fields={fields}
+      currentUserEmail={user?.email} onSubmitted={handleSubmitted} onBack={() => setMobileView('list')} />
   ) : (
     <div className="flex flex-col items-center justify-center h-full gap-4 text-center p-8">
       <div className="w-20 h-20 rounded-full bg-muted flex items-center justify-center">
@@ -587,7 +781,7 @@ function MemberDirectoryLayoutWrapper({ slug, page, fields, user, loginWithRedir
       </div>
       <div>
         <p className="font-medium">Select a member</p>
-        <p className="text-sm text-muted-foreground mt-1">Choose someone to view their content</p>
+        <p className="text-sm text-muted-foreground mt-1">Choose someone to view their submissions</p>
       </div>
       {!user && (
         <Button size="sm" onClick={() => loginWithRedirect({ redirectUrl: window.location.href })}><LogIn size={13} className="mr-1.5" />Sign in to submit</Button>
@@ -611,16 +805,40 @@ function MemberDirectoryLayoutWrapper({ slug, page, fields, user, loginWithRedir
         </div>
       </div>
 
-      {/* Mobile: stack list / detail */}
-      <div className="flex flex-col flex-1 min-h-0 md:hidden">
-        {mobileView === 'list' ? listPanel : detailPanel}
+      {/* Tabs */}
+      <div className="border-b border-border bg-card shrink-0">
+        <div className="flex max-w-7xl mx-auto px-4 md:px-6">
+          <button
+            onClick={() => setActiveTab('members')}
+            className={`flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${activeTab === 'members' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
+            <Users size={14} />Members
+          </button>
+          <button
+            onClick={() => setActiveTab('board')}
+            className={`flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${activeTab === 'board' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
+            <LayoutGrid size={14} />Submissions Board
+          </button>
+        </div>
       </div>
 
-      {/* Desktop: side-by-side */}
-      <div className="hidden md:flex flex-1 min-h-0 max-w-7xl mx-auto w-full">
-        <div className="w-72 lg:w-80 shrink-0 border-r border-border flex flex-col min-h-0">{listPanel}</div>
-        <div className="flex-1 min-w-0 bg-background overflow-hidden">{detailPanel}</div>
-      </div>
+      {/* Tab content */}
+      {activeTab === 'board' ? (
+        <div className="flex-1 min-h-0 overflow-y-auto">
+          <AllSubmissionsBoard slug={slug} fields={fields} currentUserEmail={user?.email} />
+        </div>
+      ) : (
+        <>
+          {/* Mobile */}
+          <div className="flex flex-col flex-1 min-h-0 md:hidden">
+            {mobileView === 'list' ? listPanel : detailPanel}
+          </div>
+          {/* Desktop */}
+          <div className="hidden md:flex flex-1 min-h-0 max-w-7xl mx-auto w-full">
+            <div className="w-72 lg:w-80 shrink-0 border-r border-border flex flex-col min-h-0">{listPanel}</div>
+            <div className="flex-1 min-w-0 bg-background overflow-hidden">{detailPanel}</div>
+          </div>
+        </>
+      )}
     </div>
   );
 }
@@ -647,7 +865,7 @@ export default function CustomPageView() {
     getCustomPage({ slug }).then(d => {
       setPageData(d);
       const init: Record<string, string> = {};
-      d.fields.forEach(f => { init[f.fieldKey] = f.fieldType === 'checkbox' ? 'false' : ''; }); // audio/video stays empty string until uploaded
+      d.fields.forEach(f => { init[f.fieldKey] = f.fieldType === 'checkbox' ? 'false' : ''; });
       setResponses(init);
     }).catch(() => toast.error('Failed to load page')).finally(() => setLoading(false));
     loadUploads(slug);
@@ -710,7 +928,6 @@ export default function CustomPageView() {
           <Button variant="outline" onClick={() => {
             setSubmitted(false);
             setResponses(Object.fromEntries(pageData.fields.map(f => [f.fieldKey, f.fieldType === 'checkbox' ? 'false' : ''])));
-
           }}>Submit Again</Button>
           <Button onClick={() => navigate('/')}>Go Home</Button>
         </div>
@@ -721,7 +938,6 @@ export default function CustomPageView() {
   const { page, fields } = pageData;
   const layout = page.layout ?? 'default';
 
-  // ── MEMBER DIRECTORY layout ──
   if (layout === 'member_directory') {
     return <MemberDirectoryLayoutWrapper slug={slug!} page={page} fields={fields} user={user} loginWithRedirect={loginWithRedirect} />;
   }
@@ -746,37 +962,25 @@ export default function CustomPageView() {
 
   const setResponse = (key: string, val: string) => setResponses(prev => ({ ...prev, [key]: val }));
 
-  // ── HERO layout ──
   if (layout === 'hero') {
     return (
       <div>
-        {/* Hero banner */}
-        <div className="relative overflow-hidden"
-          style={{ background: theme.gradient, backgroundImage: `${patternSvg}, ${theme.gradient}`, minHeight: 220 }}>
+        <div className="relative overflow-hidden" style={{ background: theme.gradient, backgroundImage: `${patternSvg}, ${theme.gradient}`, minHeight: 220 }}>
           <div className="absolute inset-0 opacity-30" style={{ backgroundImage: patternSvg, backgroundSize: '60px 60px' }} />
           <div className="relative container mx-auto px-4 py-14 max-w-3xl">
             <span className="text-5xl mb-4 block">{page.icon ?? theme.emoji}</span>
             <h1 className="text-3xl md:text-4xl font-bold text-foreground leading-tight">{page.pageName}</h1>
             {page.description && <p className="text-muted-foreground mt-3 text-lg max-w-xl leading-relaxed">{page.description}</p>}
-            {page.isPublic && (
-              <span className="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full bg-background/60 text-foreground border border-border/40 mt-4 backdrop-blur-sm">
-                🌐 Public Page
-              </span>
-            )}
+            {page.isPublic && <span className="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full bg-background/60 text-foreground border border-border/40 mt-4 backdrop-blur-sm">🌐 Public Page</span>}
           </div>
         </div>
-
         <div className="container mx-auto px-4 py-8 max-w-3xl space-y-6">
           <MediaSection mediaFiles={page.mediaFiles as MediaFile[]} />
           {fields.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-border p-10 text-center text-muted-foreground">
-              <p>This page has no form fields yet.</p>
-            </div>
+            <div className="rounded-xl border border-dashed border-border p-10 text-center text-muted-foreground"><p>This page has no form fields yet.</p></div>
           ) : (
-            <>
-              <FormFields fields={fields} responses={responses} onChange={setResponse} layout={layout} />
-              <SubmitBlock user={user} submitting={submitting} onSubmit={handleSubmit} onLogin={() => loginWithRedirect({ redirectUrl: window.location.href })} />
-            </>
+            <><FormFields fields={fields} responses={responses} onChange={setResponse} layout={layout} />
+            <SubmitBlock user={user} submitting={submitting} onSubmit={handleSubmit} onLogin={() => loginWithRedirect({ redirectUrl: window.location.href })} /></>
           )}
           <MemberUploadsGallery uploads={memberUploads} />
         </div>
@@ -784,7 +988,6 @@ export default function CustomPageView() {
     );
   }
 
-  // ── MINIMAL layout ──
   if (layout === 'minimal') {
     return (
       <div className="container mx-auto px-4 py-10 max-w-xl">
@@ -795,13 +998,9 @@ export default function CustomPageView() {
         </div>
         <div className="space-y-6">
           <MediaSection mediaFiles={page.mediaFiles as MediaFile[]} />
-          {fields.length === 0 ? (
-            <p className="text-muted-foreground text-center py-8">This page has no form fields yet.</p>
-          ) : (
-            <>
-              <FormFields fields={fields} responses={responses} onChange={setResponse} layout={layout} />
-              <SubmitBlock user={user} submitting={submitting} onSubmit={handleSubmit} onLogin={() => loginWithRedirect({ redirectUrl: window.location.href })} />
-            </>
+          {fields.length === 0 ? <p className="text-muted-foreground text-center py-8">This page has no form fields yet.</p> : (
+            <><FormFields fields={fields} responses={responses} onChange={setResponse} layout={layout} />
+            <SubmitBlock user={user} submitting={submitting} onSubmit={handleSubmit} onLogin={() => loginWithRedirect({ redirectUrl: window.location.href })} /></>
           )}
           <MemberUploadsGallery uploads={memberUploads} />
         </div>
@@ -809,41 +1008,28 @@ export default function CustomPageView() {
     );
   }
 
-  // ── DEFAULT / TWO_COLUMN / CARD_GRID ──
   const maxW = layout === 'two_column' || layout === 'card_grid' ? 'max-w-3xl' : 'max-w-2xl';
   return (
     <div>
-      {/* Subtle keyword-based header stripe */}
       <div className="h-1.5 w-full" style={{ background: `linear-gradient(90deg, ${theme.patternColor}60 0%, ${theme.patternColor}20 100%)` }} />
-
       <div className={`container mx-auto px-4 py-10 ${maxW}`}>
         <div className="mb-8 flex items-start gap-4">
-          <div className="w-14 h-14 rounded-2xl flex items-center justify-center text-2xl shrink-0 border border-border"
-            style={{ background: theme.gradient }}>
+          <div className="w-14 h-14 rounded-2xl flex items-center justify-center text-2xl shrink-0 border border-border" style={{ background: theme.gradient }}>
             {page.icon ?? theme.emoji}
           </div>
           <div className="flex-1">
             <h1 className="text-2xl md:text-3xl font-bold leading-tight">{page.pageName}</h1>
             {page.description && <p className="text-muted-foreground mt-1.5 leading-relaxed">{page.description}</p>}
-            {page.isPublic && (
-              <span className="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full bg-primary/10 text-primary border border-primary/20 mt-2">
-                🌐 Public Page
-              </span>
-            )}
+            {page.isPublic && <span className="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full bg-primary/10 text-primary border border-primary/20 mt-2">🌐 Public Page</span>}
           </div>
         </div>
-
         <div className="space-y-6">
           <MediaSection mediaFiles={page.mediaFiles as MediaFile[]} />
           {fields.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-border p-10 text-center text-muted-foreground">
-              <p>This page has no form fields yet.</p>
-            </div>
+            <div className="rounded-xl border border-dashed border-border p-10 text-center text-muted-foreground"><p>This page has no form fields yet.</p></div>
           ) : (
-            <>
-              <FormFields fields={fields} responses={responses} onChange={setResponse} layout={layout} />
-              <SubmitBlock user={user} submitting={submitting} onSubmit={handleSubmit} onLogin={() => loginWithRedirect({ redirectUrl: window.location.href })} />
-            </>
+            <><FormFields fields={fields} responses={responses} onChange={setResponse} layout={layout} />
+            <SubmitBlock user={user} submitting={submitting} onSubmit={handleSubmit} onLogin={() => loginWithRedirect({ redirectUrl: window.location.href })} /></>
           )}
           <MemberUploadsGallery uploads={memberUploads} />
         </div>
@@ -853,10 +1039,7 @@ export default function CustomPageView() {
 }
 
 function SubmitBlock({ user, submitting, onSubmit, onLogin }: {
-  user: { email: string } | undefined;
-  submitting: boolean;
-  onSubmit: () => void;
-  onLogin: () => void;
+  user: { email: string } | undefined; submitting: boolean; onSubmit: () => void; onLogin: () => void;
 }) {
   if (!user) {
     return (
@@ -866,9 +1049,5 @@ function SubmitBlock({ user, submitting, onSubmit, onLogin }: {
       </div>
     );
   }
-  return (
-    <Button className="w-full" size="lg" onClick={onSubmit} disabled={submitting}>
-      {submitting ? 'Submitting…' : 'Submit'}
-    </Button>
-  );
+  return <Button className="w-full" size="lg" onClick={onSubmit} disabled={submitting}>{submitting ? 'Submitting…' : 'Submit'}</Button>;
 }
