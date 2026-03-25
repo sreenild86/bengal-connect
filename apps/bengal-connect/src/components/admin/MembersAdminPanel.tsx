@@ -1,11 +1,12 @@
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { adminGetMembers, adminUpdateMemberStatus, adminDeleteMember } from 'zite-endpoints-sdk';
 import type { AdminGetMembersOutputType } from 'zite-endpoints-sdk';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Textarea } from '@/components/ui/textarea';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { CheckCircle2, XCircle, Clock, Trash2, RefreshCw, Download, Mail } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogClose } from '@/components/ui/dialog';
+import { CheckCircle2, XCircle, Clock, Trash2, RefreshCw, Download, Mail, Send, X } from 'lucide-react';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 import AdminTable from '@/components/admin/AdminTable';
@@ -35,18 +36,23 @@ function toWhatsAppNumber(phone?: string): string | null {
   return digits.length >= 10 ? digits : null;
 }
 
-function whatsAppHref(phone?: string, name?: string, status?: string): string | null {
+function defaultMsg(name: string, status: string): string {
+  const safeName = name || 'there';
+  if (status === 'Approved') {
+    return `Hello ${safeName}! 🎉 Welcome to the Bongo Buddies in Bengaluru Community! Your membership has been approved. We are excited to have you with us!`;
+  }
+  return `Hello ${safeName}! 🙏 We have received your registration for the Bongo Buddies in Bengaluru Community. Your profile is currently under review.\n Please SIGN UP in https://bengaluru.bongobuddies.in/ with the same EMAIL ID and finish the email verification process. Thank you!`;
+}
+
+function buildWhatsAppHref(phone: string, msg: string): string | null {
   const num = toWhatsAppNumber(phone);
   if (!num) return null;
-  const safeName = name || 'there';
-  const msg = status === 'Approved'
-    ? `Hello ${safeName}! 🎉 Welcome to the Bengali Community in Bengaluru! Your membership has been approved. We are excited to have you with us!`
-    : `Hello ${safeName}! 🙏 We have received your registration for the Bongo Buddies in Bengaluru Community. Your profile is currently under review.\n Please SIGN UP in https://bengaluru.bongobuddies.in/ with the same EMAIL ID and finish the email verification process. Thank you!`;
   return `https://wa.me/${num}?text=${encodeURIComponent(msg)}`;
 }
 
 function WhatsAppBtn({ row }: { row: Record<string, unknown> }) {
-  const href = whatsAppHref(row.phone as string, row.fullName as string, row.status as string);
+  const msg = defaultMsg(row.fullName as string, row.status as string);
+  const href = buildWhatsAppHref(row.phone as string, msg);
   if (!href) return null;
   return (
     <a href={href} target="_blank" rel="noopener noreferrer" title="Send WhatsApp message"
@@ -58,8 +64,144 @@ function WhatsAppBtn({ row }: { row: Record<string, unknown> }) {
   );
 }
 
+// ── Broadcast Dialog ──────────────────────────────────────────────────────────
+interface BroadcastDialogProps {
+  open: boolean;
+  onClose: () => void;
+  members: Member[];
+  defaultStatus: string;
+}
+
+function BroadcastDialog({ open, onClose, members, defaultStatus }: BroadcastDialogProps) {
+  const [useCustom, setUseCustom] = useState(false);
+  const [customTemplate, setCustomTemplate] = useState('');
+
+  // Build per-member message: custom template replaces {{name}}, otherwise use default
+  function getMsg(m: Member): string {
+    if (useCustom && customTemplate.trim()) {
+      return customTemplate.replace(/\{\{name\}\}/gi, m.fullName || 'there');
+    }
+    return defaultMsg(m.fullName, defaultStatus);
+  }
+
+  const reachable = members.filter(m => !!toWhatsAppNumber(m.phone));
+  const unreachable = members.filter(m => !toWhatsAppNumber(m.phone));
+
+  function handleSendAll() {
+    if (reachable.length === 0) { toast.error('No members with valid phone numbers selected.'); return; }
+    reachable.forEach((m, idx) => {
+      const href = buildWhatsAppHref(m.phone!, getMsg(m));
+      if (!href) return;
+      setTimeout(() => { window.open(href, '_blank', 'noopener,noreferrer'); }, idx * 400);
+    });
+    toast.success(`Opened WhatsApp for ${reachable.length} member${reachable.length > 1 ? 's' : ''}`);
+    onClose();
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={v => { if (!v) onClose(); }}>
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <svg viewBox="0 0 24 24" className="w-5 h-5 fill-[#25D366]" xmlns="http://www.w3.org/2000/svg">
+              <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
+            </svg>
+            Broadcast WhatsApp Message
+          </DialogTitle>
+        </DialogHeader>
+
+        <div className="space-y-4 py-1">
+          {/* Recipients summary */}
+          <div className="flex flex-wrap gap-2 text-xs">
+            <span className="px-2 py-1 rounded-full bg-green-100 text-green-800 border border-green-200 font-medium">
+              {reachable.length} reachable
+            </span>
+            {unreachable.length > 0 && (
+              <span className="px-2 py-1 rounded-full bg-muted text-muted-foreground border border-border font-medium">
+                {unreachable.length} no phone
+              </span>
+            )}
+          </div>
+
+          {/* Recipient list */}
+          <div className="max-h-28 overflow-y-auto rounded-lg border border-border bg-muted/20 p-2 space-y-1">
+            {members.map(m => (
+              <div key={m.id} className="flex items-center justify-between text-xs">
+                <span className="font-medium text-foreground">{m.fullName}</span>
+                <span className={`${toWhatsAppNumber(m.phone) ? 'text-green-700' : 'text-muted-foreground'}`}>
+                  {m.phone || '—'}
+                </span>
+              </div>
+            ))}
+          </div>
+
+          {/* Message mode toggle */}
+          <div className="flex items-center gap-3">
+            <span className="text-xs text-muted-foreground font-medium">Message:</span>
+            <button
+              onClick={() => setUseCustom(false)}
+              className={`text-xs px-3 py-1 rounded-full border transition-colors ${!useCustom ? 'bg-primary text-primary-foreground border-primary' : 'border-border text-muted-foreground hover:bg-muted'}`}
+            >
+              Default
+            </button>
+            <button
+              onClick={() => setUseCustom(true)}
+              className={`text-xs px-3 py-1 rounded-full border transition-colors ${useCustom ? 'bg-primary text-primary-foreground border-primary' : 'border-border text-muted-foreground hover:bg-muted'}`}
+            >
+              Custom
+            </button>
+          </div>
+
+          {useCustom ? (
+            <div className="space-y-1.5">
+              <Textarea
+                value={customTemplate}
+                onChange={e => setCustomTemplate(e.target.value)}
+                placeholder={`Type your custom message here.\nUse {{name}} to personalise — it will be replaced with each member's name.`}
+                className="min-h-[110px] text-sm resize-none"
+              />
+              <p className="text-xs text-muted-foreground">
+                Tip: <code className="bg-muted px-1 rounded">{'{{name}}'}</code> is replaced with each member's name.
+              </p>
+            </div>
+          ) : (
+            <div className="rounded-lg border border-border bg-muted/30 p-3 text-xs text-muted-foreground whitespace-pre-wrap leading-relaxed">
+              {defaultMsg(members[0]?.fullName || 'there', defaultStatus)}
+              {members.length > 1 && (
+                <p className="mt-1 italic">…personalised for each recipient.</p>
+              )}
+            </div>
+          )}
+
+          {unreachable.length > 0 && (
+            <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+              ⚠️ {unreachable.map(m => m.fullName).join(', ')} {unreachable.length === 1 ? 'has' : 'have'} no valid phone number and will be skipped.
+            </p>
+          )}
+        </div>
+
+        <DialogFooter className="gap-2 sm:gap-2">
+          <DialogClose asChild>
+            <Button variant="outline" size="sm">Cancel</Button>
+          </DialogClose>
+          <Button
+            size="sm"
+            disabled={reachable.length === 0}
+            onClick={handleSendAll}
+            className="gap-1.5"
+          >
+            <Send size={14} />
+            Open WhatsApp for {reachable.length} member{reachable.length !== 1 ? 's' : ''}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// ── Section Table ─────────────────────────────────────────────────────────────
 function SectionTable({
-  title, badge, badgeClass, members, onEdit, onDelete,
+  title, badge, badgeClass, members, onEdit, onDelete, defaultStatus,
 }: {
   title: string;
   badge: string;
@@ -67,14 +209,51 @@ function SectionTable({
   members: Member[];
   onEdit: (m: Member) => void;
   onDelete: (id: string) => void;
+  defaultStatus: string;
 }) {
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [broadcastOpen, setBroadcastOpen] = useState(false);
+
   const rows = members.map(m => ({ ...m }) as Record<string, unknown>);
+  const selectedMembers = members.filter(m => selectedIds.includes(m.id));
+
+  const handleSelectionChange = useCallback((ids: string[]) => setSelectedIds(ids), []);
+
   return (
     <section className="space-y-3">
-      <div className="flex items-center gap-3">
-        <h3 className="text-base font-semibold text-foreground">{title}</h3>
-        <span className={`text-xs px-2 py-0.5 rounded-full border font-medium ${badgeClass}`}>{badge}</span>
+      {/* Section header */}
+      <div className="flex items-center justify-between flex-wrap gap-2">
+        <div className="flex items-center gap-3">
+          <h3 className="text-base font-semibold text-foreground">{title}</h3>
+          <span className={`text-xs px-2 py-0.5 rounded-full border font-medium ${badgeClass}`}>{badge}</span>
+        </div>
+
+        {/* Broadcast bar — visible when rows are selected */}
+        {selectedIds.length > 0 && (
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-green-200 bg-green-50 text-green-800">
+            <span className="text-xs font-medium">{selectedIds.length} selected</span>
+            <Button
+              size="sm"
+              variant="ghost"
+              className="h-7 text-xs gap-1.5 text-green-800 hover:bg-green-100 hover:text-green-900 px-2"
+              onClick={() => setBroadcastOpen(true)}
+            >
+              <svg viewBox="0 0 24 24" className="w-3.5 h-3.5 fill-[#25D366]" xmlns="http://www.w3.org/2000/svg">
+                <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
+              </svg>
+              Broadcast to {selectedIds.length}
+            </Button>
+            <button
+              onClick={() => setSelectedIds([])}
+              className="text-green-700 hover:text-green-900 transition-colors"
+              title="Clear selection"
+            >
+              <X size={13} />
+            </button>
+          </div>
+        )}
       </div>
+
       <AdminTable
         rows={rows}
         columns={MEMBER_COLUMNS}
@@ -82,11 +261,22 @@ function SectionTable({
         onEdit={row => onEdit(members.find(m => m.id === row.id)!)}
         onDelete={onDelete}
         extraActions={row => <WhatsAppBtn row={row} />}
+        selectable
+        selectedIds={selectedIds}
+        onSelectionChange={handleSelectionChange}
+      />
+
+      <BroadcastDialog
+        open={broadcastOpen}
+        onClose={() => setBroadcastOpen(false)}
+        members={selectedMembers}
+        defaultStatus={defaultStatus}
       />
     </section>
   );
 }
 
+// ── Main Panel ────────────────────────────────────────────────────────────────
 export default function MembersAdminPanel() {
   const [members, setMembers] = useState<Member[]>([]);
   const [loading, setLoading] = useState(false);
@@ -133,7 +323,7 @@ export default function MembersAdminPanel() {
     const escape = (val?: string) => {
       if (!val) return '';
       const str = String(val).replace(/"/g, '""');
-      return str.includes(',') || str.includes('\n') || str.includes('"') ? `"${str}"` : str;
+      return (str.includes(',') || str.includes('\n') || str.includes('"')) ? ('"' + str + '"') : str;
     };
     const rows = members.map(m => [
       escape(m.fullName), escape(m.status), escape(m.phone), escape(m.email),
@@ -190,6 +380,7 @@ export default function MembersAdminPanel() {
         members={otherMembers}
         onEdit={setViewing}
         onDelete={deleteMember}
+        defaultStatus="Verifying"
       />
 
       {/* Grid 2 — Approved Members */}
@@ -200,6 +391,7 @@ export default function MembersAdminPanel() {
         members={approvedMembers}
         onEdit={setViewing}
         onDelete={deleteMember}
+        defaultStatus="Approved"
       />
 
       {/* Detail / Edit Modal */}
@@ -242,9 +434,9 @@ export default function MembersAdminPanel() {
               <DetailRow label="Registered" value={viewing.registeredAt ? format(new Date(viewing.registeredAt), 'PPP') : undefined} />
 
               {/* WhatsApp */}
-              {whatsAppHref(viewing.phone, viewing.fullName, viewing.status) && (
+              {buildWhatsAppHref(viewing.phone ?? '', defaultMsg(viewing.fullName, viewing.status)) && (
                 <a
-                  href={whatsAppHref(viewing.phone, viewing.fullName, viewing.status)!}
+                  href={buildWhatsAppHref(viewing.phone!, defaultMsg(viewing.fullName, viewing.status))!}
                   target="_blank" rel="noopener noreferrer"
                   className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium border bg-green-50 border-green-200 text-green-800 hover:bg-green-100 transition-colors"
                 >

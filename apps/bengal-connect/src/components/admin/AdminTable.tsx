@@ -14,6 +14,7 @@ import {
 } from '@tanstack/react-table';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader,
@@ -40,6 +41,9 @@ interface AdminTableProps {
   onDelete?: (id: string) => void;
   readOnly?: boolean;
   extraActions?: (row: Record<string, unknown>) => React.ReactNode;
+  selectable?: boolean;
+  selectedIds?: string[];
+  onSelectionChange?: (ids: string[]) => void;
 }
 
 const DATE_KEYS = new Set(['eventDate', 'uploadedAt', 'createdAt', 'registeredAt', 'joinedAt']);
@@ -89,11 +93,22 @@ function ExpandedDetail({
 
 const PAGE_SIZE_OPTIONS = ['10', '25', '50'];
 
-export default function AdminTable({ rows, columns, labels, onEdit, onDelete, readOnly, extraActions }: AdminTableProps) {
+export default function AdminTable({
+  rows, columns, labels, onEdit, onDelete, readOnly, extraActions,
+  selectable, selectedIds, onSelectionChange,
+}: AdminTableProps) {
   const onEditRef = useRef(onEdit);
   const onDeleteRef = useRef(onDelete);
   const extraActionsRef = useRef(extraActions);
-  useEffect(() => { onEditRef.current = onEdit; onDeleteRef.current = onDelete; extraActionsRef.current = extraActions; });
+  const onSelectionChangeRef = useRef(onSelectionChange);
+  useEffect(() => {
+    onEditRef.current = onEdit;
+    onDeleteRef.current = onDelete;
+    extraActionsRef.current = extraActions;
+    onSelectionChangeRef.current = onSelectionChange;
+  });
+
+  const selectedSet = useMemo(() => new Set(selectedIds ?? []), [selectedIds]);
 
   const [sorting, setSorting] = useState<SortingState>([]);
   const [globalFilter, setGlobalFilter] = useState('');
@@ -102,8 +117,8 @@ export default function AdminTable({ rows, columns, labels, onEdit, onDelete, re
     Object.fromEntries(columns.slice(3).map(col => [col, false]))
   );
 
-  const tableCols = useMemo<ColumnDef<Record<string, unknown>>[]>(() => [
-    ...columns.map(col => ({
+  const tableCols = useMemo<ColumnDef<Record<string, unknown>>[]>(() => {
+    const dataCols: ColumnDef<Record<string, unknown>>[] = columns.map(col => ({
       accessorKey: col,
       id: col,
       header: ({ column }: any) => (
@@ -122,8 +137,9 @@ export default function AdminTable({ rows, columns, labels, onEdit, onDelete, re
         if (col === 'status') return <StatusBadge value={String(v ?? 'Draft')} />;
         return <span className="truncate max-w-[200px] block">{formatCell(v, col)}</span>;
       },
-    })),
-    {
+    }));
+
+    const actionCol: ColumnDef<Record<string, unknown>> = {
       id: 'actions',
       enableSorting: false,
       enableHiding: false,
@@ -171,8 +187,49 @@ export default function AdminTable({ rows, columns, labels, onEdit, onDelete, re
           </div>
         );
       },
-    },
-  ], [columns, labels, readOnly]);
+    };
+
+    if (!selectable) return [...dataCols, actionCol];
+
+    const checkboxCol: ColumnDef<Record<string, unknown>> = {
+      id: '_select',
+      enableSorting: false,
+      enableHiding: false,
+      header: ({ table: t }: any) => {
+        const visibleIds = t.getFilteredRowModel().rows.map((r: any) => r.original.id as string);
+        const allChecked = visibleIds.length > 0 && visibleIds.every((id: string) => selectedSet.has(id));
+        const someChecked = visibleIds.some((id: string) => selectedSet.has(id));
+        return (
+          <Checkbox
+            checked={allChecked ? true : someChecked ? 'indeterminate' : false}
+            onCheckedChange={checked => {
+              const next = new Set(selectedSet);
+              if (checked) visibleIds.forEach((id: string) => next.add(id));
+              else visibleIds.forEach((id: string) => next.delete(id));
+              onSelectionChangeRef.current?.(Array.from(next));
+            }}
+            aria-label="Select all"
+          />
+        );
+      },
+      cell: ({ row }: any) => {
+        const id = row.original.id as string;
+        return (
+          <Checkbox
+            checked={selectedSet.has(id)}
+            onCheckedChange={checked => {
+              const next = new Set(selectedSet);
+              checked ? next.add(id) : next.delete(id);
+              onSelectionChangeRef.current?.(Array.from(next));
+            }}
+            aria-label="Select row"
+          />
+        );
+      },
+    };
+
+    return [checkboxCol, ...dataCols, actionCol];
+  }, [columns, labels, readOnly, selectable, selectedSet]);
 
   const table = useReactTable({
     data: rows,
@@ -263,7 +320,7 @@ export default function AdminTable({ rows, columns, labels, onEdit, onDelete, re
                   {hg.headers.map(h => (
                     <th
                       key={h.id}
-                      className={`px-4 py-3 font-medium text-muted-foreground ${h.id === 'actions' ? 'text-right w-28' : 'text-left'}`}
+                      className={`px-4 py-3 font-medium text-muted-foreground ${h.id === 'actions' ? 'text-right w-28' : h.id === '_select' ? 'w-10' : 'text-left'}`}
                     >
                       {flexRender(h.column.columnDef.header, h.getContext())}
                     </th>
@@ -281,7 +338,7 @@ export default function AdminTable({ rows, columns, labels, onEdit, onDelete, re
               ) : (
                 table.getRowModel().rows.map((row, i) => (
                   <Fragment key={row.id}>
-                    <tr className={`border-t border-border transition-colors ${i % 2 !== 0 ? 'bg-muted/20' : ''} hover:bg-muted/30`}>
+                    <tr className={`border-t border-border transition-colors ${i % 2 !== 0 ? 'bg-muted/20' : ''} hover:bg-muted/30 ${selectable && selectedSet.has(row.original.id as string) ? 'bg-primary/5' : ''}`}>
                       {row.getVisibleCells().map(cell => (
                         <td
                           key={cell.id}
