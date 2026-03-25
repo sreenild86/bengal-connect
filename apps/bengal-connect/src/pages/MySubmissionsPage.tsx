@@ -120,12 +120,12 @@ export default function MySubmissionsPage() {
     {
       accessorKey: 'formName',
       header: ({ column }) => (
-        <button className="whitespace-pre-line flex items-center gap-1 hover:text-foreground transition-colors"
+        <button className="flex items-center gap-1 hover:text-foreground transition-colors"
           onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}>
           Form {column.getIsSorted() === 'asc' ? <ChevronUp size={12} /> : column.getIsSorted() === 'desc' ? <ChevronDown size={12} /> : <ChevronsUpDown size={12} className="opacity-40" />}
         </button>
       ),
-      cell: ({ getValue }) => <span className="font-medium text-sm truncate max-w-[160px] block">{String(getValue())}</span>,
+      cell: ({ getValue }) => <span className="font-medium text-sm truncate max-w-[160px] block whitespace-pre-line">{String(getValue())}</span>,
     },
     {
       id: 'summary',
