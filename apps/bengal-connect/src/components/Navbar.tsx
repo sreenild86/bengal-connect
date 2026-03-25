@@ -55,7 +55,7 @@ export default function Navbar() {
         </nav>
 
         <div className="hidden md:flex items-center gap-2">
-          {!isLoading && !user && 
+          {!isLoading && !user && <div>
             <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
               <Button asChild>
                 <Link to="https://chat.whatsapp.com/DnYncXCuudVCAqbPXXW83i?mode=gi_t" className="font-bold flex items-center gap-1">
@@ -66,7 +66,7 @@ export default function Navbar() {
                   />
                 </Link>
               </Button>
-            </div> && <Button size="sm" onClick={() => loginWithRedirect()}>Sign In</Button>}
+            </div> <Button size="sm" onClick={() => loginWithRedirect()}>Sign In</Button></div>}
           {user &&
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
