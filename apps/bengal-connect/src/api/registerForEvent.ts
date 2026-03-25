@@ -49,8 +49,6 @@ export default createEndpoint({
     await EventRegistrations.create({
       record: {
         fullName,
-        email,
-        phone,
         event: input.eventId,
         registeredAt: new Date().toISOString(),
         status: 'Confirmed',
