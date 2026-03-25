@@ -3,7 +3,8 @@ import { getTournamentDetails } from 'zite-endpoints-sdk';
 import type { GetTournamentDetailsOutputType } from 'zite-endpoints-sdk';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Trophy, Calendar, MapPin, Users, Swords, Medal, Clock } from 'lucide-react';
+import { Trophy, Calendar, MapPin, Users, Swords, Medal, Clock, BookOpen } from 'lucide-react';
+import { Markdown } from '@/components/markdown';
 import { format } from 'date-fns';
 
 type Details = GetTournamentDetailsOutputType;
@@ -19,7 +20,7 @@ export default function TournamentDetailView({ tournamentId, isLoggedIn }: { tou
   if (loading) return <div className="space-y-4">{[1,2,3].map(i => <Skeleton key={i} className="h-32 rounded-xl" />)}</div>;
   if (!data) return <div className="text-center py-12 text-muted-foreground">Tournament not found</div>;
 
-  const { tournament: t, teams, fixtures, approvedParticipants } = data;
+  const { tournament: t, teams, fixtures, approvedParticipants, rules } = data;
   const statusColor: Record<string, string> = {
     'Registration Open': 'bg-green-100 text-green-700',
     'In Progress': 'bg-blue-100 text-blue-700',
@@ -55,6 +56,7 @@ export default function TournamentDetailView({ tournamentId, isLoggedIn }: { tou
           <TabsTrigger value="fixtures" className="gap-1.5"><Swords size={13} /> Fixtures ({fixtures.length})</TabsTrigger>
           <TabsTrigger value="teams" className="gap-1.5"><Medal size={13} /> Teams ({teams.length})</TabsTrigger>
           <TabsTrigger value="players" className="gap-1.5"><Users size={13} /> Players ({approvedParticipants.length})</TabsTrigger>
+          {rules && <TabsTrigger value="rules" className="gap-1.5"><BookOpen size={13} /> Rules</TabsTrigger>}
         </TabsList>
 
         <TabsContent value="fixtures">
@@ -143,6 +145,14 @@ export default function TournamentDetailView({ tournamentId, isLoggedIn }: { tou
             </div>
           )}
         </TabsContent>
+
+        {rules && (
+          <TabsContent value="rules">
+            <div className="rounded-xl border border-border bg-card p-6 prose prose-sm max-w-none dark:prose-invert">
+              <Markdown>{rules}</Markdown>
+            </div>
+          </TabsContent>
+        )}
       </Tabs>
     </div>
   );

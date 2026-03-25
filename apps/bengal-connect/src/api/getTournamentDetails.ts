@@ -22,6 +22,7 @@ export default createEndpoint({
     approvedParticipants: z.array(z.object({
       id: z.string(), memberName: z.string(), assignedTeam: z.string(),
     })),
+    rules: z.string(),
   }),
   execute: async ({ input }) => {
     const t = await Tournaments.findOne({ id: input.tournamentId });
@@ -56,6 +57,7 @@ export default createEndpoint({
       approvedParticipants: participants.map(p => ({
         id: p.id, memberName: p.memberName ?? '', assignedTeam: p.assignedTeam ?? '',
       })),
+      rules: sport?.rulesStatus === 'Approved' ? (sport.rules ?? '') : '',
     };
   },
 });
