@@ -40,7 +40,7 @@ export default createEndpoint({
         filters: { status: 'Approved' },
         limit: 2000,
         offset,
-        fields: ['id', 'fullName', 'neighborhoodInBengaluru', 'bloodGroup'],
+        fields: ['id', 'fullName', 'neighborhoodInBengaluru', 'bloodGroup', 'customResponses'],
       });
       allMembers.push(...batch.records);
       hasMore = batch.hasMore;
@@ -54,7 +54,7 @@ export default createEndpoint({
         id: m.id,
         fullName: m.fullName ?? '',
         neighborhood: (m.neighborhoodInBengaluru as string) ?? '',
-        bloodGroup: (m.bloodGroup as string) ?? '',
+        bloodGroup: (m.bloodGroup as string) ?? (() => { try { const cr = JSON.parse(m.customResponses || '{}'); return cr.bloodGroup ?? ''; } catch { return ''; } })(),
 
       }));
 
