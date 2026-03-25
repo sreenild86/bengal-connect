@@ -2,24 +2,27 @@ import { useEffect, useState } from 'react';
 import { adminGetStories, adminModerateStory, adminDeleteStory } from 'zite-endpoints-sdk';
 import type { AdminGetStoriesOutputType } from 'zite-endpoints-sdk';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { toast } from 'sonner';
-import { CheckCircle2, XCircle, Clock, Trash2, Eye, ChevronLeft, ChevronRight } from 'lucide-react';
+import { CheckCircle2, XCircle, Eye, ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react';
 import { format } from 'date-fns';
+import AdminTable from '@/components/admin/AdminTable';
 
 type Story = AdminGetStoriesOutputType['stories'][0];
 
 const STATUS_FILTER_OPTIONS = ['All', 'Pending', 'Published', 'Rejected'];
 
-const STATUS_CONFIG: Record<string, { label: string; color: string; icon: React.ReactNode }> = {
-  Pending: { label: 'Pending', color: 'bg-amber-100 text-amber-700 border-amber-200', icon: <Clock size={11} /> },
-  Published: { label: 'Published', color: 'bg-green-100 text-green-700 border-green-200', icon: <CheckCircle2 size={11} /> },
-  Rejected: { label: 'Rejected', color: 'bg-red-100 text-red-700 border-red-200', icon: <XCircle size={11} /> },
+const COLUMNS = ['title', 'authorName', 'authorEmail', 'category', 'status', 'submittedAt'];
+const LABELS: Record<string, string> = {
+  title: 'Title',
+  authorName: 'Author',
+  authorEmail: 'Email',
+  category: 'Category',
+  status: 'Status',
+  submittedAt: 'Submitted',
 };
 
 export default function StoriesAdminPanel() {
@@ -29,7 +32,6 @@ export default function StoriesAdminPanel() {
   const [previewStory, setPreviewStory] = useState<Story | null>(null);
   const [previewImgIndex, setPreviewImgIndex] = useState(0);
   const [moderating, setModerating] = useState<string | null>(null);
-  const [deleteId, setDeleteId] = useState<string | null>(null);
   const [adminNotes, setAdminNotes] = useState<Record<string, string>>({});
 
   const load = () => {
@@ -55,22 +57,27 @@ export default function StoriesAdminPanel() {
     }
   };
 
-  const doDelete = async () => {
-    if (!deleteId) return;
+  const doDelete = async (id: string) => {
     try {
-      await adminDeleteStory({ id: deleteId });
+      await adminDeleteStory({ id });
       toast.success('Story deleted.');
-      setDeleteId(null);
-      load();
+      setStories(prev => prev.filter(s => s.id !== id));
     } catch {
       toast.error('Delete failed.');
     }
   };
 
+  // Convert stories to AdminTable rows
+  const rows = stories.map(s => ({
+    ...s,
+    submittedAt: s.submittedAt ? format(new Date(s.submittedAt), 'MMM d, yyyy') : '—',
+    authorEmail: s.authorEmail ?? '—',
+  })) as Record<string, unknown>[];
+
   return (
-    <div>
+    <div className="space-y-4">
       {/* Filter bar */}
-      <div className="flex items-center gap-3 mb-5 flex-wrap">
+      <div className="flex items-center gap-3 flex-wrap">
         <span className="text-sm text-muted-foreground">Filter:</span>
         {STATUS_FILTER_OPTIONS.map(opt => (
           <button
@@ -85,79 +92,73 @@ export default function StoriesAdminPanel() {
             {opt}
           </button>
         ))}
-        <span className="text-xs text-muted-foreground ml-auto">{stories.length} stories</span>
+        <Button variant="outline" size="sm" onClick={load} className="ml-auto h-8 gap-1.5">
+          <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
+          Refresh
+        </Button>
+        <span className="text-xs text-muted-foreground">{stories.length} stories</span>
       </div>
 
-      {loading ? (
-        <div className="space-y-3">{Array(3).fill(0).map((_, i) => <Skeleton key={i} className="h-28 rounded-xl" />)}</div>
-      ) : stories.length === 0 ? (
-        <p className="text-muted-foreground text-sm text-center py-10">No stories found.</p>
-      ) : (
-        <div className="space-y-4">
-          {stories.map(story => {
-            const cfg = STATUS_CONFIG[story.status] ?? STATUS_CONFIG['Pending'];
-            return (
-              <div key={story.id} className="border border-border rounded-xl p-4 bg-card space-y-3">
-                {/* Top row */}
-                <div className="flex items-start gap-3">
-                  {story.imageUrls.length > 0 && (
-                    <img src={story.imageUrls[0]} alt="" className="w-16 h-16 rounded-lg object-cover shrink-0 border border-border" />
-                  )}
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap mb-1">
-                      <span className={`text-xs font-medium px-2 py-0.5 rounded-full border flex items-center gap-1 ${cfg.color}`}>
-                        {cfg.icon}{cfg.label}
-                      </span>
-                      <span className="text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded-full">{story.category}</span>
-                      {story.submittedAt && (
-                        <span className="text-xs text-muted-foreground">
-                          {format(new Date(story.submittedAt), 'MMM d, yyyy · h:mm a')}
-                        </span>
-                      )}
-                    </div>
-                    <p className="font-semibold text-sm">{story.title}</p>
-                    <p className="text-xs text-muted-foreground">by {story.authorName} · {story.authorEmail}</p>
-                    <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{story.content}</p>
-                  </div>
-                </div>
-
-                {/* Admin note */}
+      {/* Admin note inputs (per story, shown above table) */}
+      {stories.length > 0 && (
+        <div className="rounded-xl border border-border bg-muted/20 p-3 space-y-2">
+          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Admin Notes (optional — enter per story)</p>
+          <div className="space-y-2 max-h-40 overflow-y-auto">
+            {stories.map(story => (
+              <div key={story.id} className="flex items-center gap-2">
+                <span className="text-xs text-foreground w-36 truncate shrink-0">{story.title}</span>
                 <Textarea
-                  placeholder="Admin note (optional — visible to author)"
+                  placeholder="Note…"
                   rows={1}
                   value={adminNotes[story.id] ?? story.adminNote ?? ''}
                   onChange={e => setAdminNotes(n => ({ ...n, [story.id]: e.target.value }))}
-                  className="text-xs resize-none"
+                  className="text-xs resize-none flex-1 min-h-0 py-1.5"
                 />
-
-                {/* Actions */}
-                <div className="flex items-center gap-2 flex-wrap">
-                  <Button size="sm" onClick={() => { setPreviewStory(story); setPreviewImgIndex(0); }} variant="outline" className="gap-1.5">
-                    <Eye size={13} />Preview
-                  </Button>
-                  {story.status !== 'Published' && (
-                    <Button size="sm" onClick={() => moderate(story.id, 'Published')} disabled={moderating === story.id} className="bg-green-600 hover:bg-green-700 text-white gap-1.5">
-                      <CheckCircle2 size={13} />Publish
-                    </Button>
-                  )}
-                  {story.status !== 'Rejected' && (
-                    <Button size="sm" variant="outline" onClick={() => moderate(story.id, 'Rejected')} disabled={moderating === story.id} className="gap-1.5 border-destructive/40 text-destructive hover:bg-destructive/5">
-                      <XCircle size={13} />Reject
-                    </Button>
-                  )}
-                  {story.status !== 'Pending' && (
-                    <Button size="sm" variant="outline" onClick={() => moderate(story.id, 'Pending')} disabled={moderating === story.id}>
-                      Reset to Pending
-                    </Button>
-                  )}
-                  <Button size="sm" variant="ghost" onClick={() => setDeleteId(story.id)} className="ml-auto text-destructive hover:text-destructive hover:bg-destructive/5">
-                    <Trash2 size={13} />
-                  </Button>
-                </div>
               </div>
-            );
-          })}
+            ))}
+          </div>
         </div>
+      )}
+
+      {loading ? (
+        <div className="space-y-2">{Array(3).fill(0).map((_, i) => <Skeleton key={i} className="h-12 rounded-xl" />)}</div>
+      ) : (
+        <AdminTable
+          rows={rows}
+          columns={COLUMNS}
+          labels={LABELS}
+          onEdit={row => {
+            const story = stories.find(s => s.id === row.id);
+            if (story) { setPreviewStory(story); setPreviewImgIndex(0); }
+          }}
+          onDelete={doDelete}
+          extraActions={row => {
+            const story = stories.find(s => s.id === row.id);
+            if (!story) return null;
+            return (
+              <>
+                <Button size="icon" variant="ghost" className="h-7 w-7" title="Preview"
+                  onClick={() => { setPreviewStory(story); setPreviewImgIndex(0); }}>
+                  <Eye size={13} />
+                </Button>
+                {story.status !== 'Published' && (
+                  <Button size="icon" variant="ghost" className="h-7 w-7 text-green-600" title="Publish"
+                    disabled={moderating === story.id}
+                    onClick={() => moderate(story.id, 'Published')}>
+                    <CheckCircle2 size={13} />
+                  </Button>
+                )}
+                {story.status !== 'Rejected' && (
+                  <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" title="Reject"
+                    disabled={moderating === story.id}
+                    onClick={() => moderate(story.id, 'Rejected')}>
+                    <XCircle size={13} />
+                  </Button>
+                )}
+              </>
+            );
+          }}
+        />
       )}
 
       {/* Preview modal */}
@@ -181,30 +182,39 @@ export default function StoriesAdminPanel() {
                 )}
               </div>
             )}
-            <div className="p-5">
+            <div className="p-5 space-y-4">
               <DialogHeader>
                 <DialogTitle>{previewStory.title}</DialogTitle>
                 <p className="text-sm text-muted-foreground">by {previewStory.authorName} · {previewStory.category}</p>
               </DialogHeader>
-              <div className="mt-4 text-sm text-foreground/90 leading-relaxed whitespace-pre-wrap">{previewStory.content}</div>
+              <div className="text-sm text-foreground/90 leading-relaxed whitespace-pre-wrap">{previewStory.content}</div>
+
+              {/* Moderate actions in modal */}
+              <div className="flex gap-2 pt-2 border-t border-border flex-wrap">
+                {previewStory.status !== 'Published' && (
+                  <Button size="sm" className="gap-1.5 bg-green-600 hover:bg-green-700 text-white flex-1"
+                    onClick={() => { moderate(previewStory.id, 'Published'); setPreviewStory(null); }}>
+                    <CheckCircle2 size={13} />Publish
+                  </Button>
+                )}
+                {previewStory.status !== 'Rejected' && (
+                  <Button size="sm" variant="outline" className="gap-1.5 border-destructive/40 text-destructive flex-1"
+                    onClick={() => { moderate(previewStory.id, 'Rejected'); setPreviewStory(null); }}>
+                    <XCircle size={13} />Reject
+                  </Button>
+                )}
+                {previewStory.status !== 'Pending' && (
+                  <Button size="sm" variant="outline"
+                    onClick={() => { moderate(previewStory.id, 'Pending'); setPreviewStory(null); }}>
+                    Reset to Pending
+                  </Button>
+                )}
+                <Button size="sm" variant="ghost" className="flex-1" onClick={() => setPreviewStory(null)}>Close</Button>
+              </div>
             </div>
           </DialogContent>
         </Dialog>
       )}
-
-      {/* Delete confirm */}
-      <AlertDialog open={!!deleteId} onOpenChange={open => !open && setDeleteId(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete this story?</AlertDialogTitle>
-            <AlertDialogDescription>This action cannot be undone. The story will be permanently deleted.</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction className="bg-destructive hover:bg-destructive/90" onClick={doDelete}>Delete</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   );
 }

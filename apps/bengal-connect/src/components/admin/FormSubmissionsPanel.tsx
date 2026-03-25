@@ -1,16 +1,15 @@
 import { useEffect, useState } from 'react';
 import { adminGetFormSubmissions, adminUpdateSubmissionStatus, adminDeleteSubmission } from 'zite-endpoints-sdk';
 import type { AdminGetFormSubmissionsOutputType } from 'zite-endpoints-sdk';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
-import { ClipboardList, Eye, Trash2, CheckCircle2, Clock, Search, RefreshCw } from 'lucide-react';
+import { ClipboardList, Eye, CheckCircle2, Clock, RefreshCw, Search } from 'lucide-react';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
+import AdminTable from '@/components/admin/AdminTable';
 
 type Submission = AdminGetFormSubmissionsOutputType['submissions'][0];
 type FormOption = AdminGetFormSubmissionsOutputType['forms'][0];
@@ -19,6 +18,15 @@ function parseResponses(raw?: string): Record<string, string> {
   if (!raw) return {};
   try { return JSON.parse(raw) as Record<string, string>; } catch { return {}; }
 }
+
+const COLUMNS = ['formName', 'submittedByName', 'submittedByEmail', 'submittedAt', 'status'];
+const LABELS: Record<string, string> = {
+  formName: 'Form',
+  submittedByName: 'Member Name',
+  submittedByEmail: 'Email',
+  submittedAt: 'Submitted At',
+  status: 'Status',
+};
 
 function SubmissionDetailDialog({ submission, open, onClose, onMarkReviewed }: {
   submission: Submission | null;
@@ -40,14 +48,11 @@ function SubmissionDetailDialog({ submission, open, onClose, onMarkReviewed }: {
           </DialogTitle>
         </DialogHeader>
 
-        {/* Meta info */}
         <div className="flex flex-wrap gap-3 text-sm text-muted-foreground border-b border-border pb-3">
           {submission.submittedByName && (
             <span>👤 <span className="font-medium text-foreground">{submission.submittedByName}</span></span>
           )}
-          {submission.submittedByEmail && (
-            <span>📧 {submission.submittedByEmail}</span>
-          )}
+          {submission.submittedByEmail && <span>📧 {submission.submittedByEmail}</span>}
           {submission.submittedAt && (
             <span>🕐 {format(new Date(submission.submittedAt), 'dd MMM yyyy, h:mm a')}</span>
           )}
@@ -58,7 +63,6 @@ function SubmissionDetailDialog({ submission, open, onClose, onMarkReviewed }: {
           </span>
         </div>
 
-        {/* Responses */}
         <div className="space-y-3">
           {entries.length === 0 ? (
             <p className="text-sm text-muted-foreground text-center py-4">No response data recorded.</p>
@@ -74,7 +78,6 @@ function SubmissionDetailDialog({ submission, open, onClose, onMarkReviewed }: {
           ))}
         </div>
 
-        {/* Actions */}
         <div className="flex gap-2 pt-2 border-t border-border">
           {submission.status !== 'Reviewed' && (
             <Button size="sm" className="flex-1" onClick={() => { onMarkReviewed(submission.id); onClose(); }}>
@@ -140,15 +143,24 @@ export default function FormSubmissionsPanel() {
     return (
       s.formName.toLowerCase().includes(q) ||
       (s.submittedByEmail ?? '').toLowerCase().includes(q) ||
+      (s.submittedByName ?? '').toLowerCase().includes(q) ||
       (s.responses ?? '').toLowerCase().includes(q)
     );
   });
 
   const newCount = submissions.filter(s => s.status === 'New').length;
 
+  // Convert to AdminTable rows — format dates for display
+  const rows = filtered.map(s => ({
+    ...s,
+    submittedByName: s.submittedByName ?? '—',
+    submittedByEmail: s.submittedByEmail ?? '—',
+    submittedAt: s.submittedAt ? format(new Date(s.submittedAt), 'dd MMM yyyy, h:mm a') : '—',
+  })) as Record<string, unknown>[];
+
   return (
     <div className="space-y-4">
-      {/* Stats strip */}
+      {/* Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
         {[
           { label: 'Total', value: submissions.length, icon: '📋' },
@@ -170,7 +182,7 @@ export default function FormSubmissionsPanel() {
       <div className="flex flex-wrap gap-2 items-center">
         <div className="relative flex-1 min-w-[160px]">
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-          <Input placeholder="Search by email, response…" className="pl-8 h-9 text-sm" value={search} onChange={e => setSearch(e.target.value)} />
+          <Input placeholder="Search by name, email…" className="pl-8 h-9 text-sm" value={search} onChange={e => setSearch(e.target.value)} />
         </div>
         <Select value={filterForm} onValueChange={setFilterForm}>
           <SelectTrigger className="h-9 text-sm w-48">
@@ -198,90 +210,46 @@ export default function FormSubmissionsPanel() {
 
       {/* Table */}
       {loading ? (
-        <div className="space-y-2">{Array(5).fill(0).map((_, i) => <Skeleton key={i} className="h-14 rounded-xl" />)}</div>
+        <div className="space-y-2">{Array(5).fill(0).map((_, i) => <Skeleton key={i} className="h-12 rounded-xl" />)}</div>
       ) : filtered.length === 0 ? (
-        <div className="text-center py-14 text-muted-foreground">
+        <div className="text-center py-14 text-muted-foreground border border-dashed border-border rounded-xl">
           <ClipboardList size={36} className="mx-auto mb-3 opacity-30" />
           <p className="font-medium">No submissions found</p>
           <p className="text-sm mt-1">Responses will appear here once people submit your forms.</p>
         </div>
       ) : (
-        <div className="space-y-2">
-          {filtered.map(sub => {
-            const responses = parseResponses(sub.responses);
-            const preview = Object.values(responses).filter(Boolean).slice(0, 2).join(' · ');
+        <AdminTable
+          rows={rows}
+          columns={COLUMNS}
+          labels={LABELS}
+          onEdit={row => setSelected(submissions.find(s => s.id === row.id) ?? null)}
+          onDelete={handleDelete}
+          extraActions={row => {
+            const sub = submissions.find(s => s.id === row.id);
+            if (!sub) return null;
             return (
-              <div key={sub.id}
-                className="flex items-start gap-3 border border-border rounded-xl px-4 py-3 bg-card hover:bg-muted/30 transition-colors">
-                {/* Status dot */}
-                <div className="mt-1 shrink-0">
-                  {sub.status === 'New'
-                    ? <span className="w-2 h-2 rounded-full bg-amber-400 block mt-0.5" />
-                    : <span className="w-2 h-2 rounded-full bg-green-400 block mt-0.5" />}
-                </div>
-
-                {/* Main content */}
-                <div className="flex-1 min-w-0 cursor-pointer" onClick={() => setSelected(sub)}>
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-medium text-sm">{sub.formName}</span>
-                    <Badge variant="outline" className={`text-xs ${sub.status === 'New' ? 'border-amber-300 text-amber-700 bg-amber-50' : 'border-green-300 text-green-700 bg-green-50'}`}>
-                      {sub.status}
-                    </Badge>
-                  </div>
-                  <p className="text-xs text-muted-foreground mt-0.5 truncate">
-                    {sub.submittedByName && <span className="mr-2 font-medium text-foreground">👤 {sub.submittedByName}</span>}
-                    {sub.submittedByEmail && <span className="mr-2">📧 {sub.submittedByEmail}</span>}
-                    {sub.submittedAt && <span>{format(new Date(sub.submittedAt), 'dd MMM yyyy, h:mm a')}</span>}
-                  </p>
-                  {preview && (
-                    <p className="text-xs text-muted-foreground/70 mt-1 truncate">{preview}</p>
-                  )}
-                </div>
-
-                {/* Actions */}
-                <div className="flex items-center gap-1 shrink-0">
-                  <Button variant="ghost" size="icon" className="h-8 w-8" title="View details" onClick={() => setSelected(sub)}>
-                    <Eye size={14} />
+              <>
+                <Button variant="ghost" size="icon" className="h-7 w-7" title="View details"
+                  onClick={() => setSelected(sub)}>
+                  <Eye size={13} />
+                </Button>
+                {sub.status === 'New' ? (
+                  <Button variant="ghost" size="icon" className="h-7 w-7 text-green-600" title="Mark reviewed"
+                    onClick={() => handleMarkReviewed(sub.id)}>
+                    <CheckCircle2 size={13} />
                   </Button>
-                  {sub.status === 'New' ? (
-                    <Button variant="ghost" size="icon" className="h-8 w-8 text-green-600" title="Mark reviewed"
-                      onClick={() => handleMarkReviewed(sub.id)}>
-                      <CheckCircle2 size={14} />
-                    </Button>
-                  ) : (
-                    <Button variant="ghost" size="icon" className="h-8 w-8 text-amber-600" title="Mark as new"
-                      onClick={() => handleMarkNew(sub.id)}>
-                      <Clock size={14} />
-                    </Button>
-                  )}
-                  <AlertDialog>
-                    <AlertDialogTrigger asChild>
-                      <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive">
-                        <Trash2 size={14} />
-                      </Button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent>
-                      <AlertDialogHeader>
-                        <AlertDialogTitle>Delete this submission?</AlertDialogTitle>
-                        <AlertDialogDescription>
-                          This will permanently remove the response from {sub.submittedByEmail ?? 'this user'}. This cannot be undone.
-                        </AlertDialogDescription>
-                      </AlertDialogHeader>
-                      <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                        <AlertDialogAction className="bg-destructive text-destructive-foreground"
-                          onClick={() => handleDelete(sub.id)}>Delete</AlertDialogAction>
-                      </AlertDialogFooter>
-                    </AlertDialogContent>
-                  </AlertDialog>
-                </div>
-              </div>
+                ) : (
+                  <Button variant="ghost" size="icon" className="h-7 w-7 text-amber-600" title="Mark as new"
+                    onClick={() => handleMarkNew(sub.id)}>
+                    <Clock size={13} />
+                  </Button>
+                )}
+              </>
             );
-          })}
-        </div>
+          }}
+        />
       )}
 
-      {/* Detail modal */}
       <SubmissionDetailDialog
         submission={selected}
         open={!!selected}
