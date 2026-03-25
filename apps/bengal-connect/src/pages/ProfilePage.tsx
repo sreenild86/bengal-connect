@@ -458,7 +458,7 @@ export default function ProfilePage() {
                   {profile.status && <Badge variant="outline" className="text-xs">{profile.status}</Badge>}
                 </div>
               </div>
-              {profile.isProfileComplete && profile.status === 'Approved' && profile.joinedAs !== 'Bongo Buddies Member 1.0' && (
+              {profile.isProfileComplete && profile.status === 'Approved' && profile.joinedAs === 'Bongo Buddies Member 3.0' && (
                 <div className="flex items-center gap-3 px-4 pb-4 pt-1 border-t border-green-200 mt-1">
                   <a href="https://chat.whatsapp.com/J6Q44tHzAvYKF2xuaxuJCJ" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 group">
                     <img

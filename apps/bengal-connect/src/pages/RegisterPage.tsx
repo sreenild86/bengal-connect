@@ -372,8 +372,8 @@ export default function RegisterPage() {
       toast.error('Please indicate whether you are already in the BBB WhatsApp community');
       return;
     }
-    if (strValues['inBbbWhatsApp'] === 'No' && strValues['joinedAs'] !== 'Bongo Buddies Member 2.0') {
-      toast.error('Please select "Bongo Buddies Member 2.0" to complete your registration');
+    if (strValues['inBbbWhatsApp'] === 'No' && strValues['joinedAs'] !== 'Bongo Buddies Member 3.0') {
+      toast.error('Please select "Bongo Buddies Member 3.0" to complete your registration');
       return;
     }
 
@@ -623,7 +623,8 @@ export default function RegisterPage() {
                 <div className="flex flex-col gap-2">
                   {[
                     { value: 'Bongo Buddies Member 1.0', disabled: true, note: 'Legacy \u2014 closed' },
-                    { value: 'Bongo Buddies Member 2.0', disabled: false, note: 'Current \u2014 select this' },
+                    { value: 'Bongo Buddies Member 2.0', disabled: true, note: 'Legacy \u2014 closed' },
+                    { value: 'Bongo Buddies Member 3.0', disabled: false, note: 'Current \u2014 select this' },
                   ].map(({ value, disabled, note }) => (
                     <button
                       key={value}
