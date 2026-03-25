@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useAuth } from 'zite-auth-sdk';
 import { getPublicEvents, getFormFields, registerForEvent, trackTelemetry } from 'zite-endpoints-sdk';
@@ -39,7 +39,7 @@ export default function EventDetailPage() {
   const [submitting, setSubmitting] = useState(false);
   const [registered, setRegistered] = useState(false);
 
-  useEffect(() => {
+  const fetchEventData = useCallback(() => {
     trackTelemetry({ eventType: 'page_view', page: `/events/${id}` }).catch(() => {});
     getPublicEvents({}).then(async r => {
       const found = r.events.find(e => e.id === id) ?? null;
@@ -57,6 +57,19 @@ export default function EventDetailPage() {
       }
     }).finally(() => setLoading(false));
   }, [id]);
+
+  useEffect(() => {
+    fetchEventData();
+  }, [fetchEventData]);
+
+  // Re-fetch form fields when tab regains focus (picks up admin changes)
+  useEffect(() => {
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') fetchEventData();
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => document.removeEventListener('visibilitychange', handleVisibility);
+  }, [fetchEventData]);
 
   const setValue = (key: string, val: string) => setValues(v => ({ ...v, [key]: val }));
   const toggleMulti = (key: string, opt: string) =>

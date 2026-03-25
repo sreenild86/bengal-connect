@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useAuth } from 'zite-auth-sdk';
 import { getFormById, submitForm, getApprovedMemberNames } from 'zite-endpoints-sdk';
@@ -250,13 +250,27 @@ export default function FormPage() {
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
-  useEffect(() => {
+  const fetchForm = useCallback(() => {
     if (!formId) return;
     getFormById({ formId })
       .then(res => { setForm(res.form); setFields(res.fields); })
       .catch(() => toast.error('Failed to load form'))
       .finally(() => setLoading(false));
   }, [formId]);
+
+  // Fetch on mount / formId change
+  useEffect(() => {
+    fetchForm();
+  }, [fetchForm]);
+
+  // Re-fetch whenever the browser tab regains focus (picks up admin changes)
+  useEffect(() => {
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') fetchForm();
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => document.removeEventListener('visibilitychange', handleVisibility);
+  }, [fetchForm]);
 
   useEffect(() => {
     if (fields.some(f => f.fieldType === 'Member Multi Select')) {
