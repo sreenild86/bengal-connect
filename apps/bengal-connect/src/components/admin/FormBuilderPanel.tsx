@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { adminGetFormFields, adminSaveFormField, adminDeleteFormField } from 'zite-endpoints-sdk';
-import type { AdminGetFormFieldsOutputType } from 'zite-endpoints-sdk';
+import { adminGetForms, adminSaveForm, adminDeleteForm, adminGetFormFields, adminSaveFormField, adminDeleteFormField } from 'zite-endpoints-sdk';
+import type { AdminGetFormsOutputType, AdminGetFormFieldsOutputType } from 'zite-endpoints-sdk';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -11,9 +11,10 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Plus, Pencil, Trash2, GripVertical, ChevronUp, ChevronDown, Eye, EyeOff, Lock } from 'lucide-react';
+import { Plus, Pencil, Trash2, ChevronUp, ChevronDown, Eye, EyeOff, Lock, ClipboardList, Users, CalendarDays, Puzzle } from 'lucide-react';
 import { toast } from 'sonner';
 
+type AppForm = AdminGetFormsOutputType['forms'][0];
 type FormField = AdminGetFormFieldsOutputType['fields'][0];
 
 const FIELD_TYPES = [
@@ -36,28 +37,83 @@ const typeColor: Record<string, string> = {
   'Multi Select': 'bg-emerald-100 text-emerald-700',
 };
 
+const formTypeIcon: Record<string, React.ReactNode> = {
+  'Member Registration': <Users size={14} />,
+  'Event Registration': <CalendarDays size={14} />,
+  'Custom': <Puzzle size={14} />,
+};
+
 const BLANK_FIELD = { fieldLabel: '', fieldKey: '', fieldType: 'Short Text', placeholder: '', options: '', required: false, active: true, isCore: false, sortOrder: 99 };
 
 export default function FormBuilderPanel() {
+  const [forms, setForms] = useState<AppForm[]>([]);
+  const [selectedFormId, setSelectedFormId] = useState<string | null>(null);
   const [fields, setFields] = useState<FormField[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [editing, setEditing] = useState<Partial<FormField> | null>(null);
-  const [saving, setSaving] = useState(false);
+  const [loadingForms, setLoadingForms] = useState(true);
+  const [loadingFields, setLoadingFields] = useState(false);
+  const [editingField, setEditingField] = useState<Partial<FormField> | null>(null);
+  const [editingForm, setEditingForm] = useState<Partial<AppForm> | null>(null);
+  const [savingField, setSavingField] = useState(false);
+  const [savingForm, setSavingForm] = useState(false);
 
-  const load = async () => {
-    setLoading(true);
+  const selectedForm = forms.find(f => f.id === selectedFormId);
+
+  const loadForms = async () => {
+    setLoadingForms(true);
     try {
-      const res = await adminGetFormFields({});
-      setFields(res.fields);
-    } catch { toast.error('Failed to load form fields'); }
-    finally { setLoading(false); }
+      const res = await adminGetForms({});
+      setForms(res.forms);
+      if (res.forms.length > 0 && !selectedFormId) {
+        setSelectedFormId(res.forms[0].id);
+      }
+    } catch { toast.error('Failed to load forms'); }
+    finally { setLoadingForms(false); }
   };
 
-  useEffect(() => { load(); }, []);
+  const loadFields = async (formId: string) => {
+    setLoadingFields(true);
+    try {
+      const res = await adminGetFormFields({ formId });
+      setFields(res.fields);
+    } catch { toast.error('Failed to load fields'); }
+    finally { setLoadingFields(false); }
+  };
 
+  useEffect(() => { loadForms(); }, []);
+  useEffect(() => { if (selectedFormId) loadFields(selectedFormId); }, [selectedFormId]);
+
+  // --- Form actions ---
+  const handleSaveForm = async () => {
+    if (!editingForm?.formName?.trim()) { toast.error('Form name is required'); return; }
+    setSavingForm(true);
+    try {
+      await adminSaveForm({
+        id: editingForm.id,
+        formName: editingForm.formName!,
+        description: editingForm.description,
+        formType: (editingForm.formType ?? 'Custom') as 'Member Registration' | 'Event Registration' | 'Custom',
+        active: editingForm.active ?? true,
+      });
+      toast.success(editingForm.id ? 'Form updated!' : 'Form created!');
+      setEditingForm(null);
+      await loadForms();
+    } catch (e: unknown) { toast.error(e instanceof Error ? e.message : 'Save failed'); }
+    finally { setSavingForm(false); }
+  };
+
+  const handleDeleteForm = async (id: string) => {
+    try {
+      await adminDeleteForm({ id });
+      toast.success('Form deleted');
+      setSelectedFormId(null);
+      await loadForms();
+    } catch (e: unknown) { toast.error(e instanceof Error ? e.message : 'Delete failed'); }
+  };
+
+  // --- Field actions ---
   const toggleActive = async (field: FormField) => {
     try {
-      await adminSaveFormField({ ...field, fieldLabel: field.fieldLabel ?? '', fieldKey: field.fieldKey ?? '', fieldType: field.fieldType ?? 'Short Text', active: !field.active });
+      await adminSaveFormField({ ...field, formId: field.formId ?? selectedFormId!, fieldLabel: field.fieldLabel ?? '', fieldKey: field.fieldKey ?? '', fieldType: field.fieldType ?? 'Short Text', active: !field.active });
       setFields(prev => prev.map(f => f.id === field.id ? { ...f, active: !f.active } : f));
     } catch { toast.error('Failed to update field'); }
   };
@@ -67,43 +123,38 @@ export default function FormBuilderPanel() {
     const target = index + dir;
     if (target < 0 || target >= newFields.length) return;
     [newFields[index], newFields[target]] = [newFields[target], newFields[index]];
-    // Assign new sort orders
     const updated = newFields.map((f, i) => ({ ...f, sortOrder: i + 1 }));
     setFields(updated);
-    // Save updated sort orders
-    await Promise.all(updated.map(f => adminSaveFormField({ ...f, fieldLabel: f.fieldLabel ?? '', fieldKey: f.fieldKey ?? '', fieldType: f.fieldType ?? 'Short Text' })));
+    await Promise.all(updated.map(f => adminSaveFormField({ ...f, formId: f.formId ?? selectedFormId!, fieldLabel: f.fieldLabel ?? '', fieldKey: f.fieldKey ?? '', fieldType: f.fieldType ?? 'Short Text' })));
   };
 
-  const openNew = () => setEditing({ ...BLANK_FIELD });
-  const openEdit = (f: FormField) => setEditing({ ...f });
-
-  const handleSave = async () => {
-    if (!editing) return;
-    if (!editing.fieldLabel?.trim()) { toast.error('Field label is required'); return; }
-    if (!editing.fieldKey?.trim()) { toast.error('Field key is required'); return; }
-    setSaving(true);
+  const handleSaveField = async () => {
+    if (!editingField || !selectedFormId) return;
+    if (!editingField.fieldLabel?.trim()) { toast.error('Field label is required'); return; }
+    if (!editingField.fieldKey?.trim()) { toast.error('Field key is required'); return; }
+    setSavingField(true);
     try {
       await adminSaveFormField({
-        id: editing.id,
-        fieldLabel: editing.fieldLabel!,
-        fieldKey: editing.fieldKey!,
-        fieldType: editing.fieldType ?? 'Short Text',
-        placeholder: editing.placeholder,
-        options: editing.options,
-        required: editing.required,
-        active: editing.active ?? true,
-        isCore: editing.isCore ?? false,
-        sortOrder: editing.sortOrder ?? fields.length + 1,
+        id: editingField.id,
+        formId: editingField.formId ?? selectedFormId,
+        fieldLabel: editingField.fieldLabel!,
+        fieldKey: editingField.fieldKey!,
+        fieldType: editingField.fieldType ?? 'Short Text',
+        placeholder: editingField.placeholder,
+        options: editingField.options,
+        required: editingField.required,
+        active: editingField.active ?? true,
+        isCore: editingField.isCore ?? false,
+        sortOrder: editingField.sortOrder ?? fields.length + 1,
       });
-      toast.success(editing.id ? 'Field updated!' : 'Field added!');
-      setEditing(null);
-      load();
-    } catch (e: unknown) {
-      toast.error(e instanceof Error ? e.message : 'Save failed');
-    } finally { setSaving(false); }
+      toast.success(editingField.id ? 'Field updated!' : 'Field added!');
+      setEditingField(null);
+      loadFields(selectedFormId);
+    } catch (e: unknown) { toast.error(e instanceof Error ? e.message : 'Save failed'); }
+    finally { setSavingField(false); }
   };
 
-  const handleDelete = async (id: string) => {
+  const handleDeleteField = async (id: string) => {
     try {
       await adminDeleteFormField({ id });
       setFields(prev => prev.filter(f => f.id !== id));
@@ -112,154 +163,224 @@ export default function FormBuilderPanel() {
   };
 
   const autoKey = (label: string) =>
-    label.toLowerCase().replace(/[^a-z0-9 ]/g, '').replace(/ +(.)/g, (_, c) => c.toUpperCase()).replace(/ /g, '');
+    label.toLowerCase().replace(/[^a-z0-9 ]/g, '').replace(/ +(.)/g, (_, c: string) => c.toUpperCase()).replace(/ /g, '');
 
   const needsOptions = (type?: string) => type === 'Dropdown Select' || type === 'Multi Select';
 
-  if (loading) return <div className="space-y-3">{Array(5).fill(0).map((_, i) => <Skeleton key={i} className="h-16 rounded-xl" />)}</div>;
-
   return (
-    <div>
-      <div className="flex items-center justify-between mb-4">
-        <p className="text-sm text-muted-foreground">{fields.length} field{fields.length !== 1 ? 's' : ''} · {fields.filter(f => f.active).length} active</p>
-        <Button size="sm" onClick={openNew}><Plus size={14} className="mr-1" />Add Field</Button>
-      </div>
+    <div className="flex gap-6 min-h-[520px]">
+      {/* Left: Forms List */}
+      <div className="w-64 shrink-0 flex flex-col gap-2">
+        <div className="flex items-center justify-between mb-1">
+          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Forms</p>
+          <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => setEditingForm({ formType: 'Custom', active: true })}>
+            <Plus size={13} className="mr-1" />New
+          </Button>
+        </div>
 
-      {/* Live Preview Banner */}
-      <div className="mb-4 p-3 rounded-lg bg-primary/5 border border-primary/20 text-sm text-primary flex items-center gap-2">
-        <Eye size={15} />
-        Active fields below appear on the public registration form in this order.
-      </div>
-
-      <div className="space-y-2">
-        {fields.map((field, index) => (
-          <div key={field.id}
-            className={`flex items-center gap-3 border rounded-xl px-4 py-3 transition-all ${field.active ? 'bg-card border-border' : 'bg-muted/30 border-dashed border-border opacity-60'}`}>
-            {/* Drag handle (visual only) */}
-            <div className="flex flex-col gap-0.5 text-muted-foreground/40">
-              <ChevronUp size={14} className="cursor-pointer hover:text-foreground transition-colors" onClick={() => moveField(index, -1)} />
-              <ChevronDown size={14} className="cursor-pointer hover:text-foreground transition-colors" onClick={() => moveField(index, 1)} />
-            </div>
-
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="font-medium text-sm">{field.fieldLabel ?? '—'}</span>
-                <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${typeColor[field.fieldType ?? ''] ?? 'bg-muted text-muted-foreground'}`}>
-                  {field.fieldType}
-                </span>
-                {field.required && <Badge variant="outline" className="text-xs">Required</Badge>}
-                {field.isCore && <span className="flex items-center gap-1 text-xs text-muted-foreground"><Lock size={11} />Core</span>}
-              </div>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                key: <code className="bg-muted px-1 rounded">{field.fieldKey}</code>
-                {field.placeholder && <span className="ml-2">· {field.placeholder}</span>}
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2 shrink-0">
-              <div className="flex items-center gap-1.5">
-                {field.active ? <Eye size={13} className="text-primary" /> : <EyeOff size={13} className="text-muted-foreground" />}
-                <Switch checked={!!field.active} onCheckedChange={() => toggleActive(field)} />
-              </div>
-              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(field)}>
-                <Pencil size={14} />
-              </Button>
-              {!field.isCore && (
-                <AlertDialog>
-                  <AlertDialogTrigger asChild>
-                    <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive">
-                      <Trash2 size={14} />
-                    </Button>
-                  </AlertDialogTrigger>
-                  <AlertDialogContent>
-                    <AlertDialogHeader>
-                      <AlertDialogTitle>Delete "{field.fieldLabel}"?</AlertDialogTitle>
-                      <AlertDialogDescription>This field will be removed from the registration form permanently.</AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                      <AlertDialogCancel>Cancel</AlertDialogCancel>
-                      <AlertDialogAction className="bg-destructive text-destructive-foreground" onClick={() => handleDelete(field.id)}>Delete</AlertDialogAction>
-                    </AlertDialogFooter>
-                  </AlertDialogContent>
-                </AlertDialog>
-              )}
-            </div>
+        {loadingForms ? (
+          <div className="space-y-2">{Array(3).fill(0).map((_, i) => <Skeleton key={i} className="h-16 rounded-xl" />)}</div>
+        ) : (
+          <div className="space-y-1.5">
+            {forms.map(form => (
+              <button key={form.id} onClick={() => setSelectedFormId(form.id)}
+                className={`w-full text-left px-3 py-2.5 rounded-xl border transition-all text-sm ${form.id === selectedFormId ? 'bg-primary text-primary-foreground border-primary shadow-sm' : 'bg-card border-border hover:bg-muted/50'}`}>
+                <div className="flex items-center gap-1.5 font-medium truncate">
+                  <span className={form.id === selectedFormId ? 'opacity-80' : 'text-muted-foreground'}>{formTypeIcon[form.formType ?? ''] ?? <ClipboardList size={14} />}</span>
+                  <span className="truncate">{form.formName}</span>
+                </div>
+                <p className={`text-xs mt-0.5 truncate ${form.id === selectedFormId ? 'text-primary-foreground/70' : 'text-muted-foreground'}`}>{form.formType}</p>
+              </button>
+            ))}
           </div>
-        ))}
+        )}
       </div>
 
-      {/* Edit / Create Dialog */}
-      <Dialog open={!!editing} onOpenChange={open => !open && setEditing(null)}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>{editing?.id ? 'Edit Field' : 'Add New Field'}</DialogTitle>
-          </DialogHeader>
-
-          <div className="space-y-4 py-2">
-            <div className="space-y-1.5">
-              <Label>Field Label <span className="text-destructive">*</span></Label>
-              <Input placeholder="e.g. Emergency Contact"
-                value={editing?.fieldLabel ?? ''}
-                onChange={e => {
-                  const label = e.target.value;
-                  setEditing(f => ({ ...f, fieldLabel: label, fieldKey: f?.id ? f.fieldKey : autoKey(label) }));
-                }} />
+      {/* Right: Field Editor */}
+      <div className="flex-1 min-w-0">
+        {!selectedFormId ? (
+          <div className="flex flex-col items-center justify-center h-64 text-center text-muted-foreground gap-2">
+            <ClipboardList size={32} className="opacity-30" />
+            <p>Select a form to manage its fields</p>
+          </div>
+        ) : (
+          <>
+            {/* Form header */}
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h3 className="font-semibold text-lg flex items-center gap-2">
+                  {selectedForm?.formName}
+                  <Badge variant="secondary" className="text-xs">{selectedForm?.formType}</Badge>
+                </h3>
+                {selectedForm?.description && <p className="text-sm text-muted-foreground">{selectedForm.description}</p>}
+              </div>
+              <div className="flex gap-2">
+                <Button size="sm" variant="outline" onClick={() => setEditingForm({ ...selectedForm })}>
+                  <Pencil size={13} className="mr-1" />Edit Form
+                </Button>
+                {selectedForm?.formType !== 'Member Registration' && (
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button size="sm" variant="outline" className="text-destructive border-destructive"><Trash2 size={13} /></Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Delete "{selectedForm?.formName}"?</AlertDialogTitle>
+                        <AlertDialogDescription>This will permanently delete the form and all its fields.</AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction className="bg-destructive text-destructive-foreground" onClick={() => handleDeleteForm(selectedFormId)}>Delete</AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
+                )}
+                <Button size="sm" onClick={() => setEditingField({ ...BLANK_FIELD, formId: selectedFormId })}>
+                  <Plus size={13} className="mr-1" />Add Field
+                </Button>
+              </div>
             </div>
 
-            <div className="space-y-1.5">
-              <Label>Field Key <span className="text-destructive">*</span></Label>
-              <Input placeholder="e.g. emergencyContact"
-                value={editing?.fieldKey ?? ''}
-                disabled={!!editing?.isCore}
-                onChange={e => setEditing(f => ({ ...f, fieldKey: e.target.value }))} />
-              <p className="text-xs text-muted-foreground">Unique identifier. Auto-generated from label.</p>
+            <div className="mb-3 p-2.5 rounded-lg bg-primary/5 border border-primary/20 text-xs text-primary flex items-center gap-2">
+              <Eye size={13} />Active fields appear on the public form in this order.
             </div>
 
+            {loadingFields ? (
+              <div className="space-y-2">{Array(4).fill(0).map((_, i) => <Skeleton key={i} className="h-14 rounded-xl" />)}</div>
+            ) : fields.length === 0 ? (
+              <div className="text-center py-12 text-muted-foreground">
+                <p>No fields yet. Click "+ Add Field" to get started.</p>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {fields.map((field, index) => (
+                  <div key={field.id}
+                    className={`flex items-center gap-3 border rounded-xl px-4 py-3 transition-all ${field.active ? 'bg-card border-border' : 'bg-muted/30 border-dashed opacity-60'}`}>
+                    <div className="flex flex-col gap-0.5 text-muted-foreground/40">
+                      <ChevronUp size={14} className="cursor-pointer hover:text-foreground" onClick={() => moveField(index, -1)} />
+                      <ChevronDown size={14} className="cursor-pointer hover:text-foreground" onClick={() => moveField(index, 1)} />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-medium text-sm">{field.fieldLabel ?? '—'}</span>
+                        <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${typeColor[field.fieldType ?? ''] ?? 'bg-muted text-muted-foreground'}`}>{field.fieldType}</span>
+                        {field.required && <Badge variant="outline" className="text-xs">Required</Badge>}
+                        {field.isCore && <span className="flex items-center gap-1 text-xs text-muted-foreground"><Lock size={11} />Core</span>}
+                      </div>
+                      <p className="text-xs text-muted-foreground mt-0.5">
+                        key: <code className="bg-muted px-1 rounded">{field.fieldKey}</code>
+                        {field.placeholder && <span className="ml-2">· {field.placeholder}</span>}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      {field.active ? <Eye size={13} className="text-primary" /> : <EyeOff size={13} className="text-muted-foreground" />}
+                      <Switch checked={!!field.active} onCheckedChange={() => toggleActive(field)} />
+                      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setEditingField({ ...field })}>
+                        <Pencil size={14} />
+                      </Button>
+                      {!field.isCore && (
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive"><Trash2 size={14} /></Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Delete "{field.fieldLabel}"?</AlertDialogTitle>
+                              <AlertDialogDescription>This field will be permanently removed from this form.</AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Cancel</AlertDialogCancel>
+                              <AlertDialogAction className="bg-destructive text-destructive-foreground" onClick={() => handleDeleteField(field.id)}>Delete</AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </>
+        )}
+      </div>
+
+      {/* Edit Form Dialog */}
+      <Dialog open={!!editingForm} onOpenChange={open => !open && setEditingForm(null)}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader><DialogTitle>{editingForm?.id ? 'Edit Form' : 'Create New Form'}</DialogTitle></DialogHeader>
+          <div className="space-y-4 py-1">
             <div className="space-y-1.5">
-              <Label>Field Type</Label>
-              <Select value={editing?.fieldType ?? 'Short Text'}
-                onValueChange={v => setEditing(f => ({ ...f, fieldType: v }))}>
+              <Label>Form Name <span className="text-destructive">*</span></Label>
+              <Input placeholder="e.g. Durga Puja 2025 Sign-up" value={editingForm?.formName ?? ''} onChange={e => setEditingForm(f => ({ ...f, formName: e.target.value }))} />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Form Type</Label>
+              <Select value={editingForm?.formType ?? 'Custom'} onValueChange={v => setEditingForm(f => ({ ...f, formType: v }))}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  {FIELD_TYPES.map(t => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}
+                  <SelectItem value="Event Registration">Event Registration</SelectItem>
+                  <SelectItem value="Custom">Custom</SelectItem>
+                  {editingForm?.formType === 'Member Registration' && <SelectItem value="Member Registration">Member Registration</SelectItem>}
                 </SelectContent>
               </Select>
             </div>
-
             <div className="space-y-1.5">
-              <Label>Placeholder Text</Label>
-              <Input placeholder="Hint text shown inside the input..."
-                value={editing?.placeholder ?? ''}
-                onChange={e => setEditing(f => ({ ...f, placeholder: e.target.value }))} />
+              <Label>Description</Label>
+              <Textarea rows={2} placeholder="What is this form for?" value={editingForm?.description ?? ''} onChange={e => setEditingForm(f => ({ ...f, description: e.target.value }))} />
             </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditingForm(null)}>Cancel</Button>
+            <Button onClick={handleSaveForm} disabled={savingForm}>{savingForm ? 'Saving...' : editingForm?.id ? 'Save Changes' : 'Create Form'}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
-            {needsOptions(editing?.fieldType) && (
+      {/* Edit Field Dialog */}
+      <Dialog open={!!editingField} onOpenChange={open => !open && setEditingField(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader><DialogTitle>{editingField?.id ? 'Edit Field' : 'Add New Field'}</DialogTitle></DialogHeader>
+          <div className="space-y-4 py-1">
+            <div className="space-y-1.5">
+              <Label>Field Label <span className="text-destructive">*</span></Label>
+              <Input placeholder="e.g. T-Shirt Size" value={editingField?.fieldLabel ?? ''}
+                onChange={e => { const label = e.target.value; setEditingField(f => ({ ...f, fieldLabel: label, fieldKey: f?.id ? f.fieldKey : autoKey(label) })); }} />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Field Key <span className="text-destructive">*</span></Label>
+              <Input placeholder="e.g. tShirtSize" value={editingField?.fieldKey ?? ''} disabled={!!editingField?.isCore}
+                onChange={e => setEditingField(f => ({ ...f, fieldKey: e.target.value }))} />
+              <p className="text-xs text-muted-foreground">Auto-generated from label. Unique identifier per form.</p>
+            </div>
+            <div className="space-y-1.5">
+              <Label>Field Type</Label>
+              <Select value={editingField?.fieldType ?? 'Short Text'} onValueChange={v => setEditingField(f => ({ ...f, fieldType: v }))}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>{FIELD_TYPES.map(t => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label>Placeholder</Label>
+              <Input placeholder="Hint text inside the input..." value={editingField?.placeholder ?? ''} onChange={e => setEditingField(f => ({ ...f, placeholder: e.target.value }))} />
+            </div>
+            {needsOptions(editingField?.fieldType) && (
               <div className="space-y-1.5">
                 <Label>Options <span className="text-destructive">*</span></Label>
-                <Textarea placeholder="Option 1, Option 2, Option 3"
-                  value={editing?.options ?? ''}
-                  rows={3}
-                  onChange={e => setEditing(f => ({ ...f, options: e.target.value }))} />
-                <p className="text-xs text-muted-foreground">Comma-separated list of choices.</p>
+                <Textarea placeholder="Option A, Option B, Option C" rows={2} value={editingField?.options ?? ''} onChange={e => setEditingField(f => ({ ...f, options: e.target.value }))} />
+                <p className="text-xs text-muted-foreground">Comma-separated choices.</p>
               </div>
             )}
-
             <div className="flex items-center justify-between border rounded-lg px-4 py-3">
               <div>
                 <p className="text-sm font-medium">Required field</p>
-                <p className="text-xs text-muted-foreground">Users must fill this in to submit</p>
+                <p className="text-xs text-muted-foreground">Must be filled to submit</p>
               </div>
-              <Switch
-                checked={!!editing?.required}
-                onCheckedChange={v => setEditing(f => ({ ...f, required: v }))} />
+              <Switch checked={!!editingField?.required} onCheckedChange={v => setEditingField(f => ({ ...f, required: v }))} />
             </div>
           </div>
-
           <DialogFooter>
-            <Button variant="outline" onClick={() => setEditing(null)}>Cancel</Button>
-            <Button onClick={handleSave} disabled={saving}>
-              {saving ? 'Saving...' : editing?.id ? 'Save Changes' : 'Add Field'}
-            </Button>
+            <Button variant="outline" onClick={() => setEditingField(null)}>Cancel</Button>
+            <Button onClick={handleSaveField} disabled={savingField}>{savingField ? 'Saving...' : editingField?.id ? 'Save Changes' : 'Add Field'}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

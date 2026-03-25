@@ -13,6 +13,7 @@ export default createEndpoint({
     status: z.enum(['Draft', 'Published', 'Cancelled']),
     coverImageUrl: z.string().optional(),
     maxAttendees: z.number().optional(),
+    registrationFormId: z.string().optional(),
   }),
   outputSchema: z.object({ success: z.boolean(), id: z.string() }),
   execute: async ({ input, context }) => {
@@ -25,6 +26,7 @@ export default createEndpoint({
       status: input.status,
       coverImageUrl: input.coverImageUrl,
       maxAttendees: input.maxAttendees,
+      registrationFormId: input.registrationFormId ?? '',
     };
     if (input.id) {
       await Events.update({ id: input.id, record });

@@ -1,0 +1,25 @@
+import { z } from 'zod';
+import { createEndpoint, Forms } from 'zite-integrations-backend-sdk';
+
+export default createEndpoint({
+  description: 'Create or update a form definition',
+  authenticated: true,
+  inputSchema: z.object({
+    id: z.string().optional(),
+    formName: z.string(),
+    description: z.string().optional(),
+    formType: z.enum(['Member Registration', 'Event Registration', 'Custom']),
+    active: z.boolean().optional(),
+  }),
+  outputSchema: z.object({ success: z.boolean(), id: z.string() }),
+  execute: async ({ input, context }) => {
+    if (context.user.role !== 'Admin') throw new Error('Access denied');
+    const record = { formName: input.formName, description: input.description ?? '', formType: input.formType, active: input.active ?? true };
+    if (input.id) {
+      await Forms.update({ id: input.id, record });
+      return { success: true, id: input.id };
+    }
+    const created = await Forms.create({ record });
+    return { success: true, id: created.id };
+  },
+});

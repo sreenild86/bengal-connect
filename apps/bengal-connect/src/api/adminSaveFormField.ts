@@ -6,6 +6,7 @@ export default createEndpoint({
   authenticated: true,
   inputSchema: z.object({
     id: z.string().optional(),
+    formId: z.string(),
     fieldLabel: z.string(),
     fieldKey: z.string(),
     fieldType: z.string(),
@@ -19,8 +20,8 @@ export default createEndpoint({
   outputSchema: z.object({ success: z.boolean(), id: z.string() }),
   execute: async ({ input, context }) => {
     if (context.user.role !== 'Admin') throw new Error('Access denied');
-
     const record = {
+      formId: input.formId,
       fieldLabel: input.fieldLabel,
       fieldKey: input.fieldKey,
       fieldType: input.fieldType,
@@ -31,13 +32,11 @@ export default createEndpoint({
       isCore: input.isCore ?? false,
       sortOrder: input.sortOrder ?? 99,
     };
-
     if (input.id) {
       await FormFields.update({ id: input.id, record });
       return { success: true, id: input.id };
-    } else {
-      const created = await FormFields.create({ record });
-      return { success: true, id: created.id };
     }
+    const created = await FormFields.create({ record });
+    return { success: true, id: created.id };
   },
 });

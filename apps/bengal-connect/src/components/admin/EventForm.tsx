@@ -1,14 +1,15 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import type { AdminSaveEventInputType } from 'zite-endpoints-sdk';
-import type { AdminGetAllOutputType } from 'zite-endpoints-sdk';
+import { adminGetForms } from 'zite-endpoints-sdk';
+import type { AdminSaveEventInputType, AdminGetAllOutputType, AdminGetFormsOutputType } from 'zite-endpoints-sdk';
 
 type EventRecord = AdminGetAllOutputType['events'][0];
+type AppForm = AdminGetFormsOutputType['forms'][0];
 
 interface Props {
   initial?: EventRecord;
@@ -26,15 +27,24 @@ export default function EventForm({ initial, onSave, onClose }: Props) {
     status: (initial?.status as 'Draft' | 'Published' | 'Cancelled') ?? 'Draft',
     coverImageUrl: initial?.coverImageUrl ?? '',
     maxAttendees: initial?.maxAttendees,
+    registrationFormId: (initial as EventRecord & { registrationFormId?: string })?.registrationFormId ?? '',
   });
   const [saving, setSaving] = useState(false);
+  const [availableForms, setAvailableForms] = useState<AppForm[]>([]);
+
+  useEffect(() => {
+    adminGetForms({}).then(res => setAvailableForms(res.forms)).catch(() => {});
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
-    try { await onSave({ ...form, eventDate: form.eventDate ? new Date(form.eventDate).toISOString() : undefined }); }
-    finally { setSaving(false); }
+    try {
+      await onSave({ ...form, eventDate: form.eventDate ? new Date(form.eventDate).toISOString() : undefined });
+    } finally { setSaving(false); }
   };
+
+  const eventForms = availableForms.filter(f => f.formType !== 'Member Registration');
 
   return (
     <Dialog open onOpenChange={onClose}>
@@ -57,6 +67,21 @@ export default function EventForm({ initial, onSave, onClose }: Props) {
                 <SelectItem value="Cancelled">Cancelled</SelectItem>
               </SelectContent>
             </Select>
+          </div>
+          <div>
+            <Label>Registration Form</Label>
+            <Select
+              value={form.registrationFormId ?? 'none'}
+              onValueChange={v => setForm(f => ({ ...f, registrationFormId: v === 'none' ? '' : v }))}>
+              <SelectTrigger><SelectValue placeholder="Use default form (Name, Email, Phone)" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">Default (Name, Email, Phone)</SelectItem>
+                {eventForms.map(f => (
+                  <SelectItem key={f.id} value={f.id}>{f.formName} <span className="text-muted-foreground text-xs ml-1">({f.formType})</span></SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground mt-1">Link a custom form from the Form Builder, or leave as default.</p>
           </div>
           <div className="flex gap-2 pt-2">
             <Button type="submit" disabled={saving} className="flex-1">{saving ? 'Saving...' : 'Save Event'}</Button>

@@ -15,10 +15,24 @@ export default createEndpoint({
       coverImageUrl: z.string().optional(),
       maxAttendees: z.number().optional(),
       createdAt: z.string().optional(),
+      registrationFormId: z.string().optional(),
     })),
   }),
   execute: async () => {
     const { records } = await Events.findAll({ filters: { status: 'Published' } });
-    return { events: records };
+    return {
+      events: records.map(e => ({
+        id: e.id,
+        eventTitle: e.eventTitle,
+        description: e.description,
+        location: e.location,
+        eventDate: e.eventDate,
+        status: e.status,
+        coverImageUrl: e.coverImageUrl,
+        maxAttendees: e.maxAttendees,
+        createdAt: e.createdAt,
+        registrationFormId: e.registrationFormId,
+      })),
+    };
   },
 });

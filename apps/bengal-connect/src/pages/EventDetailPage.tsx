@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { getPublicEvents, registerForEvent, trackTelemetry } from 'zite-endpoints-sdk';
-import type { GetPublicEventsOutputType } from 'zite-endpoints-sdk';
+import { getPublicEvents, getFormFields, registerForEvent, trackTelemetry } from 'zite-endpoints-sdk';
+import type { GetPublicEventsOutputType, GetFormFieldsOutputType } from 'zite-endpoints-sdk';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { CalendarDays, MapPin, Users, ArrowLeft, CheckCircle2 } from 'lucide-react';
@@ -12,29 +15,63 @@ import { format } from 'date-fns';
 import { toast } from 'sonner';
 
 type Event = GetPublicEventsOutputType['events'][0];
+type FormField = GetFormFieldsOutputType['fields'][0];
+
+// Default fields when no custom form is linked
+const DEFAULT_FIELDS: FormField[] = [
+  { id: 'fullName', fieldKey: 'fullName', fieldLabel: 'Full Name', fieldType: 'Short Text', placeholder: 'Your full name', required: true },
+  { id: 'email', fieldKey: 'email', fieldLabel: 'Email', fieldType: 'Email', placeholder: 'your@email.com', required: true },
+  { id: 'phone', fieldKey: 'phone', fieldLabel: 'Phone (optional)', fieldType: 'Phone', placeholder: '+91 98765 43210', required: false },
+];
 
 export default function EventDetailPage() {
   const { id } = useParams<{ id: string }>();
   const [event, setEvent] = useState<Event | null>(null);
+  const [formFields, setFormFields] = useState<FormField[]>([]);
   const [loading, setLoading] = useState(true);
-  const [form, setForm] = useState({ fullName: '', email: '', phone: '' });
+  const [values, setValues] = useState<Record<string, string>>({});
+  const [multiValues, setMultiValues] = useState<Record<string, string[]>>({});
   const [submitting, setSubmitting] = useState(false);
   const [registered, setRegistered] = useState(false);
 
   useEffect(() => {
     trackTelemetry({ eventType: 'page_view', page: `/events/${id}` }).catch(() => {});
-    getPublicEvents({}).then(r => {
-      const found = r.events.find(e => e.id === id);
-      setEvent(found ?? null);
+    getPublicEvents({}).then(async r => {
+      const found = r.events.find(e => e.id === id) ?? null;
+      setEvent(found);
+      if (found?.registrationFormId) {
+        try {
+          const fRes = await getFormFields({ formId: found.registrationFormId });
+          setFormFields(fRes.fields.length > 0 ? fRes.fields : DEFAULT_FIELDS);
+        } catch { setFormFields(DEFAULT_FIELDS); }
+      } else {
+        setFormFields(DEFAULT_FIELDS);
+      }
     }).finally(() => setLoading(false));
   }, [id]);
+
+  const setValue = (key: string, val: string) => setValues(v => ({ ...v, [key]: val }));
+  const toggleMulti = (key: string, opt: string) =>
+    setMultiValues(v => { const cur = v[key] ?? []; return { ...v, [key]: cur.includes(opt) ? cur.filter(x => x !== opt) : [...cur, opt] }; });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!id) return;
+    for (const f of formFields) {
+      if (f.required && !values[f.fieldKey ?? '']?.trim() && (multiValues[f.fieldKey ?? ''] ?? []).length === 0) {
+        toast.error(`"${f.fieldLabel}" is required.`); return;
+      }
+    }
+    const fieldValues: Record<string, string> = {};
+    for (const f of formFields) {
+      const key = f.fieldKey ?? '';
+      fieldValues[key] = f.fieldType === 'Multi Select'
+        ? (multiValues[key] ?? []).join(', ')
+        : (values[key] ?? '');
+    }
     setSubmitting(true);
     try {
-      const res = await registerForEvent({ eventId: id, ...form });
+      const res = await registerForEvent({ eventId: id, fieldValues });
       if (res.success) { setRegistered(true); toast.success(res.message); }
       else toast.error(res.message);
     } catch { toast.error('Registration failed. Please try again.'); }
@@ -42,14 +79,20 @@ export default function EventDetailPage() {
   };
 
   if (loading) return <div className="container mx-auto px-4 py-10 max-w-3xl space-y-4"><Skeleton className="h-64 rounded-xl" /><Skeleton className="h-40 rounded-xl" /></div>;
-  if (!event) return <div className="container mx-auto px-4 py-20 text-center"><p className="text-muted-foreground">Event not found.</p><Button asChild variant="link" className="mt-2"><Link to="/events">Back to Events</Link></Button></div>;
+  if (!event) return (
+    <div className="container mx-auto px-4 py-20 text-center">
+      <p className="text-muted-foreground">Event not found.</p>
+      <Button asChild variant="link" className="mt-2"><Link to="/events">Back to Events</Link></Button>
+    </div>
+  );
 
   return (
     <div className="container mx-auto px-4 py-10 max-w-3xl">
-      <Button asChild variant="ghost" size="sm" className="mb-4"><Link to="/events" className="flex items-center gap-1"><ArrowLeft size={15} />Back to Events</Link></Button>
+      <Button asChild variant="ghost" size="sm" className="mb-4">
+        <Link to="/events" className="flex items-center gap-1"><ArrowLeft size={15} />Back to Events</Link>
+      </Button>
 
       {event.coverImageUrl && <img src={event.coverImageUrl} alt={event.eventTitle} className="w-full h-64 object-cover rounded-xl mb-6" />}
-      
       <h1 className="text-3xl font-bold mb-3">{event.eventTitle}</h1>
       <div className="flex flex-wrap gap-4 text-sm text-muted-foreground mb-6">
         {event.location && <span className="flex items-center gap-1"><MapPin size={15} />{event.location}</span>}
@@ -59,26 +102,72 @@ export default function EventDetailPage() {
       {event.description && <p className="text-muted-foreground mb-8 leading-relaxed">{event.description}</p>}
 
       <Card>
-        <CardHeader>
-          <CardTitle className="text-lg">Register for this Event</CardTitle>
-        </CardHeader>
+        <CardHeader><CardTitle className="text-lg">Register for this Event</CardTitle></CardHeader>
         <CardContent>
           {registered ? (
             <div className="flex flex-col items-center py-6 gap-3 text-center">
-              <CheckCircle2 size={48} className="text-green-500" />
+              <CheckCircle2 size={48} className="text-primary" />
               <p className="font-semibold text-lg">You're registered!</p>
               <p className="text-muted-foreground text-sm">We look forward to seeing you there.</p>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
-              <div><Label>Full Name *</Label><Input required placeholder="Your full name" value={form.fullName} onChange={e => setForm(f => ({ ...f, fullName: e.target.value }))} /></div>
-              <div><Label>Email *</Label><Input required type="email" placeholder="your@email.com" value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} /></div>
-              <div><Label>Phone (optional)</Label><Input placeholder="+1 234 567 8900" value={form.phone} onChange={e => setForm(f => ({ ...f, phone: e.target.value }))} /></div>
-              <Button type="submit" className="w-full" disabled={submitting}>{submitting ? 'Registering...' : 'Register Now'}</Button>
+              {formFields.map(field => (
+                <DynamicField
+                  key={field.id}
+                  field={field}
+                  value={values[field.fieldKey ?? ''] ?? ''}
+                  multiValue={multiValues[field.fieldKey ?? ''] ?? []}
+                  onChange={val => setValue(field.fieldKey ?? '', val)}
+                  onToggle={opt => toggleMulti(field.fieldKey ?? '', opt)}
+                />
+              ))}
+              <Button type="submit" className="w-full" disabled={submitting}>
+                {submitting ? 'Registering...' : 'Register Now'}
+              </Button>
             </form>
           )}
         </CardContent>
       </Card>
     </div>
   );
+}
+
+function DynamicField({ field, value, multiValue, onChange, onToggle }: {
+  field: FormField; value: string; multiValue: string[];
+  onChange: (v: string) => void; onToggle: (opt: string) => void;
+}) {
+  const id = field.fieldKey ?? field.id;
+  const lbl = <Label htmlFor={id}>{field.fieldLabel}{field.required && <span className="text-destructive ml-1">*</span>}</Label>;
+  const ph = field.placeholder ?? '';
+  const opts = field.options ? field.options.split(',').map(o => o.trim()).filter(Boolean) : [];
+
+  switch (field.fieldType) {
+    case 'Email': return <div className="space-y-1.5">{lbl}<Input id={id} type="email" placeholder={ph} value={value} onChange={e => onChange(e.target.value)} /></div>;
+    case 'Phone': return <div className="space-y-1.5">{lbl}<Input id={id} type="tel" placeholder={ph} value={value} onChange={e => onChange(e.target.value)} /></div>;
+    case 'Date': return <div className="space-y-1.5">{lbl}<Input id={id} type="date" value={value} onChange={e => onChange(e.target.value)} /></div>;
+    case 'Long Text': return <div className="space-y-1.5">{lbl}<Textarea id={id} rows={3} placeholder={ph} value={value} onChange={e => onChange(e.target.value)} /></div>;
+    case 'Dropdown Select':
+      return (
+        <div className="space-y-1.5">{lbl}
+          <Select value={value} onValueChange={onChange}>
+            <SelectTrigger><SelectValue placeholder={ph || 'Select an option'} /></SelectTrigger>
+            <SelectContent>{opts.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent>
+          </Select>
+        </div>
+      );
+    case 'Multi Select':
+      return (
+        <div className="space-y-2">{lbl}
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            {opts.map(opt => (
+              <label key={opt} className={`flex items-center gap-2 border rounded-lg px-3 py-2 cursor-pointer text-sm transition-colors ${multiValue.includes(opt) ? 'bg-primary/10 border-primary' : 'border-border hover:bg-muted/50'}`}>
+                <Checkbox checked={multiValue.includes(opt)} onCheckedChange={() => onToggle(opt)} />{opt}
+              </label>
+            ))}
+          </div>
+        </div>
+      );
+    default: return <div className="space-y-1.5">{lbl}<Input id={id} type="text" placeholder={ph} value={value} onChange={e => onChange(e.target.value)} /></div>;
+  }
 }

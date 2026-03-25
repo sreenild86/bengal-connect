@@ -15,7 +15,7 @@ import { toast } from 'sonner';
 
 type FormField = GetFormFieldsOutputType['fields'][0];
 
-// Core field keys that map directly to Members table columns
+// Keys that map directly to Members table columns
 const CORE_KEYS = new Set(['fullName', 'email', 'phone', 'dateOfBirth', 'hometown', 'neighborhoodInBengaluru', 'profession', 'aboutMe', 'interests']);
 
 export default function RegisterPage() {
@@ -27,29 +27,25 @@ export default function RegisterPage() {
   const [multiValues, setMultiValues] = useState<Record<string, string[]>>({});
 
   useEffect(() => {
-    getFormFields({}).then(res => setFields(res.fields)).catch(() => {}).finally(() => setLoadingFields(false));
+    getFormFields({ formType: 'Member Registration' })
+      .then(res => setFields(res.fields))
+      .catch(() => {})
+      .finally(() => setLoadingFields(false));
   }, []);
 
   const setValue = (key: string, val: string) => setValues(v => ({ ...v, [key]: val }));
-  const toggleMulti = (key: string, option: string) =>
-    setMultiValues(v => {
-      const cur = v[key] ?? [];
-      return { ...v, [key]: cur.includes(option) ? cur.filter(x => x !== option) : [...cur, option] };
-    });
+  const toggleMulti = (key: string, opt: string) =>
+    setMultiValues(v => { const cur = v[key] ?? []; return { ...v, [key]: cur.includes(opt) ? cur.filter(x => x !== opt) : [...cur, opt] }; });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    // Validate required
     for (const f of fields) {
       if (f.required && !values[f.fieldKey ?? '']?.trim() && (multiValues[f.fieldKey ?? ''] ?? []).length === 0) {
-        toast.error(`"${f.fieldLabel}" is required.`);
-        return;
+        toast.error(`"${f.fieldLabel}" is required.`); return;
       }
     }
-
     setLoading(true);
     try {
-      // Separate core fields from custom fields
       const customFields: Record<string, string> = {};
       for (const f of fields) {
         const key = f.fieldKey ?? '';
@@ -58,7 +54,6 @@ export default function RegisterPage() {
           if (val) customFields[key] = val;
         }
       }
-
       await registerMember({
         fullName: values['fullName'] ?? '',
         email: values['email'] ?? '',
@@ -74,9 +69,7 @@ export default function RegisterPage() {
       setSubmitted(true);
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : 'Registration failed. Please try again.');
-    } finally {
-      setLoading(false);
-    }
+    } finally { setLoading(false); }
   };
 
   if (submitted) {
@@ -102,7 +95,6 @@ export default function RegisterPage() {
         <h1 className="text-3xl font-bold mb-2">Join BBB Community</h1>
         <p className="text-muted-foreground">বঙ্গ বাডিজ ইন বেঙ্গালুরু — Register as a new member</p>
       </div>
-
       <Card>
         <CardHeader>
           <CardTitle>Member Registration</CardTitle>
@@ -114,9 +106,7 @@ export default function RegisterPage() {
           ) : (
             <form onSubmit={handleSubmit} className="space-y-5">
               {fields.map(field => (
-                <FieldRenderer
-                  key={field.id}
-                  field={field}
+                <FieldRenderer key={field.id} field={field}
                   value={values[field.fieldKey ?? ''] ?? ''}
                   multiValue={multiValues[field.fieldKey ?? ''] ?? []}
                   onChange={val => setValue(field.fieldKey ?? '', val)}
@@ -137,39 +127,25 @@ export default function RegisterPage() {
 }
 
 function FieldRenderer({ field, value, multiValue, onChange, onToggle }: {
-  field: FormField;
-  value: string;
-  multiValue: string[];
-  onChange: (v: string) => void;
-  onToggle: (opt: string) => void;
+  field: FormField; value: string; multiValue: string[];
+  onChange: (v: string) => void; onToggle: (opt: string) => void;
 }) {
   const id = field.fieldKey ?? field.id;
-  const label = (
-    <Label htmlFor={id}>
-      {field.fieldLabel}
-      {field.required && <span className="text-destructive ml-1">*</span>}
-    </Label>
-  );
+  const label = <Label htmlFor={id}>{field.fieldLabel}{field.required && <span className="text-destructive ml-1">*</span>}</Label>;
   const placeholder = field.placeholder ?? '';
   const options = field.options ? field.options.split(',').map(o => o.trim()).filter(Boolean) : [];
 
   switch (field.fieldType) {
-    case 'Email':
-      return <div className="space-y-1.5">{label}<Input id={id} type="email" placeholder={placeholder} value={value} onChange={e => onChange(e.target.value)} /></div>;
-    case 'Phone':
-      return <div className="space-y-1.5">{label}<Input id={id} type="tel" placeholder={placeholder} value={value} onChange={e => onChange(e.target.value)} /></div>;
-    case 'Date':
-      return <div className="space-y-1.5">{label}<Input id={id} type="date" value={value} onChange={e => onChange(e.target.value)} /></div>;
-    case 'Long Text':
-      return <div className="space-y-1.5">{label}<Textarea id={id} rows={3} placeholder={placeholder} value={value} onChange={e => onChange(e.target.value)} /></div>;
+    case 'Email': return <div className="space-y-1.5">{label}<Input id={id} type="email" placeholder={placeholder} value={value} onChange={e => onChange(e.target.value)} /></div>;
+    case 'Phone': return <div className="space-y-1.5">{label}<Input id={id} type="tel" placeholder={placeholder} value={value} onChange={e => onChange(e.target.value)} /></div>;
+    case 'Date': return <div className="space-y-1.5">{label}<Input id={id} type="date" value={value} onChange={e => onChange(e.target.value)} /></div>;
+    case 'Long Text': return <div className="space-y-1.5">{label}<Textarea id={id} rows={3} placeholder={placeholder} value={value} onChange={e => onChange(e.target.value)} /></div>;
     case 'Dropdown Select':
       return (
         <div className="space-y-1.5">{label}
           <Select value={value} onValueChange={onChange}>
             <SelectTrigger><SelectValue placeholder={placeholder || 'Select an option'} /></SelectTrigger>
-            <SelectContent>
-              {options.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}
-            </SelectContent>
+            <SelectContent>{options.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent>
           </Select>
         </div>
       );
@@ -178,17 +154,13 @@ function FieldRenderer({ field, value, multiValue, onChange, onToggle }: {
         <div className="space-y-2">{label}
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             {options.map(opt => (
-              <label key={opt}
-                className={`flex items-center gap-2 border rounded-lg px-3 py-2 cursor-pointer transition-colors text-sm
-                  ${multiValue.includes(opt) ? 'bg-primary/10 border-primary' : 'border-border hover:bg-muted/50'}`}>
-                <Checkbox checked={multiValue.includes(opt)} onCheckedChange={() => onToggle(opt)} />
-                {opt}
+              <label key={opt} className={`flex items-center gap-2 border rounded-lg px-3 py-2 cursor-pointer text-sm transition-colors ${multiValue.includes(opt) ? 'bg-primary/10 border-primary' : 'border-border hover:bg-muted/50'}`}>
+                <Checkbox checked={multiValue.includes(opt)} onCheckedChange={() => onToggle(opt)} />{opt}
               </label>
             ))}
           </div>
         </div>
       );
-    default: // Short Text
-      return <div className="space-y-1.5">{label}<Input id={id} type="text" placeholder={placeholder} value={value} onChange={e => onChange(e.target.value)} /></div>;
+    default: return <div className="space-y-1.5">{label}<Input id={id} type="text" placeholder={placeholder} value={value} onChange={e => onChange(e.target.value)} /></div>;
   }
 }
