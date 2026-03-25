@@ -141,7 +141,7 @@ export default function Navbar() {
             {user && <NotificationBell />}
 
             {user && isApproved && (
-              <Link to="https://chat.whatsapp.com/DnYncXCuudVCAqbPXXW83i?mode=gi_t" target="_blank" rel="noopener noreferrer">
+              <Link to="https://chat.whatsapp.com/I7W3hHnpyUuKe0xyjqiJHL" target="_blank" rel="noopener noreferrer">
                 <img
                   src="https://uploads.zite.com/orgid-525266/zite-uploads/7leyc5rnts/JOX5IBX7J1KntWJJ9U9rrOIH6Z3yzlUn_WhatsApp.svg.webp"
                   alt="WhatsApp"

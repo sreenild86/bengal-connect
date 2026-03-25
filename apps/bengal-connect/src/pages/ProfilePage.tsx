@@ -447,7 +447,7 @@ export default function ProfilePage() {
               </div>
               {profile.isProfileComplete && profile.status === 'Approved' && (
                 <div className="flex items-center gap-3 px-4 pb-4 pt-1 border-t border-green-200 mt-1">
-                  <a href="https://chat.whatsapp.com/DnYncXCuudVCAqbPXXW83i?mode=gi_t" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 group">
+                  <a href="https://chat.whatsapp.com/I7W3hHnpyUuKe0xyjqiJHL" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 group">
                     <img
                       src="https://uploads.zite.com/orgid-525266/zite-uploads/7leyc5rnts/JOX5IBX7J1KntWJJ9U9rrOIH6Z3yzlUn_WhatsApp.svg.webp"
                       alt="WhatsApp" className="w-9 h-9 object-contain shrink-0"
