@@ -38,7 +38,7 @@ export default function HomePage() {
       <section className="relative bg-gradient-to-br from-primary/10 via-background to-background py-20 px-4">
         <div className="container mx-auto max-w-3xl text-center">
           <div className="text-6xl mb-4">🌿</div>
-          <h1 className="text-4xl md:text-5xl font-bold text-foreground mb-4">Bengali Community</h1>
+          <h1 className="text-4xl md:text-5xl font-bold text-foreground mb-4">Bongo Buddies in Bengaluru</h1>
           <p className="text-lg text-muted-foreground mb-8 max-w-xl mx-auto">
             Connect, celebrate, and grow together. A home for Bengalis around the world — events, meetups, and culture.
           </p>
