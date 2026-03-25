@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
-import { ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { format } from 'date-fns';
 import InteractionPanel from '@/components/InteractionPanel';
 
@@ -33,8 +33,7 @@ export default function StoryDetailModal({
 
         {/* ── Pinned header: title + author ── */}
         <div className="shrink-0 px-6 pt-5 pb-4 border-b border-border bg-background">
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex-1 min-w-0">
+          <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 flex-wrap mb-2">
                 <span className={`text-xs font-medium px-2 py-0.5 rounded-full border ${colorClass}`}>
                   {story.category}
@@ -50,13 +49,6 @@ export default function StoryDetailModal({
                 {story.title}
               </DialogTitle>
               <p className="text-sm text-muted-foreground mt-1">by {story.authorName}</p>
-            </div>
-            <button
-              onClick={onClose}
-              className="shrink-0 mt-0.5 p-1.5 rounded-full hover:bg-muted text-muted-foreground transition-colors"
-            >
-              <X size={16} />
-            </button>
           </div>
         </div>
 
