@@ -1,0 +1,88 @@
+import { Link, useLocation } from 'react-router-dom';
+import { useAuth } from 'zite-auth-sdk';
+import { Button } from '@/components/ui/button';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Menu, X } from 'lucide-react';
+import { useState } from 'react';
+
+const navLinks = [
+  { to: '/', label: 'Home' },
+  { to: '/events', label: 'Events' },
+  { to: '/media', label: 'Gallery' },
+  { to: '/announcements', label: 'Announcements' },
+];
+
+export default function Navbar() {
+  const { user, isLoading, loginWithRedirect, logout } = useAuth();
+  const location = useLocation();
+  const [open, setOpen] = useState(false);
+
+  return (
+    <header className="sticky top-0 z-50 bg-background/90 backdrop-blur border-b border-border shadow-sm">
+      <div className="container mx-auto px-4 flex items-center justify-between h-16">
+        <Link to="/" className="flex items-center gap-2">
+          <span className="text-2xl">🌿</span>
+          <span className="font-bold text-lg text-primary">Bengali Community</span>
+        </Link>
+
+        {/* Desktop nav */}
+        <nav className="hidden md:flex items-center gap-6">
+          {navLinks.map(link => (
+            <Link
+              key={link.to}
+              to={link.to}
+              className={`text-sm font-medium transition-colors hover:text-primary ${location.pathname === link.to ? 'text-primary' : 'text-muted-foreground'}`}
+            >
+              {link.label}
+            </Link>
+          ))}
+          {user?.role === 'Admin' && (
+            <>
+              <Link to="/admin" className={`text-sm font-medium transition-colors hover:text-primary ${location.pathname === '/admin' ? 'text-primary' : 'text-muted-foreground'}`}>
+                Admin
+              </Link>
+              <Link to="/admin/telemetry" className={`text-sm font-medium transition-colors hover:text-primary ${location.pathname === '/admin/telemetry' ? 'text-primary' : 'text-muted-foreground'}`}>
+                Telemetry
+              </Link>
+            </>
+          )}
+        </nav>
+
+        <div className="hidden md:flex items-center gap-2">
+          {!isLoading && !user && (
+            <Button size="sm" onClick={() => loginWithRedirect()}>Sign In</Button>
+          )}
+          {user && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="sm">{user.firstName ?? user.email}</Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {user.role === 'Admin' && <DropdownMenuItem asChild><Link to="/admin">Admin Panel</Link></DropdownMenuItem>}
+                {user.role === 'Admin' && <DropdownMenuItem asChild><Link to="/admin/telemetry">Telemetry</Link></DropdownMenuItem>}
+                {user.role === 'Admin' && <DropdownMenuItem asChild><Link to="/admin/telemetry">Telemetry</Link></DropdownMenuItem>}
+                <DropdownMenuItem onClick={() => logout()}>Sign Out</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+        </div>
+
+        {/* Mobile */}
+        <button className="md:hidden" onClick={() => setOpen(!open)}>
+          {open ? <X size={22} /> : <Menu size={22} />}
+        </button>
+      </div>
+
+      {open && (
+        <div className="md:hidden border-t border-border bg-background px-4 py-4 flex flex-col gap-3">
+          {navLinks.map(link => (
+            <Link key={link.to} to={link.to} onClick={() => setOpen(false)} className="text-sm font-medium text-muted-foreground hover:text-primary">{link.label}</Link>
+          ))}
+          {user?.role === 'Admin' && <Link to="/admin" onClick={() => setOpen(false)} className="text-sm font-medium text-muted-foreground hover:text-primary">Admin</Link>}
+          {!isLoading && !user && <Button size="sm" onClick={() => loginWithRedirect()}>Sign In</Button>}
+          {user && <Button size="sm" variant="outline" onClick={() => logout()}>Sign Out</Button>}
+        </div>
+      )}
+    </header>
+  );
+}

@@ -1,0 +1,161 @@
+import { useEffect, useState } from 'react';
+import { useAuth } from 'zite-auth-sdk';
+import { adminGetAll, adminSaveEvent, adminDeleteEvent, adminSaveAnnouncement, adminDeleteAnnouncement, adminSaveMedia, adminDeleteMedia } from 'zite-endpoints-sdk';
+import type { AdminGetAllOutputType } from 'zite-endpoints-sdk';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
+import { toast } from 'sonner';
+import EventForm from '@/components/admin/EventForm';
+import AnnouncementForm from '@/components/admin/AnnouncementForm';
+import MediaForm from '@/components/admin/MediaForm';
+import AdminTable from '@/components/admin/AdminTable';
+import { Plus } from 'lucide-react';
+
+type AdminData = AdminGetAllOutputType;
+
+export default function AdminPage() {
+  const { user, isLoading, loginWithRedirect } = useAuth();
+  const [data, setData] = useState<AdminData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [editingEvent, setEditingEvent] = useState<AdminData['events'][0] | null | 'new'>(null);
+  const [editingAnn, setEditingAnn] = useState<AdminData['announcements'][0] | null | 'new'>(null);
+  const [editingMedia, setEditingMedia] = useState<AdminData['media'][0] | null | 'new'>(null);
+
+  useEffect(() => {
+    if (!isLoading && !user) loginWithRedirect({ redirectUrl: window.location.href });
+  }, [isLoading, user]);
+
+  const loadData = () => {
+    setLoading(true);
+    adminGetAll({}).then(setData).catch(() => toast.error('Failed to load admin data')).finally(() => setLoading(false));
+  };
+
+  useEffect(() => { if (user?.role === 'Admin') loadData(); }, [user]);
+
+  if (isLoading || !user) return null;
+  if (user.role !== 'Admin') return <div className="container mx-auto px-4 py-20 text-center"><p className="text-muted-foreground text-lg">Access denied. Admins only.</p></div>;
+
+  const handleSaveEvent = async (values: Parameters<typeof adminSaveEvent>[0]) => {
+    await adminSaveEvent(values);
+    toast.success('Event saved!');
+    setEditingEvent(null);
+    loadData();
+  };
+
+  const handleDeleteEvent = async (id: string) => {
+    await adminDeleteEvent({ id });
+    toast.success('Event deleted');
+    loadData();
+  };
+
+  const handleSaveAnn = async (values: Parameters<typeof adminSaveAnnouncement>[0]) => {
+    await adminSaveAnnouncement(values);
+    toast.success('Announcement saved!');
+    setEditingAnn(null);
+    loadData();
+  };
+
+  const handleDeleteAnn = async (id: string) => {
+    await adminDeleteAnnouncement({ id });
+    toast.success('Announcement deleted');
+    loadData();
+  };
+
+  const handleSaveMedia = async (values: Parameters<typeof adminSaveMedia>[0]) => {
+    await adminSaveMedia(values);
+    toast.success('Media saved!');
+    setEditingMedia(null);
+    loadData();
+  };
+
+  const handleDeleteMedia = async (id: string) => {
+    await adminDeleteMedia({ id });
+    toast.success('Media deleted');
+    loadData();
+  };
+
+  return (
+    <div className="container mx-auto px-4 py-10 max-w-5xl">
+      <h1 className="text-3xl font-bold mb-1">Admin Panel</h1>
+      <p className="text-muted-foreground mb-8">Manage events, announcements, and media for the Bengali Community.</p>
+
+      <Tabs defaultValue="events">
+        <TabsList className="mb-6">
+          <TabsTrigger value="events">Events</TabsTrigger>
+          <TabsTrigger value="announcements">Announcements</TabsTrigger>
+          <TabsTrigger value="media">Media</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="events">
+          <div className="flex justify-between items-center mb-4">
+            <h2 className="text-lg font-semibold">Events ({data?.events.length ?? 0})</h2>
+            <Button size="sm" onClick={() => setEditingEvent('new')}><Plus size={15} className="mr-1" />New Event</Button>
+          </div>
+          {loading ? <Skeleton className="h-40 rounded-xl" /> : (
+            <AdminTable
+              rows={data?.events ?? []}
+              columns={['eventTitle', 'location', 'eventDate', 'status']}
+              labels={{ eventTitle: 'Title', location: 'Location', eventDate: 'Date', status: 'Status' }}
+              onEdit={r => setEditingEvent(r as AdminData['events'][0])}
+              onDelete={handleDeleteEvent}
+            />
+          )}
+          {editingEvent !== null && (
+            <EventForm
+              initial={editingEvent === 'new' ? undefined : editingEvent}
+              onSave={handleSaveEvent}
+              onClose={() => setEditingEvent(null)}
+            />
+          )}
+        </TabsContent>
+
+        <TabsContent value="announcements">
+          <div className="flex justify-between items-center mb-4">
+            <h2 className="text-lg font-semibold">Announcements ({data?.announcements.length ?? 0})</h2>
+            <Button size="sm" onClick={() => setEditingAnn('new')}><Plus size={15} className="mr-1" />New Announcement</Button>
+          </div>
+          {loading ? <Skeleton className="h-40 rounded-xl" /> : (
+            <AdminTable
+              rows={data?.announcements ?? []}
+              columns={['title', 'category', 'location', 'eventDate', 'status']}
+              labels={{ title: 'Title', category: 'Category', location: 'Location', eventDate: 'Date', status: 'Status' }}
+              onEdit={r => setEditingAnn(r as AdminData['announcements'][0])}
+              onDelete={handleDeleteAnn}
+            />
+          )}
+          {editingAnn !== null && (
+            <AnnouncementForm
+              initial={editingAnn === 'new' ? undefined : editingAnn}
+              onSave={handleSaveAnn}
+              onClose={() => setEditingAnn(null)}
+            />
+          )}
+        </TabsContent>
+
+        <TabsContent value="media">
+          <div className="flex justify-between items-center mb-4">
+            <h2 className="text-lg font-semibold">Media ({data?.media.length ?? 0})</h2>
+            <Button size="sm" onClick={() => setEditingMedia('new')}><Plus size={15} className="mr-1" />Upload Media</Button>
+          </div>
+          {loading ? <Skeleton className="h-40 rounded-xl" /> : (
+            <AdminTable
+              rows={data?.media ?? []}
+              columns={['title', 'mediaType', 'status', 'uploadedAt']}
+              labels={{ title: 'Title', mediaType: 'Type', status: 'Status', uploadedAt: 'Uploaded' }}
+              onEdit={r => setEditingMedia(r as AdminData['media'][0])}
+              onDelete={handleDeleteMedia}
+            />
+          )}
+          {editingMedia !== null && (
+            <MediaForm
+              initial={editingMedia === 'new' ? undefined : editingMedia}
+              onSave={handleSaveMedia}
+              onClose={() => setEditingMedia(null)}
+            />
+          )}
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}

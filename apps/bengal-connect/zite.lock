@@ -1,0 +1,73 @@
+{
+  "version": "1.0",
+  "generatedAt": "2026-03-25T06:50:53.120Z",
+  "integrations": {
+    "bengali-community": {
+      "idMappings": {
+        "base": "d3ca7bd98837dfd7",
+        "tables": {
+          "Users": "tdCDLo9YYiF",
+          "Events": "tdLDfZ9w86m",
+          "EventRegistrations": "ttiL2uABYuG",
+          "Media": "tjseP55tBqV",
+          "Announcements": "tmTWqumrYtJ",
+          "Telemetry": "t8nnCVxXKju"
+        },
+        "fields": {
+          "Users": {
+            "email": "fjN8MGg28pY",
+            "firstName": "f1X7RmPW55T",
+            "lastName": "f16z5oS5CaY",
+            "role": "fm18YjvqF44",
+            "joinedAt": "fxqgErLB4L5"
+          },
+          "Events": {
+            "eventTitle": "fxvPT3CmqWA",
+            "description": "fhb6vRuQLvz",
+            "location": "fpDUit6HMAj",
+            "eventDate": "fdYdLJVGSwr",
+            "status": "ftL54ZFijpy",
+            "coverImageUrl": "fuUdpMh22wY",
+            "maxAttendees": "frcKb6R2X4v",
+            "createdAt": "fuuiwXKqZUL",
+            "eventRegistrations": "ftT33KDnQHH"
+          },
+          "EventRegistrations": {
+            "fullName": "fp4MLGiwNwb",
+            "email": "f1PvMjVAAVZ",
+            "phone": "fwbojdgyEkQ",
+            "event": "f1hs4quXvxp",
+            "registeredAt": "f7ixPmdA7Cu",
+            "status": "fwS9YUQqENg"
+          },
+          "Media": {
+            "title": "f1iudgr1f61",
+            "caption": "foC6aCo76Sw",
+            "mediaType": "f2WM4KSConL",
+            "mediaUrl": "fbemgh46Uef",
+            "status": "fbT5unsbW6v",
+            "uploadedAt": "fbWuGyVz6fq"
+          },
+          "Announcements": {
+            "title": "ftNpvGHdyxD",
+            "content": "f67JCq8nmsJ",
+            "category": "fasL9g444St",
+            "location": "fjgRLXXt8Mf",
+            "eventDate": "fpfCF58FdWW",
+            "status": "ffyds9eC6AW",
+            "createdAt": "fr4Gg5vJpe9"
+          },
+          "Telemetry": {
+            "eventType": "f8PmpctDS7w",
+            "page": "f8Jj2udu9WD",
+            "userAgent": "fnMnM6riP4E",
+            "ipAddress": "fpGicbbGZcQ",
+            "referrer": "fbY1NbRSzVB",
+            "timestamp": "fsCzmiJ8Y6q",
+            "metadata": "f1xTs6sfysE"
+          }
+        }
+      }
+    }
+  }
+}
