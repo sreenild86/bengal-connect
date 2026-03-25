@@ -56,7 +56,7 @@ export default function HomePage() {
         <div className="relative z-10 h-full flex flex-col items-center justify-center text-center px-4">
           <div className="container mx-auto px-4 max-w-xl items-center justify-center">
             <img
-              src="https://uploads.zite.com/orgid-525266/zite-uploads/7leyc5rnts/T4MxzzUBXMCKXCuf1FfPkkWjhwoILS6N_WhatsApp_Image_2026-03-29_at_13.38.32.jpeg"
+              src="https://uploads.zite.com/orgid-525266/zite-uploads/7leyc5rnts/Hbp11G28gjj9kyUgi1KrIX7fKpOi6Jt4_Bongo_Buddies_cultural_emblem.png"
               alt="Bongo Buddies Bengaluru logo"
               className="w-full h-full object-cover"
             />
