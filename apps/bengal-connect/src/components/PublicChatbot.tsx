@@ -404,9 +404,26 @@ function ChatContent({ text }: { text: string }) {
   return (
     <>
       {lines.map((line, i) => {
+        // Check for image markdown: ![alt](url)
+        const imgMatch = line.trim().match(/^!\[([^\]]*)\]\((https?:\/\/[^\)]+)\)$/);
+        if (imgMatch) {
+          return (
+            <a key={i} href={imgMatch[2]} target="_blank" rel="noopener noreferrer" className="block my-2">
+              <img
+                src={imgMatch[2]}
+                alt={imgMatch[1] || 'Image'}
+                className="rounded-lg w-full max-w-[280px] border border-border shadow-sm cursor-pointer hover:opacity-90 transition-opacity"
+                loading="lazy"
+              />
+            </a>
+          );
+        }
+
         const isBullet = /^[-•]\s/.test(line.trim());
         const processed = line
           .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+          // Inline images within text
+          .replace(/!\[([^\]]*)\]\((https?:\/\/[^\)]+)\)/g, '<img src="$2" alt="$1" class="rounded-lg w-full max-w-[280px] border border-border shadow-sm my-1.5" loading="lazy" />')
           .replace(/\[([^\]]+)\]\((https?:\/\/[^\)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer" class="underline text-primary hover:opacity-80">$1</a>');
         return (
           <span key={i}>
