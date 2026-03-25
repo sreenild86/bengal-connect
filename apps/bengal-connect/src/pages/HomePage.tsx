@@ -117,7 +117,7 @@ export default function HomePage() {
       {/* Announcements */}
       <section className="container mx-auto px-4 py-12 max-w-5xl">
         <div className="flex items-center justify-between mb-6">
-          <h2 className="text-2xl font-bold flex items-center gap-2"><Bell size={22} className="text-primary" /> Latest Notices</h2>
+          <h2 className="text-2xl font-bold flex items-center gap-2"><Bell size={22} className="text-primary" /> Latest Announcements</h2>
           <Button asChild variant="ghost" size="sm"><Link to="/announcements" className="flex items-center gap-1">See all <ChevronRight size={16} /></Link></Button>
         </div>
         {loading ? <div className="grid sm:grid-cols-2 gap-4">{Array(4).fill(0).map((_, i) => <Skeleton key={i} className="h-28 rounded-xl" />)}</div> : announcements.length === 0 ? <p className="text-muted-foreground">No announcements yet.</p> : <div className="grid sm:grid-cols-2 gap-4">
