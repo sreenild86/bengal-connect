@@ -5,6 +5,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Menu, X } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { getMyProfile, GetMyProfileOutputType } from 'zite-endpoints-sdk';
+import NotificationBell from '@/components/NotificationBell';
 
 const navLinks = [{
   to: '/',
@@ -79,6 +80,9 @@ export default function Navbar() {
 
         {/* Right side: WhatsApp icon (all screens) + desktop user menu + mobile hamburger */}
         <div className="flex items-center gap-2">
+          {/* Notification bell — only for logged-in users */}
+          {user && <NotificationBell />}
+
           {/* WhatsApp icon — only for Approved members */}
           {user && isApproved && (
             <Link to="https://chat.whatsapp.com/DnYncXCuudVCAqbPXXW83i?mode=gi_t" target="_blank" rel="noopener noreferrer">
