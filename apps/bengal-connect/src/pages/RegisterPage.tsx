@@ -614,11 +614,6 @@ export default function RegisterPage() {
                   Joined As
                   <span className="text-destructive ml-1">*</span>
                 </Label>
-                <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5">
-                  <p className="text-xs text-amber-800 leading-relaxed">
-                    ⚠️ <strong>Important:</strong> If you are not part of the community already, do <strong>not</strong> select 1.0 — otherwise you won't be able to join the WhatsApp group. <strong>Select 2.0 only if you are new to the community.</strong>
-                  </p>
-                </div>
                 <p className="text-xs text-muted-foreground">
                   Select your membership generation. Only the current tier is open for new registrations.
                 </p>
@@ -649,12 +644,17 @@ export default function RegisterPage() {
               </div>
             )}
 
-            {/* Auto-set confirmation when "Yes" */}
+            {/* Auto-set confirmation when "Yes" — with caution warning */}
             {strValues['inBbbWhatsApp'] === 'Yes' && (
-              <div className="pl-4 border-l-2 border-green-400/60 bg-green-50/50 rounded-r-lg py-3 pr-3 -ml-1">
-                <p className="text-sm text-green-800">
-                  ✓ Your membership will be recorded as{' '}
-                  <strong>Bongo Buddies Member 1.0</strong> since you're already part of our WhatsApp community.
+              <div className="pl-4 border-l-2 border-amber-400/60 bg-amber-50/70 rounded-r-lg py-3 pr-3 -ml-1 space-y-2">
+                <p className="text-sm font-semibold text-amber-800">
+                  ⚠️ Are you sure you're already in our WhatsApp community?
+                </p>
+                <p className="text-xs text-amber-800 leading-relaxed">
+                  If you are <strong>not</strong> already part of the BBB WhatsApp community, do <strong>not</strong> select "Yes" — otherwise you will be registered as <strong>Bongo Buddies Member 1.0</strong> and <strong>won't be able to join</strong> the WhatsApp group later. Select <strong>"No"</strong> if you are new to the community.
+                </p>
+                <p className="text-xs text-amber-700 border-t border-amber-200 pt-2">
+                  ✓ If you truly are already a member, your account will be recorded as <strong>Bongo Buddies Member 1.0</strong>.
                 </p>
               </div>
             )}
