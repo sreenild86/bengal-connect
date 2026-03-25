@@ -33,7 +33,7 @@ export default function App() {
         </main>
         <footer className="border-t border-border py-6 text-center text-sm text-muted-foreground">
           <p>© {new Date().getFullYear()} BBB Community · Built with ❤️ for the culture</p>
-          <div className="flex flex-col sm:flex-row justify-center">
+          <div className="flex sm:flex-row justify-center items-center">
             <Link to="https://chat.whatsapp.com/DnYncXCuudVCAqbPXXW83i?mode=gi_t" className="font-bold flex items-center gap-1">
               <img
                 src="https://uploads.zite.com/orgid-525266/zite-uploads/7leyc5rnts/f4LVaBHzBHq2iYpxpMsNiREylF3p6gtH_whatsapp-logo-whatsapp-icon-whatsapp-transparent-free-png.webp"
