@@ -189,6 +189,7 @@ function TournamentCard({ tournament: t, sports, isAdmin, onEdit, onDelete, onRe
   const [details, setDetails] = useState<GetTournamentDetailsOutputType | null>(null);
   const [loadingDetails, setLoadingDetails] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [activeTab, setActiveTab] = useState('fixtures');
 
   const loadDetails = useCallback(async () => {
     setLoadingDetails(true);
@@ -202,6 +203,13 @@ function TournamentCard({ tournament: t, sports, isAdmin, onEdit, onDelete, onRe
       setLoaded(true);
     } catch { toast.error('Failed to load details'); }
     finally { setLoadingDetails(false); }
+  }, [t.id]);
+
+  const refreshFixturesOnly = useCallback(async () => {
+    try {
+      const d = await getTournamentDetails({ tournamentId: t.id });
+      setDetails(d);
+    } catch { toast.error('Failed to refresh fixtures'); }
   }, [t.id]);
 
   const handleToggle = () => {
@@ -255,20 +263,20 @@ function TournamentCard({ tournament: t, sports, isAdmin, onEdit, onDelete, onRe
           ) : !loaded ? (
             <div className="text-center py-6 text-muted-foreground text-sm">Loading…</div>
           ) : (
-            <Tabs defaultValue="participants">
+            <Tabs value={activeTab} onValueChange={setActiveTab}>
               <TabsList className="mb-3">
-                <TabsTrigger value="participants" className="gap-1.5 text-xs"><Users size={12} /> Participants ({participants.length})</TabsTrigger>
-                <TabsTrigger value="teams" className="gap-1.5 text-xs"><Medal size={12} /> Teams ({details?.teams.length ?? 0})</TabsTrigger>
                 <TabsTrigger value="fixtures" className="gap-1.5 text-xs"><Swords size={12} /> Fixtures ({details?.fixtures.length ?? 0})</TabsTrigger>
+                <TabsTrigger value="teams" className="gap-1.5 text-xs"><Medal size={12} /> Teams ({details?.teams.length ?? 0})</TabsTrigger>
+                <TabsTrigger value="participants" className="gap-1.5 text-xs"><Users size={12} /> Participants ({participants.length})</TabsTrigger>
               </TabsList>
-              <TabsContent value="participants">
-                <ParticipantsTab participants={participants} tournamentId={t.id} isAdmin={isAdmin} onRefresh={handleRefreshWithParent} />
+              <TabsContent value="fixtures">
+                <FixturesTab fixtures={details?.fixtures ?? []} teams={details?.teams ?? []} tournamentId={t.id} onRefresh={refreshFixturesOnly} />
               </TabsContent>
               <TabsContent value="teams">
                 <TeamsTab teams={details?.teams ?? []} tournamentId={t.id} participants={participants.filter(p => p.status === 'Approved')} onRefresh={handleRefresh} />
               </TabsContent>
-              <TabsContent value="fixtures">
-                <FixturesTab fixtures={details?.fixtures ?? []} teams={details?.teams ?? []} tournamentId={t.id} onRefresh={handleRefresh} />
+              <TabsContent value="participants">
+                <ParticipantsTab participants={participants} tournamentId={t.id} isAdmin={isAdmin} onRefresh={handleRefreshWithParent} />
               </TabsContent>
             </Tabs>
           )}
