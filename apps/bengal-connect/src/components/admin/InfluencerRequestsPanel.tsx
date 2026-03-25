@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { adminGetInfluencerRequests, adminUpdateInfluencerRequest } from 'zite-endpoints-sdk';
 import type { AdminGetInfluencerRequestsOutputType } from 'zite-endpoints-sdk';
 import { Button } from '@/components/ui/button';
@@ -7,15 +7,18 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { CheckCircle, XCircle, Instagram, ExternalLink, Trash2, RotateCcw, RefreshCw, Youtube } from 'lucide-react';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { CheckCircle, XCircle, Instagram, ExternalLink, Trash2, RotateCcw, RefreshCw, Youtube, Search } from 'lucide-react';
 
 type Request = AdminGetInfluencerRequestsOutputType['requests'][0];
 
 export default function InfluencerRequestsPanel() {
   const [requests, setRequests] = useState<Request[]>([]);
   const [loading, setLoading] = useState(true);
-  const [notes, setNotes] = useState<Record<string, string>>({});
+  const [search, setSearch] = useState('');
   const [acting, setActing] = useState<string | null>(null);
+  const [noteModal, setNoteModal] = useState<{ id: string; action: 'Approved' | 'Rejected' } | null>(null);
+  const [noteText, setNoteText] = useState('');
   const [confirm, setConfirm] = useState<{ id: string; action: 'clearInsta' | 'clearYt' | 'revoke' } | null>(null);
 
   const load = () => {
@@ -24,14 +27,22 @@ export default function InfluencerRequestsPanel() {
   };
   useEffect(load, []);
 
-  const handleAction = async (id: string, status: 'Approved' | 'Rejected') => {
+  const filtered = useMemo(() => {
+    if (!search.trim()) return requests;
+    const q = search.toLowerCase();
+    return requests.filter(r => r.memberName.toLowerCase().includes(q) || r.memberEmail.toLowerCase().includes(q) || r.status.toLowerCase().includes(q));
+  }, [requests, search]);
+
+  const handleAction = async (id: string, status: 'Approved' | 'Rejected', adminNotes?: string) => {
     setActing(id);
     try {
-      await adminUpdateInfluencerRequest({ id, status, adminNotes: notes[id] ?? undefined });
+      await adminUpdateInfluencerRequest({ id, status, adminNotes });
       toast.success(`Request ${status.toLowerCase()}`);
       load();
     } catch { toast.error('Action failed'); }
     setActing(null);
+    setNoteModal(null);
+    setNoteText('');
   };
 
   const handleConfirmAction = async () => {
@@ -46,7 +57,7 @@ export default function InfluencerRequestsPanel() {
         toast.success('YouTube link removed');
       } else {
         await adminUpdateInfluencerRequest({ id: confirm.id, status: 'Pending', clearInstagramLink: true, clearYoutubeLink: true });
-        toast.success('Approval revoked — status reset to Pending');
+        toast.success('Approval revoked');
       }
       load();
     } catch { toast.error('Action failed'); }
@@ -54,48 +65,153 @@ export default function InfluencerRequestsPanel() {
     setConfirm(null);
   };
 
-  const refreshBtn = (
-    <Button size="sm" variant="outline" onClick={load} disabled={loading} className="gap-1.5">
-      <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> Refresh
-    </Button>
-  );
-
-  if (loading && requests.length === 0) return <><div className="flex justify-end mb-3">{refreshBtn}</div><Skeleton className="h-40 rounded-xl" /></>;
-
-  if (requests.length === 0) {
-    return (
-      <div>
-        <div className="flex justify-end mb-3">{refreshBtn}</div>
-        <div className="text-center py-12 text-muted-foreground">
-          <Instagram size={36} className="mx-auto mb-3 opacity-30" />
-          <p className="text-sm">No influencer requests yet.</p>
-        </div>
-      </div>
-    );
-  }
+  if (loading && requests.length === 0) return <Skeleton className="h-40 rounded-xl" />;
 
   const confirmTitle = confirm?.action === 'clearInsta' ? 'Remove Instagram Link?' : confirm?.action === 'clearYt' ? 'Remove YouTube Link?' : 'Revoke Approval?';
   const confirmDesc = confirm?.action === 'revoke'
     ? 'This will reset the member back to Pending status, remove all their links, and hide them from the public influencer directory.'
-    : `This will remove the ${confirm?.action === 'clearInsta' ? 'Instagram' : 'YouTube'} link. The member will need admin re-approval to update it.`;
+    : `This will remove the ${confirm?.action === 'clearInsta' ? 'Instagram' : 'YouTube'} link.`;
 
   return (
     <>
-      <div className="flex justify-end mb-3">{refreshBtn}</div>
-      <div className="space-y-3">
-        {requests.map(req => (
-          <RequestCard
-            key={req.id}
-            req={req}
-            notes={notes}
-            setNotes={setNotes}
-            acting={acting}
-            onAction={handleAction}
-            onConfirm={setConfirm}
-          />
-        ))}
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 mb-3">
+        <div className="relative w-full sm:w-64">
+          <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+          <Input placeholder="Search by name, email, status…" value={search} onChange={e => setSearch(e.target.value)} className="pl-8 text-xs h-8" />
+        </div>
+        <Button size="sm" variant="outline" onClick={load} disabled={loading} className="gap-1.5 shrink-0">
+          <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> Refresh
+        </Button>
       </div>
 
+      {filtered.length === 0 ? (
+        <div className="text-center py-12 text-muted-foreground">
+          <Instagram size={36} className="mx-auto mb-3 opacity-30" />
+          <p className="text-sm">{requests.length === 0 ? 'No influencer requests yet.' : 'No matching requests.'}</p>
+        </div>
+      ) : (
+        <div className="border border-border rounded-xl overflow-hidden">
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow className="bg-muted/40">
+                  <TableHead className="text-xs font-semibold">Member</TableHead>
+                  <TableHead className="text-xs font-semibold">Status</TableHead>
+                  <TableHead className="text-xs font-semibold">Instagram</TableHead>
+                  <TableHead className="text-xs font-semibold">YouTube</TableHead>
+                  <TableHead className="text-xs font-semibold">Requested</TableHead>
+                  <TableHead className="text-xs font-semibold text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filtered.map(req => (
+                  <TableRow key={req.id} className="group">
+                    <TableCell>
+                      <div className="flex items-center gap-2.5">
+                        {req.profilePhotoUrl ? (
+                          <img src={req.profilePhotoUrl} alt="" className="w-8 h-8 rounded-full object-cover shrink-0" />
+                        ) : (
+                          <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center text-xs font-bold shrink-0">{req.memberName.charAt(0)}</div>
+                        )}
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium truncate">{req.memberName}</p>
+                          <p className="text-xs text-muted-foreground truncate">{req.memberEmail}</p>
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={req.status === 'Pending' ? 'secondary' : req.status === 'Approved' ? 'default' : 'destructive'} className="text-[11px]">
+                        {req.status}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      {req.instagramLink ? (
+                        <a href={req.instagramLink} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-primary hover:underline max-w-[180px] truncate">
+                          <Instagram size={12} className="shrink-0" />
+                          <span className="truncate">{req.instagramLink.replace(/^https?:\/\/(www\.)?instagram\.com\/?/, '')}</span>
+                          <ExternalLink size={10} className="shrink-0" />
+                        </a>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">—</span>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      {req.youtubeLink ? (
+                        <a href={req.youtubeLink} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-primary hover:underline max-w-[180px] truncate">
+                          <Youtube size={12} className="shrink-0" />
+                          <span className="truncate">{req.youtubeLink.replace(/^https?:\/\/(www\.)?(youtube\.com|youtu\.be)\/?/, '')}</span>
+                          <ExternalLink size={10} className="shrink-0" />
+                        </a>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">—</span>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
+                      {req.requestedAt ? new Date(req.requestedAt).toLocaleDateString() : '—'}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center justify-end gap-1 flex-wrap">
+                        {req.status === 'Pending' && (
+                          <>
+                            <Button size="sm" variant="ghost" onClick={() => { setNoteModal({ id: req.id, action: 'Approved' }); setNoteText(''); }} disabled={acting === req.id} className="gap-1 text-xs h-7 px-2">
+                              <CheckCircle size={13} /> Approve
+                            </Button>
+                            <Button size="sm" variant="ghost" onClick={() => { setNoteModal({ id: req.id, action: 'Rejected' }); setNoteText(''); }} disabled={acting === req.id} className="gap-1 text-xs h-7 px-2 text-destructive">
+                              <XCircle size={13} /> Reject
+                            </Button>
+                          </>
+                        )}
+                        {req.status === 'Approved' && req.instagramLink && (
+                          <Button size="sm" variant="ghost" onClick={() => setConfirm({ id: req.id, action: 'clearInsta' })} disabled={acting === req.id} className="gap-1 text-xs h-7 px-2">
+                            <Trash2 size={12} /> Insta
+                          </Button>
+                        )}
+                        {req.status === 'Approved' && req.youtubeLink && (
+                          <Button size="sm" variant="ghost" onClick={() => setConfirm({ id: req.id, action: 'clearYt' })} disabled={acting === req.id} className="gap-1 text-xs h-7 px-2">
+                            <Trash2 size={12} /> YT
+                          </Button>
+                        )}
+                        {req.status === 'Approved' && (
+                          <Button size="sm" variant="ghost" onClick={() => setConfirm({ id: req.id, action: 'revoke' })} disabled={acting === req.id} className="gap-1 text-xs h-7 px-2 text-destructive">
+                            <RotateCcw size={12} /> Revoke
+                          </Button>
+                        )}
+                        {req.status === 'Rejected' && (
+                          <Button size="sm" variant="ghost" onClick={() => handleAction(req.id, 'Approved')} disabled={acting === req.id} className="gap-1 text-xs h-7 px-2">
+                            <CheckCircle size={13} /> Approve
+                          </Button>
+                        )}
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </div>
+      )}
+
+      {/* Approve/Reject with notes dialog */}
+      <AlertDialog open={!!noteModal} onOpenChange={open => { if (!open) setNoteModal(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{noteModal?.action === 'Approved' ? 'Approve' : 'Reject'} Request</AlertDialogTitle>
+            <AlertDialogDescription>Add optional admin notes before confirming.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <Input placeholder="Admin notes (optional)" value={noteText} onChange={e => setNoteText(e.target.value)} className="text-sm" />
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => noteModal && handleAction(noteModal.id, noteModal.action, noteText || undefined)}
+              className={noteModal?.action === 'Rejected' ? 'bg-destructive text-destructive-foreground hover:bg-destructive/90' : ''}
+            >
+              {noteModal?.action === 'Approved' ? 'Approve' : 'Reject'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Confirm destructive action dialog */}
       <AlertDialog open={!!confirm} onOpenChange={open => { if (!open) setConfirm(null); }}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -111,101 +227,5 @@ export default function InfluencerRequestsPanel() {
         </AlertDialogContent>
       </AlertDialog>
     </>
-  );
-}
-
-function RequestCard({ req, notes, setNotes, acting, onAction, onConfirm }: {
-  req: Request;
-  notes: Record<string, string>;
-  setNotes: React.Dispatch<React.SetStateAction<Record<string, string>>>;
-  acting: string | null;
-  onAction: (id: string, status: 'Approved' | 'Rejected') => void;
-  onConfirm: (v: { id: string; action: 'clearInsta' | 'clearYt' | 'revoke' }) => void;
-}) {
-  const disabled = acting === req.id;
-
-  return (
-    <div className="border border-border rounded-xl p-4 bg-card space-y-3">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-center gap-3">
-          {req.profilePhotoUrl ? (
-            <img src={req.profilePhotoUrl} alt="" className="w-10 h-10 rounded-full object-cover" />
-          ) : (
-            <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center text-sm font-bold">{req.memberName.charAt(0)}</div>
-          )}
-          <div>
-            <p className="font-semibold text-sm text-foreground">{req.memberName}</p>
-            <p className="text-xs text-muted-foreground">{req.memberEmail}</p>
-          </div>
-        </div>
-        <Badge variant={req.status === 'Pending' ? 'secondary' : req.status === 'Approved' ? 'default' : 'destructive'}>
-          {req.status}
-        </Badge>
-      </div>
-
-      <p className="text-xs text-muted-foreground bg-muted/50 rounded-lg p-2.5 leading-relaxed">{req.declaration}</p>
-
-      {/* Links */}
-      <div className="flex flex-wrap gap-x-4 gap-y-1">
-        {req.instagramLink && (
-          <a href={req.instagramLink} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-xs text-primary hover:underline">
-            <Instagram size={12} /> {req.instagramLink} <ExternalLink size={10} />
-          </a>
-        )}
-        {req.youtubeLink && (
-          <a href={req.youtubeLink} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-xs text-primary hover:underline">
-            <Youtube size={12} /> {req.youtubeLink} <ExternalLink size={10} />
-          </a>
-        )}
-      </div>
-
-      {req.requestedAt && <p className="text-xs text-muted-foreground">Requested: {new Date(req.requestedAt).toLocaleDateString()}</p>}
-
-      {/* Pending actions */}
-      {req.status === 'Pending' && (
-        <div className="flex flex-col sm:flex-row gap-2 pt-1">
-          <Input
-            placeholder="Admin notes (optional)"
-            value={notes[req.id] ?? ''}
-            onChange={e => setNotes(prev => ({ ...prev, [req.id]: e.target.value }))}
-            className="text-xs"
-          />
-          <div className="flex gap-2">
-            <Button size="sm" onClick={() => onAction(req.id, 'Approved')} disabled={disabled} className="gap-1.5">
-              <CheckCircle size={14} /> Approve
-            </Button>
-            <Button size="sm" variant="destructive" onClick={() => onAction(req.id, 'Rejected')} disabled={disabled} className="gap-1.5">
-              <XCircle size={14} /> Reject
-            </Button>
-          </div>
-        </div>
-      )}
-
-      {/* Approved / Rejected actions */}
-      {(req.status === 'Approved' || req.status === 'Rejected') && (
-        <div className="flex flex-wrap gap-2 pt-1 border-t border-border mt-2">
-          {req.status === 'Approved' && req.instagramLink && (
-            <Button size="sm" variant="outline" onClick={() => onConfirm({ id: req.id, action: 'clearInsta' })} disabled={disabled} className="gap-1.5 text-xs">
-              <Trash2 size={13} /> Remove Insta
-            </Button>
-          )}
-          {req.status === 'Approved' && req.youtubeLink && (
-            <Button size="sm" variant="outline" onClick={() => onConfirm({ id: req.id, action: 'clearYt' })} disabled={disabled} className="gap-1.5 text-xs">
-              <Trash2 size={13} /> Remove YouTube
-            </Button>
-          )}
-          {req.status === 'Approved' && (
-            <Button size="sm" variant="outline" onClick={() => onConfirm({ id: req.id, action: 'revoke' })} disabled={disabled} className="gap-1.5 text-xs text-destructive border-destructive/30 hover:bg-destructive/10">
-              <RotateCcw size={13} /> Revoke Approval
-            </Button>
-          )}
-          {req.status === 'Rejected' && (
-            <Button size="sm" variant="outline" onClick={() => onAction(req.id, 'Approved')} disabled={disabled} className="gap-1.5 text-xs">
-              <CheckCircle size={13} /> Approve
-            </Button>
-          )}
-        </div>
-      )}
-    </div>
   );
 }
