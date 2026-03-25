@@ -6,7 +6,7 @@ export default createEndpoint({
   inputSchema: z.object({
     eventId: z.string(),
     paymentScreenshotUrl: z.string(),
-    foodPreference: z.enum(['Veg', 'Non-Veg']),
+    foodPreference: z.string().optional(),
     numberOfPeople: z.number().int().min(1).max(20),
     companionNames: z.string().optional(),
   }),
@@ -56,7 +56,7 @@ export default createEndpoint({
         registeredAt: new Date().toISOString(),
         status: 'Pending',
         entryPassId,
-        foodPreference: input.foodPreference,
+        foodPreference: input.foodPreference ?? '',
         numberOfPeople: input.numberOfPeople,
         companionNames: input.companionNames ?? '',
         paymentScreenshot: [{ url: input.paymentScreenshotUrl }],

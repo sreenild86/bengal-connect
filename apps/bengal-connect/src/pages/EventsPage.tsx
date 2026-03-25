@@ -111,7 +111,7 @@ export default function EventsPage() {
                     <div className="flex flex-col gap-1 mt-2">
                       {event.location && <span className="text-xs text-muted-foreground flex items-center gap-1"><MapPin size={11} />{event.location}</span>}
                       {event.eventDate && <span className="text-xs text-muted-foreground flex items-center gap-1"><CalendarDays size={11} />{format(new Date(event.eventDate), 'MMMM d, yyyy · h:mm a')}</span>}
-                      {event.maxAttendees && <span className="text-xs text-muted-foreground flex items-center gap-1"><Users size={11} />Max {event.maxAttendees} attendees</span>}
+{/* Max attendees hidden from public view */}
                     </div>
                   </CardContent>
                 </Card>
@@ -140,7 +140,7 @@ export default function EventsPage() {
                       <div className="min-w-0">
                         <p className="font-semibold text-foreground truncate">{r.eventTitle}</p>
                         {r.eventDate && <p className="text-xs text-muted-foreground">{format(new Date(r.eventDate), 'MMMM d, yyyy')}</p>}
-                        {r.foodPreference && <p className="text-xs text-muted-foreground mt-0.5">{r.foodPreference === 'Veg' ? '🥬' : '🍖'} {r.foodPreference} · {r.numberOfPeople} people</p>}
+                        <p className="text-xs text-muted-foreground mt-0.5">{r.numberOfPeople} {r.numberOfPeople > 1 ? 'people' : 'person'}</p>
                       </div>
                       <span className={`text-xs px-2 py-0.5 rounded-full font-medium shrink-0 ${
                         r.status === 'Approved' ? 'bg-green-100 text-green-700' :
@@ -180,13 +180,12 @@ export default function EventsPage() {
                 <img src={`https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(`Name: ${qrReg.fullName}
 Phone: ${qrReg.phone || 'N/A'}
 Event: ${qrReg.eventTitle}
-Food: ${qrReg.foodPreference || 'N/A'}
 People: ${qrReg.numberOfPeople}
 Entry Pass: ${qrReg.entryPassId}`)}`} alt="QR" className="w-[180px] h-[180px]" />
               </div>
               <p className="font-bold text-foreground">{qrReg.fullName}</p>
               <p className="text-sm text-primary font-medium">{qrReg.eventTitle}</p>
-              {qrReg.foodPreference && <p className="text-xs text-muted-foreground">{qrReg.foodPreference === 'Veg' ? '🥬' : '🍖'} {qrReg.foodPreference} · {qrReg.numberOfPeople} people</p>}
+              <p className="text-xs text-muted-foreground">{qrReg.numberOfPeople} {qrReg.numberOfPeople > 1 ? 'people' : 'person'}</p>
               <p className="text-xs text-muted-foreground font-mono">{qrReg.entryPassId}</p>
             </div>
           </DialogContent>

@@ -199,7 +199,7 @@ export default function HomePage() {
                       <h3 className="font-semibold text-foreground">{event.eventTitle}</h3>
                       {event.location && <p className="text-xs text-muted-foreground flex items-center gap-1"><MapPin size={11} />{event.location}</p>}
                       {event.eventDate && <p className="text-xs text-muted-foreground flex items-center gap-1"><CalendarDays size={11} />{format(new Date(event.eventDate), 'MMM d, yyyy')}</p>}
-                      {event.maxAttendees && <p className="text-xs text-muted-foreground flex items-center gap-1"><Users size={11} />Up to {event.maxAttendees} attendees</p>}
+{/* Max attendees hidden from public view */}
                     </CardContent>
                   </Card>
                 </Link>)}

@@ -127,7 +127,7 @@ export default function EventDetailPage() {
       <div className="flex flex-wrap gap-4 text-sm font-bold mb-6">
         {event.location && <span className="flex items-center gap-1"><MapPin size={15} />{event.location}</span>}
         {event.eventDate && <span className="flex items-center gap-1"><CalendarDays size={15} />{format(new Date(event.eventDate), 'MMMM d, yyyy · h:mm a')}</span>}
-        {event.maxAttendees && <span className="flex items-center gap-1"><Users size={15} />Max {event.maxAttendees} attendees</span>}
+{/* Max attendees hidden from public view */}
       </div>
       {event.description && <p className="text-md font-bold mb-8 leading-relaxed whitespace-pre-line">{event.description}</p>}
 
@@ -208,7 +208,7 @@ function MyRegistrationCard({ reg, onShowQr }: { reg: MyReg; onShowQr: () => voi
 // ── Event QR Card ─────────────────────────────────────────────────
 function EventQrCard({ reg }: { reg: MyReg }) {
   const companionLine = reg.companionNames ? `\nCompanions: ${reg.companionNames.replace(/\n/g, ', ')}` : '';
-  const qrData = `Name: ${reg.fullName}\nPhone: ${reg.phone || 'N/A'}\nEvent: ${reg.eventTitle}\nFood: ${reg.foodPreference || 'N/A'}\nPeople: ${reg.numberOfPeople}${companionLine}\nEntry Pass: ${reg.entryPassId}`;
+  const qrData = `Name: ${reg.fullName}\nPhone: ${reg.phone || 'N/A'}\nEvent: ${reg.eventTitle}\nPeople: ${reg.numberOfPeople}${companionLine}\nEntry Pass: ${reg.entryPassId}`;
   const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(qrData)}`;
 
   return (
@@ -219,7 +219,7 @@ function EventQrCard({ reg }: { reg: MyReg }) {
       <div className="text-center space-y-1">
         <p className="font-bold text-foreground">{reg.fullName}</p>
         <p className="text-sm text-primary font-medium">{reg.eventTitle}</p>
-        {reg.foodPreference && <p className="text-xs text-muted-foreground">{reg.foodPreference === 'Veg' ? '🥬' : '🍖'} {reg.foodPreference} · {reg.numberOfPeople} {reg.numberOfPeople > 1 ? 'people' : 'person'}</p>}
+        <p className="text-xs text-muted-foreground">{reg.numberOfPeople} {reg.numberOfPeople > 1 ? 'people' : 'person'}</p>
         {reg.companionNames && (
           <p className="text-xs text-muted-foreground">
             👥 {reg.companionNames.split('\n').filter(n => n.trim()).join(', ')}
@@ -237,7 +237,6 @@ function EnhancedRegistrationForm({ eventId, event, onSuccess }: {
   onSuccess: (reg: MyReg) => void;
 }) {
   const { user, loginWithRedirect } = useAuth();
-  const [foodPreference, setFoodPreference] = useState<string>('');
   const [numberOfPeople, setNumberOfPeople] = useState(1);
   const [companionNames, setCompanionNames] = useState('');
   const [file, setFile] = useState<File | null>(null);
@@ -294,7 +293,6 @@ function EnhancedRegistrationForm({ eventId, event, onSuccess }: {
   };
 
   const handleSubmit = async () => {
-    if (!foodPreference) { toast.error('Please select food preference'); return; }
     if (numberOfPeople > 1) {
       const names = companionNames.split('\n').filter(n => n.trim());
       if (names.length < numberOfPeople - 1) {
@@ -306,12 +304,12 @@ function EnhancedRegistrationForm({ eventId, event, onSuccess }: {
     setUploading(true);
     try {
       const { fileUrl } = await uploadFile({ data: file, filename: file.name });
-      const res = await registerForEventEnhanced({ eventId, paymentScreenshotUrl: fileUrl, foodPreference: foodPreference as 'Veg' | 'Non-Veg', numberOfPeople, companionNames: companionNames.trim() || undefined });
+      const res = await registerForEventEnhanced({ eventId, paymentScreenshotUrl: fileUrl, numberOfPeople, companionNames: companionNames.trim() || undefined });
       setSuccessInfo({ entryPassId: res.entryPassId });
       onSuccess({
         id: '', eventId, eventTitle: event.eventTitle ?? '', eventDate: event.eventDate ?? '',
         eventLocation: event.location ?? '', status: 'Pending', entryPassId: res.entryPassId,
-        fullName: user.firstName ?? '', phone: '', foodPreference, numberOfPeople,
+        fullName: user.firstName ?? '', phone: '', foodPreference: '', numberOfPeople,
         companionNames: companionNames.trim(), registeredAt: new Date().toISOString(),
       });
     } catch (e: any) { toast.error(e.message || 'Registration failed'); }
@@ -324,11 +322,8 @@ function EnhancedRegistrationForm({ eventId, event, onSuccess }: {
     <div className="space-y-5">
       <div className="rounded-xl bg-muted/50 p-3 text-sm text-muted-foreground space-y-1">
         <p>📋 Your name, phone, and details will be auto-filled from your profile.</p>
-        <p>💳 Scan the QR below to make payment, then upload the screenshot.</p>
+        <p>💳 Scan the QR below to make payment of <span className="font-bold text-foreground">₹849/-</span>, then upload the screenshot.</p>
         <p>⏳ Your registration will be reviewed and approved by the ERA.</p>
-        {event.maxAttendees && event.maxAttendees > 0 && (
-          <p className="font-medium text-foreground">🎯 Max attendees: {event.maxAttendees}</p>
-        )}
       </div>
 
       {/* Payment QR */}
@@ -337,20 +332,8 @@ function EnhancedRegistrationForm({ eventId, event, onSuccess }: {
         <div className="inline-block p-3 bg-white rounded-xl border border-border shadow-sm">
           <img src={paymentQrUrl} alt="Payment QR Code" className="w-[200px] mx-auto rounded-lg" />
         </div>
-        <p className="text-xs text-muted-foreground mt-2">Scan this QR code to make your payment</p>
-      </div>
-
-      {/* Food Preference */}
-      <div>
-        <label className="text-xs font-semibold text-foreground mb-1.5 block">Food Preference *</label>
-        <div className="flex gap-3">
-          {(['Veg', 'Non-Veg'] as const).map(opt => (
-            <button key={opt} onClick={() => setFoodPreference(opt)}
-              className={`flex-1 py-3 rounded-xl border-2 text-sm font-medium transition-all ${foodPreference === opt ? 'border-primary bg-primary/10 text-primary' : 'border-border text-muted-foreground hover:border-primary/30'}`}>
-              {opt === 'Veg' ? '🥬' : '🍖'} {opt}
-            </button>
-          ))}
-        </div>
+        <p className="text-sm font-bold text-primary mt-2">Amount: ₹849/-</p>
+        <p className="text-xs text-muted-foreground mt-1">Scan this QR code to make your payment</p>
       </div>
 
       {/* Number of People */}
@@ -404,7 +387,7 @@ function EnhancedRegistrationForm({ eventId, event, onSuccess }: {
         )}
       </div>
 
-      <Button className="w-full" onClick={handleSubmit} disabled={uploading || !file || !foodPreference}>
+      <Button className="w-full" onClick={handleSubmit} disabled={uploading || !file}>
         {uploading ? 'Submitting…' : 'Submit Registration'}
       </Button>
     </div>
