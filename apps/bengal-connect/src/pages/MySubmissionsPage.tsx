@@ -143,6 +143,16 @@ export default function MySubmissionsPage() {
       },
     },
     {
+      accessorKey: 'status',
+      header: ({ column }) => (
+        <button className="flex items-center gap-1 hover:text-foreground transition-colors"
+          onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}>
+          Status {column.getIsSorted() === 'asc' ? <ChevronUp size={12} /> : column.getIsSorted() === 'desc' ? <ChevronDown size={12} /> : <ChevronsUpDown size={12} className="opacity-40" />}
+        </button>
+      ),
+      cell: ({ getValue }) => <StatusBadge status={String(getValue())} />,
+    },
+    {
       accessorKey: 'submittedAt',
       header: ({ column }) => (
         <button className="flex items-center gap-1 hover:text-foreground transition-colors"
@@ -162,16 +172,6 @@ export default function MySubmissionsPage() {
         const v = getValue() as string | undefined;
         return <span className="text-sm text-muted-foreground">{v ? format(new Date(v), 'dd MMM yyyy') : '—'}</span>;
       },
-    },
-    {
-      accessorKey: 'status',
-      header: ({ column }) => (
-        <button className="flex items-center gap-1 hover:text-foreground transition-colors"
-          onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}>
-          Status {column.getIsSorted() === 'asc' ? <ChevronUp size={12} /> : column.getIsSorted() === 'desc' ? <ChevronDown size={12} /> : <ChevronsUpDown size={12} className="opacity-40" />}
-        </button>
-      ),
-      cell: ({ getValue }) => <StatusBadge status={String(getValue())} />,
     },
     {
       id: 'actions',
