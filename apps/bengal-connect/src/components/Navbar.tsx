@@ -196,6 +196,7 @@ export default function Navbar() {
               </Link>
             ))}
             {user && <Link to="/profile" onClick={() => setOpen(false)} className="text-sm font-medium text-muted-foreground hover:text-primary">My Profile</Link>}
+            {user && isApproved && <Link to="/my-submissions" onClick={() => setOpen(false)} className="text-sm font-medium text-muted-foreground hover:text-primary">My Submissions</Link>}
             {user && !isAdmin && (
               <button
                 onClick={() => { setOpen(false); setShowDeleteDialog(true); }}
@@ -204,7 +205,6 @@ export default function Navbar() {
                 Delete My Account
               </button>
             )}
-            {user && isApproved && <Link to="/my-submissions" onClick={() => setOpen(false)} className="text-sm font-medium text-muted-foreground hover:text-primary">My Submissions</Link>}
             {!isLoading && !user && <Button size="sm" onClick={() => loginWithRedirect()}>Sign In</Button>}
             {user && <Button size="sm" variant="outline" onClick={() => logout()}>Sign Out</Button>}
           </div>
