@@ -235,7 +235,37 @@ function EnhancedRegistrationForm({ eventId, event, onSuccess }: {
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState('');
   const [uploading, setUploading] = useState(false);
+  const [successInfo, setSuccessInfo] = useState<{ entryPassId: string } | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  if (successInfo) {
+    return (
+      <div className="rounded-xl border-2 border-green-200 bg-green-50 p-6 text-center space-y-4">
+        <div className="w-14 h-14 rounded-full bg-green-100 flex items-center justify-center mx-auto">
+          <CheckCircle2 size={28} className="text-green-600" />
+        </div>
+        <h3 className="text-lg font-bold text-green-800">Registration Submitted Successfully!</h3>
+        <p className="text-sm text-green-700 leading-relaxed max-w-md mx-auto">
+          Your registration is now <span className="font-semibold">pending approval</span> by the Event Registration Approver (ERA).
+          Once approved, you can download or view your <span className="font-semibold">QR Code entry pass</span> to carry while going to the event.
+        </p>
+        <div className="bg-white/70 rounded-lg border border-green-200 p-3 inline-block">
+          <p className="text-xs text-muted-foreground mb-0.5">Entry Pass ID</p>
+          <p className="font-mono font-bold text-foreground">{successInfo.entryPassId}</p>
+        </div>
+        <div className="pt-2">
+          <Link to="/events">
+            <Button variant="outline" size="sm" className="gap-1.5 border-green-300 text-green-700 hover:bg-green-100">
+              <Ticket size={14} /> Go to My Registrations
+            </Button>
+          </Link>
+        </div>
+        <p className="text-xs text-green-600/80">
+          You can also check your registration status anytime from the <span className="font-medium">Events</span> page.
+        </p>
+      </div>
+    );
+  }
 
   if (!user) {
     return (
@@ -262,7 +292,7 @@ function EnhancedRegistrationForm({ eventId, event, onSuccess }: {
     try {
       const { fileUrl } = await uploadFile({ data: file, filename: file.name });
       const res = await registerForEventEnhanced({ eventId, paymentScreenshotUrl: fileUrl, foodPreference: foodPreference as 'Veg' | 'Non-Veg', numberOfPeople });
-      toast.success('Registration submitted! Pending approval.');
+      setSuccessInfo({ entryPassId: res.entryPassId });
       onSuccess({
         id: '', eventId, eventTitle: event.eventTitle ?? '', eventDate: event.eventDate ?? '',
         eventLocation: event.location ?? '', status: 'Pending', entryPassId: res.entryPassId,
