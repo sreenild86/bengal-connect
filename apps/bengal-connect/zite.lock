@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "generatedAt": "2026-04-30T10:28:06.471Z",
+  "generatedAt": "2026-05-01T06:54:57.116Z",
   "integrations": {
     "bengali-community": {
       "idMappings": {
@@ -24,7 +24,8 @@
           "FormSubmissions": "t9aexXpksQE",
           "CustomRoles": "t6z2Qr4YqJK",
           "PageConfigs": "trYNvC7SKEV",
-          "PageFields": "tgPKr2YU7Vr"
+          "PageFields": "tgPKr2YU7Vr",
+          "PageChatMessages": "tnizaj9Bbgw"
         },
         "fields": {
           "Users": {
@@ -209,6 +210,15 @@
             "options": "fj4F1qaXYGt",
             "required": "f9hj98qbENQ",
             "sortOrder": "fj7UKNPcAaH"
+          },
+          "PageChatMessages": {
+            "messageContent": "fgptyQr9Lvv",
+            "pageId": "fsQg4cromeX",
+            "senderEmail": "f5pYDmc1acD",
+            "senderName": "faRCas3gyZY",
+            "senderPhotoUrl": "f9SEXH7P3iR",
+            "senderUserId": "f92UAdfmvjS",
+            "sentAt": "fjVSYKHqmzd"
           }
         }
       }

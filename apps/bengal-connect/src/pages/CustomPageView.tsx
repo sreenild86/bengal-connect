@@ -26,8 +26,9 @@ import { toast } from 'sonner';
 import {
   CheckCircle2, Lock, LogIn, Music, Video, Upload, X, FileAudio, FileVideo,
   Users, Search, ChevronRight, Briefcase, ArrowLeft, UserCircle2, Plus,
-  Pencil, Trash2, LayoutGrid, Download, Link2, ExternalLink, ImageIcon,
+  Pencil, Trash2, LayoutGrid, Download, Link2, ExternalLink, ImageIcon, MessageCircle,
 } from 'lucide-react';
+import PageChatPanel from '@/components/PageChatPanel';
 
 type PageData = GetCustomPageOutputType;
 type Field = PageData['fields'][0];
@@ -994,7 +995,7 @@ function MemberDirectoryLayoutWrapper({ slug, page, fields, user, loginWithRedir
   const [selectedMember, setSelectedMember] = useState<PageMember | null>(null);
   const [mobileView, setMobileView] = useState<'list' | 'detail'>('list');
   const [search, setSearch] = useState('');
-  const [activeTab, setActiveTab] = useState<'members' | 'board'>('members');
+  const [activeTab, setActiveTab] = useState<'members' | 'board' | 'chat'>('members');
   const theme = detectTheme(page.pageName);
 
   const loadMembers = (s: string) => {
@@ -1084,11 +1085,20 @@ function MemberDirectoryLayoutWrapper({ slug, page, fields, user, loginWithRedir
             className={`flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${activeTab === 'board' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
             <LayoutGrid size={14} />Submissions Board
           </button>
+          <button
+            onClick={() => setActiveTab('chat')}
+            className={`flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${activeTab === 'chat' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
+            <MessageCircle size={14} />Members Chat
+          </button>
         </div>
       </div>
 
       {/* Tab content */}
-      {activeTab === 'board' ? (
+      {activeTab === 'chat' ? (
+        <div className="flex-1 min-h-0">
+          <PageChatPanel slug={slug} loginWithRedirect={loginWithRedirect} />
+        </div>
+      ) : activeTab === 'board' ? (
         <div className="flex-1 min-h-0 overflow-y-auto">
           <AllSubmissionsBoard slug={slug} fields={fields} currentUserEmail={user?.email} isAdmin={user?.role === 'Admin'} />
         </div>

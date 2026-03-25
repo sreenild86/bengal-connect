@@ -1,0 +1,79 @@
+import { z } from 'zod';
+import { createEndpoint, PageConfigs, Members, PageChatMessages, ZiteError } from 'zite-integrations-backend-sdk';
+
+function parseRoles(raw?: string): string[] {
+  try { return JSON.parse(raw ?? '[]') as string[]; } catch { return []; }
+}
+
+export default createEndpoint({
+  description: 'Send a chat message on a custom page (authenticated, access-controlled)',
+  authenticated: true,
+  inputSchema: z.object({ slug: z.string(), content: z.string() }),
+  outputSchema: z.object({
+    message: z.object({
+      id: z.string(),
+      content: z.string(),
+      senderEmail: z.string(),
+      senderName: z.string(),
+      senderPhotoUrl: z.string(),
+      senderUserId: z.string(),
+      sentAt: z.string(),
+    }),
+  }),
+  execute: async ({ input, context }) => {
+    const trimmed = input.content.trim();
+    if (!trimmed) throw new ZiteError({ code: 'BAD_REQUEST', message: 'Message cannot be empty' });
+    if (trimmed.length > 2000) throw new ZiteError({ code: 'BAD_REQUEST', message: 'Message is too long (max 2000 characters)' });
+
+    const page = await PageConfigs.findOne({ filters: { slug: input.slug } });
+    if (!page || !page.active) throw new ZiteError({ code: 'NOT_FOUND', message: 'Page not found' });
+
+    const allowedRoles = parseRoles(page.allowedRoles);
+    const isPublic = allowedRoles.includes('Public');
+
+    let hasAccess = isPublic;
+    if (!hasAccess) {
+      if (context.user.role === 'Admin') {
+        hasAccess = true;
+      } else {
+        const viewer = await Members.findOne({ filters: { email: context.user.email } });
+        const viewerRoles = [context.user.role ?? 'Member'];
+        if (viewer?.customRole) {
+          viewer.customRole.split(',').map((s: string) => s.trim()).filter(Boolean).forEach((r: string) => viewerRoles.push(r));
+        }
+        hasAccess = allowedRoles.length === 0 || allowedRoles.some(r => viewerRoles.includes(r));
+      }
+    }
+    if (!hasAccess) throw new ZiteError({ code: 'FORBIDDEN', message: 'You do not have access to this page chat' });
+
+    // Get member info for name/photo
+    const member = await Members.findOne({ filters: { email: context.user.email } });
+    const senderName = member?.fullName ?? context.user.firstName ?? context.user.email;
+    const senderPhotoUrl = member?.profilePhoto?.[0]?.url ?? '';
+    const sentAt = new Date().toISOString();
+
+    const created = await PageChatMessages.create({
+      record: {
+        messageContent: trimmed,
+        pageId: page.id,
+        senderEmail: context.user.email,
+        senderName,
+        senderPhotoUrl,
+        senderUserId: context.user.id,
+        sentAt,
+      },
+    });
+
+    return {
+      message: {
+        id: created.id,
+        content: trimmed,
+        senderEmail: context.user.email,
+        senderName,
+        senderPhotoUrl,
+        senderUserId: context.user.id,
+        sentAt,
+      },
+    };
+  },
+});
