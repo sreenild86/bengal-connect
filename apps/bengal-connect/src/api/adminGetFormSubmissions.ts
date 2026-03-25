@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { createEndpoint, FormSubmissions, Forms, Members, ZiteError } from 'zite-integrations-backend-sdk';
+import { createEndpoint, FormSubmissions, Forms, Members, PageConfigs, ZiteError } from 'zite-integrations-backend-sdk';
 
 export default createEndpoint({
   description: 'Get form submissions for admin review, optionally filtered by formId',
@@ -34,8 +34,19 @@ export default createEndpoint({
     if (context.user.role !== 'Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
 
     const filters: Record<string, unknown> = {};
-    if (input.formId) filters.formId = input.formId;
     if (input.status && input.status !== 'all') filters.status = input.status;
+
+    // Fetch PageConfig IDs to exclude Custom Page submissions
+    const { records: pageConfigRecords } = await PageConfigs.findAll({ limit: 500, fields: ['id'] });
+    const pageConfigIds = pageConfigRecords.map(p => p.id);
+
+    if (input.formId) {
+      // Specific form requested — use it directly (only from Forms table)
+      filters.formId = input.formId;
+    } else if (pageConfigIds.length > 0) {
+      // Exclude any submission whose formId belongs to a Custom Page
+      filters.formId = { notIn: pageConfigIds };
+    }
 
     const [{ records, hasMore }, { records: formRecords }, { records: members }] = await Promise.all([
       FormSubmissions.findAll({ filters, limit: input.limit ?? 100, offset: input.offset ?? 0 }),
