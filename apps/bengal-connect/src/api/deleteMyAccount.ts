@@ -7,7 +7,7 @@ export default createEndpoint({
   inputSchema: z.object({}),
   outputSchema: z.object({ success: z.boolean() }),
   execute: async ({ context }) => {
-    if (context.user.role === 'Admin') {
+    if ((context.user.role === 'Admin' || context.user.role === 'Super Admin')) {
       throw new ZiteError({ code: 'FORBIDDEN', message: 'Admin accounts cannot be deleted this way.' });
     }
 

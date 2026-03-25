@@ -195,7 +195,7 @@ export default function StoriesPage() {
             <p className="text-xs text-muted-foreground hidden sm:block">Real stories from our Bongo Buddies ✨</p>
           </div>
         </div>
-        {user?.role === 'Member' || user?.role === 'Admin' ? (
+        {user?.role === 'Member' || user?.role === 'Admin' || user?.role === 'Super Admin' ? (
           <Button asChild size="sm"><Link to="/stories/submit"><PenLine size={14} className="mr-1.5" />Share</Link></Button>
         ) : (
           <Button variant="outline" size="sm" asChild><Link to="/register">Join to Share</Link></Button>

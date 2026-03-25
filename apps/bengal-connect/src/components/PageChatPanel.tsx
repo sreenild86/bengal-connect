@@ -91,7 +91,7 @@ export default function PageChatPanel({ slug, loginWithRedirect, triggerMention,
   const scrollRef = useRef<HTMLDivElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const isAdmin = user?.role === 'Admin';
+  const isAdmin = user?.role === 'Admin' || user?.role === 'Super Admin';
 
   const mentionSuggestions = useMemo(() => {
     const q = mentionQuery.trim().toLowerCase();

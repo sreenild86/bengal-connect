@@ -14,7 +14,7 @@ export default createEndpoint({
     })),
   }),
   execute: async ({ context }) => {
-    if (context.user.role !== 'Admin') {
+    if (context.user.role !== 'Admin' && context.user.role !== 'Super Admin') {
       throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
     }
     const { records: folders } = await MediaFolders.findAll({

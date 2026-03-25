@@ -10,7 +10,7 @@ export default createEndpoint({
   }),
   outputSchema: z.object({ success: z.boolean(), mediaDeleted: z.number() }),
   execute: async ({ input, context }) => {
-    if (context.user.role !== 'Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
+    if (context.user.role !== 'Admin' && context.user.role !== 'Super Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
 
     let mediaDeleted = 0;
     if (input.withMedia) {

@@ -333,7 +333,7 @@ export default function RegisterPage() {
 
   useEffect(() => {
     if (!user) return;
-    if (user.role === 'Member' || user.role === 'Admin') { navigate('/profile', { replace: true }); return; }
+    if (user.role === 'Member' || user.role === 'Admin' || user.role === 'Super Admin') { navigate('/profile', { replace: true }); return; }
     setStr('email', user.email);
     if (user.firstName) setStr('fullName', [user.firstName, user.lastName].filter(Boolean).join(' '));
     getMyProfile({}).then(profile => {

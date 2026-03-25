@@ -115,7 +115,7 @@ export default createEndpoint({
     referrers: z.array(z.object({ label: z.string(), count: z.number() })),
   }),
   execute: async ({ context }) => {
-    if (context.user.role !== 'Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
+    if (context.user.role !== 'Admin' && context.user.role !== 'Super Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
 
     const { records: all } = await Telemetry.findAll({ limit: 2000 });
 

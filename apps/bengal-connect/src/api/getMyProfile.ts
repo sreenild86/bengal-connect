@@ -28,7 +28,7 @@ export default createEndpoint({
   }),
   execute: async ({ context }) => {
     const { email, role } = context.user;
-    const isAdmin = role === 'Admin';
+    const isAdmin = role === 'Admin' || role === 'Super Admin';
 
     const [member, rolesResult] = await Promise.all([
       Members.findOne({ filters: { email } }),

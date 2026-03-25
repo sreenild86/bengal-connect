@@ -33,11 +33,11 @@ export default createEndpoint({
     const offset = input.offset ?? 0;
     const roleFilter = input.roleFilter?.trim() ?? '';
     const callerEmail = context.user.email;
-    const isAdmin = context.user.role === 'Admin';
+    const isAdmin = (context.user.role === 'Admin' || context.user.role === 'Super Admin');
 
     const [rolesResult, adminUsersResult] = await Promise.all([
       CustomRoles.findAll({ limit: 200 }),
-      Users.findAll({ filters: { role: 'Admin' }, limit: 500, fields: ['email'] }),
+      Users.findAll({ filters: { role: { in: ['Admin', 'Super Admin'] } }, limit: 500, fields: ['email'] }),
     ]);
 
     const validRoleMap = new Map(rolesResult.records.map(r => [r.roleName ?? '', r.color ?? 'blue']));

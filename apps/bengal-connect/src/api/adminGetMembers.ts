@@ -26,7 +26,7 @@ export default createEndpoint({
     })),
   }),
   execute: async ({ context }) => {
-    if (context.user.role !== 'Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
+    if (context.user.role !== 'Admin' && context.user.role !== 'Super Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
 
     // Paginate through all records (max 2000 per request)
     const allRecords: import('zite-integrations-backend-sdk').MembersRecordType[] = [];

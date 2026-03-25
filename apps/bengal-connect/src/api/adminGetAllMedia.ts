@@ -22,7 +22,7 @@ export default createEndpoint({
     })),
   }),
   execute: async ({ context }) => {
-    if (context.user.role !== 'Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
+    if (context.user.role !== 'Admin' && context.user.role !== 'Super Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
     const [mediaRes, foldersRes] = await Promise.all([Media.findAll({}), MediaFolders.findAll({})]);
     const media = mediaRes.records.map(m => ({
       ...m,

@@ -86,10 +86,10 @@ export default function AdminPage() {
     }).catch(() => toast.error('Failed to load admin data')).finally(() => setLoading(false));
   };
 
-  useEffect(() => { if (user?.role === 'Admin') loadData(); }, [user]);
+  useEffect(() => { if (user?.role === 'Admin' || user?.role === 'Super Admin') loadData(); }, [user]);
 
   if (isLoading || !user) return null;
-  if (user.role !== 'Admin') return (
+  if (user.role !== 'Admin' && user.role !== 'Super Admin') return (
     <div className="container mx-auto px-4 py-20 text-center">
       <p className="text-muted-foreground text-lg">Access denied. Admins only.</p>
     </div>

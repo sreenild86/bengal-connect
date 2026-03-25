@@ -28,7 +28,7 @@ export default createEndpoint({
     media: z.array(mediaSchema),
   }),
   execute: async ({ context }) => {
-    if (context.user.role !== 'Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
+    if (context.user.role !== 'Admin' && context.user.role !== 'Super Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
     const [eventsRes, announcementsRes, mediaRes] = await Promise.all([
       Events.findAll({}),
       Announcements.findAll({}),

@@ -50,7 +50,7 @@ export default function SubmitStoryPage() {
 
   if (isLoading) return null;
 
-  if (!user || (user.role !== 'Member' && user.role !== 'Admin')) {
+  if (!user || (user.role !== 'Member' && user.role !== 'Admin' && user.role !== 'Super Admin')) {
     return (
       <div className="container mx-auto px-4 py-20 text-center max-w-md">
         <BookOpen size={40} className="mx-auto mb-4 text-muted-foreground/40" />

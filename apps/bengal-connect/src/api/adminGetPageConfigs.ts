@@ -27,7 +27,7 @@ export default createEndpoint({
   inputSchema: z.object({}),
   outputSchema: z.object({ configs: z.array(configShape) }),
   execute: async ({ context }) => {
-    if (context.user.role !== 'Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
+    if (context.user.role !== 'Admin' && context.user.role !== 'Super Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
     const result = await PageConfigs.findAll({ limit: 500 });
     return {
       configs: result.records.map(r => ({

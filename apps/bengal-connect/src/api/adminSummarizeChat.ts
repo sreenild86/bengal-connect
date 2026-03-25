@@ -51,7 +51,7 @@ export default createEndpoint({
   }),
   outputSchema: z.object({ summary: z.string(), messageCount: z.number(), dateRange: z.string() }),
   execute: async ({ input, context, stream }) => {
-    if (context.user.role !== 'Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
+    if (context.user.role !== 'Admin' && context.user.role !== 'Super Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
 
     const lines = input.chatText.split('\n');
     const messages: ParsedMessage[] = [];

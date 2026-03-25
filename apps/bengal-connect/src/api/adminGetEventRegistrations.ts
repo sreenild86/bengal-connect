@@ -28,7 +28,7 @@ export default createEndpoint({
     })),
   }),
   execute: async ({ input, context }) => {
-    if (context.user.role !== 'Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
+    if (context.user.role !== 'Admin' && context.user.role !== 'Super Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
 
     const [eventsRes, regsRes] = await Promise.all([
       Events.findAll({ limit: 500 }),

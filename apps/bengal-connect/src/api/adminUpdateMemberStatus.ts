@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { createEndpoint, Members, Users, ZiteError } from 'zite-integrations-backend-sdk';
+import { createEndpoint, Members, Users, AdminActivityLog, ZiteError } from 'zite-integrations-backend-sdk';
 
 export default createEndpoint({
   description: 'Update member status (admin only). Approves/rejects members and manages their User account access accordingly.',
@@ -10,7 +10,7 @@ export default createEndpoint({
   }),
   outputSchema: z.object({ success: z.boolean() }),
   execute: async ({ input, context }) => {
-    if (context.user.role !== 'Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
+    if (context.user.role !== 'Admin' && context.user.role !== 'Super Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
 
     await Members.update({ id: input.id, record: { status: input.status } });
 
@@ -37,6 +37,21 @@ export default createEndpoint({
         }
       }
     }
+
+    // Log activity
+    const actorName = [context.user.firstName, context.user.lastName].filter(Boolean).join(' ') || context.user.email;
+    AdminActivityLog.create({
+      record: {
+        action: `Member ${input.status}`,
+        actorName,
+        actorEmail: context.user.email,
+        actorRole: context.user.role ?? 'Admin',
+        targetType: 'Member',
+        targetName: member?.fullName ?? member?.email ?? input.id,
+        details: `Changed member status to "${input.status}"`,
+        performedAt: new Date().toISOString(),
+      },
+    }).catch(() => {});
 
     return { success: true };
   },

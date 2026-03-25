@@ -40,7 +40,7 @@ export default createEndpoint({
 
     let hasAccess = isPublic;
     if (!hasAccess && context?.user) {
-      if (context.user.role === 'Admin') {
+      if ((context.user.role === 'Admin' || context.user.role === 'Super Admin')) {
         hasAccess = true;
       } else {
         const viewer = await Members.findOne({ filters: { email: context.user.email } });

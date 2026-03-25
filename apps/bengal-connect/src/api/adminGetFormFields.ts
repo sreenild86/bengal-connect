@@ -22,7 +22,7 @@ export default createEndpoint({
   inputSchema: z.object({ formId: z.string() }),
   outputSchema: z.object({ fields: z.array(fieldSchema) }),
   execute: async ({ input, context }) => {
-    if (context.user.role !== 'Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
+    if (context.user.role !== 'Admin' && context.user.role !== 'Super Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
     const result = await FormFields.findAll({ filters: { formId: input.formId }, limit: 200 });
     return {
       fields: result.records

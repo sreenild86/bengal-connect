@@ -28,6 +28,9 @@ const ADMIN_LINKS = [
   { to: '/admin', label: 'Admin' },
   { to: '/admin/telemetry', label: 'Telemetry' },
 ];
+const SUPER_ADMIN_LINKS = [
+  { to: '/admin/super', label: '👑 Super Admin' },
+];
 
 export default function Navbar() {
   const { user, isLoading, loginWithRedirect, logout } = useAuth();
@@ -61,7 +64,8 @@ export default function Navbar() {
   }, [user, isLoading]);
 
   const isApproved = memberStatus === 'Approved';
-  const isAdmin = user?.role === 'Admin';
+  const isAdmin = user?.role === 'Admin' || user?.role === 'Super Admin';
+  const isSuperAdmin = user?.role === 'Super Admin';
 
   const displayName = isApproved && memberFullName
     ? memberFullName.trim().split(/\s+/)[0]
@@ -136,6 +140,11 @@ export default function Navbar() {
                 {link.label}
               </Link>
             ))}
+            {isSuperAdmin && SUPER_ADMIN_LINKS.map(link => (
+              <Link key={link.to} to={link.to} className={`text-sm font-medium transition-colors hover:text-primary ${location.pathname === link.to ? 'text-primary' : 'text-muted-foreground'}`}>
+                {link.label}
+              </Link>
+            ))}
           </nav>
 
           {/* Right side */}
@@ -179,6 +188,7 @@ export default function Navbar() {
                     {isApproved && <DropdownMenuItem asChild><Link to="/my-submissions">My Submissions</Link></DropdownMenuItem>}
                     {isAdmin && <DropdownMenuItem asChild><Link to="/admin">Admin Panel</Link></DropdownMenuItem>}
                     {isAdmin && <DropdownMenuItem asChild><Link to="/admin/telemetry">Telemetry</Link></DropdownMenuItem>}
+                    {isSuperAdmin && <DropdownMenuItem asChild><Link to="/admin/super">👑 Super Admin</Link></DropdownMenuItem>}
                     <DropdownMenuItem onClick={() => logout()}>Sign Out</DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
@@ -205,9 +215,14 @@ export default function Navbar() {
                 {link.label}
               </Link>
             ))}
+            {isSuperAdmin && SUPER_ADMIN_LINKS.map(link => (
+              <Link key={link.to} to={link.to} onClick={() => setOpen(false)} className="text-sm font-medium text-muted-foreground hover:text-primary">
+                {link.label}
+              </Link>
+            ))}
             {user && <Link to="/profile" onClick={() => setOpen(false)} className="text-sm font-medium text-muted-foreground hover:text-primary">My Profile</Link>}
             {user && isApproved && <Link to="/my-submissions" onClick={() => setOpen(false)} className="text-sm font-medium text-muted-foreground hover:text-primary">My Submissions</Link>}
-            {user && !isAdmin && (
+            {user && !isAdmin && !isSuperAdmin && (
               <button
                 onClick={() => { setOpen(false); setShowDeleteDialog(true); }}
                 className="text-left text-sm font-medium text-destructive hover:opacity-80"

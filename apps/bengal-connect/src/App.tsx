@@ -9,6 +9,7 @@ import EventDetailPage from '@/pages/EventDetailPage';
 import MediaPage from '@/pages/MediaPage';
 import AnnouncementsPage from '@/pages/AnnouncementsPage';
 import AdminPage from '@/pages/AdminPage';
+import SuperAdminPage from '@/pages/SuperAdminPage';
 import TelemetryPage from '@/pages/TelemetryPage';
 import RegisterPage from '@/pages/RegisterPage';
 import ProfilePage from '@/pages/ProfilePage';
@@ -39,7 +40,7 @@ function AccessGatedRoute({ slug, children }: { slug: string; children: React.Re
   if (isLoading || navConfig === null) return <>{children}</>;
 
   // Admins always have access
-  if (user?.role === 'Admin') return <>{children}</>;
+  if (user?.role === 'Admin' || user?.role === 'Super Admin') return <>{children}</>;
 
   const isHidden = navConfig.hiddenSlugs.includes(slug);
   if (!isHidden) return <>{children}</>;
@@ -120,7 +121,7 @@ function AppContent() {
   const [gateState, setGateState] = useState<GateState>('idle');
   const [navConfig, setNavConfig] = useState<GetNavConfigOutputType | null>(null);
 
-  const isApproved = user?.role === 'Member' || user?.role === 'Admin';
+  const isApproved = user?.role === 'Member' || user?.role === 'Admin' || user?.role === 'Super Admin';
   const isOnRegisterPage = location.pathname === '/register';
 
   // Fetch nav config — deduplicated: only refetch when user identity actually changes
@@ -255,6 +256,7 @@ function AppContent() {
             <Route path="/members" element={<AccessGatedRoute slug="members"><MemberDirectoryPage /></AccessGatedRoute>} />
             <Route path="/admin" element={<AdminPage />} />
             <Route path="/admin/telemetry" element={<TelemetryPage />} />
+            <Route path="/admin/super" element={<SuperAdminPage />} />
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/forms/:formId" element={<FormPage />} />

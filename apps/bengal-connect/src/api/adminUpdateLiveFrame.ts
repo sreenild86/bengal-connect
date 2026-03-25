@@ -9,7 +9,7 @@ export default createEndpoint({
   }),
   outputSchema: z.object({ success: z.boolean() }),
   execute: async ({ input, context }) => {
-    if (context.user.role !== 'Admin') {
+    if (context.user.role !== 'Admin' && context.user.role !== 'Super Admin') {
       throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
     }
     const existing = await SiteSettings.findOne({ filters: { settingKey: 'liveCurrentFrameUrl' } });

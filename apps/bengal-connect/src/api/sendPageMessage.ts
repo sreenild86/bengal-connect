@@ -38,7 +38,7 @@ export default createEndpoint({
 
     // Special case: Member Directory chat — open to all approved logged-in members
     if (input.slug === MEMBER_DIRECTORY_SLUG) {
-      const hasAccess = context.user.role === 'Admin' || member?.status === 'Approved';
+      const hasAccess = (context.user.role === 'Admin' || context.user.role === 'Super Admin') || member?.status === 'Approved';
       if (!hasAccess) throw new ZiteError({ code: 'FORBIDDEN', message: 'Only approved members can chat here' });
       pageId = MEMBER_DIRECTORY_PAGE_ID;
     } else {
@@ -49,7 +49,7 @@ export default createEndpoint({
       const isPublic = allowedRoles.includes('Public');
       let hasAccess = isPublic;
       if (!hasAccess) {
-        if (context.user.role === 'Admin') {
+        if (context.user.role === 'Admin' || context.user.role === 'Super Admin') {
           hasAccess = true;
         } else {
           const viewerRoles = [context.user.role ?? 'Member'];

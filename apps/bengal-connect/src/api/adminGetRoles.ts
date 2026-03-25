@@ -9,7 +9,7 @@ export default createEndpoint({
     members: z.array(z.object({ id: z.string(), fullName: z.string(), email: z.string(), phone: z.string().optional(), customRoles: z.array(z.string()) })),
   }),
   execute: async ({ context }) => {
-    if (context.user.role !== 'Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
+    if (context.user.role !== 'Admin' && context.user.role !== 'Super Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
     const [rolesResult, membersResult] = await Promise.all([
       CustomRoles.findAll({ limit: 200 }),
       Members.findAll({ filters: { status: 'Approved' }, limit: 500 }),

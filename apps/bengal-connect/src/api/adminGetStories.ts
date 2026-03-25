@@ -21,7 +21,7 @@ export default createEndpoint({
   inputSchema: z.object({ status: z.string().optional() }),
   outputSchema: z.object({ stories: z.array(StorySchema) }),
   execute: async ({ input, context }) => {
-    if (context.user.role !== 'Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only.' });
+    if (context.user.role !== 'Admin' && context.user.role !== 'Super Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only.' });
 
     const filters: Record<string, unknown> = {};
     if (input.status && input.status !== 'All') filters.status = input.status;

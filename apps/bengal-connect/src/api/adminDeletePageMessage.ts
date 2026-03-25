@@ -7,7 +7,7 @@ export default createEndpoint({
   inputSchema: z.object({ messageId: z.string() }),
   outputSchema: z.object({ success: z.boolean() }),
   execute: async ({ input, context }) => {
-    if (context.user.role !== 'Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
+    if (context.user.role !== 'Admin' && context.user.role !== 'Super Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
 
     // Fetch the message first so we can match and clean up its mention records
     const message = await PageChatMessages.findOne({ id: input.messageId });

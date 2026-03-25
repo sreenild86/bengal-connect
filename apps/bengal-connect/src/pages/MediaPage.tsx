@@ -186,7 +186,7 @@ function CreateFolderDialog({ isAdmin, onClose, onSaved }: {
 // ── Main Page ─────────────────────────────────────────────────────────────────
 export default function MediaPage() {
   const { user, isLoading: authLoading } = useAuth();
-  const isAdmin = user?.role === 'Admin';
+  const isAdmin = user?.role === 'Admin' || user?.role === 'Super Admin';
 
   const [folders, setFolders] = useState<Folder[]>([]);
   const [currentItems, setCurrentItems] = useState<MediaItem[]>([]);

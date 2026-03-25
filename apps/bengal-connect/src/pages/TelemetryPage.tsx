@@ -111,11 +111,11 @@ export default function TelemetryPage() {
   };
 
   useEffect(() => {
-    if (user?.role === 'Admin') load();
+    if (user?.role === 'Admin' || user?.role === 'Super Admin') load();
   }, [user]);
 
   if (isLoading || !user) return null;
-  if (user.role !== 'Admin') {
+  if (user.role !== 'Admin' && user.role !== 'Super Admin') {
     return (
       <div className="container mx-auto px-4 py-20 text-center">
         <p className="text-muted-foreground">Access denied. Admins only.</p>

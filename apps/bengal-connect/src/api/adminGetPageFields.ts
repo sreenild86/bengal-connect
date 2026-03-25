@@ -17,7 +17,7 @@ export default createEndpoint({
   inputSchema: z.object({ pageId: z.string() }),
   outputSchema: z.object({ fields: z.array(fieldShape) }),
   execute: async ({ input, context }) => {
-    if (context.user.role !== 'Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
+    if (context.user.role !== 'Admin' && context.user.role !== 'Super Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
     const result = await PageFields.findAll({ filters: { pageId: input.pageId }, limit: 100 });
     const fields = result.records
       .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))

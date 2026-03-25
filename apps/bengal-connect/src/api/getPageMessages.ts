@@ -54,7 +54,7 @@ export default createEndpoint({
     if (input.slug === MEMBER_DIRECTORY_SLUG) {
       if (!context?.user) return { messages: [], hasAccess: false, pageId: MEMBER_DIRECTORY_PAGE_ID };
 
-      let hasAccess = context.user.role === 'Admin';
+      let hasAccess = (context.user.role === 'Admin' || context.user.role === 'Super Admin');
       if (!hasAccess) {
         const member = await Members.findOne({ filters: { email: context.user.email } });
         hasAccess = member?.status === 'Approved';
@@ -80,7 +80,7 @@ export default createEndpoint({
 
     let hasAccess = isPublic;
     if (!hasAccess && context?.user) {
-      if (context.user.role === 'Admin') {
+      if (context.user.role === 'Admin' || context.user.role === 'Super Admin') {
         hasAccess = true;
       } else {
         const viewer = await Members.findOne({ filters: { email: context.user.email } });

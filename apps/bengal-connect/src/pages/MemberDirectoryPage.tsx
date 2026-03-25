@@ -362,7 +362,7 @@ export default function MemberDirectoryPage() {
 
   useEffect(() => {
     if (!user) return;
-    if (user.role === 'Admin') { setMemberStatus('Approved'); setStatusLoading(false); return; }
+    if (user.role === 'Admin' || user.role === 'Super Admin') { setMemberStatus('Approved'); setStatusLoading(false); return; }
     getMyProfile({})
       .then(p => setMemberStatus(p.status))
       .catch(() => setMemberStatus(undefined))
@@ -491,7 +491,7 @@ export default function MemberDirectoryPage() {
     );
   }
 
-  const isAdmin = user?.role === 'Admin';
+  const isAdmin = user?.role === 'Admin' || user?.role === 'Super Admin';
 
   const listProps = {
     members, loading, loadingMore, total, search, selectedId,

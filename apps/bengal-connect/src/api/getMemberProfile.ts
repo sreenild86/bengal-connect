@@ -25,7 +25,7 @@ export default createEndpoint({
     const [m, rolesResult, adminUsers] = await Promise.all([
       Members.findOne({ id: input.memberId }),
       CustomRoles.findAll({ limit: 200 }),
-      Users.findAll({ filters: { role: 'Admin' }, limit: 500, fields: ['email'] }),
+      Users.findAll({ filters: { role: { in: ['Admin', 'Super Admin'] } }, limit: 500, fields: ['email'] }),
     ]);
 
     if (!m || m.status !== 'Approved') {

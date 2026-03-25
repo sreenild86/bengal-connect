@@ -1125,7 +1125,7 @@ function MemberDirectoryLayoutWrapper({ slug, page, fields, user, loginWithRedir
         </div>
       ) : activeTab === 'board' ? (
         <div className="flex-1 min-h-0 overflow-y-auto">
-          <AllSubmissionsBoard slug={slug} fields={fields} isAdmin={user?.role === 'Admin'} />
+          <AllSubmissionsBoard slug={slug} fields={fields} isAdmin={user?.role === 'Admin' || user?.role === 'Super Admin'} />
         </div>
       ) : (
         <>

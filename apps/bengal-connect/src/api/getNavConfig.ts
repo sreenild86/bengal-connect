@@ -42,7 +42,7 @@ export default createEndpoint({
 
     for (const config of configs) {
       const allowedRoles = parseRoles(config.allowedRoles);
-      const hasAccess = context!.user.role === 'Admin' || allowedRoles.length === 0 || allowedRoles.some(r => userRoles.includes(r));
+      const hasAccess = (context!.user.role === 'Admin' || context!.user.role === 'Super Admin') || allowedRoles.length === 0 || allowedRoles.some(r => userRoles.includes(r));
 
       if (config.isCustomPage) {
         if (hasAccess && config.slug) customPages.push({ slug: config.slug, pageName: config.pageName ?? '', icon: config.icon, sortOrder: config.sortOrder });

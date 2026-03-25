@@ -33,7 +33,7 @@ export default createEndpoint({
     allEvents: z.array(z.object({ id: z.string(), eventTitle: z.string().optional() })),
   }),
   execute: async ({ context }) => {
-    if (context.user.role !== 'Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
+    if (context.user.role !== 'Admin' && context.user.role !== 'Super Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
 
     const [foldersRes, mediaRes, eventsRes] = await Promise.all([
       MediaFolders.findAll({}),
