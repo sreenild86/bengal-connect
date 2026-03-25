@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
-import { ClipboardList, Eye, CheckCircle2, Clock, RefreshCw, Search } from 'lucide-react';
+import { ClipboardList, Eye, CheckCircle2, Clock, RefreshCw, Search, ImageIcon, ExternalLink } from 'lucide-react';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import AdminTable from '@/components/admin/AdminTable';
@@ -17,6 +17,44 @@ type FormOption = AdminGetFormSubmissionsOutputType['forms'][0];
 function parseResponses(raw?: string): Record<string, string> {
   if (!raw) return {};
   try { return JSON.parse(raw) as Record<string, string>; } catch { return {}; }
+}
+
+function isImageUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return /\.(png|jpe?g|gif|webp|svg|bmp|avif)(\?.*)?$/i.test(url.pathname) ||
+      url.hostname.includes('zite.com') || url.hostname.includes('zite.so') ||
+      url.hostname.includes('uploads.');
+  } catch { return false; }
+}
+
+function ResponseValue({ value }: { value: string }) {
+  if (!value) return <span className="italic text-muted-foreground">—</span>;
+
+  if (isImageUrl(value)) {
+    return (
+      <div className="space-y-2 mt-1">
+        <img
+          src={value}
+          alt="Uploaded screenshot"
+          className="max-w-full rounded-lg border border-border shadow-sm object-contain max-h-72"
+          onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
+        />
+        <a
+          href={value}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1.5 text-xs text-primary hover:underline"
+        >
+          <ExternalLink size={11} />Open full size
+        </a>
+      </div>
+    );
+  }
+
+  return (
+    <p className="text-sm text-foreground whitespace-pre-wrap break-words">{value}</p>
+  );
 }
 
 const COLUMNS = ['formName', 'submittedByName', 'submittedByEmail', 'submittedAt', 'status'];
@@ -68,12 +106,11 @@ function SubmissionDetailDialog({ submission, open, onClose, onMarkReviewed }: {
             <p className="text-sm text-muted-foreground text-center py-4">No response data recorded.</p>
           ) : entries.map(([key, value]) => (
             <div key={key} className="rounded-lg border border-border bg-muted/30 px-4 py-3">
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">
+              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1 flex items-center gap-1.5">
+                {isImageUrl(value) && <ImageIcon size={11} />}
                 {key.replace(/([A-Z])/g, ' $1').replace(/_/g, ' ').trim()}
               </p>
-              <p className="text-sm text-foreground whitespace-pre-wrap break-words">
-                {value || <span className="italic text-muted-foreground">—</span>}
-              </p>
+              <ResponseValue value={value} />
             </div>
           ))}
         </div>
