@@ -27,8 +27,6 @@ export default function App() {
         </main>
         <footer className="border-t border-border py-6 text-center text-sm text-muted-foreground">
           <p>© {new Date().getFullYear()} BBB Community · Built with ❤️ for the culture</p>
-          <img className="w-full h-full object-cover"
-            src="https://uploads.zite.com/orgid-525266/zite-uploads/7leyc5rnts/xhdGwcOt6d4NMlB6KHQ1SD0qmwCfhoJF_png-clipart-whatsapp-computer-icons-android-whatsapp-cdr-logo.png" className="w-full h-full object-cover"/>
         </footer>
         <Toaster />
       </div>
