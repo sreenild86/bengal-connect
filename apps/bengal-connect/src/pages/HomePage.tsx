@@ -57,7 +57,7 @@ export default function HomePage() {
           <img
             src="https://uploads.zite.com/orgid-525266/zite-uploads/7leyc5rnts/T4MxzzUBXMCKXCuf1FfPkkWjhwoILS6N_WhatsApp_Image_2026-03-29_at_13.38.32.jpeg"
             alt="Bongo Buddies Bengaluru logo"
-            className="h-11 w-11 rounded-full"
+            className="w-full h-full object-cover"
           />
           <h1 className='md:text-6xl font-bold text-white mb-3 drop-shadow-lg text-5xl'>বঙ্গ বাডিজ ইন বেঙ্গালুরু</h1>
           {currentSlide && <>
