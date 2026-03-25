@@ -110,7 +110,7 @@ export function ScoreboardContent({ details, compact }: { details: Details; comp
   const liveFixtures = fixtures.filter(f => f.status === 'Live');
   const completedFixtures = fixtures.filter(f => f.status === 'Completed').sort((a, b) => b.matchNumber - a.matchNumber);
   const upcomingFixtures = fixtures.filter(f => f.status === 'Upcoming').sort((a, b) => a.matchNumber - b.matchNumber);
-  const sortedTeams = [...teams].sort((a, b) => b.points - a.points || (b.wins - b.losses) - (a.wins - a.losses));
+  const sortedTeams = [...teams].sort((a, b) => b.points - a.points || (b.goalsFor - b.goalsAgainst) - (a.goalsFor - a.goalsAgainst) || b.goalsFor - a.goalsFor);
 
   return (
     <div className="space-y-6">
@@ -213,7 +213,7 @@ function PointsTableSection({ teams }: { teams: Team[] }) {
       </h3>
       <div className="grid gap-5 md:grid-cols-2">
         {groups.map(g => {
-          const groupTeams = teams.filter(t => t.group === g).sort((a, b) => b.points - a.points || (b.wins - b.losses) - (a.wins - a.losses));
+          const groupTeams = teams.filter(t => t.group === g).sort((a, b) => b.points - a.points || (b.goalsFor - b.goalsAgainst) - (a.goalsFor - a.goalsAgainst) || b.goalsFor - a.goalsFor);
           return (
             <div key={g}>
               <p className="text-xs font-bold uppercase tracking-wider text-primary mb-2">{g}</p>
@@ -236,31 +236,44 @@ function PointsTableSection({ teams }: { teams: Team[] }) {
 function GroupTable({ teams }: { teams: Team[] }) {
   return (
     <div className="rounded-xl border border-border overflow-hidden bg-card">
-      <table className="w-full text-sm">
-        <thead className="bg-muted/60">
-          <tr>
-            <th className="px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide">#</th>
-            <th className="px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide">Team</th>
-            <th className="px-3 py-2 text-center text-xs font-semibold uppercase tracking-wide">W</th>
-            <th className="px-3 py-2 text-center text-xs font-semibold uppercase tracking-wide">L</th>
-            <th className="px-3 py-2 text-center text-xs font-semibold uppercase tracking-wide">Pts</th>
-          </tr>
-        </thead>
-        <tbody>
-          {teams.map((tm, i) => (
-            <tr key={tm.id} className={`border-t border-border ${i === 0 ? 'bg-primary/5' : ''}`}>
-              <td className="px-3 py-2 font-medium text-muted-foreground">{i + 1}</td>
-              <td className="px-3 py-2">
-                <p className="font-semibold text-foreground">{tm.teamName}</p>
-                {tm.captain && <p className="text-[10px] text-muted-foreground">C: {tm.captain}</p>}
-              </td>
-              <td className="px-3 py-2 text-center font-semibold text-green-600">{tm.wins}</td>
-              <td className="px-3 py-2 text-center font-semibold text-destructive">{tm.losses}</td>
-              <td className="px-3 py-2 text-center font-black text-primary text-lg">{tm.points}</td>
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead className="bg-muted/60">
+            <tr>
+              <th className="px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide">#</th>
+              <th className="px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide">Team</th>
+              <th className="px-3 py-2 text-center text-xs font-semibold uppercase tracking-wide">W</th>
+              <th className="px-3 py-2 text-center text-xs font-semibold uppercase tracking-wide">D</th>
+              <th className="px-3 py-2 text-center text-xs font-semibold uppercase tracking-wide">L</th>
+              <th className="px-3 py-2 text-center text-xs font-semibold uppercase tracking-wide">GF</th>
+              <th className="px-3 py-2 text-center text-xs font-semibold uppercase tracking-wide">GA</th>
+              <th className="px-3 py-2 text-center text-xs font-semibold uppercase tracking-wide">GD</th>
+              <th className="px-3 py-2 text-center text-xs font-semibold uppercase tracking-wide">Pts</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {teams.map((tm, i) => {
+              const gd = tm.goalsFor - tm.goalsAgainst;
+              return (
+                <tr key={tm.id} className={`border-t border-border ${i === 0 ? 'bg-primary/5' : ''}`}>
+                  <td className="px-3 py-2 font-medium text-muted-foreground">{i + 1}</td>
+                  <td className="px-3 py-2">
+                    <p className="font-semibold text-foreground">{tm.teamName}</p>
+                    {tm.captain && <p className="text-[10px] text-muted-foreground">C: {tm.captain}</p>}
+                  </td>
+                  <td className="px-3 py-2 text-center font-semibold text-green-600">{tm.wins}</td>
+                  <td className="px-3 py-2 text-center font-semibold text-muted-foreground">{tm.draws}</td>
+                  <td className="px-3 py-2 text-center font-semibold text-destructive">{tm.losses}</td>
+                  <td className="px-3 py-2 text-center tabular-nums">{tm.goalsFor}</td>
+                  <td className="px-3 py-2 text-center tabular-nums">{tm.goalsAgainst}</td>
+                  <td className={`px-3 py-2 text-center font-semibold tabular-nums ${gd > 0 ? 'text-green-600' : gd < 0 ? 'text-destructive' : 'text-muted-foreground'}`}>{gd > 0 ? `+${gd}` : gd}</td>
+                  <td className="px-3 py-2 text-center font-black text-primary text-lg">{tm.points}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

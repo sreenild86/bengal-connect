@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "generatedAt": "2026-07-25T06:05:31.089Z",
+  "generatedAt": "2026-07-25T06:14:39.741Z",
   "integrations": {
     "bengali-community": {
       "idMappings": {
@@ -360,7 +360,10 @@
             "losses": "f6a7L1ZjNFe",
             "points": "fcCwJKBK6vK",
             "createdAt": "f67vyW7Ywpv",
-            "group": "f5gEVZTrEhx"
+            "group": "f5gEVZTrEhx",
+            "draws": "fqeFdujbZuj",
+            "goalsFor": "fo5EJGhE6us",
+            "goalsAgainst": "f4Vj1JCNCzd"
           },
           "TournamentFixtures": {
             "matchTitle": "ftUmABF7o2f",

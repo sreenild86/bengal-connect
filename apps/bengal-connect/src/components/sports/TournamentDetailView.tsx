@@ -111,12 +111,18 @@ export default function TournamentDetailView({ tournamentId, isLoggedIn }: { tou
                     <th className="px-4 py-3 text-left font-semibold text-xs uppercase tracking-wide text-foreground">Team</th>
                     <th className="px-4 py-3 text-left font-semibold text-xs uppercase tracking-wide text-foreground">Captain</th>
                     <th className="px-4 py-3 text-center font-semibold text-xs uppercase tracking-wide text-foreground">W</th>
+                    <th className="px-4 py-3 text-center font-semibold text-xs uppercase tracking-wide text-foreground">D</th>
                     <th className="px-4 py-3 text-center font-semibold text-xs uppercase tracking-wide text-foreground">L</th>
+                    <th className="px-4 py-3 text-center font-semibold text-xs uppercase tracking-wide text-foreground">GF</th>
+                    <th className="px-4 py-3 text-center font-semibold text-xs uppercase tracking-wide text-foreground">GA</th>
+                    <th className="px-4 py-3 text-center font-semibold text-xs uppercase tracking-wide text-foreground">GD</th>
                     <th className="px-4 py-3 text-center font-semibold text-xs uppercase tracking-wide text-foreground">Pts</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {teams.map((tm, i) => (
+                  {teams.map((tm, i) => {
+                    const gd = tm.goalsFor - tm.goalsAgainst;
+                    return (
                     <tr key={tm.id} className={`border-t border-border ${i === 0 ? 'bg-primary/5' : ''}`}>
                       <td className="px-4 py-3 font-medium">{i + 1}</td>
                       <td className="px-4 py-3">
@@ -125,10 +131,15 @@ export default function TournamentDetailView({ tournamentId, isLoggedIn }: { tou
                       </td>
                       <td className="px-4 py-3 text-muted-foreground">{tm.captain || '—'}</td>
                       <td className="px-4 py-3 text-center font-medium text-green-600">{tm.wins}</td>
+                      <td className="px-4 py-3 text-center font-medium text-muted-foreground">{tm.draws}</td>
                       <td className="px-4 py-3 text-center font-medium text-red-500">{tm.losses}</td>
+                      <td className="px-4 py-3 text-center tabular-nums">{tm.goalsFor}</td>
+                      <td className="px-4 py-3 text-center tabular-nums">{tm.goalsAgainst}</td>
+                      <td className={`px-4 py-3 text-center font-semibold tabular-nums ${gd > 0 ? 'text-green-600' : gd < 0 ? 'text-red-500' : 'text-muted-foreground'}`}>{gd > 0 ? `+${gd}` : gd}</td>
                       <td className="px-4 py-3 text-center font-bold text-primary">{tm.points}</td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

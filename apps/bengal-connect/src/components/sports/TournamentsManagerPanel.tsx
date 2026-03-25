@@ -538,7 +538,7 @@ function ParticipantsTab({ participants, tournamentId, isAdmin, onRefresh }: { p
 function TeamsTab({ teams, tournamentId, participants, onRefresh }: { teams: Team[]; tournamentId: string; participants: Participant[]; onRefresh: () => void }) {
   const [editing, setEditing] = useState<Team | null | 'new'>(null);
   const [deleting, setDeleting] = useState<Team | null>(null);
-  const [form, setForm] = useState({ teamName: '', selectedPlayerIds: [] as string[], captain: '', wins: 0, losses: 0, points: 0, group: '' });
+  const [form, setForm] = useState({ teamName: '', selectedPlayerIds: [] as string[], captain: '', wins: 0, draws: 0, losses: 0, points: 0, goalsFor: 0, goalsAgainst: 0, group: '' });
   const [saving, setSaving] = useState(false);
   const [playerSearch, setPlayerSearch] = useState('');
 
@@ -555,11 +555,11 @@ function TeamsTab({ teams, tournamentId, participants, onRefresh }: { teams: Tea
     setEditing(t);
     setPlayerSearch('');
     if (t === 'new') {
-      setForm({ teamName: '', selectedPlayerIds: [], captain: '', wins: 0, losses: 0, points: 0, group: '' });
+      setForm({ teamName: '', selectedPlayerIds: [], captain: '', wins: 0, draws: 0, losses: 0, points: 0, goalsFor: 0, goalsAgainst: 0, group: '' });
     } else {
       const existingNames = t.playerNames.split(',').map(n => n.trim().toLowerCase()).filter(Boolean);
       const matchedIds = participants.filter(p => existingNames.includes((p.memberName ?? '').toLowerCase())).map(p => p.id);
-      setForm({ teamName: t.teamName, selectedPlayerIds: matchedIds, captain: t.captain, wins: t.wins, losses: t.losses, points: t.points, group: t.group ?? '' });
+      setForm({ teamName: t.teamName, selectedPlayerIds: matchedIds, captain: t.captain, wins: t.wins, draws: (t as any).draws ?? 0, losses: t.losses, points: t.points, goalsFor: (t as any).goalsFor ?? 0, goalsAgainst: (t as any).goalsAgainst ?? 0, group: t.group ?? '' });
     }
   };
 
@@ -581,7 +581,7 @@ function TeamsTab({ teams, tournamentId, participants, onRefresh }: { teams: Tea
       await adminSaveTournamentTeam({
         id: editing !== 'new' ? (editing as Team).id : undefined,
         tournamentId, teamName: form.teamName, playerNames, captain: form.captain,
-        wins: form.wins, losses: form.losses, points: form.points, group: form.group || undefined,
+        wins: form.wins, draws: form.draws, losses: form.losses, points: form.wins * 3 + form.draws, goalsFor: form.goalsFor, goalsAgainst: form.goalsAgainst, group: form.group || undefined,
       });
       toast.success('Team saved'); setEditing(null); onRefresh();
     } catch { toast.error('Failed'); } finally { setSaving(false); }
@@ -616,7 +616,7 @@ function TeamsTab({ teams, tournamentId, participants, onRefresh }: { teams: Tea
                   <p className="font-semibold">{t.teamName}</p>
                   {t.group && <span className="text-[10px] font-medium bg-accent/20 text-accent-foreground px-1.5 py-0.5 rounded-full">{t.group}</span>}
                 </div>
-                <p className="text-xs text-muted-foreground">Captain: {t.captain || '—'} · W:{t.wins} L:{t.losses} Pts:{t.points}</p>
+                <p className="text-xs text-muted-foreground">Captain: {t.captain || '—'} · W:{t.wins} D:{(t as any).draws ?? 0} L:{t.losses} GF:{(t as any).goalsFor ?? 0} GA:{(t as any).goalsAgainst ?? 0} Pts:{t.points}</p>
                 {t.playerNames && (
                   <div className="flex flex-wrap gap-1 mt-1.5">
                     {t.playerNames.split(',').map((name, i) => (
@@ -713,8 +713,15 @@ function TeamsTab({ teams, tournamentId, participants, onRefresh }: { teams: Tea
               </Field>
               <div className="grid grid-cols-3 gap-2">
                 <Field label="Wins"><Input type="number" value={form.wins} onChange={e => setForm(p => ({ ...p, wins: Number(e.target.value) }))} /></Field>
+                <Field label="Draws"><Input type="number" value={form.draws} onChange={e => setForm(p => ({ ...p, draws: Number(e.target.value) }))} /></Field>
                 <Field label="Losses"><Input type="number" value={form.losses} onChange={e => setForm(p => ({ ...p, losses: Number(e.target.value) }))} /></Field>
-                <Field label="Points"><Input type="number" value={form.points} onChange={e => setForm(p => ({ ...p, points: Number(e.target.value) }))} /></Field>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <Field label="Goals For"><Input type="number" value={form.goalsFor} onChange={e => setForm(p => ({ ...p, goalsFor: Number(e.target.value) }))} /></Field>
+                <Field label="Goals Against"><Input type="number" value={form.goalsAgainst} onChange={e => setForm(p => ({ ...p, goalsAgainst: Number(e.target.value) }))} /></Field>
+              </div>
+              <div className="rounded-md bg-muted/50 px-3 py-2">
+                <p className="text-xs text-muted-foreground">Points: <span className="font-bold text-foreground">{form.wins * 3 + form.draws}</span> <span className="text-[10px]">(W×3 + D×1)</span></p>
               </div>
               <div className="flex gap-2"><Button className="flex-1" onClick={handleSave} disabled={saving}>{saving ? 'Saving…' : 'Save'}</Button><Button variant="outline" onClick={() => setEditing(null)}>Cancel</Button></div>
             </div>
@@ -729,11 +736,41 @@ function TeamsTab({ teams, tournamentId, participants, onRefresh }: { teams: Tea
   );
 }
 
-// ─── Fixtures Tab ─────────────────────────────────────────────────
+// ─── Fixtures Tab — inline score editing ──────────────────────────
 function FixturesTab({ fixtures, teams, tournamentId, onRefresh }: { fixtures: Fixture[]; teams: Team[]; tournamentId: string; onRefresh: () => void }) {
   const [editing, setEditing] = useState<Fixture | null | 'new'>(null);
   const [form, setForm] = useState({ matchTitle: '', teamA: '', teamB: '', matchDate: '', venue: '', scoreA: '', scoreB: '', status: 'Upcoming', result: '', matchNumber: 0 });
   const [saving, setSaving] = useState(false);
+
+  // Inline score editing state
+  const [inlineEdits, setInlineEdits] = useState<Record<string, { scoreA: string; scoreB: string; result: string; status: string }>>({});
+  const [savingInline, setSavingInline] = useState<string | null>(null);
+
+  const startInlineEdit = (f: Fixture) => {
+    setInlineEdits(prev => ({ ...prev, [f.id]: { scoreA: f.scoreA, scoreB: f.scoreB, result: f.result, status: f.status } }));
+  };
+
+  const cancelInlineEdit = (id: string) => {
+    setInlineEdits(prev => { const n = { ...prev }; delete n[id]; return n; });
+  };
+
+  const saveInlineEdit = async (f: Fixture) => {
+    const edit = inlineEdits[f.id];
+    if (!edit) return;
+    setSavingInline(f.id);
+    try {
+      await adminSaveTournamentFixture({
+        id: f.id, tournamentId, matchTitle: f.matchTitle || `${f.teamA} vs ${f.teamB}`,
+        teamA: f.teamA, teamB: f.teamB, matchDate: f.matchDate || undefined,
+        venue: f.venue, scoreA: edit.scoreA, scoreB: edit.scoreB,
+        status: edit.status, result: edit.result, matchNumber: f.matchNumber,
+      });
+      toast.success('Score updated');
+      cancelInlineEdit(f.id);
+      onRefresh();
+    } catch { toast.error('Failed to update'); }
+    finally { setSavingInline(null); }
+  };
 
   const openEdit = (f: Fixture | 'new') => {
     setEditing(f);
@@ -763,21 +800,96 @@ function FixturesTab({ fixtures, teams, tournamentId, onRefresh }: { fixtures: F
       {fixtures.length === 0 ? (
         <div className="text-center py-10 text-muted-foreground border border-dashed rounded-xl">No fixtures yet</div>
       ) : (
-        <div className="space-y-2">
-          {fixtures.map(f => (
-            <div key={f.id} className="flex items-center gap-3 p-3 rounded-xl border border-border bg-card cursor-pointer hover:border-primary/40" onClick={() => openEdit(f)}>
-              <span className="text-xs text-muted-foreground font-mono w-8">#{f.matchNumber}</span>
-              <div className="flex-1 flex items-center gap-2">
-                <span className="font-semibold text-sm">{f.teamA}</span>
-                {f.scoreA && <span className="text-primary font-bold">{f.scoreA}</span>}
-                <span className="text-xs text-muted-foreground">vs</span>
-                {f.scoreB && <span className="text-primary font-bold">{f.scoreB}</span>}
-                <span className="font-semibold text-sm">{f.teamB}</span>
-              </div>
-              <StatusBadge status={f.status} />
-              <Pencil size={12} className="text-muted-foreground" />
-            </div>
-          ))}
+        <div className="rounded-xl border border-border overflow-hidden bg-card">
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-muted/60">
+                <tr>
+                  <th className="px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide w-10">#</th>
+                  <th className="px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide">Team A</th>
+                  <th className="px-3 py-2 text-center text-xs font-semibold uppercase tracking-wide w-20">Score</th>
+                  <th className="px-3 py-2 text-center text-xs font-semibold uppercase tracking-wide w-6">vs</th>
+                  <th className="px-3 py-2 text-center text-xs font-semibold uppercase tracking-wide w-20">Score</th>
+                  <th className="px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide">Team B</th>
+                  <th className="px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide w-24">Status</th>
+                  <th className="px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide">Result</th>
+                  <th className="px-3 py-2 text-right text-xs font-semibold uppercase tracking-wide w-28">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {fixtures.map(f => {
+                  const inEdit = inlineEdits[f.id];
+                  const isSaving = savingInline === f.id;
+                  return (
+                    <tr key={f.id} className="border-t border-border hover:bg-muted/30 transition-colors">
+                      <td className="px-3 py-2 font-mono text-xs text-muted-foreground">{f.matchNumber}</td>
+                      <td className="px-3 py-2 font-semibold">{f.teamA}</td>
+                      <td className="px-3 py-2 text-center">
+                        {inEdit ? (
+                          <input type="text" value={inEdit.scoreA} onChange={e => setInlineEdits(prev => ({ ...prev, [f.id]: { ...prev[f.id], scoreA: e.target.value } }))}
+                            className="w-16 text-center text-sm font-bold rounded border border-input bg-background px-1 py-0.5 focus:outline-none focus:ring-1 focus:ring-ring" />
+                        ) : (
+                          <span className="font-bold text-primary tabular-nums">{f.scoreA || '—'}</span>
+                        )}
+                      </td>
+                      <td className="px-3 py-2 text-center text-xs text-muted-foreground">vs</td>
+                      <td className="px-3 py-2 text-center">
+                        {inEdit ? (
+                          <input type="text" value={inEdit.scoreB} onChange={e => setInlineEdits(prev => ({ ...prev, [f.id]: { ...prev[f.id], scoreB: e.target.value } }))}
+                            className="w-16 text-center text-sm font-bold rounded border border-input bg-background px-1 py-0.5 focus:outline-none focus:ring-1 focus:ring-ring" />
+                        ) : (
+                          <span className="font-bold text-primary tabular-nums">{f.scoreB || '—'}</span>
+                        )}
+                      </td>
+                      <td className="px-3 py-2 font-semibold">{f.teamB}</td>
+                      <td className="px-3 py-2">
+                        {inEdit ? (
+                          <select value={inEdit.status} onChange={e => setInlineEdits(prev => ({ ...prev, [f.id]: { ...prev[f.id], status: e.target.value } }))}
+                            className="text-xs rounded border border-input bg-background px-1.5 py-1 focus:outline-none focus:ring-1 focus:ring-ring">
+                            <option value="Upcoming">Upcoming</option>
+                            <option value="Live">Live</option>
+                            <option value="Completed">Completed</option>
+                          </select>
+                        ) : (
+                          <StatusBadge status={f.status} />
+                        )}
+                      </td>
+                      <td className="px-3 py-2">
+                        {inEdit ? (
+                          <input type="text" value={inEdit.result} onChange={e => setInlineEdits(prev => ({ ...prev, [f.id]: { ...prev[f.id], result: e.target.value } }))}
+                            placeholder="e.g. Team A won"
+                            className="w-full text-xs rounded border border-input bg-background px-2 py-1 focus:outline-none focus:ring-1 focus:ring-ring" />
+                        ) : (
+                          <span className="text-xs text-muted-foreground">{f.result || '—'}</span>
+                        )}
+                      </td>
+                      <td className="px-3 py-2 text-right">
+                        {inEdit ? (
+                          <div className="flex gap-1 justify-end">
+                            <Button size="sm" variant="default" className="h-7 text-xs px-2" disabled={isSaving} onClick={() => saveInlineEdit(f)}>
+                              {isSaving ? '…' : 'Save'}
+                            </Button>
+                            <Button size="sm" variant="ghost" className="h-7 text-xs px-2" disabled={isSaving} onClick={() => cancelInlineEdit(f.id)}>
+                              Cancel
+                            </Button>
+                          </div>
+                        ) : (
+                          <div className="flex gap-1 justify-end">
+                            <Button size="sm" variant="outline" className="h-7 text-xs px-2 gap-1" onClick={() => startInlineEdit(f)}>
+                              <Pencil size={11} /> Score
+                            </Button>
+                            <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => openEdit(f)}>
+                              <Pencil size={11} />
+                            </Button>
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 
@@ -823,10 +935,10 @@ function FixturesTab({ fixtures, teams, tournamentId, onRefresh }: { fixtures: F
                 </Select>
               </Field>
               <div className="grid grid-cols-2 gap-3">
-                <Field label="Score A"><Input value={form.scoreA} onChange={e => setForm(p => ({ ...p, scoreA: e.target.value }))} placeholder="e.g. 165/7" /></Field>
-                <Field label="Score B"><Input value={form.scoreB} onChange={e => setForm(p => ({ ...p, scoreB: e.target.value }))} placeholder="e.g. 142/10" /></Field>
+                <Field label="Score A"><Input value={form.scoreA} onChange={e => setForm(p => ({ ...p, scoreA: e.target.value }))} placeholder="e.g. 2" /></Field>
+                <Field label="Score B"><Input value={form.scoreB} onChange={e => setForm(p => ({ ...p, scoreB: e.target.value }))} placeholder="e.g. 1" /></Field>
               </div>
-              <Field label="Result"><Input value={form.result} onChange={e => setForm(p => ({ ...p, result: e.target.value }))} placeholder="e.g. Team A won by 23 runs" /></Field>
+              <Field label="Result"><Input value={form.result} onChange={e => setForm(p => ({ ...p, result: e.target.value }))} placeholder="e.g. Team A won 2-1" /></Field>
               <div className="flex gap-2"><Button className="flex-1" onClick={handleSave} disabled={saving}>{saving ? 'Saving…' : 'Save'}</Button><Button variant="outline" onClick={() => setEditing(null)}>Cancel</Button></div>
             </div>
           </DialogContent>
