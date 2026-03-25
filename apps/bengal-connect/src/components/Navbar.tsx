@@ -24,6 +24,7 @@ const ALL_BASE_LINKS = [
   { slug: 'announcements', to: '/announcements', label: 'Announcements' },
   { slug: 'community-rules', to: '/community-rules', label: 'Community Rules' },
   { slug: 'influencers', to: '/influencers', label: 'Influencers' },
+  { slug: 'sports', to: '/sports', label: 'Sports' },
 ];
 
 const ADMIN_LINKS = [
@@ -94,6 +95,11 @@ export default function Navbar() {
     }
     // My Influencer Status (for all logged-in users)
     items.push({ to: '/influencer', label: '🌟 My Influencer Status' });
+    // Sports Organiser (for admins and organiser roles)
+    const isSportsOrganiser = customRoleNames.some(r => r.toLowerCase().includes('organiser') || r.toLowerCase().includes('organizer') || r.toUpperCase().includes('TO'));
+    if (hasVolunteerAccess || isSportsOrganiser) {
+      items.push({ to: '/sports/organise', label: '🏆 Sports Organiser' });
+    }
     // Custom pages (from navConfig — already filtered by role on the backend)
     for (const cp of customPageLinks) {
       items.push({ to: cp.to, label: cp.label });
@@ -116,6 +122,7 @@ export default function Navbar() {
         { to: '/announcements', label: 'Announcements' },
         { to: '/community-rules', label: 'Community Rules' },
         { to: '/influencers', label: 'Influencers' },
+        { to: '/sports', label: 'Sports' },
       ];
     }
     if (user) {
@@ -187,6 +194,11 @@ export default function Navbar() {
                   <DropdownMenuItem asChild>
                     <Link to="/influencer" className="gap-2">🌟 My Influencer Status</Link>
                   </DropdownMenuItem>
+                  {(isAdmin || customRoleNames.some(r => r.toLowerCase().includes('organiser') || r.toLowerCase().includes('organizer') || r.toUpperCase().includes('TO'))) && (
+                    <DropdownMenuItem asChild>
+                      <Link to="/sports/organise" className="gap-2">🏆 Sports Organiser</Link>
+                    </DropdownMenuItem>
+                  )}
                   {customPageLinks.length > 0 && <DropdownMenuSeparator />}
                   {customPageLinks.map(cp => (
                     <DropdownMenuItem key={cp.to} asChild>
@@ -291,6 +303,11 @@ export default function Navbar() {
                 <Link to="/influencer" onClick={() => setOpen(false)} className="text-sm font-medium text-muted-foreground hover:text-primary pl-3">
                   🌟 My Influencer Status
                 </Link>
+                {(isAdmin || customRoleNames.some(r => r.toLowerCase().includes('organiser') || r.toLowerCase().includes('organizer') || r.toUpperCase().includes('TO'))) && (
+                  <Link to="/sports/organise" onClick={() => setOpen(false)} className="text-sm font-medium text-muted-foreground hover:text-primary pl-3">
+                    🏆 Sports Organiser
+                  </Link>
+                )}
                 {customPageLinks.map(cp => (
                   <Link key={cp.to} to={cp.to} onClick={() => setOpen(false)} className="text-sm font-medium text-muted-foreground hover:text-primary pl-3">
                     {cp.label}

@@ -94,6 +94,8 @@ const BUILTIN_PAGES = [
   { name: 'Public Influencers', slug: 'influencers', path: '/influencers', icon: '💫' },
   { name: 'Volunteer Dashboard', slug: 'volunteer', path: '/volunteer', icon: '🤝' },
   { name: 'Forms', slug: 'forms', path: '/forms', icon: '📃' },
+  { name: 'Sports Arena', slug: 'sports', path: '/sports', icon: '🏆' },
+  { name: 'Sports Organiser', slug: 'sports-organise', path: '/sports/organise', icon: '🏅' },
 ];
 
 const FIELD_TYPES = [

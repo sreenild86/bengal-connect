@@ -23,6 +23,8 @@ import CustomPageView from '@/pages/CustomPageView';
 import CommunityRulesPage from '@/pages/CommunityRulesPage';
 import InfluencerPage from '@/pages/InfluencerPage';
 import PublicInfluencersPage from '@/pages/PublicInfluencersPage';
+import SportsPage from '@/pages/SportsPage';
+import SportsOrganiserPage from '@/pages/SportsOrganiserPage';
 import PageBackground from '@/components/PageBackground';
 import PublicChatbot from '@/components/PublicChatbot';
 import BirthdayOverlay from '@/components/BirthdayOverlay';
@@ -318,6 +320,8 @@ function AppContent() {
             <Route path="/community-rules" element={<CommunityRulesPage />} />
             <Route path="/influencer" element={<InfluencerPage />} />
             <Route path="/influencers" element={<PublicInfluencersPage />} />
+            <Route path="/sports" element={<SportsPage />} />
+            <Route path="/sports/organise" element={<SportsOrganiserPage />} />
             <Route path="/pages/:slug" element={<CustomPageView />} />
           </Routes>
         </main>

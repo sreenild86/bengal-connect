@@ -1,0 +1,506 @@
+import { useEffect, useState, useCallback } from 'react';
+import {
+  getSports, getTournaments, adminSaveTournament, adminDeleteTournament,
+  adminGetTournamentParticipants, adminUpdateParticipantStatus,
+  adminSaveTournamentTeam, adminDeleteTournamentTeam,
+  adminSaveTournamentFixture, getTournamentDetails,
+} from 'zite-endpoints-sdk';
+import type { GetSportsOutputType, GetTournamentsOutputType, GetTournamentDetailsOutputType, AdminGetTournamentParticipantsOutputType } from 'zite-endpoints-sdk';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Skeleton } from '@/components/ui/skeleton';
+import { toast } from 'sonner';
+import { Plus, Pencil, Trash2, Users, Swords, Medal, Settings, CheckCircle2, XCircle, Trophy, ChevronLeft } from 'lucide-react';
+
+type Sport = GetSportsOutputType['sports'][0];
+type Tournament = GetTournamentsOutputType['tournaments'][0];
+type Participant = AdminGetTournamentParticipantsOutputType['participants'][0];
+type Team = GetTournamentDetailsOutputType['teams'][0];
+type Fixture = GetTournamentDetailsOutputType['fixtures'][0];
+
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const STATUSES = ['Draft','Registration Open','Registration Closed','In Progress','Completed'];
+
+export default function TournamentsManagerPanel() {
+  const [sports, setSports] = useState<Sport[]>([]);
+  const [tournaments, setTournaments] = useState<Tournament[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [editing, setEditing] = useState<Tournament | null | 'new'>(null);
+  const [managing, setManaging] = useState<Tournament | null>(null);
+  const [deleting, setDeleting] = useState<Tournament | null>(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [s, t] = await Promise.all([getSports({}), getTournaments({ includeAll: true })]);
+      setSports(s.sports);
+      setTournaments(t.tournaments);
+    } catch { toast.error('Failed to load'); }
+    finally { setLoading(false); }
+  }, []);
+
+  useEffect(() => { load(); }, [load]);
+
+  const handleDelete = async () => {
+    if (!deleting) return;
+    try { await adminDeleteTournament({ id: deleting.id }); toast.success('Tournament deleted'); load(); }
+    catch { toast.error('Failed'); }
+    setDeleting(null);
+  };
+
+  if (loading) return <div className="space-y-3">{[1,2,3].map(i => <Skeleton key={i} className="h-20 rounded-xl" />)}</div>;
+
+  if (managing) {
+    return <TournamentManager tournament={managing} sports={sports} onBack={() => { setManaging(null); load(); }} />;
+  }
+
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-4">
+        <p className="text-sm text-muted-foreground">{tournaments.length} tournament{tournaments.length !== 1 ? 's' : ''}</p>
+        <Button size="sm" onClick={() => setEditing('new')}><Plus size={14} className="mr-1.5" /> Create Tournament</Button>
+      </div>
+
+      {tournaments.length === 0 ? (
+        <div className="text-center py-12 border border-dashed border-border rounded-xl text-muted-foreground">
+          <Trophy size={36} className="mx-auto mb-3 opacity-30" />
+          <p>No tournaments yet. Create your first one!</p>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {tournaments.map(t => (
+            <div key={t.id} className="flex items-center gap-4 p-4 rounded-xl border border-border bg-card">
+              <span className="text-2xl">{t.sportEmoji}</span>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <p className="font-semibold">{t.tournamentName}</p>
+                  <StatusBadge status={t.status} />
+                </div>
+                <p className="text-xs text-muted-foreground">{t.sportName} · {t.month} {t.year} · {t.participantCount} participants · {t.teamCount} teams</p>
+              </div>
+              <div className="flex gap-1 shrink-0">
+                <Button variant="ghost" size="icon" className="h-8 w-8" title="Manage" onClick={() => setManaging(t)}><Settings size={14} /></Button>
+                <Button variant="ghost" size="icon" className="h-8 w-8" title="Edit" onClick={() => setEditing(t)}><Pencil size={14} /></Button>
+                <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" title="Delete" onClick={() => setDeleting(t)}><Trash2 size={14} /></Button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {editing !== null && (
+        <TournamentFormDialog initial={editing === 'new' ? undefined : editing} sports={sports} onSave={() => { setEditing(null); load(); }} onClose={() => setEditing(null)} />
+      )}
+
+      <AlertDialog open={!!deleting} onOpenChange={o => !o && setDeleting(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader><AlertDialogTitle>Delete "{deleting?.tournamentName}"?</AlertDialogTitle><AlertDialogDescription>All associated teams, fixtures, and participants will be permanently removed.</AlertDialogDescription></AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">Delete</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}
+
+function StatusBadge({ status }: { status: string }) {
+  const colors: Record<string, string> = {
+    'Draft': 'bg-muted text-muted-foreground',
+    'Registration Open': 'bg-green-100 text-green-700',
+    'Registration Closed': 'bg-orange-100 text-orange-700',
+    'In Progress': 'bg-blue-100 text-blue-700',
+    'Completed': 'bg-muted text-muted-foreground',
+  };
+  return <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${colors[status] ?? 'bg-muted text-muted-foreground'}`}>{status}</span>;
+}
+
+// ─── Tournament Form ──────────────────────────────────────────────
+function TournamentFormDialog({ initial, sports, onSave, onClose }: { initial?: Tournament; sports: Sport[]; onSave: () => void; onClose: () => void }) {
+  const [form, setForm] = useState({
+    tournamentName: initial?.tournamentName ?? '',
+    sportId: initial?.sportId ?? (sports[0]?.id ?? ''),
+    year: initial?.year ?? new Date().getFullYear(),
+    month: initial?.month ?? MONTHS[new Date().getMonth()],
+    status: initial?.status ?? 'Draft',
+    description: initial?.description ?? '',
+    maxParticipants: initial?.maxParticipants ?? 0,
+    venue: initial?.venue ?? '',
+    startDate: initial?.startDate ?? '',
+    endDate: initial?.endDate ?? '',
+  });
+  const [saving, setSaving] = useState(false);
+
+  const handle = async () => {
+    if (!form.tournamentName.trim()) { toast.error('Tournament name is required'); return; }
+    setSaving(true);
+    try {
+      await adminSaveTournament({ id: initial?.id, ...form });
+      toast.success(initial ? 'Tournament updated!' : 'Tournament created!');
+      onSave();
+    } catch (e: any) { toast.error(e.message || 'Failed'); }
+    finally { setSaving(false); }
+  };
+
+  const up = (k: string, v: unknown) => setForm(p => ({ ...p, [k]: v }));
+
+  return (
+    <Dialog open onOpenChange={o => !o && onClose()}>
+      <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
+        <DialogHeader><DialogTitle>{initial ? 'Edit Tournament' : 'Create Tournament'}</DialogTitle></DialogHeader>
+        <div className="space-y-3">
+          <Field label="Tournament Name *"><Input value={form.tournamentName} onChange={e => up('tournamentName', e.target.value)} /></Field>
+          <Field label="Sport *">
+            <Select value={form.sportId} onValueChange={v => up('sportId', v)}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>{sports.map(s => <SelectItem key={s.id} value={s.id}>{s.emoji} {s.sportName}</SelectItem>)}</SelectContent>
+            </Select>
+          </Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Year"><Input type="number" value={form.year} onChange={e => up('year', Number(e.target.value))} /></Field>
+            <Field label="Month">
+              <Select value={form.month} onValueChange={v => up('month', v)}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>{MONTHS.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent>
+              </Select>
+            </Field>
+          </div>
+          <Field label="Status">
+            <Select value={form.status} onValueChange={v => up('status', v)}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>{STATUSES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
+            </Select>
+          </Field>
+          <Field label="Description"><Textarea value={form.description} onChange={e => up('description', e.target.value)} rows={2} className="resize-none" /></Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Max Participants (0 = unlimited)"><Input type="number" value={form.maxParticipants} onChange={e => up('maxParticipants', Number(e.target.value))} /></Field>
+            <Field label="Venue"><Input value={form.venue} onChange={e => up('venue', e.target.value)} /></Field>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Start Date"><Input type="date" value={form.startDate} onChange={e => up('startDate', e.target.value)} /></Field>
+            <Field label="End Date"><Input type="date" value={form.endDate} onChange={e => up('endDate', e.target.value)} /></Field>
+          </div>
+          <div className="flex gap-2 pt-2">
+            <Button className="flex-1" onClick={handle} disabled={saving}>{saving ? 'Saving…' : 'Save'}</Button>
+            <Button variant="outline" onClick={onClose}>Cancel</Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return <div><label className="text-xs font-medium text-muted-foreground mb-1 block">{label}</label>{children}</div>;
+}
+
+// ─── Tournament Manager (participants, teams, fixtures) ───────────
+function TournamentManager({ tournament, sports, onBack }: { tournament: Tournament; sports: Sport[]; onBack: () => void }) {
+  const [participants, setParticipants] = useState<Participant[]>([]);
+  const [details, setDetails] = useState<GetTournamentDetailsOutputType | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const loadAll = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [p, d] = await Promise.all([
+        adminGetTournamentParticipants({ tournamentId: tournament.id }),
+        getTournamentDetails({ tournamentId: tournament.id }),
+      ]);
+      setParticipants(p.participants);
+      setDetails(d);
+    } catch { toast.error('Failed to load'); }
+    finally { setLoading(false); }
+  }, [tournament.id]);
+
+  useEffect(() => { loadAll(); }, [loadAll]);
+
+  if (loading) return <div className="space-y-3">{[1,2,3].map(i => <Skeleton key={i} className="h-20 rounded-xl" />)}</div>;
+
+  return (
+    <div>
+      <Button variant="ghost" className="mb-4 gap-1.5" onClick={onBack}><ChevronLeft size={14} /> Back to Tournaments</Button>
+      <div className="flex items-center gap-3 mb-6">
+        <span className="text-3xl">{tournament.sportEmoji}</span>
+        <div>
+          <h2 className="text-xl font-bold">{tournament.tournamentName}</h2>
+          <p className="text-sm text-muted-foreground">{tournament.sportName} · {tournament.month} {tournament.year}</p>
+        </div>
+        <StatusBadge status={tournament.status} />
+      </div>
+
+      <Tabs defaultValue="participants">
+        <TabsList className="mb-4">
+          <TabsTrigger value="participants" className="gap-1.5"><Users size={13} /> Participants ({participants.length})</TabsTrigger>
+          <TabsTrigger value="teams" className="gap-1.5"><Medal size={13} /> Teams ({details?.teams.length ?? 0})</TabsTrigger>
+          <TabsTrigger value="fixtures" className="gap-1.5"><Swords size={13} /> Fixtures ({details?.fixtures.length ?? 0})</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="participants">
+          <ParticipantsTab participants={participants} tournamentId={tournament.id} onRefresh={loadAll} />
+        </TabsContent>
+        <TabsContent value="teams">
+          <TeamsTab teams={details?.teams ?? []} tournamentId={tournament.id} onRefresh={loadAll} />
+        </TabsContent>
+        <TabsContent value="fixtures">
+          <FixturesTab fixtures={details?.fixtures ?? []} teams={details?.teams ?? []} tournamentId={tournament.id} onRefresh={loadAll} />
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}
+
+// ─── Participants Tab ─────────────────────────────────────────────
+function ParticipantsTab({ participants, tournamentId, onRefresh }: { participants: Participant[]; tournamentId: string; onRefresh: () => void }) {
+  const [updating, setUpdating] = useState<string | null>(null);
+
+  const handleStatus = async (id: string, status: 'Approved' | 'Rejected') => {
+    setUpdating(id);
+    try { await adminUpdateParticipantStatus({ id, status }); toast.success(`Participant ${status.toLowerCase()}`); onRefresh(); }
+    catch { toast.error('Failed'); }
+    finally { setUpdating(null); }
+  };
+
+  if (participants.length === 0) return <div className="text-center py-10 text-muted-foreground">No participants registered yet</div>;
+
+  return (
+    <div className="rounded-xl border border-border overflow-hidden bg-card">
+      <table className="w-full text-sm">
+        <thead className="bg-muted/60">
+          <tr>
+            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-foreground">Name</th>
+            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-foreground">Phone</th>
+            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-foreground">Location</th>
+            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-foreground">Status</th>
+            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-foreground">Entry Pass</th>
+            <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-foreground">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {participants.map(p => (
+            <tr key={p.id} className="border-t border-border">
+              <td className="px-4 py-3">
+                <p className="font-medium">{p.memberName}</p>
+                <p className="text-xs text-muted-foreground">{p.memberEmail}</p>
+              </td>
+              <td className="px-4 py-3 text-muted-foreground">{p.phone || '—'}</td>
+              <td className="px-4 py-3 text-muted-foreground">{p.location || '—'}</td>
+              <td className="px-4 py-3"><StatusBadge status={p.status} /></td>
+              <td className="px-4 py-3 font-mono text-xs">{p.entryPassId || '—'}</td>
+              <td className="px-4 py-3 text-right">
+                {p.status === 'Pending' && (
+                  <div className="flex gap-1 justify-end">
+                    <Button size="sm" variant="outline" className="h-7 text-xs gap-1 text-green-600" disabled={updating === p.id} onClick={() => handleStatus(p.id, 'Approved')}>
+                      <CheckCircle2 size={11} /> Approve
+                    </Button>
+                    <Button size="sm" variant="outline" className="h-7 text-xs gap-1 text-red-500" disabled={updating === p.id} onClick={() => handleStatus(p.id, 'Rejected')}>
+                      <XCircle size={11} /> Reject
+                    </Button>
+                  </div>
+                )}
+                {p.status !== 'Pending' && (
+                  <div className="flex gap-1 justify-end">
+                    <Button size="sm" variant="ghost" className="h-7 text-xs gap-1" disabled={updating === p.id} onClick={() => handleStatus(p.id, p.status === 'Approved' ? 'Rejected' : 'Approved')}>
+                      {p.status === 'Approved' ? 'Revoke' : 'Approve'}
+                    </Button>
+                  </div>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+// ─── Teams Tab ────────────────────────────────────────────────────
+function TeamsTab({ teams, tournamentId, onRefresh }: { teams: Team[]; tournamentId: string; onRefresh: () => void }) {
+  const [editing, setEditing] = useState<Team | null | 'new'>(null);
+  const [deleting, setDeleting] = useState<Team | null>(null);
+  const [form, setForm] = useState({ teamName: '', playerNames: '', captain: '', wins: 0, losses: 0, points: 0 });
+  const [saving, setSaving] = useState(false);
+
+  const openEdit = (t: Team | 'new') => {
+    setEditing(t);
+    setForm(t === 'new' ? { teamName: '', playerNames: '', captain: '', wins: 0, losses: 0, points: 0 } : { teamName: t.teamName, playerNames: t.playerNames, captain: t.captain, wins: t.wins, losses: t.losses, points: t.points });
+  };
+
+  const handleSave = async () => {
+    if (!form.teamName.trim()) { toast.error('Team name required'); return; }
+    setSaving(true);
+    try {
+      await adminSaveTournamentTeam({ id: editing !== 'new' ? (editing as Team).id : undefined, tournamentId, ...form });
+      toast.success('Team saved'); setEditing(null); onRefresh();
+    } catch { toast.error('Failed'); } finally { setSaving(false); }
+  };
+
+  const handleDelete = async () => {
+    if (!deleting) return;
+    try { await adminDeleteTournamentTeam({ id: deleting.id }); toast.success('Deleted'); onRefresh(); } catch { toast.error('Failed'); }
+    setDeleting(null);
+  };
+
+  return (
+    <div>
+      <div className="flex justify-end mb-3">
+        <Button size="sm" onClick={() => openEdit('new')}><Plus size={14} className="mr-1" /> Add Team</Button>
+      </div>
+      {teams.length === 0 ? (
+        <div className="text-center py-10 text-muted-foreground border border-dashed rounded-xl">No teams yet</div>
+      ) : (
+        <div className="space-y-2">
+          {teams.map(t => (
+            <div key={t.id} className="flex items-center gap-3 p-3 rounded-xl border border-border bg-card">
+              <div className="flex-1">
+                <p className="font-semibold">{t.teamName}</p>
+                <p className="text-xs text-muted-foreground">Captain: {t.captain || '—'} · W:{t.wins} L:{t.losses} Pts:{t.points}</p>
+                {t.playerNames && <p className="text-xs text-muted-foreground mt-0.5">{t.playerNames}</p>}
+              </div>
+              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openEdit(t)}><Pencil size={12} /></Button>
+              <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => setDeleting(t)}><Trash2 size={12} /></Button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {editing !== null && (
+        <Dialog open onOpenChange={o => !o && setEditing(null)}>
+          <DialogContent className="max-w-sm">
+            <DialogHeader><DialogTitle>{editing === 'new' ? 'Add Team' : 'Edit Team'}</DialogTitle></DialogHeader>
+            <div className="space-y-3">
+              <Field label="Team Name *"><Input value={form.teamName} onChange={e => setForm(p => ({ ...p, teamName: e.target.value }))} /></Field>
+              <Field label="Captain"><Input value={form.captain} onChange={e => setForm(p => ({ ...p, captain: e.target.value }))} /></Field>
+              <Field label="Player Names (comma-separated)"><Textarea value={form.playerNames} onChange={e => setForm(p => ({ ...p, playerNames: e.target.value }))} rows={3} className="resize-none" /></Field>
+              <div className="grid grid-cols-3 gap-2">
+                <Field label="Wins"><Input type="number" value={form.wins} onChange={e => setForm(p => ({ ...p, wins: Number(e.target.value) }))} /></Field>
+                <Field label="Losses"><Input type="number" value={form.losses} onChange={e => setForm(p => ({ ...p, losses: Number(e.target.value) }))} /></Field>
+                <Field label="Points"><Input type="number" value={form.points} onChange={e => setForm(p => ({ ...p, points: Number(e.target.value) }))} /></Field>
+              </div>
+              <div className="flex gap-2"><Button className="flex-1" onClick={handleSave} disabled={saving}>{saving ? 'Saving…' : 'Save'}</Button><Button variant="outline" onClick={() => setEditing(null)}>Cancel</Button></div>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
+
+      <AlertDialog open={!!deleting} onOpenChange={o => !o && setDeleting(null)}>
+        <AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Delete team?</AlertDialogTitle></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={handleDelete} className="bg-destructive text-destructive-foreground">Delete</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}
+
+// ─── Fixtures Tab ─────────────────────────────────────────────────
+function FixturesTab({ fixtures, teams, tournamentId, onRefresh }: { fixtures: Fixture[]; teams: Team[]; tournamentId: string; onRefresh: () => void }) {
+  const [editing, setEditing] = useState<Fixture | null | 'new'>(null);
+  const [form, setForm] = useState({ matchTitle: '', teamA: '', teamB: '', matchDate: '', venue: '', scoreA: '', scoreB: '', status: 'Upcoming', result: '', matchNumber: 0 });
+  const [saving, setSaving] = useState(false);
+
+  const openEdit = (f: Fixture | 'new') => {
+    setEditing(f);
+    setForm(f === 'new' ? { matchTitle: '', teamA: teams[0]?.teamName ?? '', teamB: teams[1]?.teamName ?? '', matchDate: '', venue: '', scoreA: '', scoreB: '', status: 'Upcoming', result: '', matchNumber: fixtures.length + 1 } : { matchTitle: f.matchTitle, teamA: f.teamA, teamB: f.teamB, matchDate: f.matchDate ? f.matchDate.substring(0, 16) : '', venue: f.venue, scoreA: f.scoreA, scoreB: f.scoreB, status: f.status, result: f.result, matchNumber: f.matchNumber });
+  };
+
+  const handleSave = async () => {
+    if (!form.teamA || !form.teamB) { toast.error('Both teams required'); return; }
+    setSaving(true);
+    try {
+      await adminSaveTournamentFixture({
+        id: editing !== 'new' ? (editing as Fixture).id : undefined,
+        tournamentId,
+        matchTitle: form.matchTitle || `${form.teamA} vs ${form.teamB}`,
+        teamA: form.teamA, teamB: form.teamB,
+        matchDate: form.matchDate || undefined,
+        venue: form.venue, scoreA: form.scoreA, scoreB: form.scoreB,
+        status: form.status, result: form.result, matchNumber: form.matchNumber,
+      });
+      toast.success('Fixture saved'); setEditing(null); onRefresh();
+    } catch { toast.error('Failed'); } finally { setSaving(false); }
+  };
+
+  return (
+    <div>
+      <div className="flex justify-end mb-3">
+        <Button size="sm" onClick={() => openEdit('new')}><Plus size={14} className="mr-1" /> Add Fixture</Button>
+      </div>
+      {fixtures.length === 0 ? (
+        <div className="text-center py-10 text-muted-foreground border border-dashed rounded-xl">No fixtures yet</div>
+      ) : (
+        <div className="space-y-2">
+          {fixtures.map(f => (
+            <div key={f.id} className="flex items-center gap-3 p-3 rounded-xl border border-border bg-card cursor-pointer hover:border-primary/40" onClick={() => openEdit(f)}>
+              <span className="text-xs text-muted-foreground font-mono w-8">#{f.matchNumber}</span>
+              <div className="flex-1 flex items-center gap-2">
+                <span className="font-semibold text-sm">{f.teamA}</span>
+                {f.scoreA && <span className="text-primary font-bold">{f.scoreA}</span>}
+                <span className="text-xs text-muted-foreground">vs</span>
+                {f.scoreB && <span className="text-primary font-bold">{f.scoreB}</span>}
+                <span className="font-semibold text-sm">{f.teamB}</span>
+              </div>
+              <StatusBadge status={f.status} />
+              <Pencil size={12} className="text-muted-foreground" />
+            </div>
+          ))}
+        </div>
+      )}
+
+      {editing !== null && (
+        <Dialog open onOpenChange={o => !o && setEditing(null)}>
+          <DialogContent className="max-w-md max-h-[85vh] overflow-y-auto">
+            <DialogHeader><DialogTitle>{editing === 'new' ? 'Add Fixture' : 'Edit Fixture'}</DialogTitle></DialogHeader>
+            <div className="space-y-3">
+              <Field label="Match Title"><Input value={form.matchTitle} onChange={e => setForm(p => ({ ...p, matchTitle: e.target.value }))} placeholder="Auto-generated if empty" /></Field>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Team A *">
+                  <Select value={form.teamA} onValueChange={v => setForm(p => ({ ...p, teamA: v }))}>
+                    <SelectTrigger><SelectValue placeholder="Select team" /></SelectTrigger>
+                    <SelectContent>
+                      {teams.map(t => <SelectItem key={t.id} value={t.teamName}>{t.teamName}</SelectItem>)}
+                      <SelectItem value="TBD">TBD</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </Field>
+                <Field label="Team B *">
+                  <Select value={form.teamB} onValueChange={v => setForm(p => ({ ...p, teamB: v }))}>
+                    <SelectTrigger><SelectValue placeholder="Select team" /></SelectTrigger>
+                    <SelectContent>
+                      {teams.map(t => <SelectItem key={t.id} value={t.teamName}>{t.teamName}</SelectItem>)}
+                      <SelectItem value="TBD">TBD</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </Field>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Match Date & Time"><Input type="datetime-local" value={form.matchDate} onChange={e => setForm(p => ({ ...p, matchDate: e.target.value }))} /></Field>
+                <Field label="Match #"><Input type="number" value={form.matchNumber} onChange={e => setForm(p => ({ ...p, matchNumber: Number(e.target.value) }))} /></Field>
+              </div>
+              <Field label="Venue"><Input value={form.venue} onChange={e => setForm(p => ({ ...p, venue: e.target.value }))} /></Field>
+              <Field label="Status">
+                <Select value={form.status} onValueChange={v => setForm(p => ({ ...p, status: v }))}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Upcoming">Upcoming</SelectItem>
+                    <SelectItem value="Live">Live</SelectItem>
+                    <SelectItem value="Completed">Completed</SelectItem>
+                  </SelectContent>
+                </Select>
+              </Field>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Score A"><Input value={form.scoreA} onChange={e => setForm(p => ({ ...p, scoreA: e.target.value }))} placeholder="e.g. 165/7" /></Field>
+                <Field label="Score B"><Input value={form.scoreB} onChange={e => setForm(p => ({ ...p, scoreB: e.target.value }))} placeholder="e.g. 142/10" /></Field>
+              </div>
+              <Field label="Result"><Input value={form.result} onChange={e => setForm(p => ({ ...p, result: e.target.value }))} placeholder="e.g. Team A won by 23 runs" /></Field>
+              <div className="flex gap-2"><Button className="flex-1" onClick={handleSave} disabled={saving}>{saving ? 'Saving…' : 'Save'}</Button><Button variant="outline" onClick={() => setEditing(null)}>Cancel</Button></div>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
+    </div>
+  );
+}

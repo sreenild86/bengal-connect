@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "generatedAt": "2026-07-02T09:42:58.016Z",
+  "generatedAt": "2026-07-06T10:39:00.184Z",
   "integrations": {
     "bengali-community": {
       "idMappings": {
@@ -31,7 +31,12 @@
           "NdaAgreements": "tk22YxWrYjS",
           "ErrorLogs": "tdZchVjtpoX",
           "ContactRequests": "t1PMwnxLkLj",
-          "InfluencerRequests": "tcPaNDBqAC5"
+          "InfluencerRequests": "tcPaNDBqAC5",
+          "Sports": "tuCts32CsFq",
+          "Tournaments": "t8oowRFw4Xg",
+          "TournamentParticipants": "tfznHYDdetk",
+          "TournamentTeams": "thrQjWyb1Vv",
+          "TournamentFixtures": "twR39FkPtpj"
         },
         "fields": {
           "Users": {
@@ -291,6 +296,67 @@
             "profilePhotoUrl": "fq4czpZBkZy",
             "requestedAt": "f4Zjsaa2gBM",
             "youTubeLink": "f3R7NBNewFo"
+          },
+          "Sports": {
+            "sportName": "f7bDsWs42kS",
+            "emoji": "fwtA3aNLZPt",
+            "active": "fhZTNAd7Ucf",
+            "sortOrder": "fhjDUqaGbBA",
+            "createdAt": "feveWTJj3eX",
+            "tournaments": "f6cU1Mn7Eos"
+          },
+          "Tournaments": {
+            "tournamentName": "f3uy5FY9auW",
+            "sport": "fcPfrwcY322",
+            "year": "fd1w8BqC22N",
+            "month": "fjT6DUQ82M3",
+            "status": "ffZmGyq9YcB",
+            "description": "fhNibNafjtL",
+            "maxParticipants": "fvtQiV1tNVh",
+            "organiserEmail": "fkxCNVqfTBa",
+            "organiserName": "fm5VuH678UB",
+            "venue": "fpn6TMcnbGz",
+            "startDate": "fpPttazkshv",
+            "endDate": "fioLcSb4K8A",
+            "createdAt": "f72bAU6dMTb",
+            "tournamentParticipants": "fueCWPirkbh",
+            "tournamentTeams": "fpNHNwyKPig",
+            "tournamentFixtures": "f6WkzfS3mPc"
+          },
+          "TournamentParticipants": {
+            "memberName": "fiixdd9xy49",
+            "memberEmail": "fwmEv1EFbWa",
+            "phone": "fhbPbTFvB3z",
+            "location": "fmXqD7ubrvn",
+            "tournament": "fi6TXtDdvML",
+            "status": "ffJQ2HhZros",
+            "entryPassId": "fpjJtYszWRR",
+            "assignedTeam": "fdezXwoz2Qk",
+            "registeredAt": "fgBog8y2uBv"
+          },
+          "TournamentTeams": {
+            "teamName": "fs7qw65PtA6",
+            "tournament": "fchJZViSb1F",
+            "playerNames": "fn63beNd1Zm",
+            "captain": "f6kFRuJnuDD",
+            "wins": "f8WmoKXfcaE",
+            "losses": "f6a7L1ZjNFe",
+            "points": "fcCwJKBK6vK",
+            "createdAt": "f67vyW7Ywpv"
+          },
+          "TournamentFixtures": {
+            "matchTitle": "ftUmABF7o2f",
+            "tournament": "f471Fe2wWdN",
+            "teamA": "ffR5MA5GpC6",
+            "teamB": "fpYPsnRVvvN",
+            "matchDate": "fpsFXsJwn4J",
+            "venue": "f9KTrKdB7wa",
+            "scoreA": "fomAVmWE18p",
+            "scoreB": "fpoqgskoc3e",
+            "status": "fjTahbR85co",
+            "result": "fcQGRVS5EbK",
+            "matchNumber": "f7YkcrnAbEk",
+            "createdAt": "f7sC566GttV"
           }
         }
       }

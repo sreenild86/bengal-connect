@@ -1,0 +1,61 @@
+import { z } from 'zod';
+import { createEndpoint, TournamentParticipants, Tournaments, Sports } from 'zite-integrations-backend-sdk';
+
+export default createEndpoint({
+  authenticated: true,
+  inputSchema: z.object({}),
+  outputSchema: z.object({
+    participations: z.array(z.object({
+      id: z.string(),
+      tournamentId: z.string(),
+      tournamentName: z.string(),
+      sportName: z.string(),
+      sportEmoji: z.string(),
+      status: z.string(),
+      entryPassId: z.string(),
+      assignedTeam: z.string(),
+      registeredAt: z.string(),
+    })),
+  }),
+  execute: async ({ context }) => {
+    const { records } = await TournamentParticipants.findAll({
+      filters: { memberEmail: context.user.email },
+      limit: 200,
+    });
+
+    if (records.length === 0) return { participations: [] };
+
+    const tournamentIds = [...new Set(records.map(r => {
+      const tid = Array.isArray(r.tournament) ? r.tournament[0] : r.tournament;
+      return tid;
+    }).filter(Boolean))] as string[];
+
+    const [{ records: tournaments }, { records: sports }] = await Promise.all([
+      Tournaments.findAll({ limit: 500 }),
+      Sports.findAll({ limit: 100 }),
+    ]);
+
+    const tournamentMap = new Map(tournaments.map(t => [t.id, t]));
+    const sportMap = new Map(sports.map(s => [s.id, s]));
+
+    return {
+      participations: records.map(r => {
+        const tid = Array.isArray(r.tournament) ? r.tournament[0] : r.tournament;
+        const t = tid ? tournamentMap.get(tid) : undefined;
+        const sportId = t ? (Array.isArray(t.sport) ? t.sport[0] : t.sport) : undefined;
+        const sport = sportId ? sportMap.get(sportId) : undefined;
+        return {
+          id: r.id,
+          tournamentId: tid ?? '',
+          tournamentName: t?.tournamentName ?? '',
+          sportName: sport?.sportName ?? '',
+          sportEmoji: sport?.emoji ?? '🏅',
+          status: r.status ?? 'Pending',
+          entryPassId: r.entryPassId ?? '',
+          assignedTeam: r.assignedTeam ?? '',
+          registeredAt: r.registeredAt ?? '',
+        };
+      }),
+    };
+  },
+});
