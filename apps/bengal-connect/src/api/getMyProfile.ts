@@ -26,6 +26,7 @@ export default createEndpoint({
     let member = await Members.findOne({ filters: { email } });
 
     // Auto-create a member record if the user has signed up but has none
+    // Don't overwrite if they have a Verifying record (mid email-verification flow)
     if (!member) {
       const autoName = [firstName, lastName].filter(Boolean).join(' ') || email;
       member = await Members.create({

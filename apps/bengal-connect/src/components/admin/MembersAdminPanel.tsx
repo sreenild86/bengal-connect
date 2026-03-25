@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { CheckCircle2, XCircle, Clock, Trash2, Eye, RefreshCw, Download } from 'lucide-react';
+import { CheckCircle2, XCircle, Clock, Trash2, Eye, RefreshCw, Download, Mail } from 'lucide-react';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 
@@ -13,6 +13,7 @@ type Member = AdminGetMembersOutputType['members'][0];
 
 const statusConfig = {
   Pending: { color: 'bg-yellow-100 text-yellow-800 border-yellow-200', icon: Clock },
+  Verifying: { color: 'bg-blue-100 text-blue-800 border-blue-200', icon: Mail },
   Approved: { color: 'bg-emerald-100 text-emerald-800 border-emerald-200', icon: CheckCircle2 },
   Rejected: { color: 'bg-red-100 text-red-800 border-red-200', icon: XCircle },
 };
@@ -108,6 +109,7 @@ export default function MembersAdminPanel() {
 
   const counts = {
     total: members.length,
+    verifying: members.filter(m => m.status === 'Verifying').length,
     pending: members.filter(m => m.status === 'Pending').length,
     approved: members.filter(m => m.status === 'Approved').length,
   };
@@ -115,8 +117,9 @@ export default function MembersAdminPanel() {
   return (
     <div>
       <div className="flex items-center justify-between mb-4">
-        <div className="flex gap-3 text-sm">
+        <div className="flex gap-3 text-sm flex-wrap">
           <span className="px-2 py-1 rounded bg-muted text-muted-foreground">{counts.total} total</span>
+          {counts.verifying > 0 && <span className="px-2 py-1 rounded bg-blue-100 text-blue-800">{counts.verifying} verifying email</span>}
           <span className="px-2 py-1 rounded bg-yellow-100 text-yellow-800">{counts.pending} pending</span>
           <span className="px-2 py-1 rounded bg-emerald-100 text-emerald-800">{counts.approved} approved</span>
         </div>

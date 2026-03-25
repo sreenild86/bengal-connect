@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { createEndpoint, Members } from 'zite-integrations-backend-sdk';
 
 export default createEndpoint({
-  description: 'Submit a new member registration',
+  description: 'Submit a new member registration — saves as Verifying status pending email verification',
   inputSchema: z.object({
     fullName: z.string(),
     email: z.string(),
@@ -18,11 +18,35 @@ export default createEndpoint({
   outputSchema: z.object({ success: z.boolean(), id: z.string() }),
   execute: async ({ input }) => {
     const existing = await Members.findOne({ filters: { email: input.email } });
-    if (existing) throw new Error('A registration with this email already exists.');
+
+    // If already approved or pending admin review, block duplicate
+    if (existing && existing.status !== 'Verifying') {
+      throw new Error('A registration with this email already exists.');
+    }
 
     const customResponses = input.customFields && Object.keys(input.customFields).length > 0
       ? JSON.stringify(input.customFields)
       : undefined;
+
+    // If there's a stale "Verifying" record, update it; otherwise create fresh
+    if (existing && existing.status === 'Verifying') {
+      await Members.update({
+        id: existing.id,
+        record: {
+          fullName: input.fullName,
+          phone: input.phone,
+          dateOfBirth: input.dateOfBirth,
+          hometown: input.hometown,
+          neighborhoodInBengaluru: input.neighborhoodInBengaluru,
+          profession: input.profession,
+          aboutMe: input.aboutMe,
+          interests: input.interests,
+          customResponses,
+          registeredAt: new Date().toISOString(),
+        },
+      });
+      return { success: true, id: existing.id };
+    }
 
     const record = await Members.create({
       record: {
@@ -36,7 +60,7 @@ export default createEndpoint({
         aboutMe: input.aboutMe,
         interests: input.interests,
         customResponses,
-        status: 'Pending',
+        status: 'Verifying',   // Awaiting email verification
         registeredAt: new Date().toISOString(),
       },
     });

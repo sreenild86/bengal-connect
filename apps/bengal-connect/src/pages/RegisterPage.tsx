@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from 'zite-auth-sdk';
-import { getFormFields, registerMember } from 'zite-endpoints-sdk';
+import { getFormFields, registerMember, verifyAndApproveMember } from 'zite-endpoints-sdk';
 import type { GetFormFieldsOutputType } from 'zite-endpoints-sdk';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -11,28 +11,48 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { CheckCircle2, Users, UserCheck } from 'lucide-react';
+import { CheckCircle2, Users, Mail, Loader2, ShieldCheck, AlertCircle } from 'lucide-react';
 import { toast } from 'sonner';
 
 type FormField = GetFormFieldsOutputType['fields'][0];
-
-// Keys that map directly to Members table columns
 const CORE_KEYS = new Set(['fullName', 'email', 'phone', 'dateOfBirth', 'hometown', 'neighborhoodInBengaluru', 'profession', 'aboutMe', 'interests']);
 
 export default function RegisterPage() {
-  const { user, isLoading: authLoading } = useAuth();
+  const { user, isLoading: authLoading, loginWithRedirect } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const isVerifyAction = searchParams.get('action') === 'verify';
+
   const [fields, setFields] = useState<FormField[]>([]);
   const [loadingFields, setLoadingFields] = useState(true);
-  const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [values, setValues] = useState<Record<string, string>>({});
   const [multiValues, setMultiValues] = useState<Record<string, string[]>>({});
 
-  // Redirect signed-in users to their profile instead
+  // Post-submit: waiting for user to click magic link
+  const [awaitingVerification, setAwaitingVerification] = useState(false);
+
+  // Post-verification states
+  const [verifying, setVerifying] = useState(false);
+  const [verifyResult, setVerifyResult] = useState<{ approved: boolean; alreadyApproved: boolean; message: string } | null>(null);
+
+  // Redirect signed-in users — UNLESS they're returning from email verification
   useEffect(() => {
-    if (!authLoading && user) navigate('/profile', { replace: true });
-  }, [authLoading, user, navigate]);
+    if (!authLoading && user && !isVerifyAction) {
+      navigate('/profile', { replace: true });
+    }
+  }, [authLoading, user, isVerifyAction, navigate]);
+
+  // When user lands back authenticated with ?action=verify, call verification endpoint
+  useEffect(() => {
+    if (!authLoading && user && isVerifyAction && !verifyResult) {
+      setVerifying(true);
+      verifyAndApproveMember({})
+        .then(res => setVerifyResult(res))
+        .catch(() => setVerifyResult({ approved: false, alreadyApproved: false, message: 'Verification failed. Please contact support.' }))
+        .finally(() => setVerifying(false));
+    }
+  }, [authLoading, user, isVerifyAction, verifyResult]);
 
   useEffect(() => {
     getFormFields({ formType: 'Member Registration' })
@@ -74,50 +94,118 @@ export default function RegisterPage() {
         interests: multiValues['interests'],
         customFields: Object.keys(customFields).length > 0 ? customFields : undefined,
       });
-      setSubmitted(true);
+
+      setAwaitingVerification(true);
+
+      // Trigger Zite magic link — this IS the email verification
+      loginWithRedirect({
+        redirectUrl: `${window.location.origin}/register?action=verify`,
+      });
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : 'Registration failed. Please try again.');
-    } finally { setLoading(false); }
+      setLoading(false);
+    }
   };
 
-  // While checking auth or if user is signed in, show a redirect screen
-  if (authLoading || user) {
+  // ── Loading / redirect guard ─────────────────────────────────────────────
+  if (authLoading) {
+    return (
+      <div className="min-h-[70vh] flex items-center justify-center">
+        <Loader2 size={28} className="animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  // ── Returning from magic link: verifying ─────────────────────────────────
+  if (isVerifyAction && user) {
+    if (verifying || !verifyResult) {
+      return (
+        <div className="min-h-[70vh] flex items-center justify-center px-4">
+          <div className="text-center max-w-sm space-y-4">
+            <Loader2 size={48} className="animate-spin text-primary mx-auto" />
+            <h2 className="text-xl font-semibold">Verifying your email…</h2>
+            <p className="text-muted-foreground text-sm">Just a moment while we approve your membership.</p>
+          </div>
+        </div>
+      );
+    }
+
+    if (verifyResult.approved) {
+      return (
+        <div className="min-h-[70vh] flex items-center justify-center px-4">
+          <div className="text-center max-w-md space-y-4">
+            <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-primary/10 mx-auto">
+              <ShieldCheck size={40} className="text-primary" />
+            </div>
+            <h2 className="text-3xl font-bold">আপনাকে স্বাগতম! 🎉</h2>
+            <p className="text-lg font-medium text-foreground">
+              {verifyResult.alreadyApproved ? 'Your membership is already active!' : 'Email verified — you\'re now an approved member!'}
+            </p>
+            <p className="text-muted-foreground text-sm">
+              Welcome to Bongo Buddies Bengaluru. Join our community group below!
+            </p>
+            <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
+              <Button asChild>
+                <Link to="https://chat.whatsapp.com/DnYncXCuudVCAqbPXXW83i?mode=gi_t" className="font-bold flex items-center gap-1">
+                  <span>Join Bongo Buddies</span>
+                  <img
+                    src="https://uploads.zite.com/orgid-525266/zite-uploads/7leyc5rnts/R70axAleAmKXkYBT24rLKU2fF54VqdsK_WhatsApp_logo_on_transparent_background.png"
+                    alt="WhatsApp"
+                    className="w-8 h-8 object-contain"
+                  />
+                  <span>Group!</span>
+                </Link>
+              </Button>
+              <Button variant="outline" asChild>
+                <Link to="/profile">View My Profile</Link>
+              </Button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // Verification failed / rejected / pending
     return (
       <div className="min-h-[70vh] flex items-center justify-center px-4">
         <div className="text-center max-w-sm space-y-4">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary/10 mb-2">
-            <UserCheck size={28} className="text-primary" />
+          <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-destructive/10 mx-auto">
+            <AlertCircle size={32} className="text-destructive" />
           </div>
-          <h2 className="text-xl font-semibold">Already signed in</h2>
-          <p className="text-muted-foreground text-sm">Redirecting you to your profile…</p>
+          <h2 className="text-xl font-semibold">Verification Issue</h2>
+          <p className="text-muted-foreground text-sm">{verifyResult.message}</p>
+          <Button asChild variant="outline"><Link to="/">Go Home</Link></Button>
         </div>
       </div>
     );
   }
 
-  if (submitted) {
+  // ── Post-submit: waiting for magic link click ────────────────────────────
+  if (awaitingVerification) {
     return (
       <div className="min-h-[70vh] flex items-center justify-center px-4">
-        <div className="text-center max-w-md">
-          <CheckCircle2 size={64} className="text-primary mx-auto mb-4" />
-          <h2 className="text-3xl font-bold mb-2">আপনাকে স্বাগতম! 🎉</h2>
-          <p className="text-muted-foreground mb-2 text-lg">Thank you for registering!</p>
-          <p className="text-muted-foreground mb-8">Your application is under review. We'll get back to you soon.</p>
-          <Button asChild>
-            <Link to="https://chat.whatsapp.com/DnYncXCuudVCAqbPXXW83i?mode=gi_t" className="font-bold flex items-center gap-0">
-              <span>Join our Bongo Buddies</span><img
-                src="https://uploads.zite.com/orgid-525266/zite-uploads/7leyc5rnts/R70axAleAmKXkYBT24rLKU2fF54VqdsK_WhatsApp_logo_on_transparent_background.png"
-                alt="Join Bongo Buddies Group"
-                className="w-10 h-10 object-cover"
-              />
-              <span>Group!</span>
-            </Link>
-          </Button>
+        <div className="text-center max-w-md space-y-4">
+          <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-primary/10 mx-auto">
+            <Mail size={36} className="text-primary" />
+          </div>
+          <h2 className="text-2xl font-bold">Check your email!</h2>
+          <p className="text-muted-foreground">
+            We've sent a <span className="font-semibold text-foreground">magic link</span> to{' '}
+            <span className="font-semibold text-foreground">{values['email']}</span>.
+          </p>
+          <p className="text-muted-foreground text-sm">
+            Click the link in the email to verify your address and get instantly approved as a member.
+          </p>
+          <div className="bg-muted/60 rounded-xl p-4 text-sm text-muted-foreground space-y-1">
+            <p>📬 Can't find it? Check your spam folder.</p>
+            <p>⏱ The link expires in 30 minutes.</p>
+          </div>
         </div>
       </div>
     );
   }
 
+  // ── Registration Form ────────────────────────────────────────────────────
   return (
     <div className="container mx-auto px-4 py-12 max-w-2xl">
       <div className="text-center mb-8">
@@ -127,10 +215,17 @@ export default function RegisterPage() {
         <h1 className="text-3xl font-bold mb-2">Join BBB Community</h1>
         <p className="text-muted-foreground">বঙ্গ বাডিজ ইন বেঙ্গালুরু — Register as a new member</p>
       </div>
+
+      {/* Email verification notice */}
+      <div className="flex items-start gap-3 bg-primary/5 border border-primary/20 rounded-xl px-4 py-3 mb-6 text-sm text-muted-foreground">
+        <ShieldCheck size={16} className="text-primary mt-0.5 shrink-0" />
+        <span>Your email will be verified via a magic link after you submit. Upon verification, your membership is <strong className="text-foreground">instantly approved</strong>.</span>
+      </div>
+
       <Card>
         <CardHeader>
           <CardTitle>Member Registration</CardTitle>
-          <CardDescription>Fill in your details and we'll welcome you to the community!</CardDescription>
+          <CardDescription>Fill in your details and we'll send a verification link to your email.</CardDescription>
         </CardHeader>
         <CardContent>
           {loadingFields ? (
@@ -147,13 +242,22 @@ export default function RegisterPage() {
               ))}
               <div className="pt-2">
                 <Button type="submit" className="w-full" size="lg" disabled={loading}>
-                  {loading ? 'Submitting...' : 'Register Now 🌿'}
+                  {loading ? (
+                    <span className="flex items-center gap-2"><Loader2 size={16} className="animate-spin" /> Saving & sending verification…</span>
+                  ) : (
+                    'Register & Verify Email 🌿'
+                  )}
                 </Button>
               </div>
             </form>
           )}
         </CardContent>
       </Card>
+
+      <p className="text-center text-xs text-muted-foreground mt-4">
+        Already registered?{' '}
+        <button className="underline hover:text-primary" onClick={() => loginWithRedirect()}>Sign in here</button>
+      </p>
     </div>
   );
 }
