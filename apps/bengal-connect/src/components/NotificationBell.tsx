@@ -119,11 +119,11 @@ export default function NotificationBell() {
     return () => { if (timerRef.current) clearInterval(timerRef.current); };
   }, [isLoading, user?.email]);
 
-  // When bell opens: save current counts as new snapshot (clears all notifications)
+  // When bell CLOSES: save current counts as snapshot so next open shows only new activity
   useEffect(() => {
-    if (open && notifs && user?.email) {
+    if (!open && notifs && user?.email) {
       saveSnapshot(user.email, notifs);
-      setSnap({ ...snap,
+      setSnap({
         storyLikes: notifs.storyLikes, storyDislikes: notifs.storyDislikes, storyComments: notifs.storyComments,
         mediaLikes: notifs.mediaLikes, mediaDislikes: notifs.mediaDislikes, mediaComments: notifs.mediaComments,
         reviewedSubmissions: notifs.reviewedSubmissions, adminNotes: notifs.adminNotes,
