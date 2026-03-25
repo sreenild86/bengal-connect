@@ -19,6 +19,37 @@ const CORE_KEYS = new Set(['fullName', 'email', 'phone', 'dateOfBirth', 'hometow
 // These fields are always required regardless of DB form config
 const ALWAYS_REQUIRED = new Set(['fullName', 'email', 'phone', 'hometown']);
 
+// Hardcoded core fields — used as the guaranteed base when DB form hasn't been seeded.
+// These are ALWAYS shown in the registration form so sign-up never renders blank.
+const FALLBACK_CORE_FIELDS: FormField[] = [
+  { id: 'core-fullName',       fieldLabel: 'Full Name',                   fieldKey: 'fullName',                fieldType: 'Short Text',   placeholder: 'Arjun Bandyopadhyay',         required: true,  isCore: true, sortOrder: 1 },
+  { id: 'core-email',          fieldLabel: 'Email',                       fieldKey: 'email',                   fieldType: 'Email',        placeholder: 'arjun@example.com',           required: true,  isCore: true, sortOrder: 2 },
+  { id: 'core-phone',          fieldLabel: 'Phone Number',                fieldKey: 'phone',                   fieldType: 'Phone',        placeholder: '+91 98765 43210',             required: true,  isCore: true, sortOrder: 3 },
+  { id: 'core-dob',            fieldLabel: 'Date of Birth',               fieldKey: 'dateOfBirth',             fieldType: 'Date',         placeholder: '',                            required: false, isCore: true, sortOrder: 4 },
+  { id: 'core-hometown',       fieldLabel: 'Hometown (in Bengal)',        fieldKey: 'hometown',                fieldType: 'Short Text',   placeholder: 'Kolkata, Dhaka, Siliguri…',   required: true,  isCore: true, sortOrder: 5 },
+  { id: 'core-neighborhood',   fieldLabel: 'Neighborhood in Bengaluru',   fieldKey: 'neighborhoodInBengaluru', fieldType: 'Short Text',   placeholder: 'Indiranagar, Koramangala…',   required: false, isCore: true, sortOrder: 6 },
+  { id: 'core-profession',     fieldLabel: 'Profession',                  fieldKey: 'profession',              fieldType: 'Short Text',   placeholder: 'Software Engineer, Teacher…', required: false, isCore: true, sortOrder: 7 },
+  { id: 'core-aboutMe',        fieldLabel: 'About Me',                    fieldKey: 'aboutMe',                 fieldType: 'Long Text',    placeholder: 'Tell us a little about yourself…', required: false, isCore: true, sortOrder: 8 },
+  { id: 'core-interests',      fieldLabel: 'Interests',                   fieldKey: 'interests',               fieldType: 'Multi Select', placeholder: '',                            required: false, isCore: true, sortOrder: 9,
+    options: 'Music,Dance,Food & Cooking,Sports,Literature,Art & Culture,Travel,Volunteering' },
+];
+
+/** Merge DB fields with fallback core fields.
+ *  - DB fields take precedence (respects admin customisations to labels, order, etc.)
+ *  - Any core field missing from DB is injected from the fallback
+ *  - phone + hometown are always forced to required: true
+ */
+function buildFormFields(dbFields: FormField[]): FormField[] {
+  const dbKeyMap = new Map(dbFields.map(f => [f.fieldKey ?? '', f]));
+  // Apply always-required override on DB fields
+  const processed = dbFields.map(f =>
+    ALWAYS_REQUIRED.has(f.fieldKey ?? '') ? { ...f, required: true } : f
+  );
+  // Inject missing core fields
+  const missing = FALLBACK_CORE_FIELDS.filter(f => !dbKeyMap.has(f.fieldKey ?? ''));
+  return [...processed, ...missing].sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99));
+}
+
 export default function RegisterPage() {
   const { user, isLoading: authLoading, loginWithRedirect } = useAuth();
   const navigate = useNavigate();
@@ -63,10 +94,12 @@ export default function RegisterPage() {
   }, [authLoading, user, isVerifyAction, verifyResult]);
 
   // ── Load form fields ──────────────────────────────────────────────────────
+  // Always guarantee core fields (phone, hometown, etc.) appear even if the DB
+  // form hasn't been seeded yet by the admin.
   useEffect(() => {
     getFormFields({ formType: 'Member Registration' })
-      .then(res => setFields(res.fields))
-      .catch(() => {})
+      .then(res => setFields(buildFormFields(res.fields)))
+      .catch(() => setFields(FALLBACK_CORE_FIELDS))
       .finally(() => setLoadingFields(false));
   }, []);
 
@@ -284,14 +317,12 @@ export default function RegisterPage() {
           ) : (
             <form onSubmit={handleSubmit} className="space-y-5">
               {fields.map(field => {
-                const isAlwaysRequired = ALWAYS_REQUIRED.has(field.fieldKey ?? '');
-                const effectiveField = isAlwaysRequired ? { ...field, required: true } : field;
-                // Lock email field when user is already authenticated
+                // buildFormFields already applied required:true for phone/hometown
                 const isEmailLocked = field.fieldKey === 'email' && !!user?.email;
                 return (
                   <FieldRenderer
                     key={field.id}
-                    field={effectiveField}
+                    field={field}
                     value={values[field.fieldKey ?? ''] ?? ''}
                     multiValue={multiValues[field.fieldKey ?? ''] ?? []}
                     onChange={val => setValue(field.fieldKey ?? '', val)}

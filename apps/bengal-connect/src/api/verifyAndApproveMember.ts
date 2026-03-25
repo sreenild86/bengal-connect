@@ -15,7 +15,6 @@ export default createEndpoint({
   execute: async ({ context }) => {
     const { email, firstName, lastName } = context.user;
 
-    // Helper: sync Users table with Member role
     const syncUserRole = async (memberName?: string) => {
       const nameParts = (memberName ?? `${firstName ?? ''} ${lastName ?? ''}`).trim().split(/\s+/);
       const fName = firstName ?? nameParts[0] ?? '';
@@ -28,8 +27,6 @@ export default createEndpoint({
 
     const member = await Members.findOne({ filters: { email } });
 
-    // ── Security gate: no registration found ─────────────────────────────
-    // Never auto-approve users who haven't filled the registration form.
     if (!member || member.status === 'Pending') {
       return {
         approved: false,
@@ -40,7 +37,6 @@ export default createEndpoint({
     }
 
     if (member.status === 'Approved') {
-      // Already approved — ensure Users table is in sync
       await syncUserRole(member.fullName);
       return { approved: true, alreadyApproved: true, message: 'Your membership is already active!' };
     }
@@ -50,9 +46,29 @@ export default createEndpoint({
     }
 
     if (member.status === 'Verifying') {
-      // ── Required-field validation ───────────────────────────────────────
-      // Look up which fields are marked required in the Member Registration form
-      // and ensure the submitted record has values for all of them.
+      // ── HARDCODED mandatory field check (always runs, regardless of DB form config) ──
+      // This is the critical gate — phone and hometown are always required, even if
+      // no Member Registration form exists in the database yet.
+      if (!member.phone?.trim()) {
+        return {
+          approved: false,
+          alreadyApproved: false,
+          needsRegistration: true,
+          missingField: 'Phone Number',
+          message: '"Phone Number" is required. Please go back and complete your registration.',
+        };
+      }
+      if (!member.hometown?.trim()) {
+        return {
+          approved: false,
+          alreadyApproved: false,
+          needsRegistration: true,
+          missingField: 'Hometown',
+          message: '"Hometown (in Bengal)" is required. Please go back and complete your registration.',
+        };
+      }
+
+      // ── Additional validation from DB form config (if form has been seeded) ──
       const memberForm = await Forms.findOne({ filters: { formType: 'Member Registration' } });
       if (memberForm) {
         const requiredRes = await FormFields.findAll({
@@ -60,19 +76,17 @@ export default createEndpoint({
           limit: 50,
         });
 
-        // Map core field keys → actual values on the member record
         const coreFieldMap: Record<string, string | undefined> = {
-          fullName:                 member.fullName,
-          email:                    member.email,
-          phone:                    member.phone,
-          dateOfBirth:              member.dateOfBirth,
-          hometown:                 member.hometown,
-          neighborhoodInBengaluru:  member.neighborhoodInBengaluru,
-          profession:               member.profession,
-          aboutMe:                  member.aboutMe,
+          fullName:                member.fullName,
+          email:                   member.email,
+          phone:                   member.phone,
+          dateOfBirth:             member.dateOfBirth,
+          hometown:                member.hometown,
+          neighborhoodInBengaluru: member.neighborhoodInBengaluru,
+          profession:              member.profession,
+          aboutMe:                 member.aboutMe,
         };
 
-        // Also parse custom responses for non-core required fields
         const customData: Record<string, string> = {};
         if (member.customResponses) {
           try { Object.assign(customData, JSON.parse(member.customResponses)); } catch {}
@@ -80,6 +94,8 @@ export default createEndpoint({
 
         for (const field of requiredRes.records) {
           const key = field.fieldKey ?? '';
+          // Skip already-enforced mandatory fields above
+          if (key === 'phone' || key === 'hometown') continue;
           const val = coreFieldMap[key] ?? customData[key];
           if (!val || !String(val).trim()) {
             return {
