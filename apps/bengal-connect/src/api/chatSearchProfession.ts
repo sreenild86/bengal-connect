@@ -11,7 +11,7 @@ export default createEndpoint({
     members: z.array(z.object({
       id: z.string(),
       fullName: z.string(),
-      profession: z.string(),
+      location: z.string(),
     })),
   }),
   execute: async ({ input, context }) => {
@@ -25,7 +25,7 @@ export default createEndpoint({
     const { records } = await Members.findAll({
       filters: { status: 'Approved', profession: { contains: q } },
       limit: 20,
-      fields: ['fullName', 'profession', 'email'],
+      fields: ['fullName', 'profession', 'email', 'neighborhoodInBengaluru', 'hometown'],
     });
 
     // Exclude the requester themselves
@@ -35,7 +35,7 @@ export default createEndpoint({
       members: filtered.map(m => ({
         id: m.id,
         fullName: m.fullName ?? '—',
-        profession: m.profession ?? '—',
+        location: [m.neighborhoodInBengaluru, m.hometown].filter(Boolean).join(', ') || '—',
       })),
     };
   },

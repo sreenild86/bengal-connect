@@ -240,7 +240,7 @@ export default function PublicChatbot() {
                         <div className="px-3.5 py-3 flex items-center justify-between">
                           <div className="min-w-0">
                             <p className="text-sm font-semibold text-foreground truncate">{m.fullName}</p>
-                            <p className="text-xs text-muted-foreground truncate">{m.profession}</p>
+                            <p className="text-xs text-muted-foreground truncate">{m.location}</p>
                           </div>
                           {sentRequests.has(m.id) ? (
                             <div className="flex items-center gap-1 text-xs text-green-600 font-medium shrink-0">
