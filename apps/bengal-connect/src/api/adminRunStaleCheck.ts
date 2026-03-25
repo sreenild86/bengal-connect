@@ -1,11 +1,11 @@
 import { z } from 'zod';
 import { createEndpoint, Members, Users, ZiteError } from 'zite-integrations-backend-sdk';
 
-const REMINDER_DAYS = 7;            // days in Verifying before reminder
+const REMINDER_DAYS = 30;            // days in Verifying before reminder
 const DELETE_AFTER_REMINDER_DAYS = 2; // days after reminder before deletion
 
 export default createEndpoint({
-  description: 'Admin: process stale Verifying registrations — mark reminder at 7 days, delete at 9 days',
+  description: 'Admin: process stale Verifying registrations — mark reminder at 30 days, delete at 9 days',
   authenticated: true,
   inputSchema: z.object({}),
   outputSchema: z.object({
@@ -50,14 +50,14 @@ export default createEndpoint({
 
     const deletedEmails = new Set(deletedMembers.map(d => d.email));
 
-    // ── Phase 2: Remind — stuck > 7 days, no reminder sent yet ───────────────
+    // ── Phase 2: Remind — stuck > 30 days, no reminder sent yet ───────────────
     for (const member of records) {
       if (member.reminderSentAt) continue;                        // already reminded
       if (deletedEmails.has(member.email ?? '')) continue;        // just deleted
       if (!member.registeredAt) continue;
 
       const registeredAt = new Date(member.registeredAt);
-      if (registeredAt >= reminderCutoff) continue;               // < 7 days, too soon
+      if (registeredAt >= reminderCutoff) continue;               // < 30 days, too soon
 
       const daysSince = Math.floor((now.getTime() - registeredAt.getTime()) / (1000 * 60 * 60 * 24));
 

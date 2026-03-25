@@ -405,11 +405,11 @@ export default function MembersAdminPanel() {
   const approvedMembers = members.filter(m => m.status === 'Approved');
   const otherMembers    = members.filter(m => m.status !== 'Approved');
 
-  // Members stuck in Verifying > 7 days (awaiting reminder or deletion)
+  // Members stuck in Verifying > 30 days (awaiting reminder or deletion)
   const staleVerifying = members.filter(m => {
     if (m.status !== 'Verifying' || !m.registeredAt) return false;
     const days = (Date.now() - new Date(m.registeredAt).getTime()) / (1000 * 60 * 60 * 24);
-    return days > 7;
+    return days > 30;
   });
   const pendingDeletion = staleVerifying.filter(m => (m as any).reminderSentAt);
 
@@ -463,7 +463,7 @@ export default function MembersAdminPanel() {
             </div>
             <div>
               <h3 className="font-semibold text-sm">Registration Maintenance</h3>
-              <p className="text-xs text-muted-foreground">Remind at 7 days · Remove if incomplete at 9 days</p>
+              <p className="text-xs text-muted-foreground">Remind at 30 days · Remove if incomplete at 32 days</p>
             </div>
           </div>
           <div className="flex items-center gap-2 flex-wrap">
@@ -487,7 +487,7 @@ export default function MembersAdminPanel() {
           <div className="flex items-start gap-2 text-xs text-muted-foreground">
             <div className="flex items-center gap-1.5 shrink-0 mt-0.5">
               <div className="w-2 h-2 rounded-full bg-amber-400"></div>
-              <span>Day 7</span>
+              <span>Day 30</span>
             </div>
             <span>→ Reminder sent &amp; <code className="bg-muted px-1 rounded">reminderSentAt</code> stamped</span>
             <span className="mx-2 text-border">|</span>
