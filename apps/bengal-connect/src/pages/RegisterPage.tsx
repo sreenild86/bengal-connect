@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from 'zite-auth-sdk';
-import { registerMember, getFormFields, getMyProfile, verifyAndApproveMember } from 'zite-endpoints-sdk';
+import { registerMember, getFormFields, verifyAndApproveMember } from 'zite-endpoints-sdk';
 import type { GetFormFieldsOutputType } from 'zite-endpoints-sdk';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { CheckCircle2 } from 'lucide-react';
+import { CheckCircle2, Mail } from 'lucide-react';
 import { toast } from 'sonner';
 
 type FormField = GetFormFieldsOutputType['fields'][0];
@@ -32,7 +32,7 @@ function RegisterSkeleton() {
 }
 
 export default function RegisterPage() {
-  const { user, isLoading: authLoading, loginWithRedirect } = useAuth();
+  const { user, loginWithRedirect } = useAuth();
   const navigate = useNavigate();
 
   const [loadingFields, setLoadingFields] = useState(true);
@@ -40,7 +40,8 @@ export default function RegisterPage() {
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
-  // Core fields
+  // Form fields
+  const [email, setEmail] = useState('');   // used only when not logged in
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [dateOfBirth, setDateOfBirth] = useState('');
@@ -51,40 +52,29 @@ export default function RegisterPage() {
   const [interests, setInterests] = useState<string[]>([]);
   const [customValues, setCustomValues] = useState<Record<string, string>>({});
 
-  // Redirect unauthenticated users to login
+  // Load custom fields immediately — no auth required
   useEffect(() => {
-    if (!authLoading && !user) {
-      loginWithRedirect({ redirectUrl: window.location.href });
-    }
-  }, [authLoading, user, loginWithRedirect]);
-
-  // Pre-fill email; check if already registered; load custom fields
-  useEffect(() => {
-    if (!user) return;
-
-    // Check if already registered — redirect to profile
-    getMyProfile({}).then(profile => {
-      if (profile.hasRegistered) {
-        navigate('/profile', { replace: true });
-      }
-    }).catch(() => {});
-
-    // Load dynamic custom form fields
     getFormFields({ formType: 'Member Registration' })
-      .then(res => {
-        const extra = res.fields.filter(f => !f.isCore);
-        setCustomFields(extra);
-      })
+      .then(res => setCustomFields(res.fields.filter(f => !f.isCore)))
       .catch(() => {})
       .finally(() => setLoadingFields(false));
-  }, [user]);
+  }, []);
+
+  // If logged-in user is already a Member/Admin, they don't need to register
+  useEffect(() => {
+    if (user && (user.role === 'Member' || user.role === 'Admin')) {
+      navigate('/profile', { replace: true });
+    }
+  }, [user, navigate]);
 
   const toggleInterest = (i: string) =>
     setInterests(prev => prev.includes(i) ? prev.filter(x => x !== i) : [...prev, i]);
 
+  const effectiveEmail = user ? user.email : email.trim();
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user) return;
+    if (!effectiveEmail) { toast.error('Email is required'); return; }
     if (!fullName.trim()) { toast.error('Full name is required'); return; }
     if (!phone.trim()) { toast.error('Phone number is required'); return; }
     if (!hometown.trim()) { toast.error('Hometown is required'); return; }
@@ -93,7 +83,7 @@ export default function RegisterPage() {
     try {
       await registerMember({
         fullName: fullName.trim(),
-        email: user.email,
+        email: effectiveEmail,
         phone: phone.trim(),
         dateOfBirth: dateOfBirth || undefined,
         hometown: hometown.trim(),
@@ -104,15 +94,19 @@ export default function RegisterPage() {
         customFields: Object.keys(customValues).length > 0 ? customValues : undefined,
       });
 
-      // Immediately verify & auto-approve if all required fields are present
-      const verification = await verifyAndApproveMember({});
-      if (verification.approved) {
-        // Reload the page so auth context picks up the new "Member" role
-        window.location.href = '/profile';
-        return;
-      } else if (verification.needsRegistration && verification.missingField) {
-        toast.error(`"${verification.missingField}" is required. Please fill it in.`);
+      if (user) {
+        // Logged-in flow: immediately verify & approve
+        const result = await verifyAndApproveMember({});
+        if (result.approved) {
+          window.location.href = '/profile';
+          return;
+        } else if (result.missingField) {
+          toast.error(`"${result.missingField}" is required. Please fill it in.`);
+        } else {
+          setSubmitted(true);
+        }
       } else {
+        // Guest flow: registration saved — prompt them to sign in to activate
         setSubmitted(true);
       }
     } catch (err: any) {
@@ -122,29 +116,53 @@ export default function RegisterPage() {
     }
   };
 
-  if (authLoading || loadingFields) return <RegisterSkeleton />;
-  if (!user) return <RegisterSkeleton />;
+  if (loadingFields) return <RegisterSkeleton />;
 
+  // ── Success / email-verification screen ─────────────────────────────────
   if (submitted) {
     return (
       <div className="container mx-auto px-4 py-16 max-w-lg text-center">
-        <div className="flex flex-col items-center gap-4">
-          <CheckCircle2 size={56} className="text-primary" />
-          <h1 className="text-2xl font-bold">Registration Submitted!</h1>
-          <p className="text-muted-foreground">
-            Thank you for registering with <strong>Bongo Buddies in Bengaluru</strong>. Your application is under review. We'll notify you once it's approved.
-          </p>
+        <div className="flex flex-col items-center gap-5">
+          <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center">
+            {user ? <CheckCircle2 size={44} className="text-primary" /> : <Mail size={44} className="text-primary" />}
+          </div>
+          <h1 className="text-2xl font-bold">
+            {user ? 'Registration Submitted!' : 'Almost there — verify your email!'}
+          </h1>
+          {user ? (
+            <p className="text-muted-foreground">
+              Thank you for registering with <strong>Bongo Buddies in Bengaluru</strong>. Your application is under review and you'll be notified once approved.
+            </p>
+          ) : (
+            <div className="space-y-3">
+              <p className="text-muted-foreground">
+                Your details have been saved. To activate your membership, <strong>sign in with your email</strong>{' '}
+                <span className="font-medium text-foreground">{email}</span> — we'll send you a magic link.
+              </p>
+              <p className="text-sm text-muted-foreground">
+                After signing in, your account will be verified and activated automatically.
+              </p>
+              <Button className="w-full mt-2" onClick={() => loginWithRedirect({ redirectUrl: '/' })}>
+                Sign In to Activate Account
+              </Button>
+            </div>
+          )}
           <Button variant="outline" onClick={() => navigate('/')}>Back to Home</Button>
         </div>
       </div>
     );
   }
 
+  // ── Registration form ────────────────────────────────────────────────────
   return (
     <div className="container mx-auto px-4 py-10 max-w-2xl">
       <div className="mb-8">
         <h1 className="text-3xl font-bold mb-1">Join Bongo Buddies</h1>
-        <p className="text-muted-foreground">Fill in your details to register as a member of the community.</p>
+        <p className="text-muted-foreground">
+          {user
+            ? 'Complete your profile to finish setting up your membership.'
+            : 'Fill in your details below. You\'ll verify your email after submitting to activate your account.'}
+        </p>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">
@@ -161,8 +179,12 @@ export default function RegisterPage() {
                 <Input id="fullName" value={fullName} onChange={e => setFullName(e.target.value)} placeholder="Your full name" required />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="email">Email</Label>
-                <Input id="email" value={user.email} disabled className="bg-muted/40" />
+                <Label htmlFor="email">Email <span className="text-destructive">*</span></Label>
+                {user ? (
+                  <Input id="email" value={user.email} disabled className="bg-muted/40" />
+                ) : (
+                  <Input id="email" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" required />
+                )}
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="phone">Phone Number <span className="text-destructive">*</span></Label>

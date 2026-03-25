@@ -16,21 +16,51 @@ import StoriesPage from '@/pages/StoriesPage';
 import SubmitStoryPage from '@/pages/SubmitStoryPage';
 import PageBackground from '@/components/PageBackground';
 import BirthdayOverlay from '@/components/BirthdayOverlay';
-import { getBirthdayData, getMyProfile } from 'zite-endpoints-sdk';
+import { getBirthdayData, getMyProfile, verifyAndApproveMember } from 'zite-endpoints-sdk';
 
+/**
+ * RegistrationGate — runs once per login session for users with no role.
+ * 1. First tries auto-verification (covers the "register before sign-in" flow).
+ * 2. If not approved/no record found, redirects to /register so they can fill the form.
+ */
 function RegistrationGate() {
   const { user, isLoading } = useAuth();
-  const location = useLocation();
   const navigate = useNavigate();
+  const hasVerified = useRef(false);
 
   useEffect(() => {
     if (isLoading) return;
-    if (!user) return;
-    if (location.pathname.startsWith('/register')) return;
-    if (!user.role || (user.role !== 'Member' && user.role !== 'Admin')) {
-      navigate('/register', { replace: true });
+
+    // Reset on logout so the gate fires again on next login
+    if (!user) {
+      hasVerified.current = false;
+      return;
     }
-  }, [user, isLoading, location.pathname, navigate]);
+
+    // Already a member/admin — nothing to do
+    if (user.role === 'Member' || user.role === 'Admin') return;
+
+    // Only run once per login session
+    if (hasVerified.current) return;
+    hasVerified.current = true;
+
+    // Try to auto-verify in case user registered (as a guest) before signing in
+    verifyAndApproveMember({})
+      .then(result => {
+        if (result.approved) {
+          // Reload so the auth context picks up the new "Member" role
+          window.location.reload();
+        } else if (!window.location.pathname.startsWith('/register')) {
+          // No valid registration found — send them to fill the form
+          navigate('/register', { replace: true });
+        }
+      })
+      .catch(() => {
+        if (!window.location.pathname.startsWith('/register')) {
+          navigate('/register', { replace: true });
+        }
+      });
+  }, [user, isLoading, navigate]);
 
   return null;
 }
@@ -42,21 +72,16 @@ function BirthdayGate() {
   const [overlayData, setOverlayData] = useState<{
     name: string; animStyle: string; colorScheme: string;
   } | null>(null);
-  // useRef prevents the check from re-running when state changes (avoids effect loops)
   const hasChecked = useRef(false);
 
   const isAdminRoute = location.pathname.startsWith('/admin');
 
   useEffect(() => {
-    // Wait for auth to resolve and user to be present
     if (isLoading || !user) return;
-    // Skip admin routes
     if (isAdminRoute) return;
-    // Only run once per session (ref persists across renders without triggering re-runs)
     if (hasChecked.current) return;
     hasChecked.current = true;
 
-    // Use the browser's local date (avoids UTC server timezone mismatch)
     const localNow = new Date();
     const todayMM = String(localNow.getMonth() + 1).padStart(2, '0');
     const todayDD = String(localNow.getDate()).padStart(2, '0');
@@ -65,20 +90,15 @@ function BirthdayGate() {
     Promise.all([getBirthdayData({ todayDate }), getMyProfile({})])
       .then(([bday, profile]) => {
         if (!bday.enabled) return;
-        // Only show for approved members who have set their DOB
         if (!profile.dateOfBirth || profile.status !== 'Approved') return;
 
-        // Strip any time component (handle both "YYYY-MM-DD" and "YYYY-MM-DDT..." formats)
         const datePart = profile.dateOfBirth.split('T')[0];
         const parts = datePart.split('-');
         const dobMM = parts[1];
         const dobDD = parts[2]?.slice(0, 2);
 
         if (dobMM === todayMM && dobDD === todayDD) {
-          // Derive first name from available fields
-          const firstName =
-            user.firstName?.trim() ||
-            user.email.split('@')[0];
+          const firstName = user.firstName?.trim() || user.email.split('@')[0];
           setOverlayData({ name: firstName, animStyle: bday.style, colorScheme: bday.colorScheme });
         }
       })
