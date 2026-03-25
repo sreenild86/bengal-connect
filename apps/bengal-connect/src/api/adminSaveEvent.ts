@@ -30,8 +30,8 @@ export default createEndpoint({
     location: z.string().max(500).optional(),
     eventDate: z.string().optional(),
     status: z.enum(['Draft', 'Published', 'Cancelled']),
-    coverImageUrl: z.string().regex(/^https:\/\//, 'Must use HTTPS').max(2000).optional(),
-    maxAttendees: z.number().int().min(0).optional(),
+    coverImageUrl: z.string().max(2000).optional().nullable(),
+    maxAttendees: z.number().int().min(0).optional().nullable(),
     registrationFormId: z.string().optional(),
     visibility: z.enum(['Public', 'Members Only', 'Draft']).optional(),
   }),
@@ -39,8 +39,8 @@ export default createEndpoint({
   execute: async ({ input, context }) => {
     if (context.user.role !== 'Admin' && context.user.role !== 'Super Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
 
-    if (input.coverImageUrl) {
-      assertImageUrl(input.coverImageUrl, 'Cover image');
+    if (input.coverImageUrl && input.coverImageUrl.trim()) {
+      assertImageUrl(input.coverImageUrl.trim(), 'Cover image');
     }
 
     const record: Record<string, unknown> = {
@@ -49,8 +49,8 @@ export default createEndpoint({
       location: input.location?.trim(),
       eventDate: input.eventDate,
       status: input.status,
-      coverImageUrl: input.coverImageUrl,
-      maxAttendees: input.maxAttendees,
+      coverImageUrl: input.coverImageUrl?.trim() || '',
+      maxAttendees: input.maxAttendees ?? undefined,
       registrationFormId: input.registrationFormId ?? '',
       visibility: input.visibility ?? 'Public',
     };

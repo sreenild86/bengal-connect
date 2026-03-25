@@ -50,7 +50,12 @@ export default function EventForm({ initial, onSave, onClose }: Props) {
     e.preventDefault();
     setSaving(true);
     try {
-      await onSave({ ...form, eventDate: form.eventDate ? new Date(form.eventDate).toISOString() : undefined });
+      await onSave({
+        ...form,
+        eventDate: form.eventDate ? new Date(form.eventDate).toISOString() : undefined,
+        coverImageUrl: form.coverImageUrl?.trim() || undefined,
+        maxAttendees: form.maxAttendees ?? undefined,
+      });
     } finally { setSaving(false); }
   };
 
