@@ -1,8 +1,8 @@
 import { z } from 'zod';
-import { createEndpoint, Stories, Media, Reactions, Comments, Members, FormSubmissions } from 'zite-integrations-backend-sdk';
+import { createEndpoint, Stories, Media, Reactions, Comments, Members, FormSubmissions, ChatMentions } from 'zite-integrations-backend-sdk';
 
 export default createEndpoint({
-  description: 'Get notification counts for the current user — reactions/comments on their content + today birthdays',
+  description: 'Get notification counts for the current user — reactions/comments on their content + today birthdays + chat mentions',
   authenticated: true,
   inputSchema: z.object({
     todayDate: z.string().optional(), // MM-DD local date from frontend
@@ -17,6 +17,8 @@ export default createEndpoint({
     todayBirthdays: z.array(z.string()),
     reviewedSubmissions: z.number(),
     adminNotes: z.number(),
+    chatMentions: z.number(),
+    latestMentionSlug: z.string(),
     total: z.number(),
   }),
   execute: async ({ input, context }) => {
@@ -26,10 +28,13 @@ export default createEndpoint({
     const member = await Members.findOne({ filters: { email } });
     const uploadedByKey = member?.fullName || email;
 
-    // Fetch user's stories and media IDs in parallel
-    const [storiesResult, mediaResult] = await Promise.all([
+    const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+
+    // Fetch user's stories, media, and mentions in parallel
+    const [storiesResult, mediaResult, mentionsResult] = await Promise.all([
       Stories.findAll({ filters: { authorUserId: userId }, limit: 200 }),
       Media.findAll({ filters: { uploadedBy: uploadedByKey }, limit: 200 }),
+      ChatMentions.findAll({ filters: { mentionedUserId: userId }, limit: 200 }),
     ]);
 
     const storyIds = storiesResult.records.map(s => s.id);
@@ -44,7 +49,6 @@ export default createEndpoint({
         Reactions.findAll({ filters: { targetType: 'Story', targetId: { in: storyIds } }, limit: 2000 }),
         Comments.findAll({ filters: { targetType: 'Story', targetId: { in: storyIds } }, limit: 500 }),
       ]);
-      // Exclude self-reactions
       const othersReactions = storyReactions.records.filter(r => r.userId !== userId);
       storyLikes = othersReactions.filter(r => r.reaction === 'Like').length;
       storyDislikes = othersReactions.filter(r => r.reaction === 'Dislike').length;
@@ -63,7 +67,11 @@ export default createEndpoint({
       mediaComments = mediaCommentsRes.records.filter(c => c.authorId !== userId).length;
     }
 
-    const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+    // Chat mentions (last 7 days)
+    const recentMentions = mentionsResult.records.filter(m => m.sentAt && m.sentAt > sevenDaysAgo);
+    const chatMentions = recentMentions.length;
+    const sortedMentions = [...recentMentions].sort((a, b) => new Date(b.sentAt ?? '').getTime() - new Date(a.sentAt ?? '').getTime());
+    const latestMentionSlug = sortedMentions[0]?.pageSlug ?? '';
 
     // Recently reviewed form submissions (last 7 days) for this user
     const [byUserId, byEmail] = await Promise.all([
@@ -78,8 +86,6 @@ export default createEndpoint({
     });
 
     const reviewedSubmissions = allSubs.filter(r => r.reviewedAt && r.reviewedAt > sevenDaysAgo).length;
-
-    // Admin notes sent/updated in last 7 days (covers both new notes and updates)
     const adminNotes = allSubs.filter(r => r.noteUpdatedAt && r.noteUpdatedAt > sevenDaysAgo).length;
 
     // Today's birthdays (other approved members only)
@@ -113,7 +119,7 @@ export default createEndpoint({
     const total =
       storyLikes + storyDislikes + storyComments +
       mediaLikes + mediaDislikes + mediaComments +
-      todayBirthdays.length + reviewedSubmissions + adminNotes;
+      todayBirthdays.length + reviewedSubmissions + adminNotes + chatMentions;
 
     return {
       storyLikes, storyDislikes, storyComments,
@@ -121,6 +127,8 @@ export default createEndpoint({
       todayBirthdays,
       reviewedSubmissions,
       adminNotes,
+      chatMentions,
+      latestMentionSlug,
       total,
     };
   },

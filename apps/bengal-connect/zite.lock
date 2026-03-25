@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "generatedAt": "2026-05-01T07:05:16.992Z",
+  "generatedAt": "2026-05-01T07:08:45.404Z",
   "integrations": {
     "bengali-community": {
       "idMappings": {
@@ -25,7 +25,8 @@
           "CustomRoles": "t6z2Qr4YqJK",
           "PageConfigs": "trYNvC7SKEV",
           "PageFields": "tgPKr2YU7Vr",
-          "PageChatMessages": "tnizaj9Bbgw"
+          "PageChatMessages": "tnizaj9Bbgw",
+          "ChatMentions": "tvsgNSnR5F5"
         },
         "fields": {
           "Users": {
@@ -219,6 +220,14 @@
             "senderPhotoUrl": "f9SEXH7P3iR",
             "senderUserId": "f92UAdfmvjS",
             "sentAt": "fjVSYKHqmzd"
+          },
+          "ChatMentions": {
+            "mentionedUserEmail": "faiJ61g25k1",
+            "mentionedUserId": "fw7QUfFfFNa",
+            "senderName": "f4y8SQjnN2s",
+            "messagePreview": "f89ReupBckh",
+            "pageSlug": "f6oVUtkUsRG",
+            "sentAt": "fk4uJZ4PbxP"
           }
         }
       }

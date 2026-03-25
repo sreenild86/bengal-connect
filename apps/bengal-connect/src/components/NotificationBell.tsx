@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getMyNotifications, GetMyNotificationsOutputType } from 'zite-endpoints-sdk';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Bell, ThumbsUp, ThumbsDown, MessageCircle, Cake, ImageIcon, BookOpen, ArrowRight, ClipboardCheck, MessageSquare } from 'lucide-react';
+import { Bell, ThumbsUp, ThumbsDown, MessageCircle, Cake, ImageIcon, BookOpen, ArrowRight, ClipboardCheck, MessageSquare, AtSign } from 'lucide-react';
 
 type Notifs = GetMyNotificationsOutputType;
 
@@ -119,7 +119,8 @@ export default function NotificationBell() {
   const hasBirthdays = (notifs?.todayBirthdays?.length ?? 0) > 0;
   const hasReviewed = (notifs?.reviewedSubmissions ?? 0) > 0;
   const hasAdminNotes = (notifs?.adminNotes ?? 0) > 0;
-  const isEmpty = !hasStory && !hasMedia && !hasBirthdays && !hasReviewed && !hasAdminNotes;
+  const hasMentions = (notifs?.chatMentions ?? 0) > 0;
+  const isEmpty = !hasStory && !hasMedia && !hasBirthdays && !hasReviewed && !hasAdminNotes && !hasMentions;
 
   function goTo(path: string) {
     setOpen(false);
@@ -188,6 +189,32 @@ export default function NotificationBell() {
               <NotifRow icon={<MessageCircle size={14} />} label="Comments" value={notifs!.mediaComments} colorClass="text-blue-600" onClick={() => goTo('/media')} />
             </div>
           )}
+
+          {/* Chat Mentions */}
+          {hasMentions && (() => {
+            const slug = notifs!.latestMentionSlug;
+            const path = slug === 'member-directory' ? '/members' : `/pages/${slug}`;
+            return (
+              <button
+                onClick={() => goTo(path)}
+                className="w-full text-left rounded-xl border border-primary/20 bg-primary/5 p-3 hover:bg-primary/10 transition-colors"
+              >
+                <div className="flex items-center justify-between mb-1.5">
+                  <div className="flex items-center gap-2">
+                    <AtSign size={15} className="text-primary" />
+                    <span className="text-xs font-semibold text-primary uppercase tracking-wide">
+                      Chat Mention{notifs!.chatMentions > 1 ? 's' : ''}
+                    </span>
+                  </div>
+                  <ArrowRight size={13} className="text-primary" />
+                </div>
+                <p className="text-sm text-foreground font-medium">
+                  You were tagged {notifs!.chatMentions === 1 ? 'once' : `${notifs!.chatMentions} times`} in chat
+                </p>
+                <p className="text-xs text-muted-foreground mt-0.5">Click to go to the chat</p>
+              </button>
+            );
+          })()}
 
           {/* Admin Notes */}
           {hasAdminNotes && (
