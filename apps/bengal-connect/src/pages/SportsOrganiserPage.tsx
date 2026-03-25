@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react';
 import { useAuth } from 'zite-auth-sdk';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Trophy, Settings, Users, Swords, Medal } from 'lucide-react';
+import { Trophy, Settings, Medal, BookOpen } from 'lucide-react';
 import SportsManagerPanel from '@/components/sports/SportsManagerPanel';
 import TournamentsManagerPanel from '@/components/sports/TournamentsManagerPanel';
+import SportsRulesPanel from '@/components/sports/SportsRulesPanel';
 
 export default function SportsOrganiserPage() {
   const { user, isLoading, loginWithRedirect } = useAuth();
@@ -34,10 +35,14 @@ export default function SportsOrganiserPage() {
       <Tabs defaultValue="tournaments">
         <TabsList className="mb-4 flex-wrap h-auto gap-1">
           <TabsTrigger value="tournaments" className="gap-1.5"><Trophy size={13} /> Tournaments</TabsTrigger>
-          {isAdmin && <TabsTrigger value="sports" className="gap-1.5"><Medal size={13} /> Sports</TabsTrigger>}
+          <TabsTrigger value="rules" className="gap-1.5"><BookOpen size={13} /> Sport Rules</TabsTrigger>
+          {isAdmin && <TabsTrigger value="sports" className="gap-1.5"><Medal size={13} /> Manage Sports</TabsTrigger>}
         </TabsList>
         <TabsContent value="tournaments">
           <TournamentsManagerPanel />
+        </TabsContent>
+        <TabsContent value="rules">
+          <SportsRulesPanel isAdmin={isAdmin} />
         </TabsContent>
         {isAdmin && (
           <TabsContent value="sports">

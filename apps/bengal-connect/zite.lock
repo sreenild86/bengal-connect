@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "generatedAt": "2026-07-06T10:39:00.184Z",
+  "generatedAt": "2026-07-06T11:38:25.480Z",
   "integrations": {
     "bengali-community": {
       "idMappings": {
@@ -303,7 +303,10 @@
             "active": "fhZTNAd7Ucf",
             "sortOrder": "fhjDUqaGbBA",
             "createdAt": "feveWTJj3eX",
-            "tournaments": "f6cU1Mn7Eos"
+            "tournaments": "f6cU1Mn7Eos",
+            "rules": "fgX4GvLU4JU",
+            "rulesStatus": "fwKw247jWV1",
+            "rulesUpdatedBy": "f1EXVaUUsMb"
           },
           "Tournaments": {
             "tournamentName": "f3uy5FY9auW",
@@ -332,7 +335,8 @@
             "status": "ffJQ2HhZros",
             "entryPassId": "fpjJtYszWRR",
             "assignedTeam": "fdezXwoz2Qk",
-            "registeredAt": "fgBog8y2uBv"
+            "registeredAt": "fgBog8y2uBv",
+            "paymentScreenshot": "f1fw5JNJDkW"
           },
           "TournamentTeams": {
             "teamName": "fs7qw65PtA6",

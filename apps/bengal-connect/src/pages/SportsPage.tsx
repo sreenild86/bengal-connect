@@ -1,16 +1,18 @@
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo, useRef } from 'react';
 import { useAuth } from 'zite-auth-sdk';
-import { getSports, getTournaments, getTournamentDetails, joinTournament, getMyTournamentStatus } from 'zite-endpoints-sdk';
-import type { GetSportsOutputType, GetTournamentsOutputType, GetTournamentDetailsOutputType, GetMyTournamentStatusOutputType } from 'zite-endpoints-sdk';
+import { getSports, getTournaments, joinTournament, getMyTournamentStatus } from 'zite-endpoints-sdk';
+import type { GetSportsOutputType, GetTournamentsOutputType } from 'zite-endpoints-sdk';
+import { uploadFile } from 'zite-file-upload-sdk';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { toast } from 'sonner';
-import { Trophy, Calendar, MapPin, Users, ChevronRight, Ticket, Clock, CheckCircle2, XCircle, Shield } from 'lucide-react';
+import { Trophy, Calendar, MapPin, Users, ChevronRight, Ticket, CheckCircle2, Shield, Upload, Image, BookOpen } from 'lucide-react';
 import TournamentDetailView from '@/components/sports/TournamentDetailView';
 import MyParticipationsPanel from '@/components/sports/MyParticipationsPanel';
+import { Markdown } from '@/components/markdown';
 
 type Sport = GetSportsOutputType['sports'][0];
 type Tournament = GetTournamentsOutputType['tournaments'][0];
@@ -18,7 +20,7 @@ type Tournament = GetTournamentsOutputType['tournaments'][0];
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 
 export default function SportsPage() {
-  const { user } = useAuth();
+  const { user, loginWithRedirect } = useAuth();
   const [sports, setSports] = useState<Sport[]>([]);
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
   const [loading, setLoading] = useState(true);
@@ -27,8 +29,9 @@ export default function SportsPage() {
   const [selectedMonth, setSelectedMonth] = useState<string>('all');
   const [viewingTournament, setViewingTournament] = useState<string | null>(null);
   const [showMyParticipations, setShowMyParticipations] = useState(false);
-  const [joining, setJoining] = useState<string | null>(null);
+  const [registeringTournament, setRegisteringTournament] = useState<Tournament | null>(null);
   const [myRegistrations, setMyRegistrations] = useState<Set<string>>(new Set());
+  const [showRules, setShowRules] = useState<Sport | null>(null);
 
   useEffect(() => {
     Promise.all([
@@ -61,17 +64,9 @@ export default function SportsPage() {
     return [y - 1, y, y + 1];
   }, []);
 
-  const handleJoin = async (tournamentId: string) => {
-    setJoining(tournamentId);
-    try {
-      await joinTournament({ tournamentId });
-      toast.success('Registration submitted! Awaiting organiser approval.');
-      setMyRegistrations(prev => new Set([...prev, tournamentId]));
-    } catch (e: any) {
-      toast.error(e.message || 'Failed to register');
-    } finally {
-      setJoining(null);
-    }
+  const handleRegisterClick = (t: Tournament) => {
+    if (!user) { loginWithRedirect({ redirectUrl: window.location.href }); return; }
+    setRegisteringTournament(t);
   };
 
   if (loading) {
@@ -96,6 +91,8 @@ export default function SportsPage() {
     );
   }
 
+  const sportsWithRules = sports.filter(s => s.rules && s.rulesStatus === 'Approved');
+
   return (
     <div className="container mx-auto px-4 py-8 max-w-5xl">
       {/* Header */}
@@ -113,6 +110,20 @@ export default function SportsPage() {
           </Button>
         )}
       </div>
+
+      {/* Sport Rules Cards */}
+      {sportsWithRules.length > 0 && (
+        <div className="mb-6">
+          <h3 className="text-sm font-semibold text-muted-foreground mb-2 flex items-center gap-1.5"><BookOpen size={14} /> Sport Rules</h3>
+          <div className="flex flex-wrap gap-2">
+            {sportsWithRules.map(s => (
+              <Button key={s.id} variant="outline" size="sm" className="gap-1.5" onClick={() => setShowRules(s)}>
+                {s.emoji} {s.sportName} Rules
+              </Button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Filters */}
       <div className="flex flex-wrap gap-3 mb-6">
@@ -168,11 +179,22 @@ export default function SportsPage() {
               isLoggedIn={!!user}
               isRegistered={myRegistrations.has(t.id)}
               onView={() => setViewingTournament(t.id)}
-              onJoin={() => handleJoin(t.id)}
-              joining={joining === t.id}
+              onRegister={() => handleRegisterClick(t)}
             />
           ))}
         </div>
+      )}
+
+      {/* Registration Dialog with Payment Upload */}
+      {registeringTournament && (
+        <RegistrationDialog
+          tournament={registeringTournament}
+          onClose={() => setRegisteringTournament(null)}
+          onSuccess={() => {
+            setMyRegistrations(prev => new Set([...prev, registeringTournament.id]));
+            setRegisteringTournament(null);
+          }}
+        />
       )}
 
       {/* My Participations Dialog */}
@@ -184,13 +206,123 @@ export default function SportsPage() {
           </DialogContent>
         </Dialog>
       )}
+
+      {/* Sport Rules Dialog */}
+      {showRules && (
+        <Dialog open onOpenChange={o => !o && setShowRules(null)}>
+          <DialogContent className="max-w-lg max-h-[80vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <span className="text-2xl">{showRules.emoji}</span> {showRules.sportName} Rules
+              </DialogTitle>
+            </DialogHeader>
+            <div className="prose prose-sm max-w-none">
+              <Markdown content={showRules.rules} />
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
     </div>
   );
 }
 
-function TournamentCard({ tournament: t, isLoggedIn, isRegistered, onView, onJoin, joining }: {
+// ─── Registration Dialog ──────────────────────────────────────────
+function RegistrationDialog({ tournament: t, onClose, onSuccess }: {
+  tournament: Tournament; onClose: () => void; onSuccess: () => void;
+}) {
+  const [file, setFile] = useState<File | null>(null);
+  const [preview, setPreview] = useState<string>('');
+  const [uploading, setUploading] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    if (!f.type.startsWith('image/')) { toast.error('Please upload an image file'); return; }
+    if (f.size > 10 * 1024 * 1024) { toast.error('File too large (max 10MB)'); return; }
+    setFile(f);
+    setPreview(URL.createObjectURL(f));
+  };
+
+  const handleSubmit = async () => {
+    if (!file) { toast.error('Please upload a payment screenshot'); return; }
+    setUploading(true);
+    try {
+      const { fileUrl } = await uploadFile({ data: file, filename: file.name });
+      await joinTournament({ tournamentId: t.id, paymentScreenshotUrl: fileUrl });
+      toast.success('Registration submitted! Your payment will be reviewed by the organiser.');
+      onSuccess();
+    } catch (e: any) {
+      toast.error(e.message || 'Failed to register');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  return (
+    <Dialog open onOpenChange={o => !o && onClose()}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <span className="text-2xl">{t.sportEmoji}</span> Register for {t.tournamentName}
+          </DialogTitle>
+        </DialogHeader>
+        <div className="space-y-4">
+          <div className="rounded-xl bg-muted/50 p-3 text-sm text-muted-foreground space-y-1">
+            <p>📋 Your name, phone, and location will be auto-filled from your profile.</p>
+            <p>💳 Upload a screenshot of your payment to complete registration.</p>
+            <p>⏳ Your entry will be reviewed and approved by the organiser.</p>
+            {t.maxParticipants > 0 && (
+              <p className="font-medium text-foreground">
+                🎯 Slots: {t.participantCount}/{t.maxParticipants} 
+                {t.maxParticipants - t.participantCount <= 5 && t.maxParticipants - t.participantCount > 0 && (
+                  <span className="text-destructive ml-1">— Only {t.maxParticipants - t.participantCount} left!</span>
+                )}
+              </p>
+            )}
+          </div>
+
+          <div>
+            <label className="text-xs font-semibold text-foreground mb-2 block">Payment Screenshot *</label>
+            <input type="file" accept="image/*" ref={inputRef} onChange={handleFileChange} className="hidden" />
+            {!preview ? (
+              <button
+                onClick={() => inputRef.current?.click()}
+                className="w-full border-2 border-dashed border-border rounded-xl p-8 hover:border-primary/40 transition-colors flex flex-col items-center gap-2 text-muted-foreground"
+              >
+                <Upload size={28} className="text-muted-foreground/50" />
+                <p className="text-sm font-medium">Click to upload payment screenshot</p>
+                <p className="text-xs">JPG, PNG up to 10MB</p>
+              </button>
+            ) : (
+              <div className="relative rounded-xl border border-border overflow-hidden">
+                <img src={preview} alt="Payment screenshot" className="w-full max-h-64 object-contain bg-muted/30" />
+                <button
+                  onClick={() => { setFile(null); setPreview(''); if (inputRef.current) inputRef.current.value = ''; }}
+                  className="absolute top-2 right-2 bg-background/80 backdrop-blur rounded-full p-1.5 text-xs font-medium border border-border hover:bg-destructive hover:text-destructive-foreground transition-colors"
+                >
+                  ✕ Remove
+                </button>
+              </div>
+            )}
+          </div>
+
+          <div className="flex gap-2">
+            <Button className="flex-1" onClick={handleSubmit} disabled={uploading || !file}>
+              {uploading ? 'Submitting…' : 'Submit Registration'}
+            </Button>
+            <Button variant="outline" onClick={onClose}>Cancel</Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// ─── Tournament Card ──────────────────────────────────────────────
+function TournamentCard({ tournament: t, isLoggedIn, isRegistered, onView, onRegister }: {
   tournament: Tournament; isLoggedIn: boolean; isRegistered: boolean;
-  onView: () => void; onJoin: () => void; joining: boolean;
+  onView: () => void; onRegister: () => void;
 }) {
   const statusColor: Record<string, string> = {
     'Registration Open': 'bg-green-100 text-green-700 border-green-200',
@@ -199,9 +331,10 @@ function TournamentCard({ tournament: t, isLoggedIn, isRegistered, onView, onJoi
     'Completed': 'bg-muted text-muted-foreground border-border',
   };
 
+  const isFull = t.maxParticipants > 0 && t.participantCount >= t.maxParticipants;
+
   return (
     <div className="group rounded-2xl border border-border bg-card hover:border-primary/40 hover:shadow-lg transition-all duration-300 overflow-hidden flex flex-col">
-      {/* Sport badge header */}
       <div className="px-4 pt-4 pb-3 bg-gradient-to-br from-primary/5 to-accent/5">
         <div className="flex items-center justify-between mb-2">
           <span className="text-2xl">{t.sportEmoji}</span>
@@ -217,7 +350,9 @@ function TournamentCard({ tournament: t, isLoggedIn, isRegistered, onView, onJoi
         <div className="space-y-1.5 text-xs text-muted-foreground flex-1">
           <div className="flex items-center gap-1.5"><Calendar size={12} /> {t.month} {t.year}</div>
           {t.venue && <div className="flex items-center gap-1.5"><MapPin size={12} /> {t.venue}</div>}
-          <div className="flex items-center gap-1.5"><Users size={12} /> {t.participantCount} participants · {t.teamCount} teams</div>
+          <div className="flex items-center gap-1.5">
+            <Users size={12} /> {t.participantCount}{t.maxParticipants > 0 ? `/${t.maxParticipants}` : ''} participants · {t.teamCount} teams
+          </div>
           {t.organiserName && <div className="flex items-center gap-1.5"><Shield size={12} /> Organised by {t.organiserName}</div>}
         </div>
 
@@ -225,10 +360,13 @@ function TournamentCard({ tournament: t, isLoggedIn, isRegistered, onView, onJoi
           <Button variant="outline" size="sm" className="flex-1 gap-1" onClick={onView}>
             View <ChevronRight size={12} />
           </Button>
-          {isLoggedIn && t.status === 'Registration Open' && !isRegistered && (
-            <Button size="sm" className="flex-1 gap-1" onClick={onJoin} disabled={joining}>
-              {joining ? 'Registering…' : 'Register'}
+          {t.status === 'Registration Open' && !isRegistered && !isFull && (
+            <Button size="sm" className="flex-1 gap-1" onClick={onRegister}>
+              Register
             </Button>
+          )}
+          {t.status === 'Registration Open' && isFull && !isRegistered && (
+            <span className="flex items-center text-xs text-destructive font-medium px-2">Full</span>
           )}
           {isRegistered && (
             <span className="flex items-center gap-1 text-xs text-green-600 font-medium px-2">

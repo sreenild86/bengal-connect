@@ -10,6 +10,8 @@ export default createEndpoint({
       emoji: z.string(),
       active: z.boolean(),
       sortOrder: z.number(),
+      rules: z.string(),
+      rulesStatus: z.string(),
     })),
   }),
   execute: async () => {
@@ -22,6 +24,8 @@ export default createEndpoint({
           emoji: r.emoji ?? '🏅',
           active: r.active ?? true,
           sortOrder: r.sortOrder ?? 0,
+          rules: r.rulesStatus === 'Approved' ? (r.rules ?? '') : '',
+          rulesStatus: r.rulesStatus ?? 'Draft',
         }))
         .sort((a, b) => a.sortOrder - b.sortOrder),
     };

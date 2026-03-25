@@ -15,7 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from 'sonner';
-import { Plus, Pencil, Trash2, Users, Swords, Medal, Settings, CheckCircle2, XCircle, Trophy, ChevronLeft } from 'lucide-react';
+import { Plus, Pencil, Trash2, Users, Swords, Medal, Settings, CheckCircle2, XCircle, Trophy, ChevronLeft, Image, ExternalLink } from 'lucide-react';
 
 type Sport = GetSportsOutputType['sports'][0];
 type Tournament = GetTournamentsOutputType['tournaments'][0];
@@ -279,6 +279,7 @@ function ParticipantsTab({ participants, tournamentId, onRefresh }: { participan
             <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-foreground">Location</th>
             <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-foreground">Status</th>
             <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-foreground">Entry Pass</th>
+            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-foreground">Payment</th>
             <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-foreground">Actions</th>
           </tr>
         </thead>
@@ -293,6 +294,13 @@ function ParticipantsTab({ participants, tournamentId, onRefresh }: { participan
               <td className="px-4 py-3 text-muted-foreground">{p.location || '—'}</td>
               <td className="px-4 py-3"><StatusBadge status={p.status} /></td>
               <td className="px-4 py-3 font-mono text-xs">{p.entryPassId || '—'}</td>
+              <td className="px-4 py-3">
+                {(p as any).paymentScreenshotUrl ? (
+                  <a href={(p as any).paymentScreenshotUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-primary hover:underline">
+                    <Image size={12} /> View <ExternalLink size={10} />
+                  </a>
+                ) : <span className="text-xs text-muted-foreground">—</span>}
+              </td>
               <td className="px-4 py-3 text-right">
                 {p.status === 'Pending' && (
                   <div className="flex gap-1 justify-end">
