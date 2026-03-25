@@ -22,6 +22,7 @@ export default createEndpoint({
         formId: input.formId,
         responses: JSON.stringify(input.responses),
         submittedByEmail: input.submitterEmail || context.user?.email,
+        submittedByUserId: context.user?.id,
         submittedAt: new Date().toISOString(),
         status: 'New',
       },

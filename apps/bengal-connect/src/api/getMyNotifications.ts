@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { createEndpoint, Stories, Media, Reactions, Comments, Members } from 'zite-integrations-backend-sdk';
+import { createEndpoint, Stories, Media, Reactions, Comments, Members, FormSubmissions } from 'zite-integrations-backend-sdk';
 
 export default createEndpoint({
   description: 'Get notification counts for the current user — reactions/comments on their content + today birthdays',
@@ -15,6 +15,7 @@ export default createEndpoint({
     mediaDislikes: z.number(),
     mediaComments: z.number(),
     todayBirthdays: z.array(z.string()),
+    reviewedSubmissions: z.number(),
     total: z.number(),
   }),
   execute: async ({ input, context }) => {
@@ -61,6 +62,20 @@ export default createEndpoint({
       mediaComments = mediaCommentsRes.records.filter(c => c.authorId !== userId).length;
     }
 
+    // Recently reviewed form submissions (last 7 days) for this user
+    const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+    const [byUserId, byEmail] = await Promise.all([
+      userId ? FormSubmissions.findAll({ filters: { submittedByUserId: userId, status: 'Reviewed' }, limit: 100 }) : Promise.resolve({ records: [] }),
+      FormSubmissions.findAll({ filters: { submittedByEmail: email, status: 'Reviewed' }, limit: 100 }),
+    ]);
+    const seen = new Set<string>();
+    const reviewedSubs = [...byUserId.records, ...byEmail.records].filter(r => {
+      if (seen.has(r.id)) return false;
+      seen.add(r.id);
+      return r.reviewedAt && r.reviewedAt > sevenDaysAgo;
+    });
+    const reviewedSubmissions = reviewedSubs.length;
+
     // Today's birthdays (other approved members only)
     let todayMM: string, todayDD: string;
     if (input.todayDate && /^\d{2}-\d{2}$/.test(input.todayDate)) {
@@ -92,12 +107,13 @@ export default createEndpoint({
     const total =
       storyLikes + storyDislikes + storyComments +
       mediaLikes + mediaDislikes + mediaComments +
-      todayBirthdays.length;
+      todayBirthdays.length + reviewedSubmissions;
 
     return {
       storyLikes, storyDislikes, storyComments,
       mediaLikes, mediaDislikes, mediaComments,
       todayBirthdays,
+      reviewedSubmissions,
       total,
     };
   },

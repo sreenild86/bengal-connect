@@ -11,7 +11,13 @@ export default createEndpoint({
   outputSchema: z.object({ success: z.boolean() }),
   execute: async ({ input, context }) => {
     if (context.user.role !== 'Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
-    await FormSubmissions.update({ id: input.id, record: { status: input.status } });
+    const record: Record<string, unknown> = { status: input.status };
+    if (input.status === 'Reviewed') {
+      record.reviewedAt = new Date().toISOString();
+    } else {
+      record.reviewedAt = undefined;
+    }
+    await FormSubmissions.update({ id: input.id, record });
     return { success: true };
   },
 });

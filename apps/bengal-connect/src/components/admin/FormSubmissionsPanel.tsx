@@ -42,6 +42,9 @@ function SubmissionDetailDialog({ submission, open, onClose, onMarkReviewed }: {
 
         {/* Meta info */}
         <div className="flex flex-wrap gap-3 text-sm text-muted-foreground border-b border-border pb-3">
+          {submission.submittedByName && (
+            <span>👤 <span className="font-medium text-foreground">{submission.submittedByName}</span></span>
+          )}
           {submission.submittedByEmail && (
             <span>📧 {submission.submittedByEmail}</span>
           )}
@@ -226,6 +229,7 @@ export default function FormSubmissionsPanel() {
                     </Badge>
                   </div>
                   <p className="text-xs text-muted-foreground mt-0.5 truncate">
+                    {sub.submittedByName && <span className="mr-2 font-medium text-foreground">👤 {sub.submittedByName}</span>}
                     {sub.submittedByEmail && <span className="mr-2">📧 {sub.submittedByEmail}</span>}
                     {sub.submittedAt && <span>{format(new Date(sub.submittedAt), 'dd MMM yyyy, h:mm a')}</span>}
                   </p>

@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getMyNotifications, GetMyNotificationsOutputType } from 'zite-endpoints-sdk';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Bell, ThumbsUp, ThumbsDown, MessageCircle, Cake, ImageIcon, BookOpen, ArrowRight } from 'lucide-react';
+import { Bell, ThumbsUp, ThumbsDown, MessageCircle, Cake, ImageIcon, BookOpen, ArrowRight, ClipboardCheck } from 'lucide-react';
 
 type Notifs = GetMyNotificationsOutputType;
 
@@ -117,7 +117,8 @@ export default function NotificationBell() {
   const hasStory = (notifs?.storyLikes ?? 0) + (notifs?.storyDislikes ?? 0) + (notifs?.storyComments ?? 0) > 0;
   const hasMedia = (notifs?.mediaLikes ?? 0) + (notifs?.mediaDislikes ?? 0) + (notifs?.mediaComments ?? 0) > 0;
   const hasBirthdays = (notifs?.todayBirthdays?.length ?? 0) > 0;
-  const isEmpty = !hasStory && !hasMedia && !hasBirthdays;
+  const hasReviewed = (notifs?.reviewedSubmissions ?? 0) > 0;
+  const isEmpty = !hasStory && !hasMedia && !hasBirthdays && !hasReviewed;
 
   function goTo(path: string) {
     setOpen(false);
@@ -185,6 +186,28 @@ export default function NotificationBell() {
               <NotifRow icon={<ThumbsDown size={14} />} label="Dislikes" value={notifs!.mediaDislikes} colorClass="text-orange-600" onClick={() => goTo('/media')} />
               <NotifRow icon={<MessageCircle size={14} />} label="Comments" value={notifs!.mediaComments} colorClass="text-blue-600" onClick={() => goTo('/media')} />
             </div>
+          )}
+
+          {/* Reviewed Submissions */}
+          {hasReviewed && (
+            <button
+              onClick={() => goTo('/my-submissions')}
+              className="w-full text-left rounded-xl border border-green-200 bg-green-50 p-3 hover:bg-green-100 transition-colors"
+            >
+              <div className="flex items-center justify-between mb-1.5">
+                <div className="flex items-center gap-2">
+                  <ClipboardCheck size={15} className="text-green-600" />
+                  <span className="text-xs font-semibold text-green-800 uppercase tracking-wide">
+                    Form Submission{notifs!.reviewedSubmissions > 1 ? 's' : ''} Reviewed
+                  </span>
+                </div>
+                <ArrowRight size={13} className="text-green-600" />
+              </div>
+              <p className="text-sm text-green-900 font-medium">
+                {notifs!.reviewedSubmissions} submission{notifs!.reviewedSubmissions > 1 ? 's have' : ' has'} been reviewed by admin
+              </p>
+              <p className="text-xs text-green-700 mt-0.5">Click to view details</p>
+            </button>
           )}
 
           {/* Birthdays */}

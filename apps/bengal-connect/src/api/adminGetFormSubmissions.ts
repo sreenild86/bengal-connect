@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { createEndpoint, FormSubmissions, Forms, ZiteError } from 'zite-integrations-backend-sdk';
+import { createEndpoint, FormSubmissions, Forms, Members, ZiteError } from 'zite-integrations-backend-sdk';
 
 export default createEndpoint({
   description: 'Get form submissions for admin review, optionally filtered by formId',
@@ -17,7 +17,9 @@ export default createEndpoint({
       formId: z.string().optional(),
       responses: z.string().optional(),
       submittedByEmail: z.string().optional(),
+      submittedByName: z.string().optional(),
       submittedAt: z.string().optional(),
+      reviewedAt: z.string().optional(),
       status: z.string(),
     })),
     forms: z.array(z.object({
@@ -34,13 +36,13 @@ export default createEndpoint({
     if (input.formId) filters.formId = input.formId;
     if (input.status && input.status !== 'all') filters.status = input.status;
 
-    const { records, hasMore } = await FormSubmissions.findAll({
-      filters,
-      limit: input.limit ?? 100,
-      offset: input.offset ?? 0,
-    });
+    const [{ records, hasMore }, { records: formRecords }, { records: members }] = await Promise.all([
+      FormSubmissions.findAll({ filters, limit: input.limit ?? 100, offset: input.offset ?? 0 }),
+      Forms.findAll({ limit: 100 }),
+      Members.findAll({ limit: 2000, fields: ['email', 'fullName'] }),
+    ]);
 
-    const { records: formRecords } = await Forms.findAll({ limit: 100 });
+    const memberMap = new Map(members.map(m => [m.email?.toLowerCase(), m.fullName]));
 
     const submissions = records
       .sort((a, b) => new Date(b.submittedAt ?? 0).getTime() - new Date(a.submittedAt ?? 0).getTime())
@@ -50,7 +52,11 @@ export default createEndpoint({
         formId: s.formId ?? undefined,
         responses: s.responses ?? undefined,
         submittedByEmail: s.submittedByEmail ?? undefined,
+        submittedByName: s.submittedByEmail
+          ? (memberMap.get(s.submittedByEmail.toLowerCase()) ?? undefined)
+          : undefined,
         submittedAt: s.submittedAt ?? undefined,
+        reviewedAt: s.reviewedAt ?? undefined,
         status: s.status ?? 'New',
       }));
 
