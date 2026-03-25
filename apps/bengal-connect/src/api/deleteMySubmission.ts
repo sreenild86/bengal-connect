@@ -15,6 +15,10 @@ export default createEndpoint({
       sub.submittedByUserId === context.user.id;
     if (!ownsIt) throw new ZiteError({ code: 'FORBIDDEN', message: 'You can only delete your own submissions.' });
 
+    if (sub.locked) {
+      throw new ZiteError({ code: 'FORBIDDEN', message: 'This submission has been locked by an admin and cannot be deleted.' });
+    }
+
     await FormSubmissions.delete({ id: input.submissionId });
     return { success: true };
   },

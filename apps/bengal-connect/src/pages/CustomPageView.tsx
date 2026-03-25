@@ -4,6 +4,7 @@ import { useAuth } from 'zite-auth-sdk';
 import {
   getCustomPage, submitCustomPageForm, getPageUploads, getPageMembers,
   getPageMemberContent, getPageAllSubmissions, updateMySubmission, deleteMySubmission,
+  adminDeleteSubmission, adminLockSubmission,
 } from 'zite-endpoints-sdk';
 import type {
   GetCustomPageOutputType, GetPageUploadsOutputType, GetPageMembersOutputType,
@@ -474,8 +475,8 @@ function FieldValueView({ fieldKey, fieldLabel, value }: { fieldKey: string; fie
 }
 
 // ── All Submissions Board ─────────────────────────────────────────────────────
-function AllSubmissionsBoard({ slug, fields, currentUserEmail }: {
-  slug: string; fields: Field[]; currentUserEmail?: string;
+function AllSubmissionsBoard({ slug, fields, currentUserEmail, isAdmin = false }: {
+  slug: string; fields: Field[]; currentUserEmail?: string; isAdmin?: boolean;
 }) {
   const [allSubs, setAllSubs] = useState<AllSubmission[]>([]);
   const [loading, setLoading] = useState(true);
@@ -484,6 +485,9 @@ function AllSubmissionsBoard({ slug, fields, currentUserEmail }: {
   const [saving, setSaving] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [adminConfirmDeleteId, setAdminConfirmDeleteId] = useState<string | null>(null);
+  const [adminDeleting, setAdminDeleting] = useState(false);
+  const [lockingId, setLockingId] = useState<string | null>(null);
 
   const load = () => {
     setLoading(true);
@@ -527,6 +531,28 @@ function AllSubmissionsBoard({ slug, fields, currentUserEmail }: {
     finally { setDeleting(false); }
   };
 
+  const handleAdminDelete = async () => {
+    if (!adminConfirmDeleteId) return;
+    setAdminDeleting(true);
+    try {
+      await adminDeleteSubmission({ id: adminConfirmDeleteId });
+      toast.success('Submission deleted');
+      setAllSubs(prev => prev.filter(s => s.id !== adminConfirmDeleteId));
+      setAdminConfirmDeleteId(null);
+    } catch { toast.error('Failed to delete submission'); }
+    finally { setAdminDeleting(false); }
+  };
+
+  const handleToggleLock = async (sub: AllSubmission) => {
+    setLockingId(sub.id);
+    try {
+      await adminLockSubmission({ submissionId: sub.id, locked: !sub.locked });
+      toast.success(sub.locked ? 'Submission unlocked' : 'Submission locked — members can no longer edit it');
+      setAllSubs(prev => prev.map(s => s.id === sub.id ? { ...s, locked: !s.locked } : s));
+    } catch { toast.error('Failed to update lock status'); }
+    finally { setLockingId(null); }
+  };
+
   if (loading) {
     return (
       <div className="p-5 space-y-4 max-w-2xl mx-auto">
@@ -558,7 +584,7 @@ function AllSubmissionsBoard({ slug, fields, currentUserEmail }: {
         const isEditing = editingId === sub.id;
 
         return (
-          <div key={sub.id} className={`rounded-xl border bg-card p-4 space-y-3 transition-shadow hover:shadow-sm ${isOwn ? 'border-primary/40' : 'border-border'}`}>
+          <div key={sub.id} className={`rounded-xl border bg-card p-4 space-y-3 transition-shadow hover:shadow-sm ${sub.locked ? 'border-amber-200 bg-amber-50/30' : isOwn ? 'border-primary/40' : 'border-border'}`}>
             {/* Header row */}
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 min-w-0">
@@ -567,23 +593,51 @@ function AllSubmissionsBoard({ slug, fields, currentUserEmail }: {
                   <AvatarFallback className="text-xs font-semibold bg-primary/10 text-primary">{initials(sub.memberName)}</AvatarFallback>
                 </Avatar>
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold truncate">
-                    {sub.memberName}
-                    {isOwn && <span className="ml-1.5 text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded-full font-medium align-middle">You</span>}
+                  <p className="text-sm font-semibold flex items-center gap-1.5 flex-wrap">
+                    <span className="truncate">{sub.memberName}</span>
+                    {isOwn && <span className="text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded-full font-medium shrink-0">You</span>}
+                    {sub.locked && (
+                      <span className="inline-flex items-center gap-0.5 text-[10px] bg-amber-100 text-amber-700 border border-amber-200 px-1.5 py-0.5 rounded-full font-medium shrink-0">
+                        <Lock size={9} />Locked
+                      </span>
+                    )}
                   </p>
                   <p className="text-[11px] text-muted-foreground">{formatDate(sub.submittedAt)}</p>
                 </div>
               </div>
-              {isOwn && !isEditing && (
-                <div className="flex gap-1.5 shrink-0">
-                  <Button size="sm" variant="outline" className="h-7 text-xs px-2.5" onClick={() => startEdit(sub)}>
-                    <Pencil size={11} className="mr-1" />Edit
-                  </Button>
-                  <Button size="sm" variant="outline" className="h-7 text-xs px-2.5 text-destructive border-destructive/30 hover:bg-destructive/5" onClick={() => setConfirmDeleteId(sub.id)}>
-                    <Trash2 size={11} className="mr-1" />Delete
-                  </Button>
-                </div>
-              )}
+              <div className="flex gap-1.5 shrink-0 flex-wrap justify-end">
+                {isAdmin && !isEditing && (
+                  <>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className={`h-7 text-xs px-2.5 ${sub.locked ? 'text-amber-600 border-amber-300 hover:bg-amber-50' : 'text-muted-foreground border-border'}`}
+                      onClick={() => handleToggleLock(sub)}
+                      disabled={lockingId === sub.id}
+                    >
+                      <Lock size={11} className="mr-1" />{lockingId === sub.id ? '…' : sub.locked ? 'Unlock' : 'Lock'}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-7 text-xs px-2.5 text-destructive border-destructive/30 hover:bg-destructive/5"
+                      onClick={() => setAdminConfirmDeleteId(sub.id)}
+                    >
+                      <Trash2 size={11} className="mr-1" />Delete
+                    </Button>
+                  </>
+                )}
+                {isOwn && !isAdmin && !isEditing && !sub.locked && (
+                  <>
+                    <Button size="sm" variant="outline" className="h-7 text-xs px-2.5" onClick={() => startEdit(sub)}>
+                      <Pencil size={11} className="mr-1" />Edit
+                    </Button>
+                    <Button size="sm" variant="outline" className="h-7 text-xs px-2.5 text-destructive border-destructive/30 hover:bg-destructive/5" onClick={() => setConfirmDeleteId(sub.id)}>
+                      <Trash2 size={11} className="mr-1" />Delete
+                    </Button>
+                  </>
+                )}
+              </div>
             </div>
 
             {/* Field values or edit form */}
@@ -622,6 +676,21 @@ function AllSubmissionsBoard({ slug, fields, currentUserEmail }: {
             <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
             <AlertDialogAction onClick={handleDelete} disabled={deleting} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
               {deleting ? 'Deleting…' : 'Delete'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={!!adminConfirmDeleteId} onOpenChange={open => !open && setAdminConfirmDeleteId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete this submission? (Admin)</AlertDialogTitle>
+            <AlertDialogDescription>This will permanently remove this member's submission. This action cannot be undone.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={adminDeleting}>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleAdminDelete} disabled={adminDeleting} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              {adminDeleting ? 'Deleting…' : 'Delete Submission'}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -911,7 +980,7 @@ function MemberContentPanel({ slug, member, pageId, fields, currentUserEmail, on
 
 function MemberDirectoryLayoutWrapper({ slug, page, fields, user, loginWithRedirect }: {
   slug: string; page: NonNullable<GetCustomPageOutputType['page']>; fields: Field[];
-  user: { email: string; id: string } | undefined;
+  user: { email: string; id: string; role?: string } | undefined;
   loginWithRedirect: (opts?: { redirectUrl?: string }) => void;
 }) {
   const [members, setMembers] = useState<PageMember[]>([]);
@@ -1016,7 +1085,7 @@ function MemberDirectoryLayoutWrapper({ slug, page, fields, user, loginWithRedir
       {/* Tab content */}
       {activeTab === 'board' ? (
         <div className="flex-1 min-h-0 overflow-y-auto">
-          <AllSubmissionsBoard slug={slug} fields={fields} currentUserEmail={user?.email} />
+          <AllSubmissionsBoard slug={slug} fields={fields} currentUserEmail={user?.email} isAdmin={user?.role === 'Admin'} />
         </div>
       ) : (
         <>

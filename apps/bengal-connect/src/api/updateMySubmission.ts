@@ -21,6 +21,11 @@ export default createEndpoint({
       (submission.submittedByEmail === email);
     if (!ownsIt) throw new ZiteError({ code: 'FORBIDDEN', message: 'You can only edit your own submissions.' });
 
+    // Cannot edit locked submissions
+    if (submission.locked) {
+      throw new ZiteError({ code: 'FORBIDDEN', message: 'This submission has been locked by an admin and cannot be edited.' });
+    }
+
     // Cannot edit already-reviewed submissions
     if (submission.status === 'Reviewed') {
       throw new ZiteError({ code: 'FORBIDDEN', message: 'This submission has already been reviewed and cannot be edited.' });

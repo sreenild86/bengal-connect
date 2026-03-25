@@ -19,6 +19,7 @@ const submissionSchema = z.object({
   submittedByUserId: z.string(),
   memberName: z.string(),
   memberPhotoUrl: z.string(),
+  locked: z.boolean(),
   fields: z.array(responseFieldSchema),
 });
 
@@ -97,6 +98,7 @@ export default createEndpoint({
           submittedByUserId: sub.submittedByUserId ?? '',
           memberName: member?.name ?? sub.submittedByEmail ?? 'Member',
           memberPhotoUrl: member?.photoUrl ?? '',
+          locked: sub.locked ?? false,
           fields,
         };
       })
