@@ -26,30 +26,41 @@ export default createEndpoint({
       isTrusted = roles.includes('pda');
     }
 
+    // Fetch roles
     const rolesResult = await CustomRoles.findAll({ limit: 200 });
+    const roleNames = rolesResult.records.map(r => r.roleName ?? '').filter(Boolean);
 
-    // Paginate through all approved members
-    const allMembers = await paginateAll(({ offset, limit }) =>
-      Members.findAll({
-        filters: { status: 'Approved' },
-        limit,
-        offset,
-        fields: ['fullName', 'email', 'phone', 'customRole'],
-      })
-    );
+    // Only fetch members who have a customRole set, by searching for each role name
+    // This avoids paginating through ALL members
+    const seen = new Set<string>();
+    const assignedMembers: Array<{ id: string; fullName: string; email: string; phone?: string; customRoles: string[] }> = [];
 
     const maskEmail = (e: string) => isTrusted ? e : (e ? e.replace(/(.{2}).*(@.*)/, '$1•••$2') : '');
     const maskPhone = (p: string) => isTrusted ? p : (p ? p.replace(/.(?=.{4})/g, '•') : '');
 
-    const assignedMembers = allMembers
-      .filter(m => m.customRole && m.customRole.trim().length > 0)
-      .map(m => ({
-        id: m.id,
-        fullName: m.fullName ?? '—',
-        email: maskEmail(m.email ?? ''),
-        phone: m.phone ? maskPhone(m.phone) : undefined,
-        customRoles: m.customRole!.split(',').map(s => s.trim()).filter(Boolean),
-      }));
+    // Fetch members for each role using contains filter (much faster than fetching all)
+    const roleSearches = roleNames.map(roleName =>
+      Members.findAll({
+        filters: { status: 'Approved', customRole: { contains: roleName } },
+        limit: 500,
+        fields: ['fullName', 'email', 'phone', 'customRole'],
+      })
+    );
+
+    const results = await Promise.all(roleSearches);
+    for (const result of results) {
+      for (const m of result.records) {
+        if (seen.has(m.id)) continue;
+        seen.add(m.id);
+        assignedMembers.push({
+          id: m.id,
+          fullName: m.fullName ?? '—',
+          email: maskEmail(m.email ?? ''),
+          phone: m.phone ? maskPhone(m.phone) : undefined,
+          customRoles: m.customRole!.split(',').map(s => s.trim()).filter(Boolean),
+        });
+      }
+    }
 
     return {
       roles: rolesResult.records.map(r => ({ id: r.id, name: r.roleName ?? '', description: r.description, color: r.color })),
