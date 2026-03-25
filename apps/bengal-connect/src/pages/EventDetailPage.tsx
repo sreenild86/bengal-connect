@@ -10,9 +10,10 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { CalendarDays, MapPin, Users, ArrowLeft, CheckCircle2 } from 'lucide-react';
+import { CalendarDays, MapPin, Users, ArrowLeft, CheckCircle2, Upload, ImageIcon } from 'lucide-react';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
+import { uploadFile } from 'zite-file-upload-sdk';
 
 type Event = GetPublicEventsOutputType['events'][0];
 type FormField = GetFormFieldsOutputType['fields'][0];
@@ -133,6 +134,56 @@ export default function EventDetailPage() {
   );
 }
 
+function UploadScreenshotField({ id, label, placeholder, value, onChange }: {
+  id: string; label: React.ReactNode; placeholder: string;
+  value: string; onChange: (v: string) => void;
+}) {
+  const [uploading, setUploading] = useState(false);
+  const [preview, setPreview] = useState<string | null>(value || null);
+
+  const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) { toast.error('Please upload an image file.'); return; }
+    setUploading(true);
+    try {
+      const { fileUrl } = await uploadFile({ data: file, filename: file.name });
+      setPreview(fileUrl);
+      onChange(fileUrl);
+      toast.success('Screenshot uploaded!');
+    } catch { toast.error('Upload failed. Please try again.'); }
+    finally { setUploading(false); }
+  };
+
+  return (
+    <div className="space-y-2">
+      {label}
+      <label
+        htmlFor={id}
+        className={`flex flex-col items-center justify-center gap-2 border-2 border-dashed rounded-xl p-6 cursor-pointer transition-colors ${uploading ? 'opacity-60 pointer-events-none' : 'hover:bg-muted/40 border-border'}`}
+      >
+        {preview ? (
+          <div className="w-full flex flex-col items-center gap-2">
+            <img src={preview} alt="Uploaded screenshot" className="max-h-48 rounded-lg object-contain border border-border" />
+            <span className="text-xs text-muted-foreground">Click to replace</span>
+          </div>
+        ) : (
+          <>
+            {uploading
+              ? <Upload size={28} className="text-primary animate-bounce" />
+              : <ImageIcon size={28} className="text-muted-foreground" />}
+            <span className="text-sm font-medium text-muted-foreground">
+              {uploading ? 'Uploading...' : (placeholder || 'Click to upload a screenshot')}
+            </span>
+            <span className="text-xs text-muted-foreground">PNG, JPG, GIF — up to 25MB</span>
+          </>
+        )}
+        <input id={id} type="file" accept="image/*" className="sr-only" onChange={handleFile} />
+      </label>
+    </div>
+  );
+}
+
 function DynamicField({ field, value, multiValue, onChange, onToggle }: {
   field: FormField; value: string; multiValue: string[];
   onChange: (v: string) => void; onToggle: (opt: string) => void;
@@ -143,10 +194,18 @@ function DynamicField({ field, value, multiValue, onChange, onToggle }: {
   const opts = field.options ? field.options.split(',').map(o => o.trim()).filter(Boolean) : [];
 
   switch (field.fieldType) {
-    case 'Email': return <div className="space-y-1.5">{lbl}<Input id={id} type="email" placeholder={ph} value={value} onChange={e => onChange(e.target.value)} /></div>;
-    case 'Phone': return <div className="space-y-1.5">{lbl}<Input id={id} type="tel" placeholder={ph} value={value} onChange={e => onChange(e.target.value)} /></div>;
-    case 'Date': return <div className="space-y-1.5">{lbl}<Input id={id} type="date" value={value} onChange={e => onChange(e.target.value)} /></div>;
-    case 'Long Text': return <div className="space-y-1.5">{lbl}<Textarea id={id} rows={3} placeholder={ph} value={value} onChange={e => onChange(e.target.value)} /></div>;
+    case 'Email':
+      return <div className="space-y-1.5">{lbl}<Input id={id} type="email" placeholder={ph} value={value} onChange={e => onChange(e.target.value)} /></div>;
+    case 'Phone':
+      return <div className="space-y-1.5">{lbl}<Input id={id} type="tel" placeholder={ph} value={value} onChange={e => onChange(e.target.value)} /></div>;
+    case 'Date':
+      return <div className="space-y-1.5">{lbl}<Input id={id} type="date" value={value} onChange={e => onChange(e.target.value)} /></div>;
+    case 'Long Text':
+      return <div className="space-y-1.5">{lbl}<Textarea id={id} rows={3} placeholder={ph} value={value} onChange={e => onChange(e.target.value)} /></div>;
+    case 'Number':
+      return <div className="space-y-1.5">{lbl}<Input id={id} type="number" placeholder={ph || '0'} value={value} onChange={e => onChange(e.target.value)} /></div>;
+    case 'Upload Screenshot':
+      return <UploadScreenshotField id={id} label={lbl} placeholder={ph} value={value} onChange={onChange} />;
     case 'Dropdown Select':
       return (
         <div className="space-y-1.5">{lbl}
@@ -168,6 +227,7 @@ function DynamicField({ field, value, multiValue, onChange, onToggle }: {
           </div>
         </div>
       );
-    default: return <div className="space-y-1.5">{lbl}<Input id={id} type="text" placeholder={ph} value={value} onChange={e => onChange(e.target.value)} /></div>;
+    default:
+      return <div className="space-y-1.5">{lbl}<Input id={id} type="text" placeholder={ph} value={value} onChange={e => onChange(e.target.value)} /></div>;
   }
 }
