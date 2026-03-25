@@ -110,6 +110,7 @@ const FIELD_TYPES = [
   { value: 'date', label: 'Date' },
   { value: 'email', label: 'Email' },
   { value: 'phone', label: 'Phone' },
+  { value: 'upload_audio_video', label: '🎵 Upload Audio / Video' },
 ];
 
 // ─── Field Form Dialog ────────────────────────────────────────────────────────
@@ -165,7 +166,12 @@ function FieldFormDialog({ pageId, initial, nextOrder, onSave, onClose }: {
               <SelectContent>{FIELD_TYPES.map(t => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}</SelectContent>
             </Select>
           </div>
-          {type !== 'checkbox' && type !== 'dropdown' && (
+          {type === 'upload_audio_video' && (
+            <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-700">
+              🎵 Members can upload audio (MP3, WAV, OGG) or video (MP4, WebM, MOV) files up to 25 MB directly on this page. All uploads from role-matched members will be visible in a shared gallery below the form.
+            </div>
+          )}
+          {type !== 'checkbox' && type !== 'dropdown' && type !== 'upload_audio_video' && (
             <div>
               <label className="text-xs font-medium mb-1 block text-muted-foreground uppercase tracking-wide">Placeholder</label>
               <Input placeholder="e.g. Enter your answer…" value={placeholder} onChange={e => setPlaceholder(e.target.value)} />

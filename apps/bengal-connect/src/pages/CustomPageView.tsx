@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from 'zite-auth-sdk';
-import { getCustomPage, submitCustomPageForm } from 'zite-endpoints-sdk';
-import type { GetCustomPageOutputType } from 'zite-endpoints-sdk';
+import { getCustomPage, submitCustomPageForm, getPageUploads } from 'zite-endpoints-sdk';
+import type { GetCustomPageOutputType, GetPageUploadsOutputType } from 'zite-endpoints-sdk';
 import { uploadFile } from 'zite-file-upload-sdk';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -11,7 +11,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from 'sonner';
-import { CheckCircle2, Lock, LogIn, Music, Video, Upload, X, FileAudio, FileVideo } from 'lucide-react';
+import { CheckCircle2, Lock, LogIn, Music, Video, Upload, X, FileAudio, FileVideo, Users } from 'lucide-react';
 
 type PageData = GetCustomPageOutputType;
 type Field = PageData['fields'][0];
@@ -66,6 +66,78 @@ function getPatternSvg(theme: PageTheme): string {
   };
   const svg = patterns[theme.label] ?? patterns['default'];
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+}
+
+// ── Member Uploads Gallery ────────────────────────────────────────────────────
+type UploadItem = GetPageUploadsOutputType['uploads'][0];
+
+function MemberUploadsGallery({ uploads }: { uploads: UploadItem[] }) {
+  if (uploads.length === 0) return null;
+  const audios = uploads.filter(u => u.fileType === 'audio');
+  const videos = uploads.filter(u => u.fileType === 'video');
+  const others = uploads.filter(u => u.fileType === 'unknown');
+
+  const formatDate = (iso: string) => {
+    try { return new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }); }
+    catch { return iso; }
+  };
+
+  const renderItem = (item: UploadItem) => (
+    <div key={`${item.submissionId}-${item.fieldKey}`} className="rounded-xl border border-border bg-card p-3 space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          {item.fileType === 'audio'
+            ? <FileAudio size={14} className="text-amber-600 shrink-0" />
+            : item.fileType === 'video'
+            ? <FileVideo size={14} className="text-blue-600 shrink-0" />
+            : <Upload size={14} className="text-muted-foreground shrink-0" />
+          }
+          <div className="min-w-0">
+            <p className="text-xs font-medium truncate">{item.fieldLabel}</p>
+            <p className="text-[10px] text-muted-foreground truncate">{item.submittedByEmail} · {formatDate(item.submittedAt)}</p>
+          </div>
+        </div>
+      </div>
+      {item.fileType === 'audio' && (
+        <audio controls src={item.fileUrl} className="w-full" style={{ height: 36 }} />
+      )}
+      {item.fileType === 'video' && (
+        <video controls src={item.fileUrl} className="w-full rounded-lg max-h-56" />
+      )}
+      {item.fileType === 'unknown' && (
+        <a href={item.fileUrl} target="_blank" rel="noreferrer"
+          className="text-xs text-primary underline truncate block">{item.fileUrl.split('/').pop()?.split('?')[0]}</a>
+      )}
+    </div>
+  );
+
+  return (
+    <div className="rounded-xl border border-border bg-muted/20 p-4 space-y-4">
+      <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
+        <Users size={15} className="text-primary" />
+        Member Uploads
+        <span className="ml-auto text-xs font-normal text-muted-foreground">{uploads.length} file{uploads.length !== 1 ? 's' : ''}</span>
+      </div>
+      {videos.length > 0 && (
+        <div className="space-y-2">
+          <p className="text-xs font-medium text-muted-foreground flex items-center gap-1"><FileVideo size={12} />Videos</p>
+          <div className="grid gap-3 sm:grid-cols-2">{videos.map(renderItem)}</div>
+        </div>
+      )}
+      {audios.length > 0 && (
+        <div className="space-y-2">
+          <p className="text-xs font-medium text-muted-foreground flex items-center gap-1"><FileAudio size={12} />Audio</p>
+          <div className="grid gap-3 sm:grid-cols-2">{audios.map(renderItem)}</div>
+        </div>
+      )}
+      {others.length > 0 && (
+        <div className="space-y-2">
+          <p className="text-xs font-medium text-muted-foreground">Other Files</p>
+          <div className="grid gap-3 sm:grid-cols-2">{others.map(renderItem)}</div>
+        </div>
+      )}
+    </div>
+  );
 }
 
 // ── Audio/Video Upload Field ──────────────────────────────────────────────────
@@ -252,6 +324,11 @@ export default function CustomPageView() {
   const [responses, setResponses] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [memberUploads, setMemberUploads] = useState<GetPageUploadsOutputType['uploads']>([]);
+
+  const loadUploads = (s: string) => {
+    getPageUploads({ slug: s }).then(d => setMemberUploads(d.uploads)).catch(() => {});
+  };
 
   useEffect(() => {
     if (!slug) return;
@@ -262,6 +339,7 @@ export default function CustomPageView() {
       d.fields.forEach(f => { init[f.fieldKey] = f.fieldType === 'checkbox' ? 'false' : ''; }); // audio/video stays empty string until uploaded
       setResponses(init);
     }).catch(() => toast.error('Failed to load page')).finally(() => setLoading(false));
+    loadUploads(slug);
   }, [slug]);
 
   if (loading || isLoading) {
@@ -344,6 +422,7 @@ export default function CustomPageView() {
     try {
       await submitCustomPageForm({ pageId: page.id, pageName: page.pageName, responses });
       setSubmitted(true);
+      if (slug) loadUploads(slug);
     } catch { toast.error('Failed to submit. Please try again.'); }
     finally { setSubmitting(false); }
   };
@@ -382,6 +461,7 @@ export default function CustomPageView() {
               <SubmitBlock user={user} submitting={submitting} onSubmit={handleSubmit} onLogin={() => loginWithRedirect({ redirectUrl: window.location.href })} />
             </>
           )}
+          <MemberUploadsGallery uploads={memberUploads} />
         </div>
       </div>
     );
@@ -406,6 +486,7 @@ export default function CustomPageView() {
               <SubmitBlock user={user} submitting={submitting} onSubmit={handleSubmit} onLogin={() => loginWithRedirect({ redirectUrl: window.location.href })} />
             </>
           )}
+          <MemberUploadsGallery uploads={memberUploads} />
         </div>
       </div>
     );
@@ -447,6 +528,7 @@ export default function CustomPageView() {
               <SubmitBlock user={user} submitting={submitting} onSubmit={handleSubmit} onLogin={() => loginWithRedirect({ redirectUrl: window.location.href })} />
             </>
           )}
+          <MemberUploadsGallery uploads={memberUploads} />
         </div>
       </div>
     </div>
