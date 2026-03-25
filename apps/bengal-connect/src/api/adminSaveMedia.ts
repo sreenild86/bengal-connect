@@ -11,6 +11,7 @@ export default createEndpoint({
     mediaType: z.enum(['Image', 'Video']),
     mediaUrl: z.string(),
     status: z.enum(['Draft', 'Published']),
+    folderId: z.string().optional(),
   }),
   outputSchema: z.object({ success: z.boolean(), id: z.string() }),
   execute: async ({ input, context }) => {
@@ -21,6 +22,7 @@ export default createEndpoint({
       mediaType: input.mediaType,
       mediaUrl: input.mediaUrl,
       status: input.status,
+      folder: input.folderId || undefined,
     };
     if (input.id) {
       await Media.update({ id: input.id, record });

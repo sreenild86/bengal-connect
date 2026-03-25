@@ -1,8 +1,8 @@
 import { z } from 'zod';
-import { createEndpoint, Media, ZiteError } from 'zite-integrations-backend-sdk';
+import { createEndpoint, Media, MediaFolders, ZiteError } from 'zite-integrations-backend-sdk';
 
 export default createEndpoint({
-  description: 'Admin: get all media including drafts for preview',
+  description: 'Admin: get all media including drafts, with folder info',
   authenticated: true,
   inputSchema: z.object({}),
   outputSchema: z.object({
@@ -14,11 +14,20 @@ export default createEndpoint({
       mediaUrl: z.string().optional(),
       status: z.string().optional(),
       uploadedAt: z.string().optional(),
+      folderId: z.string().optional(),
+    })),
+    folders: z.array(z.object({
+      id: z.string(),
+      folderName: z.string().optional(),
     })),
   }),
   execute: async ({ context }) => {
     if (context.user.role !== 'Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
-    const { records } = await Media.findAll({});
-    return { media: records };
+    const [mediaRes, foldersRes] = await Promise.all([Media.findAll({}), MediaFolders.findAll({})]);
+    const media = mediaRes.records.map(m => ({
+      ...m,
+      folderId: m.folder ? (Array.isArray(m.folder) ? m.folder[0] : m.folder) : undefined,
+    }));
+    return { media, folders: foldersRes.records.map(f => ({ id: f.id, folderName: f.folderName })) };
   },
 });

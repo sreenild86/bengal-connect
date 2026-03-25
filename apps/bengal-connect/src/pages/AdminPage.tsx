@@ -5,8 +5,9 @@ import {
   adminSaveAnnouncement, adminDeleteAnnouncement,
   adminSaveMedia, adminDeleteMedia,
   adminGetSlides, adminSaveSlide, adminDeleteSlide,
+  adminGetAllMedia,
 } from 'zite-endpoints-sdk';
-import type { AdminGetAllOutputType, AdminGetSlidesOutputType } from 'zite-endpoints-sdk';
+import type { AdminGetAllOutputType, AdminGetSlidesOutputType, AdminGetAllMediaOutputType } from 'zite-endpoints-sdk';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -21,15 +22,19 @@ import { Plus } from 'lucide-react';
 
 type AdminData = AdminGetAllOutputType;
 type Slide = AdminGetSlidesOutputType['slides'][0];
+type MediaItem = AdminGetAllMediaOutputType['media'][0];
+type FolderItem = AdminGetAllMediaOutputType['folders'][0];
 
 export default function AdminPage() {
   const { user, isLoading, loginWithRedirect } = useAuth();
   const [data, setData] = useState<AdminData | null>(null);
   const [slides, setSlides] = useState<Slide[]>([]);
+  const [mediaItems, setMediaItems] = useState<MediaItem[]>([]);
+  const [mediaFolders, setMediaFolders] = useState<FolderItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [editingEvent, setEditingEvent] = useState<AdminData['events'][0] | null | 'new'>(null);
   const [editingAnn, setEditingAnn] = useState<AdminData['announcements'][0] | null | 'new'>(null);
-  const [editingMedia, setEditingMedia] = useState<AdminData['media'][0] | null | 'new'>(null);
+  const [editingMedia, setEditingMedia] = useState<MediaItem | null | 'new'>(null);
   const [editingSlide, setEditingSlide] = useState<Slide | null | 'new'>(null);
 
   useEffect(() => {
@@ -38,9 +43,11 @@ export default function AdminPage() {
 
   const loadData = () => {
     setLoading(true);
-    Promise.all([adminGetAll({}), adminGetSlides({})]).then(([d, s]) => {
+    Promise.all([adminGetAll({}), adminGetSlides({}), adminGetAllMedia({})]).then(([d, s, m]) => {
       setData(d);
       setSlides(s.slides);
+      setMediaItems(m.media);
+      setMediaFolders(m.folders);
     }).catch(() => toast.error('Failed to load admin data')).finally(() => setLoading(false));
   };
 
@@ -111,13 +118,13 @@ export default function AdminPage() {
 
         <TabsContent value="media">
           <div className="flex justify-between items-center mb-4">
-            <h2 className="text-lg font-semibold">Media ({data?.media.length ?? 0})</h2>
+            <h2 className="text-lg font-semibold">Media ({mediaItems.length})</h2>
             <Button size="sm" onClick={() => setEditingMedia('new')}><Plus size={15} className="mr-1" />Upload Media</Button>
           </div>
           {loading ? <Skeleton className="h-40 rounded-xl" /> : (
-            <AdminTable rows={data?.media ?? []} columns={['title', 'mediaType', 'status', 'uploadedAt']} labels={{ title: 'Title', mediaType: 'Type', status: 'Status', uploadedAt: 'Uploaded' }} onEdit={r => setEditingMedia(r as AdminData['media'][0])} onDelete={handleDeleteMedia} />
+            <AdminTable rows={mediaItems} columns={['title', 'mediaType', 'status', 'uploadedAt']} labels={{ title: 'Title', mediaType: 'Type', status: 'Status', uploadedAt: 'Uploaded' }} onEdit={r => setEditingMedia(r as MediaItem)} onDelete={handleDeleteMedia} />
           )}
-          {editingMedia !== null && <MediaForm initial={editingMedia === 'new' ? undefined : editingMedia} onSave={handleSaveMedia} onClose={() => setEditingMedia(null)} />}
+          {editingMedia !== null && <MediaForm initial={editingMedia === 'new' ? undefined : editingMedia} folders={mediaFolders} onSave={handleSaveMedia} onClose={() => setEditingMedia(null)} />}
         </TabsContent>
       </Tabs>
     </div>

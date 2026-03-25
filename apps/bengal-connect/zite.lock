@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "generatedAt": "2026-03-25T08:05:51.867Z",
+  "generatedAt": "2026-03-25T08:14:29.070Z",
   "integrations": {
     "bengali-community": {
       "idMappings": {
@@ -12,7 +12,8 @@
           "Media": "tjseP55tBqV",
           "Announcements": "tmTWqumrYtJ",
           "Telemetry": "t8nnCVxXKju",
-          "HeroSlides": "t8Y4zijUTRY"
+          "HeroSlides": "t8Y4zijUTRY",
+          "MediaFolders": "tbhSgrz1RoJ"
         },
         "fields": {
           "Users": {
@@ -31,7 +32,8 @@
             "coverImageUrl": "fuUdpMh22wY",
             "maxAttendees": "frcKb6R2X4v",
             "createdAt": "fuuiwXKqZUL",
-            "eventRegistrations": "ftT33KDnQHH"
+            "eventRegistrations": "ftT33KDnQHH",
+            "mediaFolders": "fkTNFKFTAEe"
           },
           "EventRegistrations": {
             "fullName": "fp4MLGiwNwb",
@@ -47,7 +49,8 @@
             "mediaType": "f2WM4KSConL",
             "mediaUrl": "fbemgh46Uef",
             "status": "fbT5unsbW6v",
-            "uploadedAt": "fbWuGyVz6fq"
+            "uploadedAt": "fbWuGyVz6fq",
+            "folder": "fnTy5uQvypK"
           },
           "Announcements": {
             "title": "ftNpvGHdyxD",
@@ -73,6 +76,14 @@
             "imageUrl": "frV1Nts6La7",
             "sortOrder": "fsW6ufEja9P",
             "active": "ffBLPDPXTsK"
+          },
+          "MediaFolders": {
+            "folderName": "f3qv8uTF2vB",
+            "description": "f9qr6KAR4J9",
+            "event": "fbSNBaKUQPA",
+            "status": "f1D9HCjUoRC",
+            "createdAt": "fxxHR76WNd8",
+            "media": "f57RvNGXDGN"
           }
         }
       }
