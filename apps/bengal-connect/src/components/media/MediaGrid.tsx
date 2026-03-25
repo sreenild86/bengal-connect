@@ -1,6 +1,11 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Play, X, ChevronLeft, ChevronRight, EyeOff, Image as ImageIcon, User } from 'lucide-react';
+import { Play, X, ChevronLeft, ChevronRight, EyeOff, Image as ImageIcon, User, Trash2, Check } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import InteractionPanel from '@/components/InteractionPanel';
 
 export interface MediaItem {
@@ -17,6 +22,7 @@ interface Props {
   items: MediaItem[];
   isAdmin?: boolean;
   onToggleMedia?: (id: string, status: 'Draft' | 'Published') => void;
+  onDeleteMedia?: (ids: string[]) => void;
 }
 
 // ── Video Thumbnail ────────────────────────────────────────────────────────────
@@ -51,12 +57,9 @@ function VideoThumbnail({ src, className }: { src: string; className?: string })
 
   return (
     <div className={`relative w-full h-full ${className ?? ''}`}>
-      {/* Hidden video + canvas for frame extraction */}
       <video ref={videoRef} src={src} muted preload="metadata" crossOrigin="anonymous"
         className="absolute inset-0 w-0 h-0 opacity-0 pointer-events-none" />
       <canvas ref={canvasRef} className="hidden" />
-
-      {/* Show extracted thumbnail or fallback */}
       {thumb ? (
         <img src={thumb} alt="" className="w-full h-full object-cover" />
       ) : (
@@ -64,8 +67,6 @@ function VideoThumbnail({ src, className }: { src: string; className?: string })
           <Play size={20} className="text-muted-foreground opacity-50" />
         </div>
       )}
-
-      {/* Play overlay badge */}
       <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
         <div className="bg-black/50 backdrop-blur-sm rounded-full p-2.5 shadow-lg">
           <Play size={16} className="text-white fill-white" />
@@ -76,13 +77,14 @@ function VideoThumbnail({ src, className }: { src: string; className?: string })
 }
 
 // ── Lightbox ───────────────────────────────────────────────────────────────────
-function Lightbox({ items, index, onClose, onNav, isAdmin, onToggle }: {
+function Lightbox({ items, index, onClose, onNav, isAdmin, onToggle, onDelete }: {
   items: MediaItem[];
   index: number;
   onClose: () => void;
   onNav: (dir: number) => void;
   isAdmin?: boolean;
   onToggle?: (id: string, status: 'Draft' | 'Published') => void;
+  onDelete?: (id: string) => void;
 }) {
   const item = items[index];
 
@@ -101,7 +103,7 @@ function Lightbox({ items, index, onClose, onNav, isAdmin, onToggle }: {
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
       className="fixed inset-0 z-50 bg-black/95 flex flex-col"
     >
-      {/* ── Top bar ── */}
+      {/* Top bar */}
       <div className="flex items-center justify-between px-4 py-3 text-white/70 shrink-0">
         <span className="text-sm font-medium">{index + 1} / {items.length}</span>
         <button onClick={onClose} className="p-1.5 rounded-full hover:bg-white/10 text-white transition-colors">
@@ -109,7 +111,7 @@ function Lightbox({ items, index, onClose, onNav, isAdmin, onToggle }: {
         </button>
       </div>
 
-      {/* ── Scrollable middle ── */}
+      {/* Scrollable middle */}
       <div className="flex-1 flex flex-col min-h-0 overflow-y-auto">
         {/* Media */}
         <div className="flex-1 flex items-center justify-center relative min-h-0 px-12 sm:px-16 py-2">
@@ -143,8 +145,8 @@ function Lightbox({ items, index, onClose, onNav, isAdmin, onToggle }: {
           </AnimatePresence>
         </div>
 
-        {/* Caption + admin toggle */}
-        <div className="shrink-0 text-center px-4 pt-1 pb-2 space-y-1.5">
+        {/* Caption + admin controls */}
+        <div className="shrink-0 text-center px-4 pt-1 pb-2 space-y-2">
           {(item.title || item.caption || item.uploadedBy) && (
             <div>
               {item.title && <p className="text-white font-semibold text-sm">{item.title}</p>}
@@ -156,13 +158,25 @@ function Lightbox({ items, index, onClose, onNav, isAdmin, onToggle }: {
               )}
             </div>
           )}
-          {isAdmin && onToggle && (
-            <button
-              onClick={() => onToggle(item.id, item.status === 'Published' ? 'Draft' : 'Published')}
-              className={`text-xs px-3 py-1 rounded-full border transition-colors ${item.status === 'Published' ? 'border-primary/40 text-primary bg-primary/10' : 'border-white/20 text-white/50 bg-white/5'}`}
-            >
-              {item.status === 'Published' ? '✓ Live' : '○ Draft — tap to publish'}
-            </button>
+          {isAdmin && (
+            <div className="flex items-center justify-center gap-2 flex-wrap">
+              {onToggle && (
+                <button
+                  onClick={() => onToggle(item.id, item.status === 'Published' ? 'Draft' : 'Published')}
+                  className={`text-xs px-3 py-1 rounded-full border transition-colors ${item.status === 'Published' ? 'border-primary/40 text-primary bg-primary/10' : 'border-white/20 text-white/50 bg-white/5'}`}
+                >
+                  {item.status === 'Published' ? '✓ Live' : '○ Draft — tap to publish'}
+                </button>
+              )}
+              {onDelete && (
+                <button
+                  onClick={() => onDelete(item.id)}
+                  className="text-xs px-3 py-1 rounded-full border border-destructive/50 text-destructive bg-destructive/10 hover:bg-destructive/20 transition-colors flex items-center gap-1.5"
+                >
+                  <Trash2 size={11} /> Delete
+                </button>
+              )}
+            </div>
           )}
         </div>
 
@@ -185,7 +199,7 @@ function Lightbox({ items, index, onClose, onNav, isAdmin, onToggle }: {
         )}
       </div>
 
-      {/* ── Pinned interaction bar ── */}
+      {/* Pinned interaction bar */}
       <div className="shrink-0 border-t border-white/10 bg-black/60 backdrop-blur-sm px-4 py-3 max-w-xl mx-auto w-full">
         <InteractionPanel targetType="Gallery" targetId={item.id} theme="dark" />
       </div>
@@ -194,11 +208,36 @@ function Lightbox({ items, index, onClose, onNav, isAdmin, onToggle }: {
 }
 
 // ── Grid ───────────────────────────────────────────────────────────────────────
-export default function MediaGrid({ items, isAdmin, onToggleMedia }: Props) {
+export default function MediaGrid({ items, isAdmin, onToggleMedia, onDeleteMedia }: Props) {
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
+  const [selectMode, setSelectMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [confirmDeleteIds, setConfirmDeleteIds] = useState<string[] | null>(null);
+
+  const toggleSelect = (id: string) => {
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  };
+
+  const exitSelectMode = () => { setSelectMode(false); setSelectedIds(new Set()); };
 
   const handleNav = (dir: number) => {
     setLightboxIdx(i => i === null ? 0 : (i + dir + items.length) % items.length);
+  };
+
+  const handleDeleteFromLightbox = (id: string) => {
+    setLightboxIdx(null);
+    setConfirmDeleteIds([id]);
+  };
+
+  const handleDeleteConfirmed = () => {
+    if (!confirmDeleteIds) return;
+    onDeleteMedia?.(confirmDeleteIds);
+    exitSelectMode();
+    setConfirmDeleteIds(null);
   };
 
   if (items.length === 0) {
@@ -210,15 +249,54 @@ export default function MediaGrid({ items, isAdmin, onToggleMedia }: Props) {
     );
   }
 
+  const allSelected = selectedIds.size === items.length;
+
   return (
     <>
+      {/* Admin toolbar */}
+      {isAdmin && onDeleteMedia && (
+        <div className="flex items-center gap-2 mb-3 flex-wrap">
+          {!selectMode ? (
+            <Button size="sm" variant="outline" onClick={() => setSelectMode(true)} className="h-8 text-xs gap-1.5">
+              <Check size={13} /> Select
+            </Button>
+          ) : (
+            <>
+              <Button size="sm" variant="outline" onClick={() => allSelected ? setSelectedIds(new Set()) : setSelectedIds(new Set(items.map(i => i.id)))} className="h-8 text-xs">
+                {allSelected ? 'Deselect All' : 'Select All'}
+              </Button>
+              {selectedIds.size > 0 && (
+                <Button size="sm" variant="destructive" onClick={() => setConfirmDeleteIds(Array.from(selectedIds))} className="h-8 text-xs gap-1.5">
+                  <Trash2 size={13} /> Delete {selectedIds.size} item{selectedIds.size !== 1 ? 's' : ''}
+                </Button>
+              )}
+              <Button size="sm" variant="ghost" onClick={exitSelectMode} className="h-8 text-xs text-muted-foreground">
+                Cancel
+              </Button>
+              {selectedIds.size > 0 && (
+                <span className="text-xs text-muted-foreground ml-1">{selectedIds.size} of {items.length} selected</span>
+              )}
+            </>
+          )}
+        </div>
+      )}
+
+      {/* Grid */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3">
         {items.map((item, idx) => {
           const isDraft = isAdmin && item.status !== 'Published';
+          const isSelected = selectedIds.has(item.id);
           return (
             <button
-              key={item.id} onClick={() => setLightboxIdx(idx)}
-              className={`relative aspect-square overflow-hidden rounded-xl border border-border bg-muted group transition-all hover:scale-[1.02] hover:shadow-md active:scale-95 ${isDraft ? 'opacity-60' : ''}`}
+              key={item.id}
+              onClick={() => {
+                if (selectMode) { toggleSelect(item.id); return; }
+                setLightboxIdx(idx);
+              }}
+              className={`relative aspect-square overflow-hidden rounded-xl border bg-muted group transition-all hover:scale-[1.02] hover:shadow-md active:scale-95
+                ${isDraft ? 'opacity-60' : ''}
+                ${isSelected ? 'border-primary ring-2 ring-primary ring-offset-1 scale-[1.02]' : 'border-border'}
+              `}
             >
               {item.mediaType === 'Image' && item.mediaUrl ? (
                 <img src={item.mediaUrl} alt={item.title} className="w-full h-full object-cover" loading="lazy" />
@@ -230,11 +308,34 @@ export default function MediaGrid({ items, isAdmin, onToggleMedia }: Props) {
                 </div>
               )}
 
+              {/* Draft badge */}
               {isDraft && (
                 <div className="absolute top-1.5 left-1.5 bg-background/90 text-foreground text-xs px-1.5 py-0.5 rounded-full flex items-center gap-1 shadow-sm border border-border z-10">
                   <EyeOff size={9} /> Draft
                 </div>
               )}
+
+              {/* Select mode checkbox */}
+              {isAdmin && selectMode && (
+                <div className={`absolute top-1.5 right-1.5 z-20 w-5 h-5 rounded border-2 flex items-center justify-center shadow transition-colors
+                  ${isSelected ? 'bg-primary border-primary' : 'bg-black/40 border-white'}`}>
+                  {isSelected && <Check size={11} className="text-white" />}
+                </div>
+              )}
+
+              {/* Per-item delete button (non-select mode, hover) */}
+              {isAdmin && !selectMode && onDeleteMedia && (
+                <button
+                  type="button"
+                  onClick={e => { e.stopPropagation(); setConfirmDeleteIds([item.id]); }}
+                  className="absolute top-1.5 right-1.5 z-20 p-1 rounded-full bg-black/60 hover:bg-destructive text-white transition-colors opacity-0 group-hover:opacity-100 shadow"
+                  title="Delete"
+                >
+                  <Trash2 size={12} />
+                </button>
+              )}
+
+              {/* Title overlay */}
               {(item.title || item.uploadedBy) && (
                 <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-2 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10">
                   {item.title && <p className="text-white text-xs font-semibold truncate leading-tight">{item.title}</p>}
@@ -250,6 +351,7 @@ export default function MediaGrid({ items, isAdmin, onToggleMedia }: Props) {
         })}
       </div>
 
+      {/* Lightbox */}
       <AnimatePresence>
         {lightboxIdx !== null && (
           <Lightbox
@@ -258,9 +360,32 @@ export default function MediaGrid({ items, isAdmin, onToggleMedia }: Props) {
             onNav={handleNav}
             isAdmin={isAdmin}
             onToggle={onToggleMedia}
+            onDelete={isAdmin && onDeleteMedia ? handleDeleteFromLightbox : undefined}
           />
         )}
       </AnimatePresence>
+
+      {/* Delete confirmation */}
+      <AlertDialog open={!!confirmDeleteIds} onOpenChange={open => !open && setConfirmDeleteIds(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Delete {confirmDeleteIds?.length === 1 ? 'this item' : `${confirmDeleteIds?.length} items`}?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {confirmDeleteIds?.length === 1
+                ? 'This media item will be permanently deleted and cannot be recovered.'
+                : `All ${confirmDeleteIds?.length} selected items will be permanently deleted and cannot be recovered.`}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDeleteConfirmed} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }

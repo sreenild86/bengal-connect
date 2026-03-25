@@ -3,6 +3,7 @@ import { useAuth } from 'zite-auth-sdk';
 import {
   getMediaGallery, adminGetMediaGallery, adminToggleStatus,
   trackTelemetry, getMyProfile, memberSaveFolder, adminSaveFolder,
+  adminDeleteMedia, adminDeleteFolder,
 } from 'zite-endpoints-sdk';
 import type { GetMediaGalleryOutputType } from 'zite-endpoints-sdk';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -10,9 +11,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
-import { FolderPlus, Upload, Globe, EyeOff, Layers, Info, Loader2, ChevronDown, Check } from 'lucide-react';
+import { FolderPlus, Upload, Globe, EyeOff, Layers, Info, Loader2, ChevronDown, Check, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import MediaGrid from '@/components/media/MediaGrid';
 import MemberUploadModal from '@/components/media/MemberUploadModal';
@@ -199,6 +200,8 @@ export default function MediaPage() {
   const [showUpload, setShowUpload] = useState(false);
   const [showCreateFolder, setShowCreateFolder] = useState(false);
   const [editingFolder, setEditingFolder] = useState<Folder | null>(null);
+  const [deleteFolderDialog, setDeleteFolderDialog] = useState(false);
+  const [deletingFolder, setDeletingFolder] = useState(false);
 
   const offsetRef = useRef(0);
   const selectedFolderIdRef = useRef('');
@@ -305,6 +308,30 @@ export default function MediaPage() {
     } catch { toast.error('Failed to update status'); }
   };
 
+  const handleDeleteMedia = async (ids: string[]) => {
+    try {
+      await Promise.all(ids.map(id => adminDeleteMedia({ id })));
+      toast.success(ids.length === 1 ? 'Item deleted' : `${ids.length} items deleted`);
+      loadMedia(selectedFolderIdRef.current, 0, true);
+    } catch { toast.error('Failed to delete media'); }
+  };
+
+  const handleDeleteFolder = async (withMedia: boolean) => {
+    if (!selectedFolder) return;
+    setDeletingFolder(true);
+    try {
+      await adminDeleteFolder({ id: selectedFolder.id, withMedia });
+      toast.success(withMedia
+        ? `Folder "${selectedFolder.folderName}" and all its media deleted`
+        : `Folder "${selectedFolder.folderName}" deleted`);
+      setDeleteFolderDialog(false);
+      setFolder('all');
+      initializedRef.current = false;
+      loadMedia('all', 0, true);
+    } catch { toast.error('Failed to delete folder'); }
+    finally { setDeletingFolder(false); }
+  };
+
   const selectedFolder = selectedFolderId === 'all' || selectedFolderId === ''
     ? null
     : folders.find(f => f.id === selectedFolderId) ?? null;
@@ -380,6 +407,12 @@ export default function MediaPage() {
                     Edit folder
                   </button>
                 )}
+                {isAdmin && (
+                  <button onClick={() => setDeleteFolderDialog(true)}
+                    className="text-xs text-destructive hover:text-destructive/80 underline underline-offset-2 flex items-center gap-1">
+                    <Trash2 size={11} /> Delete folder
+                  </button>
+                )}
               </div>
             )}
           </div>
@@ -399,6 +432,7 @@ export default function MediaPage() {
             items={currentItems}
             isAdmin={isAdmin}
             onToggleMedia={isAdmin ? handleToggleMedia : undefined}
+            onDeleteMedia={isAdmin ? handleDeleteMedia : undefined}
           />
 
           {/* ── Load More ── */}
@@ -455,6 +489,47 @@ export default function MediaPage() {
           onSaved={() => { setEditingFolder(null); loadMedia(selectedFolderIdRef.current, 0, true); }}
         />
       )}
+
+      {/* Delete Folder Dialog */}
+      <Dialog open={deleteFolderDialog} onOpenChange={v => !v && setDeleteFolderDialog(false)}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-destructive">
+              <Trash2 size={16} /> Delete Folder
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 py-1">
+            <p className="text-sm text-foreground">
+              You're about to delete <strong>"{selectedFolder?.folderName}"</strong>.
+            </p>
+            <p className="text-xs text-muted-foreground">
+              This folder contains <strong>{selectedFolder ? folders.find(f => f.id === selectedFolder.id)?.media.length ?? 0 : 0} media item{(selectedFolder ? folders.find(f => f.id === selectedFolder.id)?.media.length ?? 0 : 0) !== 1 ? 's' : ''}</strong>. Choose what to do with them:
+            </p>
+          </div>
+          <DialogFooter className="flex-col gap-2 sm:flex-col">
+            <Button
+              variant="destructive"
+              className="w-full"
+              disabled={deletingFolder}
+              onClick={() => handleDeleteFolder(true)}
+            >
+              <Trash2 size={14} className="mr-1.5" />
+              {deletingFolder ? 'Deleting…' : 'Delete folder & all media'}
+            </Button>
+            <Button
+              variant="outline"
+              className="w-full"
+              disabled={deletingFolder}
+              onClick={() => handleDeleteFolder(false)}
+            >
+              Delete folder only (keep media)
+            </Button>
+            <Button variant="ghost" className="w-full" disabled={deletingFolder} onClick={() => setDeleteFolderDialog(false)}>
+              Cancel
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
