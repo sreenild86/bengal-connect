@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { createEndpoint, Members, Users, ZiteError } from 'zite-integrations-backend-sdk';
 
 export default createEndpoint({
-  description: 'Update member status (admin only). When approved, creates/updates a Users record.',
+  description: 'Update member status (admin only). Approves/rejects members and manages their User account access accordingly.',
   authenticated: true,
   inputSchema: z.object({
     id: z.string(),
@@ -14,25 +14,27 @@ export default createEndpoint({
 
     await Members.update({ id: input.id, record: { status: input.status } });
 
-    // When approving, ensure this member has a User record with "Member" role
+    const member = await Members.findOne({ id: input.id });
+
     if (input.status === 'Approved') {
-      const member = await Members.findOne({ id: input.id });
+      // Ensure this member has a User record with "Member" role
       if (member?.email) {
-        // Parse name into first/last
         const nameParts = (member.fullName ?? '').trim().split(/\s+/);
         const firstName = nameParts[0] ?? '';
         const lastName = nameParts.slice(1).join(' ') || undefined;
 
-        // Upsert — create if not exists, update role if they already have a user account
         await Users.bulkCreate({
-          records: [{
-            email: member.email,
-            firstName,
-            lastName,
-            role: 'Member',
-          }],
+          records: [{ email: member.email, firstName, lastName, role: 'Member' }],
           matchOn: ['email'],
         });
+      }
+    } else if (input.status === 'Rejected') {
+      // Delete their User account so they cannot sign in anymore
+      if (member?.email) {
+        const userRecord = await Users.findOne({ filters: { email: member.email } });
+        if (userRecord) {
+          await Users.delete({ id: userRecord.id });
+        }
       }
     }
 

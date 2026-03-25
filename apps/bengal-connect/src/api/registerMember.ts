@@ -31,21 +31,43 @@ export default createEndpoint({
       throw new ZiteError({ code: 'BAD_REQUEST', message: 'Hometown (in Bengal) is required to complete registration.' });
     }
 
-    const existing = await Members.findOne({ filters: { email: input.email } });
+    // ── Check if email is associated with a rejected application ──────────
+    const existingByEmail = await Members.findOne({ filters: { email: input.email } });
 
-    // If already approved or pending admin review, block duplicate
-    if (existing && existing.status !== 'Verifying') {
+    if (existingByEmail?.status === 'Rejected') {
+      throw new ZiteError({
+        code: 'FORBIDDEN',
+        message: 'This email address has been permanently banned. Please contact the admin for more information.',
+      });
+    }
+
+    // ── Check if phone number is associated with a rejected application ───
+    const existingByPhone = await Members.findOne({ filters: { phone: input.phone } });
+
+    if (existingByPhone?.status === 'Rejected') {
+      throw new ZiteError({
+        code: 'FORBIDDEN',
+        message: 'This phone number has been permanently banned. Please contact the admin for more information.',
+      });
+    }
+
+    // ── Block duplicate active/approved/pending records ───────────────────
+    if (existingByEmail && existingByEmail.status !== 'Verifying') {
       throw new ZiteError({ code: 'CONFLICT', message: 'A registration with this email already exists.' });
+    }
+
+    if (existingByPhone && existingByPhone.status !== 'Verifying' && existingByPhone.email !== input.email) {
+      throw new ZiteError({ code: 'CONFLICT', message: 'A registration with this phone number already exists.' });
     }
 
     const customResponses = input.customFields && Object.keys(input.customFields).length > 0
       ? JSON.stringify(input.customFields)
       : undefined;
 
-    // If there's a stale "Verifying" record, update it; otherwise create fresh
-    if (existing && existing.status === 'Verifying') {
+    // If there's a stale "Verifying" record for this email, update it; otherwise create fresh
+    if (existingByEmail && existingByEmail.status === 'Verifying') {
       await Members.update({
-        id: existing.id,
+        id: existingByEmail.id,
         record: {
           fullName: input.fullName,
           phone: input.phone,
@@ -59,7 +81,7 @@ export default createEndpoint({
           registeredAt: new Date().toISOString(),
         },
       });
-      return { success: true, id: existing.id };
+      return { success: true, id: existingByEmail.id };
     }
 
     const record = await Members.create({
