@@ -120,8 +120,10 @@ export default function Navbar() {
     if (user) {
       const base = ALL_BASE_LINKS
         .filter(l => l.slug !== 'register')
-        .filter(l => !hiddenSlugs.includes(l.slug));
-      return base.map(l => ({ to: l.to, label: l.label }));
+        .filter(l => !hiddenSlugs.includes(l.slug))
+        .map(l => ({ to: l.to, label: l.label }));
+      base.push({ to: '/influencer', label: 'My Influencer Status' });
+      return base;
     }
     return ALL_BASE_LINKS
       .filter(l => l.slug !== 'members')
