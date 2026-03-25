@@ -272,6 +272,8 @@ export default function MemberDirectoryPage() {
   const { user, isLoading: authLoading, loginWithRedirect } = useAuth();
   const [memberStatus, setMemberStatus] = useState<string | undefined>(undefined);
   const [statusLoading, setStatusLoading] = useState(true);
+  const [selfMemberId, setSelfMemberId] = useState<string | undefined>(undefined);
+  const selfMemberIdRef = useRef<string | undefined>(undefined);
   const [members, setMembers] = useState<ListMember[]>([]);
   const [total, setTotal] = useState(0);
   const [hasMore, setHasMore] = useState(false);
@@ -291,18 +293,36 @@ export default function MemberDirectoryPage() {
     if (!authLoading && !user) loginWithRedirect({ redirectUrl: window.location.href });
   }, [authLoading, user, loginWithRedirect]);
 
-  // Fetch member status to gate access
+  // Fetch member status to gate access; also capture the Members-table record ID
   useEffect(() => {
     if (!user) return;
     if (user.role === 'Admin') { setMemberStatus('Approved'); setStatusLoading(false); return; }
     getMyProfile({})
-      .then(p => setMemberStatus(p.status))
+      .then(p => {
+        setMemberStatus(p.status);
+        if (p.id) {
+          setSelfMemberId(p.id);
+          selfMemberIdRef.current = p.id;
+        }
+      })
       .catch(() => setMemberStatus(undefined))
       .finally(() => setStatusLoading(false));
   }, [user]);
 
+  // Re-sort once selfMemberId arrives (in case directory loaded first)
+  useEffect(() => {
+    if (!selfMemberId) return;
+    setMembers(prev => {
+      if (prev.length === 0) return prev;
+      const self = prev.find(m => m.id === selfMemberId);
+      const rest = prev.filter(m => m.id !== selfMemberId)
+        .sort((a, b) => a.fullName.localeCompare(b.fullName, 'en', { sensitivity: 'base' }));
+      return self ? [self, ...rest] : rest;
+    });
+  }, [selfMemberId]);
+
   const sortWithSelfFirst = useCallback((list: ListMember[], replace: boolean, prev: ListMember[]) => {
-    const selfId = user?.id;
+    const selfId = selfMemberIdRef.current;
     if (replace) {
       const self = selfId ? list.find(m => m.id === selfId) : undefined;
       const rest = list.filter(m => m.id !== selfId).sort((a, b) =>
@@ -317,7 +337,7 @@ export default function MemberDirectoryPage() {
         .sort((a, b) => a.fullName.localeCompare(b.fullName, 'en', { sensitivity: 'base' }));
       return [...prev, ...newItems];
     }
-  }, [user?.id]);
+  }, []);
 
   const fetchPage = useCallback(async (q: string, offset: number, replace: boolean) => {
     if (!user) return;
@@ -424,7 +444,7 @@ export default function MemberDirectoryPage() {
 
   const listProps = {
     members, loading, loadingMore, total, search, selectedId,
-    selfId: user?.id,
+    selfId: selfMemberId,
     onSearch: handleSearch,
     onSelect: handleSelectMember,
     listRef,
