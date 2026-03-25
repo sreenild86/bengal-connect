@@ -100,7 +100,7 @@ export default function EventDetailPage() {
         {event.eventDate && <span className="flex items-center gap-1"><CalendarDays size={15} />{format(new Date(event.eventDate), 'MMMM d, yyyy · h:mm a')}</span>}
         {event.maxAttendees && <span className="flex items-center gap-1"><Users size={15} />Max {event.maxAttendees} attendees</span>}
       </div>
-      {event.description && <p className="text-3xl text-muted-foreground font-bold mb-8 leading-relaxed">{event.description}</p>}
+      {event.description && <p className="text-md text-muted-foreground font-bold mb-8 leading-relaxed">{event.description}</p>}
 
       <Card>
         <CardHeader><CardTitle className="text-lg">Register for this Event</CardTitle></CardHeader>
