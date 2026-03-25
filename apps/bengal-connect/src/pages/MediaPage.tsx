@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { useAuth } from 'zite-auth-sdk';
 import {
   getMediaGallery, adminGetMediaGallery, adminToggleStatus,
@@ -10,10 +10,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
-import { FolderPlus, Upload, ChevronDown, Globe, EyeOff, Layers, Info } from 'lucide-react';
+import { FolderPlus, Upload, Globe, EyeOff, Layers, Info, Loader2, ChevronDown, Check } from 'lucide-react';
 import { toast } from 'sonner';
 import MediaGrid from '@/components/media/MediaGrid';
 import MemberUploadModal from '@/components/media/MemberUploadModal';
@@ -22,7 +21,105 @@ import FolderFormModal from '@/components/media/FolderFormModal';
 type Folder = GetMediaGalleryOutputType['folders'][0] & { status?: string; eventId?: string };
 type MediaItem = GetMediaGalleryOutputType['unfolderedMedia'][0] & { status?: string };
 
-// ── Create Folder Dialog (member) ─────────────────────────────────────────────
+function sortByDate(items: MediaItem[]): MediaItem[] {
+  return [...items].sort((a, b) => {
+    const ta = a.uploadedAt ? new Date(a.uploadedAt).getTime() : 0;
+    const tb = b.uploadedAt ? new Date(b.uploadedAt).getTime() : 0;
+    return tb - ta;
+  });
+}
+
+function findLastUpdatedFolderId(folders: Folder[]): string {
+  let latestTime = 0;
+  let latestFolderId = '';
+  for (const f of folders) {
+    for (const m of f.media) {
+      const t = m.uploadedAt ? new Date(m.uploadedAt).getTime() : 0;
+      if (t > latestTime) { latestTime = t; latestFolderId = f.id; }
+    }
+  }
+  return latestFolderId;
+}
+
+// ── Compact Folder Dropdown ────────────────────────────────────────────────────
+function FolderDropdown({ folders, selected, isAdmin, onChange }: {
+  folders: Folder[];
+  selected: string;
+  isAdmin: boolean;
+  onChange: (id: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, []);
+
+  const selectedFolder = folders.find(f => f.id === selected);
+  const label = selected === 'all'
+    ? 'All Folders'
+    : selectedFolder?.folderName ?? 'Select folder…';
+
+  const allCount = folders.reduce((s, f) => s + f.media.length, 0);
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen(v => !v)}
+        className="flex items-center gap-2 h-9 px-3 rounded-lg border border-border bg-background text-sm font-medium hover:bg-muted/50 transition-colors min-w-48 max-w-72 w-full sm:w-auto"
+      >
+        <Layers size={13} className="text-muted-foreground shrink-0" />
+        <span className="flex-1 text-left truncate">{label}</span>
+        <ChevronDown size={13} className={`text-muted-foreground shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+
+      {open && (
+        <div className="absolute top-full left-0 mt-1 z-50 bg-popover border border-border rounded-lg shadow-lg overflow-hidden min-w-48 max-h-72 overflow-y-auto">
+          {/* All folders option */}
+          <button
+            type="button"
+            onClick={() => { onChange('all'); setOpen(false); }}
+            className="flex items-center gap-2 w-full px-3 py-1.5 text-xs hover:bg-muted/60 transition-colors text-left"
+          >
+            <Layers size={11} className="text-muted-foreground shrink-0" />
+            <span className="flex-1 truncate">All Folders</span>
+            <span className="text-muted-foreground ml-2">{allCount}</span>
+            {selected === 'all' && <Check size={11} className="text-primary shrink-0" />}
+          </button>
+
+          {folders.length > 0 && <div className="border-t border-border mx-2 my-0.5" />}
+
+          {folders.map(f => {
+            const isDraft = isAdmin && (f as { status?: string }).status !== 'Published';
+            const isSelected = selected === f.id;
+            return (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => { onChange(f.id); setOpen(false); }}
+                className={`flex items-center gap-2 w-full px-3 py-1.5 text-xs hover:bg-muted/60 transition-colors text-left ${isSelected ? 'bg-muted/40' : ''}`}
+              >
+                {isDraft
+                  ? <EyeOff size={11} className="text-muted-foreground shrink-0" />
+                  : <span className="text-xs shrink-0">📁</span>}
+                <span className="flex-1 truncate">{f.folderName ?? 'Untitled'}</span>
+                <span className="text-muted-foreground ml-2">{f.media.length}</span>
+                {isSelected && <Check size={11} className="text-primary shrink-0" />}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── Create Folder Dialog ───────────────────────────────────────────────────────
 function CreateFolderDialog({ isAdmin, onClose, onSaved }: {
   isAdmin: boolean;
   onClose: () => void;
@@ -91,17 +188,22 @@ export default function MediaPage() {
   const isAdmin = user?.role === 'Admin';
 
   const [folders, setFolders] = useState<Folder[]>([]);
-  const [unfolderedMedia, setUnfolderedMedia] = useState<MediaItem[]>([]);
+  const [currentItems, setCurrentItems] = useState<MediaItem[]>([]);
   const [allEvents, setAllEvents] = useState<{ id: string; eventTitle?: string }[]>([]);
   const [loading, setLoading] = useState(true);
-  const [selectedFolderId, setSelectedFolderId] = useState<string>('all');
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [hasMoreMedia, setHasMoreMedia] = useState(false);
+  const [selectedFolderId, setSelectedFolderId] = useState<string>('');
   const [canUpload, setCanUpload] = useState(false);
 
   const [showUpload, setShowUpload] = useState(false);
   const [showCreateFolder, setShowCreateFolder] = useState(false);
   const [editingFolder, setEditingFolder] = useState<Folder | null>(null);
 
-  // Check if member is approved (for upload permissions)
+  const offsetRef = useRef(0);
+  const selectedFolderIdRef = useRef('');
+  const initializedRef = useRef(false);
+
   useEffect(() => {
     if (authLoading || !user) return;
     if (isAdmin) { setCanUpload(true); return; }
@@ -110,40 +212,102 @@ export default function MediaPage() {
     }).catch(() => {});
   }, [user, authLoading, isAdmin]);
 
-  const load = useCallback(() => {
+  const setFolder = (id: string) => {
+    setSelectedFolderId(id);
+    selectedFolderIdRef.current = id;
+  };
+
+  const loadMedia = useCallback(async (folderId: string, offset: number, replace: boolean) => {
     if (authLoading) return;
-    setLoading(true);
-    const req = isAdmin
-      ? adminGetMediaGallery({}).then(r => { setAllEvents(r.allEvents); return r; })
-      : getMediaGallery({}).then(r => ({ ...r, allEvents: [] }));
-    req.then(r => {
-      setFolders(r.folders as Folder[]);
-      setUnfolderedMedia(r.unfolderedMedia as MediaItem[]);
-    }).finally(() => setLoading(false));
+    if (replace) setLoading(true);
+    else setLoadingMore(true);
+
+    try {
+      if (isAdmin) {
+        const r = await adminGetMediaGallery({});
+        setAllEvents(r.allEvents);
+        const loadedFolders = r.folders as Folder[];
+        setFolders(loadedFolders);
+
+        // Auto-select last updated folder on first load
+        if (!initializedRef.current) {
+          initializedRef.current = true;
+          const lastId = findLastUpdatedFolderId(loadedFolders);
+          const defaultId = lastId || (loadedFolders[0]?.id ?? 'all');
+          setFolder(defaultId);
+          const folderItems = loadedFolders.find(f => f.id === defaultId)?.media as MediaItem[] ?? [];
+          setCurrentItems(sortByDate(folderItems));
+          return;
+        }
+
+        const filtered = folderId === 'all'
+          ? [...r.folders.flatMap(f => f.media as MediaItem[]), ...r.unfolderedMedia as MediaItem[]]
+          : (r.folders.find(f => f.id === folderId)?.media ?? []) as MediaItem[];
+        setCurrentItems(sortByDate(filtered));
+        setHasMoreMedia(false);
+      } else {
+        const r = await getMediaGallery({
+          folderId: folderId === 'all' ? undefined : folderId,
+          offset,
+        });
+        const loadedFolders = r.folders as Folder[];
+        if (replace) setFolders(loadedFolders);
+
+        // Auto-select last updated folder on first load
+        if (!initializedRef.current && replace) {
+          initializedRef.current = true;
+          const lastId = findLastUpdatedFolderId(loadedFolders);
+          const defaultId = lastId || (loadedFolders[0]?.id ?? 'all');
+          setFolder(defaultId);
+          const folderItems = loadedFolders.find(f => f.id === defaultId)?.media as MediaItem[] ?? [];
+          setCurrentItems(sortByDate(folderItems));
+          return;
+        }
+
+        const items: MediaItem[] = [
+          ...r.folders.flatMap(f => f.media as MediaItem[]),
+          ...r.unfolderedMedia as MediaItem[],
+        ];
+        if (replace) setCurrentItems(sortByDate(items));
+        else setCurrentItems(prev => sortByDate([...prev, ...items]));
+        setHasMoreMedia(r.hasMoreMedia);
+        offsetRef.current = offset + items.length;
+      }
+    } finally {
+      setLoading(false);
+      setLoadingMore(false);
+    }
   }, [authLoading, isAdmin]);
 
   useEffect(() => {
     trackTelemetry({ eventType: 'page_view', page: '/media' }).catch(() => {});
-    load();
-  }, [load]);
+    loadMedia('all', 0, true);
+  }, [loadMedia]);
+
+  const handleFolderChange = (folderId: string) => {
+    setFolder(folderId);
+    offsetRef.current = 0;
+    // Filter from already-loaded folder data when possible
+    if (folderId === 'all') {
+      const allItems = folders.flatMap(f => f.media as MediaItem[]);
+      setCurrentItems(sortByDate(allItems));
+    } else {
+      const folderItems = folders.find(f => f.id === folderId)?.media as MediaItem[] ?? [];
+      setCurrentItems(sortByDate(folderItems));
+    }
+  };
 
   const handleToggleMedia = async (id: string, status: 'Draft' | 'Published') => {
     try {
       await adminToggleStatus({ id, type: 'media', status });
       toast.success(status === 'Published' ? 'Media published!' : 'Set to draft');
-      load();
+      loadMedia(selectedFolderIdRef.current, 0, true);
     } catch { toast.error('Failed to update status'); }
   };
 
-  const selectedFolder = selectedFolderId === 'all'
+  const selectedFolder = selectedFolderId === 'all' || selectedFolderId === ''
     ? null
     : folders.find(f => f.id === selectedFolderId) ?? null;
-
-  const currentItems: MediaItem[] = selectedFolderId === 'all'
-    ? [...folders.flatMap(f => f.media as MediaItem[]), ...unfolderedMedia]
-    : ((selectedFolder?.media ?? []) as MediaItem[]);
-
-  const totalItems = folders.reduce((a, f) => a + f.media.length, 0) + unfolderedMedia.length;
 
   const folderForUpload = selectedFolder
     ? { id: selectedFolder.id, folderName: selectedFolder.folderName }
@@ -182,50 +346,27 @@ export default function MediaPage() {
 
       {loading ? (
         <div className="space-y-4">
-          <Skeleton className="h-11 rounded-xl" />
+          <Skeleton className="h-9 w-52 rounded-lg" />
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3">
             {Array(8).fill(0).map((_, i) => <Skeleton key={i} className="aspect-square rounded-xl" />)}
           </div>
         </div>
       ) : (
         <div className="space-y-4">
-          {/* ── Folder dropdown ── */}
+          {/* ── Folder dropdown + actions ── */}
           <div className="flex flex-col sm:flex-row gap-2 sm:items-center">
-            <Select value={selectedFolderId} onValueChange={setSelectedFolderId}>
-              <SelectTrigger className="w-full sm:w-72 h-11 text-sm font-medium">
-                <div className="flex items-center gap-2">
-                  <Layers size={14} className="text-muted-foreground shrink-0" />
-                  <SelectValue />
-                </div>
-                <ChevronDown size={14} className="ml-auto shrink-0 text-muted-foreground" />
-              </SelectTrigger>
-              <SelectContent className="max-h-72">
-                <SelectItem value="all">
-                  <span className="flex items-center gap-2">
-                    <Layers size={13} /> All Folders
-                    <span className="text-muted-foreground text-xs ml-1">({totalItems} items)</span>
-                  </span>
-                </SelectItem>
-                {folders.map(f => {
-                  const isDraft = isAdmin && (f as { status?: string }).status !== 'Published';
-                  return (
-                    <SelectItem key={f.id} value={f.id}>
-                      <span className="flex items-center gap-2">
-                        {isDraft ? <EyeOff size={13} className="text-muted-foreground" /> : <span>📁</span>}
-                        {f.folderName ?? 'Untitled'}
-                        <span className="text-muted-foreground text-xs ml-1">({f.media.length})</span>
-                      </span>
-                    </SelectItem>
-                  );
-                })}
-              </SelectContent>
-            </Select>
+            <FolderDropdown
+              folders={folders}
+              selected={selectedFolderId || 'all'}
+              isAdmin={isAdmin}
+              onChange={handleFolderChange}
+            />
 
-            {/* Folder info badges */}
             {selectedFolder && (
               <div className="flex items-center gap-2 flex-wrap">
                 {isAdmin && (
-                  <Badge variant={((selectedFolder as { status?: string }).status === 'Published') ? 'default' : 'secondary'}
+                  <Badge
+                    variant={((selectedFolder as { status?: string }).status === 'Published') ? 'default' : 'secondary'}
                     className="text-xs cursor-pointer gap-1"
                     onClick={() => setEditingFolder(selectedFolder)}>
                     {(selectedFolder as { status?: string }).status === 'Published'
@@ -253,12 +394,28 @@ export default function MediaPage() {
             </div>
           )}
 
-          {/* ── Media grid + lightbox ── */}
+          {/* ── Media grid ── */}
           <MediaGrid
             items={currentItems}
             isAdmin={isAdmin}
             onToggleMedia={isAdmin ? handleToggleMedia : undefined}
           />
+
+          {/* ── Load More ── */}
+          {hasMoreMedia && !isAdmin && (
+            <div className="pt-4 flex justify-center">
+              <Button
+                variant="outline"
+                onClick={() => loadMedia(selectedFolderIdRef.current, offsetRef.current, false)}
+                disabled={loadingMore}
+                className="min-w-36"
+              >
+                {loadingMore
+                  ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Loading…</>
+                  : 'Load More Photos'}
+              </Button>
+            </div>
+          )}
         </div>
       )}
 
@@ -267,7 +424,12 @@ export default function MediaPage() {
         <CreateFolderDialog
           isAdmin={isAdmin}
           onClose={() => setShowCreateFolder(false)}
-          onSaved={(id) => { setShowCreateFolder(false); load(); setSelectedFolderId(id); }}
+          onSaved={(id) => {
+            setShowCreateFolder(false);
+            initializedRef.current = false;
+            loadMedia('all', 0, true);
+            setFolder(id);
+          }}
         />
       )}
 
@@ -277,7 +439,11 @@ export default function MediaPage() {
           defaultFolderId={folderForUpload?.id}
           isAdmin={isAdmin}
           onClose={() => setShowUpload(false)}
-          onSaved={() => { setShowUpload(false); load(); }}
+          onSaved={() => {
+            setShowUpload(false);
+            initializedRef.current = false;
+            loadMedia('all', 0, true);
+          }}
         />
       )}
 
@@ -286,7 +452,7 @@ export default function MediaPage() {
           initial={editingFolder as { id: string; folderName?: string; description?: string; eventId?: string; status?: string }}
           events={allEvents}
           onClose={() => setEditingFolder(null)}
-          onSaved={() => { setEditingFolder(null); load(); }}
+          onSaved={() => { setEditingFolder(null); loadMedia(selectedFolderIdRef.current, 0, true); }}
         />
       )}
     </div>
