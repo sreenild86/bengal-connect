@@ -45,8 +45,12 @@ export default function EventApproverPage() {
         <TabButton active={activeTab === 'checkin'} onClick={() => setActiveTab('checkin')} icon={<ScanLine size={15} />} label="QR Check-in" />
       </div>
 
-      {activeTab === 'registrations' && <RegistrationManager isAdmin={isAdmin} />}
-      {activeTab === 'checkin' && <CheckInScanner checkedInLog={checkedInLog} setCheckedInLog={setCheckedInLog} />}
+      <div className={activeTab === 'registrations' ? '' : 'hidden'}>
+        <RegistrationManager isAdmin={isAdmin} />
+      </div>
+      <div className={activeTab === 'checkin' ? '' : 'hidden'}>
+        <CheckInScanner checkedInLog={checkedInLog} setCheckedInLog={setCheckedInLog} />
+      </div>
     </div>
   );
 }
