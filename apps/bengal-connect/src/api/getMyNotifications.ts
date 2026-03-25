@@ -34,7 +34,7 @@ export default createEndpoint({
     const [storiesResult, mediaResult, mentionsResult] = await Promise.all([
       Stories.findAll({ filters: { authorUserId: userId }, limit: 200 }),
       Media.findAll({ filters: { uploadedBy: uploadedByKey }, limit: 200 }),
-      ChatMentions.findAll({ filters: { mentionedUserId: userId }, limit: 200 }),
+      ChatMentions.findAll({ filters: { mentionedUserEmail: email }, limit: 200 }),
     ]);
 
     const storyIds = storiesResult.records.map(s => s.id);
