@@ -318,7 +318,7 @@ function EnhancedRegistrationForm({ eventId, event, onSuccess }: {
     finally { setUploading(false); }
   };
 
-  const paymentQrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=' + encodeURIComponent('Payment QR - Update with actual UPI/Payment link');
+  const paymentQrUrl = 'https://images.fillout.com/orgid-525266/flowpublicid-7leyc5rnts/widgetid-default/8ekNjWBRjaWSQBdVQmtuR3/pasted-image-1783619019671-qfxdeshv.jpeg';
 
   return (
     <div className="space-y-5">
@@ -335,7 +335,7 @@ function EnhancedRegistrationForm({ eventId, event, onSuccess }: {
       <div className="text-center">
         <label className="text-xs font-semibold text-foreground mb-2 block">Scan to Pay</label>
         <div className="inline-block p-3 bg-white rounded-xl border border-border shadow-sm">
-          <img src={paymentQrUrl} alt="Payment QR Code" className="w-[160px] h-[160px] mx-auto" />
+          <img src={paymentQrUrl} alt="Payment QR Code" className="w-[200px] mx-auto rounded-lg" />
         </div>
         <p className="text-xs text-muted-foreground mt-2">Scan this QR code to make your payment</p>
       </div>
