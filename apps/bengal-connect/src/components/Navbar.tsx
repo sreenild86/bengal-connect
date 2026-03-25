@@ -7,15 +7,16 @@ import { useState, useEffect, useMemo } from 'react';
 import { getMyProfile, GetMyProfileOutputType } from 'zite-endpoints-sdk';
 import NotificationBell from '@/components/NotificationBell';
 
-const BASE_LINKS = [
-  { to: '/', label: 'Home' },
-  { to: '/events', label: 'Events' },
-  { to: '/media', label: 'Gallery' },
-  { to: '/announcements', label: 'Announcements' },
-  { to: '/stories', label: 'Stories' },
-];
+const HOME_LINK = { to: '/', label: 'Home' };
 const REGISTER_LINK = { to: '/register', label: 'BBB Registration' };
 const MEMBERS_LINK  = { to: '/members', label: 'Members' };
+const BASE_LINKS = [
+  { to: '/stories', label: 'Stories' },
+  { to: '/media', label: 'Gallery' },
+  { to: '/events', label: 'Events' },
+  { to: '/announcements', label: 'Announcements' },
+];
+
 const ADMIN_LINKS   = [
   { to: '/admin', label: 'Admin' },
   { to: '/admin/telemetry', label: 'Telemetry' },
@@ -51,14 +52,14 @@ export default function Navbar() {
   const navLinks = useMemo(() => {
     if (isAdmin) {
       // Admin sees everything
-      return [...BASE_LINKS, REGISTER_LINK, MEMBERS_LINK];
+      return [HOME_LINK, REGISTER_LINK, MEMBERS_LINK, ...BASE_LINKS];
     }
     if (user) {
       // Logged-in non-admin: Members instead of Registration
-      return [...BASE_LINKS, MEMBERS_LINK];
+      return [HOME_LINK, MEMBERS_LINK, ...BASE_LINKS];
     }
     // Not logged in: Registration, no Members
-    return [...BASE_LINKS, REGISTER_LINK];
+    return [HOME_LINK, REGISTER_LINK, ...BASE_LINKS];
   }, [isAdmin, user]);
 
   return (
