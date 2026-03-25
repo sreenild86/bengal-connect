@@ -12,7 +12,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { CheckCircle2, Mail } from 'lucide-react';
+import { CheckCircle2, Mail, AlertCircle, ShieldAlert } from 'lucide-react';
 import { toast } from 'sonner';
 
 type FormField = GetFormFieldsOutputType['fields'][0];
@@ -21,6 +21,18 @@ type ApprovedMember = GetApprovedMemberNamesOutputType['members'][0];
 const INDIAN_PHONE_REGEX = /^(\+91|0)?[6-9][0-9]{9}$/;
 function validateIndianPhone(v: string) {
   return INDIAN_PHONE_REGEX.test(v.replace(/[\s\-().]/g, ''));
+}
+
+/** Returns the age in full years from a date string, or null if the date is invalid/missing. */
+function calculateAge(dob: string): number | null {
+  if (!dob) return null;
+  const today = new Date();
+  const birthDate = new Date(dob);
+  if (isNaN(birthDate.getTime())) return null;
+  let age = today.getFullYear() - birthDate.getFullYear();
+  const m = today.getMonth() - birthDate.getMonth();
+  if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) age--;
+  return age;
 }
 
 // ── Shared section definitions (mirrors ProfilePage exactly) ──────────────────
@@ -330,6 +342,10 @@ export default function RegisterPage() {
     }).catch(() => {});
   }, [user, navigate, setStr, setArr]);
 
+  // ── Age validation ──────────────────────────────────────────────────────────
+  const userAge = calculateAge(strValues['dateOfBirth'] ?? '');
+  const isUnderage = userAge !== null && userAge < 18;
+
   // Partition fields into the 4 shared sections (by sortOrder within each group)
   const sorted = [...allFields].sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99));
   const personalFields = sorted.filter(f => f.fieldKey && PERSONAL_KEYS.includes(f.fieldKey));
@@ -342,6 +358,7 @@ export default function RegisterPage() {
     const phone = strValues['phone'] ?? '';
     if (!phone.trim()) { toast.error('Phone number is required'); return; }
     if (!validateIndianPhone(phone)) { toast.error('Please enter a valid Indian phone number'); return; }
+    if (isUnderage) { toast.error('You must be at least 18 years old to register'); return; }
     if (!guidelinesAccepted) { toast.error('Please accept the BBB Community Guidelines to continue'); return; }
 
     for (const field of allFields) {
@@ -498,6 +515,30 @@ export default function RegisterPage() {
           fields={personalFields}
           {...sectionProps}
         />
+
+        {/* ── Age restriction alert ── */}
+        {isUnderage && (
+          <div className="rounded-xl border-2 border-destructive bg-destructive/10 overflow-hidden">
+            <div className="flex items-center gap-3 px-4 py-3 bg-destructive text-destructive-foreground">
+              <ShieldAlert size={20} className="shrink-0" />
+              <p className="font-bold text-sm tracking-wide uppercase">Age Restriction</p>
+            </div>
+            <div className="px-5 py-4 flex items-start gap-3">
+              <AlertCircle size={20} className="text-destructive shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <p className="text-sm font-semibold text-destructive">
+                  You must be at least 18 years old to join Bongo Buddies in Bengaluru.
+                </p>
+                <p className="text-sm text-destructive/80">
+                  Based on your date of birth, you are currently{' '}
+                  <strong>{userAge} year{userAge === 1 ? '' : 's'} old</strong>.
+                  Please come back when you turn 18!
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
         <SectionCard
           title="About You"
           description="Tell the community about yourself and what you do."
@@ -571,7 +612,7 @@ export default function RegisterPage() {
           </CardContent>
         </Card>
 
-        <Button type="submit" className="w-full" size="lg" disabled={submitting || !!phoneError || !guidelinesAccepted}>
+        <Button type="submit" className="w-full" size="lg" disabled={submitting || !!phoneError || isUnderage || !guidelinesAccepted}>
           {submitting ? 'Submitting…' : submitLabel}
         </Button>
       </form>
