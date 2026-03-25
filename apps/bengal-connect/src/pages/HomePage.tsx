@@ -80,7 +80,7 @@ export default function HomePage() {
       getPublicAnnouncements({}).then(a => setAnnouncements(a.announcements.slice(0, 4))).catch(() => {});
     }, 1200);
     return () => { clearTimeout(t1); clearTimeout(t2); };
-  }, []);
+  }, [user]);
 
   useEffect(() => {
     if (authLoading || !user) return;
