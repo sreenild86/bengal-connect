@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { adminGetRoles, adminSaveRole, adminDeleteRole, adminAssignMemberRole } from 'zite-endpoints-sdk';
+import { useEffect, useState, useCallback, useMemo } from 'react';
+import { adminGetRoles, adminSaveRole, adminDeleteRole, adminAssignMemberRole, adminSearchMembers } from 'zite-endpoints-sdk';
 import type { AdminGetRolesOutputType } from 'zite-endpoints-sdk';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,10 +10,11 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Checkbox } from '@/components/ui/checkbox';
 import { toast } from 'sonner';
-import { Plus, Pencil, Trash2, Search, Users, ShieldCheck, Save } from 'lucide-react';
+import { Plus, Pencil, Trash2, Search, Users, ShieldCheck, Save, X, UserPlus, Loader2 } from 'lucide-react';
+import { useDebouncedCallback } from 'use-debounce';
 
 type Role = AdminGetRolesOutputType['roles'][0];
-type Member = AdminGetRolesOutputType['members'][0];
+type AssignedMember = AdminGetRolesOutputType['assignedMembers'][0];
 
 const COLORS = ['red','orange','yellow','green','teal','blue','purple','pink','gray'] as const;
 const COLOR_HEX: Record<string, string> = {
@@ -24,13 +25,14 @@ const COLOR_HEX: Record<string, string> = {
 function RoleBadge({ role, small }: { role: Role; small?: boolean }) {
   const hex = COLOR_HEX[role.color ?? 'gray'] ?? COLOR_HEX.gray;
   return (
-    <span className={`inline-flex items-center gap-1.5 font-medium border border-border rounded-full bg-card ${small ? 'text-xs px-2 py-0.5' : 'text-sm px-3 py-1'}`}>
-      <span className="rounded-full inline-block flex-shrink-0" style={{ width: small ? 6 : 8, height: small ? 6 : 8, backgroundColor: hex }} />
+    <span className={`inline-flex items-center gap-1.5 font-medium border border-border rounded-full bg-card ${small ? 'text-[11px] px-2 py-0.5' : 'text-xs px-2.5 py-1'}`}>
+      <span className="rounded-full inline-block flex-shrink-0" style={{ width: small ? 5 : 7, height: small ? 5 : 7, backgroundColor: hex }} />
       {role.name}
     </span>
   );
 }
 
+/* ── Role Form Dialog ────────────────────────────────────────────────────── */
 function RoleFormDialog({ initial, onSave, onClose }: {
   initial?: Role; onSave: (data: Omit<Role, 'id'> & { id?: string }) => Promise<void>; onClose: () => void;
 }) {
@@ -80,6 +82,7 @@ function RoleFormDialog({ initial, onSave, onClose }: {
   );
 }
 
+/* ── Custom Roles Tab ────────────────────────────────────────────────────── */
 function RolesTab({ roles, onRefresh }: { roles: Role[]; onRefresh: () => void }) {
   const [editing, setEditing] = useState<Role | null | 'new'>(null);
   const [deleting, setDeleting] = useState<Role | null>(null);
@@ -141,33 +144,26 @@ function RolesTab({ roles, onRefresh }: { roles: Role[]; onRefresh: () => void }
   );
 }
 
-// ── Role checkbox picker ──────────────────────────────────────────────────────
+/* ── Role Checkbox Picker ────────────────────────────────────────────────── */
 function RoleCheckboxes({ roles, selected, onChange }: {
-  roles: Role[];
-  selected: string[];
-  onChange: (names: string[]) => void;
+  roles: Role[]; selected: string[]; onChange: (names: string[]) => void;
 }) {
   const toggle = (name: string) => {
     onChange(selected.includes(name) ? selected.filter(n => n !== name) : [...selected, name]);
   };
   if (roles.length === 0) return <span className="text-xs text-muted-foreground italic">No roles defined</span>;
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="flex flex-wrap gap-1.5">
       {roles.map(r => {
         const hex = COLOR_HEX[r.color ?? 'gray'] ?? COLOR_HEX.gray;
         const checked = selected.includes(r.name);
         return (
-          <button
-            key={r.id}
-            type="button"
-            onClick={() => toggle(r.name)}
-            className={`inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full border transition-all ${
-              checked
-                ? 'border-border bg-card text-foreground shadow-sm scale-105'
-                : 'border-dashed border-border text-muted-foreground hover:border-border/80'
+          <button key={r.id} type="button" onClick={() => toggle(r.name)}
+            className={`inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full border transition-all ${
+              checked ? 'border-border bg-card text-foreground shadow-sm' : 'border-dashed border-border text-muted-foreground hover:border-border/80'
             }`}
           >
-            <span className="rounded-full shrink-0" style={{ width: 7, height: 7, backgroundColor: hex, opacity: checked ? 1 : 0.4 }} />
+            <span className="rounded-full shrink-0" style={{ width: 6, height: 6, backgroundColor: hex, opacity: checked ? 1 : 0.4 }} />
             {r.name}
             {checked && <Checkbox checked className="h-3 w-3 ml-0.5" />}
           </button>
@@ -177,118 +173,316 @@ function RoleCheckboxes({ roles, selected, onChange }: {
   );
 }
 
-function AssignTab({ members, roles, onRefresh }: { members: Member[]; roles: Role[]; onRefresh: () => void }) {
-  const [search, setSearch] = useState('');
+/* ── Assigned Members Table ──────────────────────────────────────────────── */
+function AssignedMembersTable({ members, roles, onRefresh }: {
+  members: AssignedMember[]; roles: Role[]; onRefresh: () => void;
+}) {
+  const [filter, setFilter] = useState('');
+  const [roleFilter, setRoleFilter] = useState<string>('all');
   const [pendingChanges, setPendingChanges] = useState<Record<string, string[]>>({});
   const [saving, setSaving] = useState(false);
+  const [removingId, setRemovingId] = useState<string | null>(null);
 
-  const filtered = members.filter(m => {
-    if (!search.trim()) return true;
-    const q = search.toLowerCase();
-    const digits = q.replace(/\D/g, '');
-    return (
-      m.fullName.toLowerCase().includes(q) ||
-      m.email.toLowerCase().includes(q) ||
-      (m.phone ?? '').toLowerCase().includes(q) ||
-      (digits.length > 0 && (m.phone ?? '').replace(/\D/g, '').includes(digits))
-    );
-  });
+  const roleNames = useMemo(() => roles.map(r => r.name), [roles]);
+
+  const filtered = useMemo(() => {
+    return members.filter(m => {
+      const q = filter.toLowerCase();
+      const matchesSearch = !q || m.fullName.toLowerCase().includes(q) || m.email.toLowerCase().includes(q) || (m.phone ?? '').toLowerCase().includes(q);
+      const effectiveRoles = pendingChanges[m.id] ?? m.customRoles;
+      const matchesRole = roleFilter === 'all' || effectiveRoles.includes(roleFilter);
+      return matchesSearch && matchesRole;
+    });
+  }, [members, filter, roleFilter, pendingChanges]);
+
+  const getEffectiveRoles = (m: AssignedMember): string[] =>
+    pendingChanges[m.id] !== undefined ? pendingChanges[m.id] : m.customRoles;
+
+  const hasChanges = Object.keys(pendingChanges).length > 0;
 
   const handleSaveAll = async () => {
     const entries = Object.entries(pendingChanges);
     if (entries.length === 0) return;
     setSaving(true);
     try {
-      await Promise.all(entries.map(([memberId, roleNames]) => adminAssignMemberRole({ memberId, roleNames })));
-      toast.success(`Updated ${entries.length} member role${entries.length > 1 ? 's' : ''}`);
+      await Promise.all(entries.map(([memberId, rn]) => adminAssignMemberRole({ memberId, roleNames: rn })));
+      toast.success(`Updated ${entries.length} member${entries.length > 1 ? 's' : ''}`);
       setPendingChanges({});
       onRefresh();
-    } catch { toast.error('Failed to save some changes'); }
+    } catch { toast.error('Failed to save'); }
     finally { setSaving(false); }
   };
 
-  const getEffectiveRoles = (m: Member): string[] =>
-    pendingChanges[m.id] !== undefined ? pendingChanges[m.id] : m.customRoles;
-
-  const hasChanges = Object.keys(pendingChanges).length > 0;
+  const handleRemoveAllRoles = async () => {
+    if (!removingId) return;
+    try {
+      await adminAssignMemberRole({ memberId: removingId, roleNames: [] });
+      toast.success('All roles removed');
+      setPendingChanges(prev => { const n = { ...prev }; delete n[removingId]; return n; });
+      onRefresh();
+    } catch { toast.error('Failed to remove roles'); }
+    setRemovingId(null);
+  };
 
   return (
     <div>
-      <div className="flex gap-2 items-center mb-4">
+      <div className="flex flex-col sm:flex-row gap-2 mb-4">
         <div className="relative flex-1">
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-          <Input placeholder="Search by name, email or phone…" value={search} onChange={e => setSearch(e.target.value)} className="pl-8 h-9 text-sm" />
+          <Input placeholder="Filter assigned members…" value={filter} onChange={e => setFilter(e.target.value)} className="pl-8 h-9 text-sm" />
         </div>
+        <select
+          value={roleFilter}
+          onChange={e => setRoleFilter(e.target.value)}
+          className="h-9 rounded-md border border-border bg-background px-3 text-sm text-foreground"
+        >
+          <option value="all">All Roles</option>
+          {roleNames.map(n => <option key={n} value={n}>{n}</option>)}
+        </select>
         {hasChanges && (
-          <Button size="sm" onClick={handleSaveAll} disabled={saving} className="gap-1.5 shrink-0">
+          <Button size="sm" onClick={handleSaveAll} disabled={saving} className="gap-1.5 shrink-0 h-9">
             <Save size={13} />
             {saving ? 'Saving…' : `Save ${Object.keys(pendingChanges).length} change${Object.keys(pendingChanges).length > 1 ? 's' : ''}`}
           </Button>
         )}
       </div>
+
+      {members.length === 0 ? (
+        <div className="text-center py-12 border border-dashed border-border rounded-xl text-muted-foreground">
+          <Users size={36} className="mx-auto mb-3 opacity-30" />
+          <p className="font-medium">No members with assigned roles</p>
+          <p className="text-sm mt-1">Use the "Assign Role" tab to search and assign roles to members</p>
+        </div>
+      ) : filtered.length === 0 ? (
+        <div className="text-center py-10 text-muted-foreground border border-dashed border-border rounded-xl">
+          No members match your filter
+        </div>
+      ) : (
+        <div className="border border-border rounded-xl overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="bg-muted/40 border-b border-border">
+                  <th className="text-left px-4 py-2.5 font-semibold text-xs uppercase tracking-wider text-muted-foreground">Member</th>
+                  <th className="text-left px-4 py-2.5 font-semibold text-xs uppercase tracking-wider text-muted-foreground hidden sm:table-cell">Contact</th>
+                  <th className="text-left px-4 py-2.5 font-semibold text-xs uppercase tracking-wider text-muted-foreground">Assigned Roles</th>
+                  <th className="text-right px-4 py-2.5 font-semibold text-xs uppercase tracking-wider text-muted-foreground w-20">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map((m, idx) => {
+                  const current = getEffectiveRoles(m);
+                  const isDirty = pendingChanges[m.id] !== undefined;
+                  return (
+                    <tr key={m.id} className={`border-b border-border last:border-0 transition-colors ${isDirty ? 'bg-primary/5' : idx % 2 === 0 ? 'bg-card' : 'bg-muted/10'}`}>
+                      <td className="px-4 py-3">
+                        <p className="font-medium text-foreground">{m.fullName}</p>
+                      </td>
+                      <td className="px-4 py-3 hidden sm:table-cell">
+                        <p className="text-xs text-muted-foreground">{m.email}</p>
+                        {m.phone && <p className="text-xs text-muted-foreground">{m.phone}</p>}
+                      </td>
+                      <td className="px-4 py-3">
+                        <RoleCheckboxes
+                          roles={roles}
+                          selected={current}
+                          onChange={names => setPendingChanges(prev => ({ ...prev, [m.id]: names }))}
+                        />
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <div className="flex items-center justify-end gap-1">
+                          {isDirty && (
+                            <Button size="sm" variant="ghost" className="h-7 text-xs px-2"
+                              onClick={() => setPendingChanges(prev => { const n = { ...prev }; delete n[m.id]; return n; })}>
+                              Undo
+                            </Button>
+                          )}
+                          <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-destructive hover:text-destructive"
+                            onClick={() => setRemovingId(m.id)} title="Remove all roles">
+                            <X size={14} />
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <div className="px-4 py-2 bg-muted/20 border-t border-border">
+            <p className="text-xs text-muted-foreground">
+              Showing {filtered.length} of {members.length} member{members.length !== 1 ? 's' : ''} with roles
+            </p>
+          </div>
+        </div>
+      )}
+
+      <AlertDialog open={!!removingId} onOpenChange={o => !o && setRemovingId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Remove all roles?</AlertDialogTitle>
+            <AlertDialogDescription>This will remove all custom roles from this member. They will disappear from this table.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleRemoveAllRoles} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">Remove All Roles</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}
+
+/* ── Search & Assign Tab ─────────────────────────────────────────────────── */
+function AssignTab({ roles, onRefresh }: { roles: Role[]; onRefresh: () => void }) {
+  const [query, setQuery] = useState('');
+  const [results, setResults] = useState<AssignedMember[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [searched, setSearched] = useState(false);
+  const [pendingChanges, setPendingChanges] = useState<Record<string, string[]>>({});
+  const [saving, setSaving] = useState(false);
+
+  const doSearch = useCallback(async (q: string) => {
+    if (q.trim().length < 2) { setResults([]); setSearched(false); return; }
+    setSearching(true);
+    try {
+      const res = await adminSearchMembers({ query: q.trim(), limit: 20 });
+      setResults(res.members);
+      setSearched(true);
+    } catch { toast.error('Search failed'); }
+    finally { setSearching(false); }
+  }, []);
+
+  const debouncedSearch = useDebouncedCallback(doSearch, 400);
+
+  const handleQueryChange = (val: string) => {
+    setQuery(val);
+    if (val.trim().length < 2) {
+      setResults([]);
+      setSearched(false);
+    } else {
+      debouncedSearch(val);
+    }
+  };
+
+  const getEffectiveRoles = (m: AssignedMember): string[] =>
+    pendingChanges[m.id] !== undefined ? pendingChanges[m.id] : m.customRoles;
+
+  const hasChanges = Object.keys(pendingChanges).length > 0;
+
+  const handleSaveAll = async () => {
+    const entries = Object.entries(pendingChanges);
+    if (entries.length === 0) return;
+    setSaving(true);
+    try {
+      await Promise.all(entries.map(([memberId, rn]) => adminAssignMemberRole({ memberId, roleNames: rn })));
+      toast.success(`Updated ${entries.length} member${entries.length > 1 ? 's' : ''}`);
+      setPendingChanges({});
+      // Re-search to show updated data
+      if (query.trim().length >= 2) doSearch(query);
+      onRefresh();
+    } catch { toast.error('Failed to save'); }
+    finally { setSaving(false); }
+  };
+
+  return (
+    <div>
       {roles.length === 0 && (
         <div className="mb-4 rounded-xl border border-border bg-muted/30 px-4 py-3 text-sm text-muted-foreground">
           Create custom roles first in the "Custom Roles" tab before assigning them.
         </div>
       )}
 
-      <div className="space-y-2">
-        {filtered.length === 0 ? (
-          <div className="text-center py-10 text-muted-foreground border border-dashed border-border rounded-xl">
-            No members found
-          </div>
-        ) : filtered.map(m => {
-          const current = getEffectiveRoles(m);
-          const isDirty = pendingChanges[m.id] !== undefined;
-          return (
-            <div
-              key={m.id}
-              className={`flex flex-col sm:flex-row sm:items-center gap-3 p-3.5 rounded-xl border transition-colors ${isDirty ? 'border-primary/30 bg-primary/5' : 'border-border bg-card'}`}
-            >
-              <div className="sm:w-56 shrink-0 min-w-0">
-                <p className="font-medium text-sm text-foreground truncate">{m.fullName}</p>
-                <p className="text-xs text-muted-foreground truncate">{m.email}</p>
-                {m.phone && <p className="text-xs text-muted-foreground truncate">{m.phone}</p>}
-              </div>
-              <div className="flex-1">
-                <RoleCheckboxes
-                  roles={roles}
-                  selected={current}
-                  onChange={names => setPendingChanges(prev => ({ ...prev, [m.id]: names }))}
-                />
-                {current.length === 0 && (
-                  <span className="text-xs text-muted-foreground italic">No roles assigned</span>
+      <div className="flex flex-col sm:flex-row gap-2 mb-4">
+        <div className="relative flex-1">
+          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            placeholder="Search member by name, email or phone (min 2 chars)…"
+            value={query}
+            onChange={e => handleQueryChange(e.target.value)}
+            className="pl-8 h-9 text-sm"
+          />
+          {searching && <Loader2 size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground animate-spin" />}
+        </div>
+        {hasChanges && (
+          <Button size="sm" onClick={handleSaveAll} disabled={saving} className="gap-1.5 shrink-0 h-9">
+            <Save size={13} />
+            {saving ? 'Saving…' : `Save ${Object.keys(pendingChanges).length} change${Object.keys(pendingChanges).length > 1 ? 's' : ''}`}
+          </Button>
+        )}
+      </div>
+
+      {!searched && !searching && (
+        <div className="text-center py-14 border border-dashed border-border rounded-xl text-muted-foreground">
+          <UserPlus size={40} className="mx-auto mb-3 opacity-30" />
+          <p className="font-medium">Search to find a member</p>
+          <p className="text-sm mt-1.5 max-w-xs mx-auto">Type a member's name, phone number, or email address to look them up and assign roles</p>
+        </div>
+      )}
+
+      {searched && results.length === 0 && !searching && (
+        <div className="text-center py-10 text-muted-foreground border border-dashed border-border rounded-xl">
+          <Search size={28} className="mx-auto mb-2 opacity-30" />
+          <p className="font-medium">No members found</p>
+          <p className="text-sm mt-1">Try a different search term</p>
+        </div>
+      )}
+
+      {results.length > 0 && (
+        <div className="space-y-2">
+          {results.map(m => {
+            const current = getEffectiveRoles(m);
+            const isDirty = pendingChanges[m.id] !== undefined;
+            return (
+              <div key={m.id}
+                className={`flex flex-col sm:flex-row sm:items-center gap-3 p-3.5 rounded-xl border transition-colors ${isDirty ? 'border-primary/30 bg-primary/5' : 'border-border bg-card'}`}
+              >
+                <div className="sm:w-52 shrink-0 min-w-0">
+                  <p className="font-medium text-sm text-foreground truncate">{m.fullName}</p>
+                  <p className="text-xs text-muted-foreground truncate">{m.email}</p>
+                  {m.phone && <p className="text-xs text-muted-foreground truncate">{m.phone}</p>}
+                </div>
+                <div className="flex-1">
+                  <RoleCheckboxes
+                    roles={roles}
+                    selected={current}
+                    onChange={names => setPendingChanges(prev => ({ ...prev, [m.id]: names }))}
+                  />
+                  {current.length === 0 && !isDirty && (
+                    <span className="text-xs text-muted-foreground italic">No roles assigned</span>
+                  )}
+                </div>
+                {isDirty && (
+                  <Button size="sm" variant="outline" className="shrink-0 h-7 text-xs"
+                    onClick={() => setPendingChanges(prev => { const n = { ...prev }; delete n[m.id]; return n; })}>
+                    Undo
+                  </Button>
                 )}
               </div>
-              {isDirty && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="shrink-0 h-7 text-xs"
-                  onClick={() => setPendingChanges(prev => { const n = { ...prev }; delete n[m.id]; return n; })}
-                >
-                  Undo
-                </Button>
-              )}
-            </div>
-          );
-        })}
-      </div>
-      {filtered.length > 0 && (
-        <p className="text-xs text-muted-foreground mt-3">Showing {filtered.length} of {members.length} approved members</p>
+            );
+          })}
+          <p className="text-xs text-muted-foreground mt-2">
+            Showing {results.length} result{results.length !== 1 ? 's' : ''}
+          </p>
+        </div>
       )}
     </div>
   );
 }
 
+/* ── Main Panel ──────────────────────────────────────────────────────────── */
 export default function RoleManagementPanel() {
   const [roles, setRoles] = useState<Role[]>([]);
-  const [members, setMembers] = useState<Member[]>([]);
+  const [assignedMembers, setAssignedMembers] = useState<AssignedMember[]>([]);
   const [loading, setLoading] = useState(true);
 
   const load = async () => {
     setLoading(true);
-    try { const d = await adminGetRoles({}); setRoles(d.roles); setMembers(d.members); }
+    try {
+      const d = await adminGetRoles({});
+      setRoles(d.roles);
+      setAssignedMembers(d.assignedMembers);
+    }
     catch { toast.error('Failed to load roles'); }
     finally { setLoading(false); }
   };
@@ -298,13 +492,15 @@ export default function RoleManagementPanel() {
   if (loading) return <div className="space-y-3">{[...Array(4)].map((_, i) => <Skeleton key={i} className="h-14 rounded-xl" />)}</div>;
 
   return (
-    <Tabs defaultValue="roles">
+    <Tabs defaultValue="assigned">
       <TabsList className="mb-4">
         <TabsTrigger value="roles" className="gap-1.5"><ShieldCheck size={14} />Custom Roles</TabsTrigger>
-        <TabsTrigger value="assign" className="gap-1.5"><Users size={14} />Assign to Members</TabsTrigger>
+        <TabsTrigger value="assigned" className="gap-1.5"><Users size={14} />Assigned Members ({assignedMembers.length})</TabsTrigger>
+        <TabsTrigger value="assign" className="gap-1.5"><UserPlus size={14} />Assign Role</TabsTrigger>
       </TabsList>
       <TabsContent value="roles"><RolesTab roles={roles} onRefresh={load} /></TabsContent>
-      <TabsContent value="assign"><AssignTab members={members} roles={roles} onRefresh={load} /></TabsContent>
+      <TabsContent value="assigned"><AssignedMembersTable members={assignedMembers} roles={roles} onRefresh={load} /></TabsContent>
+      <TabsContent value="assign"><AssignTab roles={roles} onRefresh={load} /></TabsContent>
     </Tabs>
   );
 }
