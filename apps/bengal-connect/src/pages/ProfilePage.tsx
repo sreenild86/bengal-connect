@@ -50,7 +50,7 @@ export default function ProfilePage() {
       setProfile(p);
       setFullName(p.fullName ?? '');
       setPhone(p.phone ?? '');
-      setDateOfBirth(p.dateOfBirth ?? '');
+      setDateOfBirth(p.dateOfBirth.split('T')[0] ?? '');
       setHometown(p.hometown ?? '');
       setNeighborhood(p.neighborhoodInBengaluru ?? '');
       setProfession(p.profession ?? '');
@@ -163,7 +163,7 @@ export default function ProfilePage() {
               <div className="grid sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
                   <Label htmlFor="fullName">Full Name <span className="text-destructive">*</span></Label>
-                  <Input id="fullName" value={fullName} onChange={e => setFullName(e.target.value)} placeholder="Your full name" required />
+                  <Input id="fullName" disabled={true} value={fullName} onChange={e => setFullName(e.target.value)} placeholder="Your full name" required />
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="phone">Phone Number <span className="text-destructive">*</span></Label>
@@ -171,7 +171,7 @@ export default function ProfilePage() {
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="dob">Date of Birth</Label>
-                  <Input disabled={true} id="dob" type="tel" value={dateOfBirth} onChange={e => setDateOfBirth(e.target.value)} />
+                  <Input disabled={true} id="dob" type="tel" value={dateOfBirth} />
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="profession">Profession</Label>
