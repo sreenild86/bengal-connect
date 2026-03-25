@@ -150,32 +150,61 @@ export default function RegisterPage() {
   if (submitted) {
     return (
       <div className="container mx-auto px-4 py-16 max-w-lg text-center">
-        <div className="flex flex-col items-center gap-5">
+        <div className="flex flex-col items-center gap-5 w-full">
           <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center">
             {user ? <CheckCircle2 size={44} className="text-primary" /> : <Mail size={44} className="text-primary" />}
           </div>
-          <h1 className="text-2xl font-bold">
-            {user ? 'Registration Submitted!' : 'Almost there — verify your email!'}
+          <h1 className="text-2xl font-bold text-center">
+            {user ? 'Registration Submitted!' : 'Almost there — create your account!'}
           </h1>
+
           {user ? (
-            <p className="text-muted-foreground">
+            <p className="text-muted-foreground text-center">
               Thank you for registering with <strong>Bongo Buddies in Bengaluru</strong>. Your application is under review and you'll be notified once approved.
             </p>
           ) : (
-            <div className="space-y-3">
-              <p className="text-muted-foreground">
-                Your details have been saved. To activate your membership, <strong>sign in with your email</strong>{' '}
-                <span className="font-medium text-foreground">{email}</span> — we'll send you a magic link.
+            <div className="w-full space-y-4">
+              <p className="text-muted-foreground text-center text-sm">
+                Your registration details have been saved. Now create your account using the details below — use these <strong>exact same values</strong> on the sign-up page so your profile is linked automatically.
               </p>
-              <p className="text-sm text-muted-foreground">
-                After signing in, your account will be verified and activated automatically.
-              </p>
-              <Button className="w-full mt-2" onClick={() => loginWithRedirect({ redirectUrl: '/' })}>
-                Sign In to Activate Account
+
+              {/* Reference card — copy these into the sign-up form */}
+              <div className="rounded-xl border border-border bg-muted/40 divide-y divide-border text-sm">
+                {(() => {
+                  const parts = fullName.trim().split(/\s+/);
+                  const firstName = parts[0] ?? '';
+                  const lastName = parts.slice(1).join(' ');
+                  return (
+                    <>
+                      <div className="flex items-center justify-between px-4 py-3">
+                        <span className="text-muted-foreground">First Name</span>
+                        <span className="font-semibold">{firstName}</span>
+                      </div>
+                      {lastName && (
+                        <div className="flex items-center justify-between px-4 py-3">
+                          <span className="text-muted-foreground">Last Name</span>
+                          <span className="font-semibold">{lastName}</span>
+                        </div>
+                      )}
+                      <div className="flex items-center justify-between px-4 py-3">
+                        <span className="text-muted-foreground">Email</span>
+                        <span className="font-semibold">{email}</span>
+                      </div>
+                    </>
+                  );
+                })()}
+              </div>
+
+              <Button className="w-full" size="lg" onClick={() => loginWithRedirect({ redirectUrl: '/' })}>
+                Sign Up / Sign In to Activate
               </Button>
+              <p className="text-xs text-muted-foreground text-center">
+                After verifying your email, your membership will be activated automatically.
+              </p>
             </div>
           )}
-          <Button variant="outline" onClick={() => navigate('/')}>Back to Home</Button>
+
+          <Button variant="outline" className="w-full" onClick={() => navigate('/')}>Back to Home</Button>
         </div>
       </div>
     );

@@ -15,5 +15,13 @@
       "base": "BengaliCommunity"
     }
   },
+  "authentication": {
+    "signup": "open",
+    "authenticationMethods": {
+      "magicLink": true,
+      "googleSignIn": true,
+      "sso": false
+    }
+  },
   "id": "7leyc5rnts"
 }
