@@ -29,13 +29,23 @@ export default function DetailedScoreboardPanel() {
   useEffect(() => {
     getTournaments({ includeAll: true }).then(r => {
       const active = r.tournaments.filter(t => t.status === 'In Progress' || t.status === 'Registration Closed' || t.status === 'Registration Open' || t.status === 'Completed');
-      // Sort: In Progress first, then by startDate descending (latest first)
-      const statusPriority: Record<string, number> = { 'In Progress': 0, 'Registration Open': 1, 'Registration Closed': 2, 'Completed': 3 };
+      // Sort: most upcoming first (closest future startDate), then in-progress, then completed
+      const now = new Date().toISOString();
       active.sort((a, b) => {
+        const aStart = a.startDate || '';
+        const bStart = b.startDate || '';
+        const aFuture = aStart >= now;
+        const bFuture = bStart >= now;
+        // Upcoming/future tournaments first, sorted by nearest start date ascending
+        if (aFuture && bFuture) return aStart.localeCompare(bStart);
+        if (aFuture && !bFuture) return -1;
+        if (!aFuture && bFuture) return 1;
+        // For past/ongoing: In Progress before Completed, then by most recent start date
+        const statusPriority: Record<string, number> = { 'In Progress': 0, 'Registration Open': 1, 'Registration Closed': 2, 'Completed': 3 };
         const pa = statusPriority[a.status] ?? 9;
         const pb = statusPriority[b.status] ?? 9;
         if (pa !== pb) return pa - pb;
-        return (b.startDate || '').localeCompare(a.startDate || '');
+        return bStart.localeCompare(aStart);
       });
       setTournaments(active);
       if (active.length > 0) setSelectedId(active[0].id);
