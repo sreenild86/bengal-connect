@@ -359,10 +359,18 @@ export default function PageChatPanel({ slug, loginWithRedirect }: {
                         <button
                           onClick={() => handleDelete(msg.id)}
                           disabled={deletingId === msg.id}
-                          className="opacity-0 group-hover:opacity-100 p-1 rounded-full hover:bg-destructive/10 text-muted-foreground/40 hover:text-destructive transition-all shrink-0"
-                          title="Delete"
+                          className={
+                            'p-1.5 rounded-full transition-all shrink-0 ' +
+                            (deletingId === msg.id
+                              ? 'opacity-40 cursor-not-allowed'
+                              : 'text-muted-foreground/40 hover:text-destructive hover:bg-destructive/10 active:scale-90')
+                          }
+                          title="Delete message"
                         >
-                          <Trash2 size={11} />
+                          {deletingId === msg.id
+                            ? <span className="w-3 h-3 border-2 border-muted-foreground/40 border-t-transparent rounded-full animate-spin inline-block" />
+                            : <Trash2 size={12} />
+                          }
                         </button>
                       )}
                     </div>
