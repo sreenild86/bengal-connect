@@ -15,10 +15,12 @@ import { CalendarDays, CheckCircle2, XCircle, Trash2, Download, Search, Users, S
 
 type Reg = EraGetEventRegistrationsOutputType['registrations'][0];
 type Evt = EraGetEventRegistrationsOutputType['events'][0];
+type CheckInLogEntry = { name: string; entryPassId: string; event: string; time: string; alreadyCheckedIn: boolean; numberOfPeople: number; companionNames: string };
 
 export default function EventApproverPage() {
   const { user, isLoading, loginWithRedirect } = useAuth();
   const [activeTab, setActiveTab] = useState<'registrations' | 'checkin'>('registrations');
+  const [checkedInLog, setCheckedInLog] = useState<CheckInLogEntry[]>([]);
 
   useEffect(() => {
     if (!isLoading && !user) loginWithRedirect({ redirectUrl: window.location.href });
@@ -44,7 +46,7 @@ export default function EventApproverPage() {
       </div>
 
       {activeTab === 'registrations' && <RegistrationManager isAdmin={isAdmin} />}
-      {activeTab === 'checkin' && <CheckInScanner />}
+      {activeTab === 'checkin' && <CheckInScanner checkedInLog={checkedInLog} setCheckedInLog={setCheckedInLog} />}
     </div>
   );
 }
@@ -65,13 +67,12 @@ function TabButton({ active, onClick, icon, label }: { active: boolean; onClick:
 }
 
 // ── Check-In Scanner Tab ──────────────────────────────────────────
-function CheckInScanner() {
+function CheckInScanner({ checkedInLog, setCheckedInLog }: { checkedInLog: CheckInLogEntry[]; setCheckedInLog: React.Dispatch<React.SetStateAction<CheckInLogEntry[]>> }) {
   const [scanning, setScanning] = useState(false);
   const [processing, setProcessing] = useState(false);
   const [scanKey, setScanKey] = useState(0);
   const [result, setResult] = useState<EraCheckInParticipantOutputType['registration'] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [checkedInLog, setCheckedInLog] = useState<Array<{ name: string; entryPassId: string; event: string; time: string; alreadyCheckedIn: boolean; numberOfPeople: number; companionNames: string }>>([]);
 
   const parseQrData = (raw: string): { entryPassId: string } | null => {
     // QR format: "Name: ...\nPhone: ...\nEvent: ...\nFood: ...\nPeople: ...\nEntry Pass: EVT-XXXX"
