@@ -12,7 +12,7 @@ import AdminTable from '@/components/admin/AdminTable';
 type Registration = AdminGetEventRegistrationsOutputType['registrations'][0];
 type EventOption = AdminGetEventRegistrationsOutputType['events'][0];
 
-const REG_COLUMNS = ['fullName', 'email', 'phone', 'eventTitle', 'status', 'registeredAt'];
+const REG_COLUMNS = ['fullName', 'noOfPeople', 'phone', 'eventTitle', 'status', 'registeredAt'];
 const REG_LABELS: Record<string, string> = {
   fullName: 'Name',
   email: 'Email',
