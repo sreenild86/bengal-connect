@@ -142,11 +142,9 @@ export default function Navbar() {
           <div className="flex items-center gap-2">
             {user && <NotificationBell />}
 
-            {user && isApproved && (
+            {user && isApproved && memberJoinedAs !== 'Bongo Buddies Member 1.0' && (
               <Link
-                to={memberJoinedAs === 'Bongo Buddies Member 1.0'
-                  ? 'https://chat.whatsapp.com/DnYncXCuudVCAqbPXXW83i?mode=gi_t'
-                  : 'https://chat.whatsapp.com/I7W3hHnpyUuKe0xyjqiJHL'}
+                to="https://chat.whatsapp.com/I7W3hHnpyUuKe0xyjqiJHL"
                 target="_blank"
                 rel="noopener noreferrer"
               >

@@ -614,6 +614,11 @@ export default function RegisterPage() {
                   Joined As
                   <span className="text-destructive ml-1">*</span>
                 </Label>
+                <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5">
+                  <p className="text-xs text-amber-800 leading-relaxed">
+                    ⚠️ <strong>Important:</strong> If you are not part of the community already, do <strong>not</strong> select 1.0 — otherwise you won't be able to join the WhatsApp group. <strong>Select 2.0 only if you are new to the community.</strong>
+                  </p>
+                </div>
                 <p className="text-xs text-muted-foreground">
                   Select your membership generation. Only the current tier is open for new registrations.
                 </p>
