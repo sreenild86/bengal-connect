@@ -354,6 +354,7 @@ function EnhancedRegistrationForm({ eventId, event, onSuccess }: {
         <p>💳 Scan the QR below to make payment of <span className="font-bold text-foreground">₹{finalPrice}/-</span>{couponApplied && <span className="text-green-600 font-medium"> (₹{couponDiscount} discount applied!)</span>}, then upload the screenshot.</p>
         <p>🎟️ Tournament finalists can apply a discount coupon below.</p>
         <p>⏳ Your registration will be reviewed and approved by the ERA.</p>
+        <p className="font-bold text-foreground bg-primary/10 border border-primary/30 rounded-md px-2 py-1 mt-1">🥗 This event will have a <span className="text-primary">Pure Veg</span> menu only.</p>
       </div>
 
       {/* Coupon Code */}
