@@ -22,6 +22,7 @@ import MySubmissionsPage from '@/pages/MySubmissionsPage';
 import CustomPageView from '@/pages/CustomPageView';
 import CommunityRulesPage from '@/pages/CommunityRulesPage';
 import PageBackground from '@/components/PageBackground';
+import PublicChatbot from '@/components/PublicChatbot';
 import BirthdayOverlay from '@/components/BirthdayOverlay';
 import NdaBanner from '@/components/NdaBanner';
 import { getBirthdayData, getMyProfile, verifyAndApproveMember, getNavConfig, cleanupOldMessages, logApiError } from 'zite-endpoints-sdk';
@@ -330,6 +331,7 @@ function AppContent() {
           </div>
         </footer>}
         <Toaster />
+        <PublicChatbot />
       </div>
     </NavConfigContext.Provider>
   );
