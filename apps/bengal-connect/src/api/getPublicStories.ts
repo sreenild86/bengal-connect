@@ -15,8 +15,8 @@ export default createEndpoint({
   description: 'Get all published community stories for the public feed',
   inputSchema: z.object({
     category: z.string().optional(),
-    offset: z.number().optional(),
-    limit: z.number().optional(),
+    offset: z.number().int().min(0).optional(),
+    limit: z.number().int().min(1).max(100).optional(),
   }),
   outputSchema: z.object({ stories: z.array(StorySchema), hasMore: z.boolean() }),
   execute: async ({ input }) => {

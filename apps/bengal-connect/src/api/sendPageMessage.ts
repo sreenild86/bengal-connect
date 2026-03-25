@@ -20,11 +20,11 @@ export default createEndpoint({
     message: z.object({
       id: z.string(),
       content: z.string(),
-      senderEmail: z.string(),
       senderName: z.string(),
       senderPhotoUrl: z.string(),
       senderUserId: z.string(),
       sentAt: z.string(),
+      isOwnMessage: z.boolean(), // always true — you just sent it
     }),
   }),
   execute: async ({ input, context }) => {
@@ -106,11 +106,11 @@ export default createEndpoint({
       message: {
         id: created.id,
         content: trimmed,
-        senderEmail: context.user.email,
         senderName,
         senderPhotoUrl,
         senderUserId: context.user.id,
         sentAt,
+        isOwnMessage: true,
       },
     };
   },

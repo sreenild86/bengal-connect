@@ -7,7 +7,8 @@ function parseRoles(raw?: string): string[] {
 
 const uploadItemSchema = z.object({
   submissionId: z.string(),
-  submittedByEmail: z.string(),
+  uploaderName: z.string(),   // member full name — no email exposed
+  isOwnUpload: z.boolean(),   // server-computed
   submittedAt: z.string(),
   fieldLabel: z.string(),
   fieldKey: z.string(),
@@ -53,6 +54,18 @@ export default createEndpoint({
     // Get all submissions for this page
     const subsResult = await FormSubmissions.findAll({ filters: { formId: pageResult.id }, limit: 500 });
 
+    // Build email → member name map (no emails leave the server)
+    const callerEmail = context?.user?.email?.toLowerCase() ?? null;
+    const callerUserId = context?.user?.id ?? null;
+    const uniqueEmails = [...new Set(subsResult.records.map(s => s.submittedByEmail).filter(Boolean))] as string[];
+    const memberNameMap = new Map<string, string>();
+    if (uniqueEmails.length > 0) {
+      const membersRes = await Members.findAll({ limit: 500, fields: ['email', 'fullName'] });
+      for (const m of membersRes.records) {
+        if (m.email) memberNameMap.set(m.email.toLowerCase(), m.fullName ?? 'Member');
+      }
+    }
+
     const AUDIO_EXTS = ['mp3', 'wav', 'ogg', 'm4a', 'aac', 'flac'];
     const VIDEO_EXTS = ['mp4', 'webm', 'mov', 'avi', 'mkv'];
 
@@ -69,12 +82,19 @@ export default createEndpoint({
       let responses: Record<string, string> = {};
       try { responses = JSON.parse(sub.responses ?? '{}') as Record<string, string>; } catch { continue; }
 
+      const subEmail = (sub.submittedByEmail ?? '').toLowerCase();
+      const isOwnUpload =
+        (callerEmail !== null && subEmail === callerEmail) ||
+        (callerUserId !== null && sub.submittedByUserId === callerUserId);
+      const uploaderName = memberNameMap.get(subEmail) ?? 'Member';
+
       for (const field of mediaFields) {
         const url = responses[field.fieldKey ?? ''];
-        if (url && url.startsWith('http')) {
+        if (url && url.startsWith('https://')) {
           uploads.push({
             submissionId: sub.id,
-            submittedByEmail: sub.submittedByEmail ?? '',
+            uploaderName,
+            isOwnUpload,
             submittedAt: sub.submittedAt ?? '',
             fieldLabel: field.fieldLabel ?? '',
             fieldKey: field.fieldKey ?? '',

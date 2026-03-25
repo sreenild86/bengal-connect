@@ -186,11 +186,11 @@ export default function PageChatPanel({ slug, loginWithRedirect }: {
     const optimistic: Message = {
       id: optimisticId,
       content,
-      senderEmail: user?.email ?? '',
       senderName: user?.firstName ? (user.firstName + ' ' + (user.lastName ?? '')).trim() : (user?.email ?? 'You'),
       senderPhotoUrl: '',
       senderUserId: user?.id ?? '',
       sentAt: new Date().toISOString(),
+      isOwnMessage: true,
     };
     setMessages(prev => [...prev, optimistic]);
     setIsAtBottom(true);
@@ -335,7 +335,7 @@ export default function PageChatPanel({ slug, loginWithRedirect }: {
         <div className="space-y-0.5">
           <AnimatePresence initial={false}>
             {messages.map((msg, idx) => {
-              const isOwn = msg.senderUserId === user.id || msg.senderEmail === user.email;
+              const isOwn = msg.isOwnMessage || msg.senderUserId === user.id;
               const prev = messages[idx - 1];
               const next = messages[idx + 1];
               const sameAuthorAsPrev = !!prev && prev.senderUserId === msg.senderUserId;

@@ -11,22 +11,45 @@ function parseRoles(raw?: string): string[] {
 const messageSchema = z.object({
   id: z.string(),
   content: z.string(),
-  senderEmail: z.string(),
   senderName: z.string(),
   senderPhotoUrl: z.string(),
   senderUserId: z.string(),
   sentAt: z.string(),
+  isOwnMessage: z.boolean(), // server-computed — no email exposed to client
 });
 
 export default createEndpoint({
   description: 'Get chat messages for a custom page (access-controlled)',
-  inputSchema: z.object({ slug: z.string(), limit: z.number().optional() }),
+  inputSchema: z.object({ slug: z.string(), limit: z.number().int().min(1).max(500).optional() }),
   outputSchema: z.object({
     messages: z.array(messageSchema),
     hasAccess: z.boolean(),
     pageId: z.string(),
   }),
   execute: async ({ input, context }) => {
+    const callerUserId = context?.user?.id ?? null;
+    const callerEmail = context?.user?.email ?? null;
+
+    const toMessage = (m: {
+      id: string;
+      messageContent?: string | null;
+      senderName?: string | null;
+      senderPhotoUrl?: string | null;
+      senderUserId?: string | null;
+      senderEmail?: string | null;
+      sentAt?: string | null;
+    }): z.infer<typeof messageSchema> => ({
+      id: m.id,
+      content: m.messageContent ?? '',
+      senderName: m.senderName ?? '',
+      senderPhotoUrl: m.senderPhotoUrl ?? '',
+      senderUserId: m.senderUserId ?? '',
+      sentAt: m.sentAt ?? '',
+      isOwnMessage:
+        (callerUserId !== null && m.senderUserId === callerUserId) ||
+        (callerEmail !== null && m.senderEmail === callerEmail),
+    });
+
     // Special case: Member Directory chat — open to all approved logged-in members
     if (input.slug === MEMBER_DIRECTORY_SLUG) {
       if (!context?.user) return { messages: [], hasAccess: false, pageId: MEMBER_DIRECTORY_PAGE_ID };
@@ -44,15 +67,7 @@ export default createEndpoint({
       });
       const messages = records
         .sort((a, b) => new Date(a.sentAt ?? '').getTime() - new Date(b.sentAt ?? '').getTime())
-        .map(m => ({
-          id: m.id,
-          content: m.messageContent ?? '',
-          senderEmail: m.senderEmail ?? '',
-          senderName: m.senderName ?? '',
-          senderPhotoUrl: m.senderPhotoUrl ?? '',
-          senderUserId: m.senderUserId ?? '',
-          sentAt: m.sentAt ?? '',
-        }))
+        .map(toMessage)
         .filter(m => m.content);
       return { messages, hasAccess: true, pageId: MEMBER_DIRECTORY_PAGE_ID };
     }
@@ -83,17 +98,9 @@ export default createEndpoint({
       limit: input.limit ?? 200,
     });
 
-    const messages: z.infer<typeof messageSchema>[] = records
+    const messages = records
       .sort((a, b) => new Date(a.sentAt ?? '').getTime() - new Date(b.sentAt ?? '').getTime())
-      .map(m => ({
-        id: m.id,
-        content: m.messageContent ?? '',
-        senderEmail: m.senderEmail ?? '',
-        senderName: m.senderName ?? '',
-        senderPhotoUrl: m.senderPhotoUrl ?? '',
-        senderUserId: m.senderUserId ?? '',
-        sentAt: m.sentAt ?? '',
-      }))
+      .map(toMessage)
       .filter(m => m.content);
 
     return { messages, hasAccess: true, pageId: page.id };

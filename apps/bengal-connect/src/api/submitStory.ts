@@ -1,14 +1,16 @@
 import { z } from 'zod';
 import { createEndpoint, Stories, ZiteError } from 'zite-integrations-backend-sdk';
 
+const httpsUrl = z.string().regex(/^https:\/\//, 'Image URLs must use HTTPS').max(2000);
+
 export default createEndpoint({
   description: 'Submit a new community story — enters Pending moderation queue',
   authenticated: true,
   inputSchema: z.object({
-    title: z.string(),
-    content: z.string(),
-    category: z.string().optional(),
-    imageUrls: z.array(z.string()).optional(),
+    title: z.string().min(1).max(200),
+    content: z.string().min(1).max(50000),
+    category: z.string().max(100).optional(),
+    imageUrls: z.array(httpsUrl).max(10).optional(),
     anonymous: z.boolean().optional(),
   }),
   outputSchema: z.object({ success: z.boolean(), id: z.string() }),

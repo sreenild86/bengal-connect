@@ -5,10 +5,10 @@ export default createEndpoint({
   description: 'Allow approved members to upload media (auto-published)',
   authenticated: true,
   inputSchema: z.object({
-    title: z.string(),
-    caption: z.string().optional(),
+    title: z.string().min(1).max(200),
+    caption: z.string().max(2000).optional(),
     mediaType: z.enum(['Image', 'Video']),
-    mediaUrl: z.string(),
+    mediaUrl: z.string().regex(/^https:\/\//, 'Media URL must use HTTPS').max(2000),
     folderId: z.string().optional(),
   }),
   outputSchema: z.object({ success: z.boolean(), id: z.string() }),
@@ -19,8 +19,8 @@ export default createEndpoint({
     }
     const created = await Media.create({
       record: {
-        title: input.title,
-        caption: input.caption,
+        title: input.title.trim(),
+        caption: input.caption?.trim(),
         mediaType: input.mediaType,
         mediaUrl: input.mediaUrl,
         status: 'Published',

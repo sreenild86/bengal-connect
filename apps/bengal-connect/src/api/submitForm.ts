@@ -6,7 +6,7 @@ export default createEndpoint({
   inputSchema: z.object({
     formId: z.string(),
     responses: z.record(z.string()),
-    submitterEmail: z.string().optional(),
+    submitterEmail: z.string().email().optional(),
   }),
   outputSchema: z.object({ success: z.boolean() }),
   execute: async ({ input, context }) => {

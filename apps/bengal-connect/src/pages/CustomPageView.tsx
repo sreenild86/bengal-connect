@@ -104,7 +104,7 @@ function MemberUploadsGallery({ uploads }: { uploads: UploadItem[] }) {
             : <Upload size={14} className="text-muted-foreground shrink-0" />}
           <div className="min-w-0">
             <p className="text-xs font-medium truncate">{item.fieldLabel}</p>
-            <p className="text-[10px] text-muted-foreground truncate">{item.submittedByEmail} · {formatDate(item.submittedAt)}</p>
+            <p className="text-[10px] text-muted-foreground truncate">{item.uploaderName} · {formatDate(item.submittedAt)}</p>
           </div>
         </div>
       </div>
