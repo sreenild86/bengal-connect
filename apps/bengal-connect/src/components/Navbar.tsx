@@ -35,6 +35,7 @@ export default function Navbar() {
   const [open, setOpen] = useState(false);
   const [memberStatus, setMemberStatus] = useState<string | undefined>(undefined);
   const [memberFullName, setMemberFullName] = useState<string | undefined>(undefined);
+  const [memberJoinedAs, setMemberJoinedAs] = useState<string | undefined>(undefined);
   const navConfigFromContext = useNavConfig();
 
   // Delete account dialog state
@@ -49,6 +50,7 @@ export default function Navbar() {
         getMyProfile({}).then((profile: GetMyProfileOutputType) => {
           setMemberStatus(profile.status);
           if (profile.fullName) setMemberFullName(profile.fullName);
+          if (profile.joinedAs) setMemberJoinedAs(profile.joinedAs);
         }).catch(() => {});
       }, 600);
       return () => clearTimeout(t);
@@ -141,7 +143,13 @@ export default function Navbar() {
             {user && <NotificationBell />}
 
             {user && isApproved && (
-              <Link to="https://chat.whatsapp.com/I7W3hHnpyUuKe0xyjqiJHL" target="_blank" rel="noopener noreferrer">
+              <Link
+                to={memberJoinedAs === 'Bongo Buddies Member 1.0'
+                  ? 'https://chat.whatsapp.com/DnYncXCuudVCAqbPXXW83i?mode=gi_t'
+                  : 'https://chat.whatsapp.com/I7W3hHnpyUuKe0xyjqiJHL'}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
                 <img
                   src="https://uploads.zite.com/orgid-525266/zite-uploads/7leyc5rnts/JOX5IBX7J1KntWJJ9U9rrOIH6Z3yzlUn_WhatsApp.svg.webp"
                   alt="WhatsApp"
