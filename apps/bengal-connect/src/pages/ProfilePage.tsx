@@ -171,7 +171,7 @@ export default function ProfilePage() {
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="dob">Date of Birth</Label>
-                  <Input disabled={true} id="dob" value={dateOfBirth} onChange={e => setDateOfBirth(e.target.value)} />
+                  <Input disabled={true} id="dob" value={dateOfBirth.split('T')[0]} onChange={e => setDateOfBirth(e.target.value)} />
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="profession">Profession</Label>
