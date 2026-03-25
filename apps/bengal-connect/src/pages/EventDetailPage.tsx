@@ -256,8 +256,9 @@ function EnhancedRegistrationForm({ eventId, event, onSuccess }: {
   const [couponDiscount, setCouponDiscount] = useState(0);
   const [couponLoading, setCouponLoading] = useState(false);
 
-  const BASE_PRICE = 849;
-  const finalPrice = couponApplied ? BASE_PRICE - couponDiscount : BASE_PRICE;
+  const PER_HEAD_PRICE = 849;
+  const totalBeforeDiscount = PER_HEAD_PRICE * numberOfPeople;
+  const finalPrice = couponApplied ? totalBeforeDiscount - couponDiscount : totalBeforeDiscount;
 
   const handleApplyCoupon = async () => {
     if (!couponCode.trim()) return;
@@ -364,7 +365,7 @@ function EnhancedRegistrationForm({ eventId, event, onSuccess }: {
         ) : (
           <p>📋 Enter your name and phone number below to register.</p>
         )}
-        <p>💳 Scan the QR below to make payment of <span className="font-bold text-foreground">₹{finalPrice}/-</span>{couponApplied && <span className="text-green-600 font-medium"> (₹{couponDiscount} discount applied!)</span>}, then upload the screenshot.</p>
+        <p>💳 Scan the QR below to make payment of <span className="font-bold text-foreground">₹{finalPrice}/-</span>{numberOfPeople > 1 && <span className="text-muted-foreground"> (₹{PER_HEAD_PRICE} × {numberOfPeople})</span>}{couponApplied && <span className="text-green-600 font-medium"> (₹{couponDiscount} discount applied!)</span>}, then upload the screenshot.</p>
         <p>🎟️ Tournament finalists can apply a discount coupon below.</p>
         <p>⏳ Your registration will be reviewed and approved by the ERA.</p>
         <p className="font-bold text-foreground bg-primary/10 border border-primary/30 rounded-md px-2 py-1 mt-1">🥗 This event will have a <span className="text-primary">Pure Veg</span> menu only.</p>
@@ -420,7 +421,7 @@ function EnhancedRegistrationForm({ eventId, event, onSuccess }: {
         <div className="inline-block p-3 bg-white rounded-xl border border-border shadow-sm">
           <img src={paymentQrUrl} alt="Payment QR Code" className="w-[200px] mx-auto rounded-lg" />
         </div>
-        <p className="text-sm font-bold text-primary mt-2">Amount: ₹{finalPrice}/-{couponApplied && <span className="text-xs font-normal text-muted-foreground ml-1 line-through">₹{BASE_PRICE}/-</span>}</p>
+        <p className="text-sm font-bold text-primary mt-2">Amount: ₹{finalPrice}/-{numberOfPeople > 1 && <span className="text-xs font-normal text-muted-foreground ml-1">(₹{PER_HEAD_PRICE} × {numberOfPeople})</span>}{couponApplied && <span className="text-xs font-normal text-muted-foreground ml-1 line-through">₹{totalBeforeDiscount}/-</span>}</p>
         <p className="text-xs text-muted-foreground mt-1">Scan this QR code to make your payment</p>
       </div>
 

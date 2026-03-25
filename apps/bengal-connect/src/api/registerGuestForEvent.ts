@@ -50,14 +50,14 @@ export default createEndpoint({
 
     // Validate coupon
     let validCoupon: any = null;
-    let amountPaid = 849;
+    let amountPaid = 849 * input.numberOfPeople;
     if (input.couponCode) {
       const code = input.couponCode.trim().toUpperCase();
       const coupon = await DiscountCoupons.findOne({ filters: { couponCode: code } });
       if (!coupon) throw new ZiteError({ code: 'BAD_REQUEST', message: 'Invalid coupon code.' });
       if (coupon.status === 'Used') throw new ZiteError({ code: 'BAD_REQUEST', message: 'This coupon has already been used.' });
       validCoupon = coupon;
-      amountPaid = 849 - (coupon.discountAmount ?? 250);
+      amountPaid = (849 * input.numberOfPeople) - (coupon.discountAmount ?? 250);
     }
 
     const entryPassId = `EVT-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;

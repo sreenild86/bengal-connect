@@ -473,7 +473,7 @@ function RegistrationManager({ isAdmin }: { isAdmin: boolean }) {
                     </span>
                   </td>
                   <td className="px-4 py-3 text-xs font-mono text-muted-foreground">{r.couponApplied || '—'}</td>
-                  <td className="px-4 py-3 text-xs font-semibold">₹{r.amountPaid ?? 849}</td>
+                  <td className="px-4 py-3 text-xs font-semibold">₹{r.amountPaid ?? (849 * (r.numberOfPeople || 1))}{r.numberOfPeople > 1 && <span className="text-muted-foreground font-normal ml-0.5">(₹849×{r.numberOfPeople})</span>}</td>
                   <td className="px-4 py-3"><StatusBadge status={r.status} /></td>
                   <td className="px-4 py-3">
                     {r.paymentScreenshotUrl ? (

@@ -59,7 +59,7 @@ export default createEndpoint({
     const entryPassId = `EVT-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
 
     const discountAmount = validCoupon ? (validCoupon.discountAmount ?? 250) : 0;
-    const amountPaid = 849 - discountAmount;
+    const amountPaid = (849 * input.numberOfPeople) - discountAmount;
 
     await EventRegistrations.create({
       record: {
