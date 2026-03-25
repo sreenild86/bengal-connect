@@ -52,7 +52,7 @@ export default createEndpoint({
 
     // Determine access
     let hasAccess = isPublic; // Public pages are always accessible
-    if (!hasAccess && context.user) {
+    if (!hasAccess && context?.user) {
       if (context.user.role === 'Admin') {
         hasAccess = true;
       } else {

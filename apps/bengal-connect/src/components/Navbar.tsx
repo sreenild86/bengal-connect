@@ -77,10 +77,13 @@ export default function Navbar() {
         .filter(l => !hiddenSlugs.includes(l.slug));
       return [...base.map(l => ({ to: l.to, label: l.label })), ...customPageLinks];
     }
-    return ALL_BASE_LINKS
-      .filter(l => l.slug !== 'members')
-      .filter(l => !hiddenSlugs.includes(l.slug))
-      .map(l => ({ to: l.to, label: l.label }));
+    return [
+      ...ALL_BASE_LINKS
+        .filter(l => l.slug !== 'members')
+        .filter(l => !hiddenSlugs.includes(l.slug))
+        .map(l => ({ to: l.to, label: l.label })),
+      ...customPageLinks,
+    ];
   }, [isAdmin, user, hiddenSlugs, customPageLinks]);
 
   return (

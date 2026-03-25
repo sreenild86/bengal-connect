@@ -211,7 +211,7 @@ function CustomPageDialog({ initial, allRoles, onSave, onClose }: {
   const [slug, setSlug] = useState(initial?.slug ?? '');
   const [description, setDescription] = useState(initial?.description ?? '');
   const [icon, setIcon] = useState(initial?.icon ?? '📄');
-  const [allowedRoles, setAllowedRoles] = useState<string[]>(initial?.allowedRoles ?? ['Member']);
+  const [allowedRoles, setAllowedRoles] = useState<string[]>(initial?.allowedRoles ?? []);
   const [active, setActive] = useState(initial?.active ?? true);
   const [saving, setSaving] = useState(false);
 
@@ -222,6 +222,7 @@ function CustomPageDialog({ initial, allRoles, onSave, onClose }: {
   const handle = async () => {
     if (!pageName.trim()) { toast.error('Page name is required'); return; }
     if (!slug.trim()) { toast.error('URL slug is required'); return; }
+    if (allowedRoles.length === 0) { toast.error('Select at least one role that can access this page'); return; }
     setSaving(true);
     try {
       await adminSavePageConfig({ id: initial?.id, pageName: pageName.trim(), slug: slug.trim(), description: description.trim() || undefined, icon, allowedRoles, isCustomPage: true, active, sortOrder: initial?.sortOrder });
@@ -277,6 +278,7 @@ function CustomPageDialog({ initial, allRoles, onSave, onClose }: {
             </div>
             <div className="text-xs text-muted-foreground mt-1.5 space-y-0.5">
               <p>🌐 <strong>Public</strong> — everyone, including non-logged-in visitors</p>
+              <p>✅ You can select <strong>multiple roles</strong> — any matched role grants access.</p>
               <p>Admin always has access regardless.</p>
             </div>
           </div>
