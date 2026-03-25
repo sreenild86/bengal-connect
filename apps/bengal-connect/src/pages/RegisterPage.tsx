@@ -206,6 +206,14 @@ function FieldRenderer({
           : strValue && validateIndianPhone(strValue)
             ? <p className="text-xs text-green-600 mt-1">✓ Valid Indian number</p>
             : null}
+        <div className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 flex items-start gap-2">
+          <span className="text-amber-500 shrink-0 mt-0.5">⚠️</span>
+          <p className="text-xs text-amber-800 leading-relaxed">
+            Please <strong>MAKE SURE</strong> that you are going to use this phone number only to join our{' '}
+            <strong>WHATSAPP COMMUNITY</strong>, else your request will be <strong>rejected</strong> if you send a
+            request from any other number in WhatsApp.
+          </p>
+        </div>
       </>
     );
   } else {
