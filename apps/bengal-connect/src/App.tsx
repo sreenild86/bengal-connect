@@ -153,11 +153,11 @@ function AppContent() {
 
   // ── Route rendering ───────────────────────────────────────────────────────
 
-  // Approved user on /register → redirect home (registration no longer needed)
+  // Approved user on /register → redirect to profile (registration no longer needed)
   if (isApproved && isOnRegisterPage) {
     return (
       <div className="min-h-screen text-foreground flex flex-col" style={{ backgroundColor: 'transparent' }}>
-        <Navigate to="/" replace />
+        <Navigate to="/profile" replace />
       </div>
     );
   }

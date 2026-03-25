@@ -382,11 +382,32 @@ export default function RegisterPage() {
             <p className="text-muted-foreground text-center text-sm">
               Your registration details have been saved. Now create your account using the <strong>exact same email</strong> so your profile is linked automatically.
             </p>
-            <div className="rounded-xl border border-border bg-muted/40 px-4 py-3 text-sm flex items-center justify-between">
-              <span className="text-muted-foreground">Email</span>
-              <span className="font-semibold">{strValues['email']}</span>
+            <div className="rounded-xl border border-border bg-card divide-y divide-border overflow-hidden">
+              {strValues['fullName'] && (() => {
+                const parts = strValues['fullName'].trim().split(/\s+/);
+                const firstName = parts[0] ?? '';
+                const lastName = parts.slice(1).join(' ');
+                return (
+                  <>
+                    <div className="px-4 py-3 text-sm flex items-center justify-between">
+                      <span className="text-muted-foreground">First Name</span>
+                      <span className="font-semibold">{firstName}</span>
+                    </div>
+                    {lastName && (
+                      <div className="px-4 py-3 text-sm flex items-center justify-between">
+                        <span className="text-muted-foreground">Last Name</span>
+                        <span className="font-semibold">{lastName}</span>
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
+              <div className="px-4 py-3 text-sm flex items-center justify-between">
+                <span className="text-muted-foreground">Email</span>
+                <span className="font-semibold">{strValues['email']}</span>
+              </div>
             </div>
-            <Button className="w-full" size="lg" onClick={() => loginWithRedirect({ redirectUrl: '/register' })}>Sign Up / Sign In to Activate</Button>
+            <Button className="w-full" size="lg" onClick={() => loginWithRedirect({ redirectUrl: '/profile' })}>Sign Up / Sign In to Activate</Button>
             <p className="text-xs text-muted-foreground text-center">After verifying your email, your membership will be activated automatically.</p>
           </div>
         )}
