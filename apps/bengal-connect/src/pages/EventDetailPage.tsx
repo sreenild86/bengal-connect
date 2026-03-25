@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
+import { useAuth } from 'zite-auth-sdk';
 import { getPublicEvents, getFormFields, registerForEvent, trackTelemetry } from 'zite-endpoints-sdk';
 import type { GetPublicEventsOutputType, GetFormFieldsOutputType } from 'zite-endpoints-sdk';
 import { Button } from '@/components/ui/button';
@@ -27,8 +28,11 @@ const DEFAULT_FIELDS: FormField[] = [
 
 export default function EventDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const { user, isLoading: authLoading, loginWithRedirect } = useAuth();
   const [event, setEvent] = useState<Event | null>(null);
   const [formFields, setFormFields] = useState<FormField[]>([]);
+  const [formVisibility, setFormVisibility] = useState<'Public' | 'Members Only' | 'Draft' | null>(null);
+  const [submitLabel, setSubmitLabel] = useState('Register Now');
   const [loading, setLoading] = useState(true);
   const [values, setValues] = useState<Record<string, string>>({});
   const [multiValues, setMultiValues] = useState<Record<string, string[]>>({});
@@ -43,10 +47,13 @@ export default function EventDetailPage() {
       if (found?.registrationFormId) {
         try {
           const fRes = await getFormFields({ formId: found.registrationFormId });
+          setFormVisibility((fRes.visibility ?? 'Public') as 'Public' | 'Members Only' | 'Draft');
+          if (fRes.submitLabel) setSubmitLabel(fRes.submitLabel);
           setFormFields(fRes.fields.length > 0 ? fRes.fields : DEFAULT_FIELDS);
-        } catch { setFormFields(DEFAULT_FIELDS); }
+        } catch { setFormFields(DEFAULT_FIELDS); setFormVisibility('Public'); }
       } else {
         setFormFields(DEFAULT_FIELDS);
+        setFormVisibility('Public');
       }
     }).finally(() => setLoading(false));
   }, [id]);
@@ -105,7 +112,20 @@ export default function EventDetailPage() {
       <Card>
         <CardHeader><CardTitle className="text-lg">Register for this Event</CardTitle></CardHeader>
         <CardContent>
-          {registered ? (
+          {formVisibility === 'Draft' ? (
+            <div className="flex flex-col items-center py-6 gap-3 text-center text-muted-foreground">
+              <span className="text-4xl">📝</span>
+              <p className="font-medium">Registration is not available yet.</p>
+              <p className="text-sm">Please check back later.</p>
+            </div>
+          ) : formVisibility === 'Members Only' && !authLoading && !user ? (
+            <div className="flex flex-col items-center py-6 gap-3 text-center">
+              <span className="text-4xl">🔐</span>
+              <p className="font-semibold">Members Only</p>
+              <p className="text-muted-foreground text-sm">Sign in to register for this event.</p>
+              <Button onClick={() => loginWithRedirect({ redirectUrl: window.location.href })}>Sign In to Register</Button>
+            </div>
+          ) : registered ? (
             <div className="flex flex-col items-center py-6 gap-3 text-center">
               <CheckCircle2 size={48} className="text-primary" />
               <p className="font-semibold text-lg">You're registered!</p>
@@ -124,7 +144,7 @@ export default function EventDetailPage() {
                 />
               ))}
               <Button type="submit" className="w-full" disabled={submitting}>
-                {submitting ? 'Registering...' : 'Register Now'}
+                {submitting ? 'Registering...' : submitLabel}
               </Button>
             </form>
           )}

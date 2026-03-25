@@ -11,11 +11,12 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Plus, Pencil, Trash2, ChevronUp, ChevronDown, Eye, EyeOff, Lock, ClipboardList, Users, CalendarDays, Puzzle } from 'lucide-react';
+import { Plus, Pencil, Trash2, ChevronUp, ChevronDown, Eye, EyeOff, Lock, ClipboardList, Users, CalendarDays, Puzzle, Globe, LogIn, FileX } from 'lucide-react';
 import { toast } from 'sonner';
 
 type AppForm = AdminGetFormsOutputType['forms'][0];
 type FormField = AdminGetFormFieldsOutputType['fields'][0];
+type Visibility = 'Public' | 'Members Only' | 'Draft';
 
 const FIELD_TYPES = [
   { value: 'Short Text', label: '📝 Short Text' },
@@ -51,6 +52,27 @@ const formTypeIcon: Record<string, React.ReactNode> = {
   'Custom': <Puzzle size={14} />,
 };
 
+const VISIBILITY_CONFIG: Record<Visibility, { icon: React.ReactNode; label: string; badgeClass: string; description: string }> = {
+  'Public': {
+    icon: <Globe size={14} />,
+    label: 'Public',
+    badgeClass: 'bg-green-100 text-green-700 border-green-200',
+    description: 'Anyone on the internet can see and submit this form',
+  },
+  'Members Only': {
+    icon: <LogIn size={14} />,
+    label: 'Members Only',
+    badgeClass: 'bg-blue-100 text-blue-700 border-blue-200',
+    description: 'Only logged-in members can see and submit this form',
+  },
+  'Draft': {
+    icon: <FileX size={14} />,
+    label: 'Draft',
+    badgeClass: 'bg-muted text-muted-foreground border-border',
+    description: 'Form is hidden from everyone — only visible to admins',
+  },
+};
+
 const BLANK_FIELD = { fieldLabel: '', fieldKey: '', fieldType: 'Short Text', placeholder: '', options: '', required: false, active: true, isCore: false, sortOrder: 99 };
 
 export default function FormBuilderPanel() {
@@ -65,15 +87,14 @@ export default function FormBuilderPanel() {
   const [savingForm, setSavingForm] = useState(false);
 
   const selectedForm = forms.find(f => f.id === selectedFormId);
+  const selectedVisibility = ((selectedForm as any)?.visibility ?? 'Public') as Visibility;
 
   const loadForms = async () => {
     setLoadingForms(true);
     try {
       const res = await adminGetForms({});
       setForms(res.forms);
-      if (res.forms.length > 0 && !selectedFormId) {
-        setSelectedFormId(res.forms[0].id);
-      }
+      if (res.forms.length > 0 && !selectedFormId) setSelectedFormId(res.forms[0].id);
     } catch { toast.error('Failed to load forms'); }
     finally { setLoadingForms(false); }
   };
@@ -90,7 +111,24 @@ export default function FormBuilderPanel() {
   useEffect(() => { loadForms(); }, []);
   useEffect(() => { if (selectedFormId) loadFields(selectedFormId); }, [selectedFormId]);
 
-  // --- Form actions ---
+  // Quick visibility change without opening the full edit dialog
+  const handleQuickVisibility = async (visibility: Visibility) => {
+    if (!selectedForm) return;
+    try {
+      await adminSaveForm({
+        id: selectedForm.id,
+        formName: selectedForm.formName!,
+        description: selectedForm.description,
+        formType: (selectedForm.formType ?? 'Custom') as any,
+        active: selectedForm.active ?? true,
+        submitLabel: (selectedForm as any).submitLabel ?? '',
+        visibility,
+      });
+      toast.success(`Visibility set to "${visibility}"`);
+      await loadForms();
+    } catch { toast.error('Failed to update visibility'); }
+  };
+
   const handleSaveForm = async () => {
     if (!editingForm?.formName?.trim()) { toast.error('Form name is required'); return; }
     setSavingForm(true);
@@ -99,9 +137,10 @@ export default function FormBuilderPanel() {
         id: editingForm.id,
         formName: editingForm.formName!,
         description: editingForm.description,
-        formType: (editingForm.formType ?? 'Custom') as 'Member Registration' | 'Event Registration' | 'Custom',
+        formType: (editingForm.formType ?? 'Custom') as any,
         active: editingForm.active ?? true,
         submitLabel: (editingForm as any).submitLabel ?? '',
+        visibility: ((editingForm as any).visibility ?? 'Public') as Visibility,
       });
       toast.success(editingForm.id ? 'Form updated!' : 'Form created!');
       setEditingForm(null);
@@ -119,7 +158,6 @@ export default function FormBuilderPanel() {
     } catch (e: unknown) { toast.error(e instanceof Error ? e.message : 'Delete failed'); }
   };
 
-  // --- Field actions ---
   const toggleActive = async (field: FormField) => {
     try {
       await adminSaveFormField({ ...field, formId: field.formId ?? selectedFormId!, fieldLabel: field.fieldLabel ?? '', fieldKey: field.fieldKey ?? '', fieldType: field.fieldType ?? 'Short Text', active: !field.active });
@@ -177,6 +215,8 @@ export default function FormBuilderPanel() {
   const needsOptions = (type?: string) =>
     type === 'Dropdown Select' || type === 'Multi Select' || type === 'Radio Select';
 
+  const visConfig = VISIBILITY_CONFIG[selectedVisibility];
+
   return (
     <div className="flex gap-6 min-h-[520px]">
       {/* Left: Forms List */}
@@ -192,16 +232,24 @@ export default function FormBuilderPanel() {
           <div className="space-y-2">{Array(3).fill(0).map((_, i) => <Skeleton key={i} className="h-16 rounded-xl" />)}</div>
         ) : (
           <div className="space-y-1.5">
-            {forms.map(form => (
-              <button key={form.id} onClick={() => setSelectedFormId(form.id)}
-                className={`w-full text-left px-3 py-2.5 rounded-xl border transition-all text-sm ${form.id === selectedFormId ? 'bg-primary text-primary-foreground border-primary shadow-sm' : 'bg-card border-border hover:bg-muted/50'}`}>
-                <div className="flex items-center gap-1.5 font-medium truncate">
-                  <span className={form.id === selectedFormId ? 'opacity-80' : 'text-muted-foreground'}>{formTypeIcon[form.formType ?? ''] ?? <ClipboardList size={14} />}</span>
-                  <span className="truncate">{form.formName}</span>
-                </div>
-                <p className={`text-xs mt-0.5 truncate ${form.id === selectedFormId ? 'text-primary-foreground/70' : 'text-muted-foreground'}`}>{form.formType}</p>
-              </button>
-            ))}
+            {forms.map(form => {
+              const vis = ((form as any).visibility ?? 'Public') as Visibility;
+              const vc = VISIBILITY_CONFIG[vis];
+              return (
+                <button key={form.id} onClick={() => setSelectedFormId(form.id)}
+                  className={`w-full text-left px-3 py-2.5 rounded-xl border transition-all text-sm ${form.id === selectedFormId ? 'bg-primary text-primary-foreground border-primary shadow-sm' : 'bg-card border-border hover:bg-muted/50'}`}>
+                  <div className="flex items-center gap-1.5 font-medium truncate">
+                    <span className={form.id === selectedFormId ? 'opacity-80' : 'text-muted-foreground'}>{formTypeIcon[form.formType ?? ''] ?? <ClipboardList size={14} />}</span>
+                    <span className="truncate flex-1">{form.formName}</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 mt-1">
+                    <span className={`inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded-full border font-medium ${form.id === selectedFormId ? 'bg-white/20 text-primary-foreground border-white/30' : vc.badgeClass}`}>
+                      {vc.icon}{vc.label}
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
           </div>
         )}
       </div>
@@ -223,15 +271,10 @@ export default function FormBuilderPanel() {
                   <Badge variant="secondary" className="text-xs">{selectedForm?.formType}</Badge>
                 </h3>
                 {selectedForm?.description && <p className="text-sm text-muted-foreground">{selectedForm.description}</p>}
-                {(selectedForm as any)?.submitLabel && (
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    Submit button: <span className="font-medium text-foreground">"{(selectedForm as any).submitLabel}"</span>
-                  </p>
-                )}
               </div>
               <div className="flex gap-2">
                 <Button size="sm" variant="outline" onClick={() => setEditingForm({ ...selectedForm })}>
-                  <Pencil size={13} className="mr-1" />Edit Form
+                  <Pencil size={13} className="mr-1" />Edit
                 </Button>
                 {selectedForm?.formType !== 'Member Registration' && (
                   <AlertDialog>
@@ -253,6 +296,35 @@ export default function FormBuilderPanel() {
                 <Button size="sm" onClick={() => setEditingField({ ...BLANK_FIELD, formId: selectedFormId })}>
                   <Plus size={13} className="mr-1" />Add Field
                 </Button>
+              </div>
+            </div>
+
+            {/* Visibility Control Panel */}
+            <div className="mb-4 rounded-xl border border-border bg-card p-4">
+              <div className="flex items-center justify-between mb-3">
+                <div>
+                  <p className="text-sm font-semibold">Form Visibility</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">{visConfig.description}</p>
+                </div>
+                <span className={`inline-flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-full border font-medium ${visConfig.badgeClass}`}>
+                  {visConfig.icon}{visConfig.label}
+                </span>
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                {(Object.entries(VISIBILITY_CONFIG) as [Visibility, typeof VISIBILITY_CONFIG[Visibility]][]).map(([key, cfg]) => (
+                  <button
+                    key={key}
+                    onClick={() => handleQuickVisibility(key)}
+                    className={`flex flex-col items-center gap-1.5 p-3 rounded-lg border text-xs font-medium transition-all ${
+                      selectedVisibility === key
+                        ? 'border-primary bg-primary/5 text-primary shadow-sm'
+                        : 'border-border text-muted-foreground hover:border-primary/50 hover:text-foreground'
+                    }`}
+                  >
+                    <span className="text-base">{key === 'Public' ? '🌐' : key === 'Members Only' ? '🔐' : '📝'}</span>
+                    <span>{cfg.label}</span>
+                  </button>
+                ))}
               </div>
             </div>
 
@@ -340,17 +412,43 @@ export default function FormBuilderPanel() {
               </Select>
             </div>
             <div className="space-y-1.5">
+              <Label>Visibility</Label>
+              <div className="grid grid-cols-3 gap-2">
+                {(Object.entries(VISIBILITY_CONFIG) as [Visibility, typeof VISIBILITY_CONFIG[Visibility]][]).map(([key, cfg]) => {
+                  const currentVis = ((editingForm as any)?.visibility ?? 'Public') as Visibility;
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => setEditingForm(f => ({ ...f, visibility: key } as any))}
+                      className={`flex flex-col items-center gap-1 p-2.5 rounded-lg border text-xs font-medium transition-all ${
+                        currentVis === key
+                          ? 'border-primary bg-primary/5 text-primary'
+                          : 'border-border text-muted-foreground hover:border-primary/50'
+                      }`}
+                    >
+                      <span>{key === 'Public' ? '🌐' : key === 'Members Only' ? '🔐' : '📝'}</span>
+                      <span>{cfg.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {VISIBILITY_CONFIG[((editingForm as any)?.visibility ?? 'Public') as Visibility].description}
+              </p>
+            </div>
+            <div className="space-y-1.5">
               <Label>Description</Label>
               <Textarea rows={2} placeholder="What is this form for?" value={editingForm?.description ?? ''} onChange={e => setEditingForm(f => ({ ...f, description: e.target.value }))} />
             </div>
             <div className="space-y-1.5">
               <Label>Submit Button Label</Label>
               <Input
-                placeholder="e.g. Submit Registration, Join Now, Register"
+                placeholder="e.g. Submit Registration, Join Now"
                 value={(editingForm as any)?.submitLabel ?? ''}
                 onChange={e => setEditingForm(f => ({ ...f, submitLabel: e.target.value } as any))}
               />
-              <p className="text-xs text-muted-foreground">Leave blank to use the default "Submit" label.</p>
+              <p className="text-xs text-muted-foreground">Leave blank to use the default label.</p>
             </div>
           </div>
           <DialogFooter>
@@ -385,7 +483,7 @@ export default function FormBuilderPanel() {
             </div>
             {editingField?.fieldType === 'Member Multi Select' && (
               <div className="p-3 rounded-lg bg-pink-50 border border-pink-200 text-xs text-pink-700">
-                👥 This field auto-populates with the list of approved community members. No options to configure — members are fetched dynamically.
+                👥 This field auto-populates with the list of approved community members.
               </div>
             )}
             {editingField?.fieldType !== 'Member Multi Select' && (

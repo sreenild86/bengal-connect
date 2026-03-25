@@ -22,29 +22,33 @@ export default createEndpoint({
   outputSchema: z.object({
     formId: z.string().optional(),
     submitLabel: z.string().optional(),
+    visibility: z.enum(['Public', 'Members Only', 'Draft']).optional(),
     fields: z.array(fieldSchema),
   }),
   execute: async ({ input }) => {
     let resolvedFormId = input.formId;
     let submitLabel: string | undefined;
+    let visibility: 'Public' | 'Members Only' | 'Draft' = 'Public';
 
-    // Look up by type if no direct ID given
     if (!resolvedFormId && input.formType) {
       const form = await Forms.findOne({ filters: { formType: input.formType } });
-      if (!form) return { fields: [] };
+      if (!form) return { fields: [], visibility: 'Draft' as const };
       resolvedFormId = form.id;
       submitLabel = (form as any).submitLabel ?? undefined;
+      visibility = ((form as any).visibility ?? 'Public') as 'Public' | 'Members Only' | 'Draft';
     } else if (resolvedFormId) {
       const form = await Forms.findOne({ id: resolvedFormId });
       submitLabel = form ? ((form as any).submitLabel ?? undefined) : undefined;
+      visibility = form ? (((form as any).visibility ?? 'Public') as 'Public' | 'Members Only' | 'Draft') : 'Draft';
     }
 
-    if (!resolvedFormId) return { fields: [] };
+    if (!resolvedFormId) return { fields: [], visibility: 'Draft' as const };
 
     const result = await FormFields.findAll({ filters: { formId: resolvedFormId, active: true }, limit: 200 });
     return {
       formId: resolvedFormId,
       submitLabel,
+      visibility,
       fields: result.records
         .sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99))
         .map(f => ({

@@ -162,12 +162,13 @@ function DynamicField({ field, value, multiValue, onValue, onMultiValue, members
 }
 
 export default function RegisterPage() {
-  const { user, loginWithRedirect } = useAuth();
+  const { user, isLoading, loginWithRedirect } = useAuth();
   const navigate = useNavigate();
 
   const [loadingFields, setLoadingFields] = useState(true);
   const [allFields, setAllFields] = useState<FormField[]>([]);
   const [submitLabel, setSubmitLabel] = useState<string>('Submit Registration');
+  const [visibility, setVisibility] = useState<'Public' | 'Members Only' | 'Draft' | null>(null);
   const [approvedMembers, setApprovedMembers] = useState<ApprovedMember[]>([]);
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -238,6 +239,7 @@ export default function RegisterPage() {
     getFormFields({ formType: 'Member Registration' })
       .then(res => {
         setAllFields(res.fields);
+        setVisibility((res.visibility ?? 'Public') as 'Public' | 'Members Only' | 'Draft');
         if (res.submitLabel) setSubmitLabel(res.submitLabel);
         const hasMemberField = res.fields.some(f => f.fieldType === 'Member Multi Select');
         if (hasMemberField) {
@@ -334,6 +336,35 @@ export default function RegisterPage() {
   };
 
   if (loadingFields) return <RegisterSkeleton />;
+
+  // Draft: form is not published
+  if (visibility === 'Draft') {
+    return (
+      <div className="container mx-auto px-4 py-20 max-w-lg text-center">
+        <div className="flex flex-col items-center gap-4">
+          <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center text-3xl">📝</div>
+          <h1 className="text-2xl font-bold">Form Not Available</h1>
+          <p className="text-muted-foreground">This registration form is not currently available. Please check back later.</p>
+          <Button variant="outline" onClick={() => navigate('/')}>Back to Home</Button>
+        </div>
+      </div>
+    );
+  }
+
+  // Members Only: require login
+  if (visibility === 'Members Only' && !isLoading && !user) {
+    return (
+      <div className="container mx-auto px-4 py-20 max-w-lg text-center">
+        <div className="flex flex-col items-center gap-4">
+          <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center text-3xl">🔐</div>
+          <h1 className="text-2xl font-bold">Members Only</h1>
+          <p className="text-muted-foreground">You need to be signed in to access this form.</p>
+          <Button onClick={() => loginWithRedirect({ redirectUrl: window.location.href })}>Sign In to Continue</Button>
+          <Button variant="outline" onClick={() => navigate('/')}>Back to Home</Button>
+        </div>
+      </div>
+    );
+  }
 
   if (submitted) {
     return (

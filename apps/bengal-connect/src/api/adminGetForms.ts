@@ -25,12 +25,12 @@ export default createEndpoint({
       formType: z.string().optional(),
       active: z.boolean().optional(),
       submitLabel: z.string().optional(),
+      visibility: z.string().optional(),
     })),
   }),
   execute: async ({ context }) => {
     if (context.user.role !== 'Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
 
-    // Ensure Member Registration form exists
     let memberForm = await Forms.findOne({ filters: { formType: 'Member Registration' } });
     if (!memberForm) {
       memberForm = await Forms.create({
@@ -38,15 +38,12 @@ export default createEndpoint({
       });
     }
 
-    // Seed core member fields ONLY if they don't exist yet — never overwrite existing values
     const memberFormId = memberForm.id;
     const existingFields = await FormFields.findAll({ filters: { formId: memberFormId }, limit: 200 });
     const existingKeys = new Set(existingFields.records.map(f => f.fieldKey));
     const missingFields = CORE_MEMBER_FIELDS.filter(f => !existingKeys.has(f.fieldKey));
     if (missingFields.length > 0) {
-      await FormFields.bulkCreate({
-        records: missingFields.map(f => ({ ...f, formId: memberFormId })),
-      });
+      await FormFields.bulkCreate({ records: missingFields.map(f => ({ ...f, formId: memberFormId })) });
     }
 
     const result = await Forms.findAll({ limit: 200 });
@@ -58,6 +55,7 @@ export default createEndpoint({
         formType: f.formType,
         active: f.active,
         submitLabel: (f as any).submitLabel ?? undefined,
+        visibility: (f as any).visibility ?? 'Public',
       })),
     };
   },
