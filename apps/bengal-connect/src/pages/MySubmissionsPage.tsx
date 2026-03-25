@@ -136,9 +136,10 @@ export default function MySubmissionsPage() {
       },
       cell: ({ getValue }) => {
         const v = String(getValue() ?? '');
-        return v
-          ? <span className="text-sm text-foreground truncate max-w-[240px] block" title={v}>{v}</span>
-          : <span className="text-sm text-muted-foreground italic">—</span>;
+        if (!v) return <span className="text-sm text-muted-foreground italic">—</span>;
+        const words = v.trim().split(/\s+/);
+        const preview = words.slice(0, 4).join(' ') + (words.length > 4 ? '…' : '');
+        return <span className="text-sm text-foreground" title={v}>{preview}</span>;
       },
     },
     {
