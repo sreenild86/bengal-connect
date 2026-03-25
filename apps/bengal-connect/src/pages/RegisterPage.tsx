@@ -95,12 +95,7 @@ export default function RegisterPage() {
         customFields: Object.keys(customFields).length > 0 ? customFields : undefined,
       });
 
-      setAwaitingVerification(true);
-
-      // Trigger Zite magic link — this IS the email verification
-      loginWithRedirect({
-        redirectUrl: `${window.location.origin}/register?action=verify`,
-      });
+        setAwaitingVerification(true);
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : 'Registration failed. Please try again.');
       setLoading(false);
@@ -180,26 +175,52 @@ export default function RegisterPage() {
     );
   }
 
-  // ── Post-submit: waiting for magic link click ────────────────────────────
+  // ── Post-submit: prompt user to verify via sign-in ──────────────────────
   if (awaitingVerification) {
     return (
       <div className="min-h-[70vh] flex items-center justify-center px-4">
-        <div className="text-center max-w-md space-y-4">
+        <div className="text-center max-w-md space-y-5">
           <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-primary/10 mx-auto">
             <Mail size={36} className="text-primary" />
           </div>
-          <h2 className="text-2xl font-bold">Check your email!</h2>
+          <h2 className="text-2xl font-bold">One last step — verify your email</h2>
           <p className="text-muted-foreground">
-            We've sent a <span className="font-semibold text-foreground">magic link</span> to{' '}
-            <span className="font-semibold text-foreground">{values['email']}</span>.
+            Your registration details have been saved. To complete sign-up and get instantly approved,{' '}
+            you need to verify your email address:
           </p>
-          <p className="text-muted-foreground text-sm">
-            Click the link in the email to verify your address and get instantly approved as a member.
-          </p>
-          <div className="bg-muted/60 rounded-xl p-4 text-sm text-muted-foreground space-y-1">
-            <p>📬 Can't find it? Check your spam folder.</p>
-            <p>⏱ The link expires in 30 minutes.</p>
+
+          <div className="bg-muted/60 border border-border rounded-xl p-4 text-sm text-left space-y-2">
+            <p className="flex items-start gap-2">
+              <span className="font-bold text-primary shrink-0">1.</span>
+              Click the button below — you'll be taken to the sign-in page.
+            </p>
+            <p className="flex items-start gap-2">
+              <span className="font-bold text-primary shrink-0">2.</span>
+              Enter your email:{' '}
+              <span className="font-semibold text-foreground break-all">{values['email']}</span>
+            </p>
+            <p className="flex items-start gap-2">
+              <span className="font-bold text-primary shrink-0">3.</span>
+              Click the magic link sent to your inbox — your membership will be instantly approved!
+            </p>
           </div>
+
+          <Button
+            size="lg"
+            className="w-full"
+            onClick={() =>
+              loginWithRedirect({
+                redirectUrl: `${window.location.origin}/register?action=verify`,
+              })
+            }
+          >
+            <Mail size={16} className="mr-2" />
+            Verify Email & Activate Membership
+          </Button>
+
+          <p className="text-xs text-muted-foreground">
+            📬 After clicking the magic link, check your spam folder if you don't see it within a minute.
+          </p>
         </div>
       </div>
     );
