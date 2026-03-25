@@ -28,7 +28,7 @@ export default function EventsPage() {
   return (
     <div className="container mx-auto px-4 py-10 max-w-5xl">
       <h1 className="text-3xl font-bold mb-2">Events</h1>
-      <p className="text-muted-foreground mb-6">Join us at our upcoming Bengali community events and meetups. Click the events you want to register for.</p>
+      <p className="font-semibold mb-6">Join us at our upcoming Bengali community events and meetups. Click the events you want to register for.</p>
 
       <Input placeholder="Search by title or location..." value={search} onChange={e => setSearch(e.target.value)} className="max-w-sm mb-8" />
 
