@@ -246,7 +246,7 @@ function GroupTable({ teams }: { teams: Team[] }) {
               <th className="px-3 py-2 text-center text-xs font-semibold uppercase tracking-wide">W</th>
               <th className="px-3 py-2 text-center text-xs font-semibold uppercase tracking-wide">D</th>
               <th className="px-3 py-2 text-center text-xs font-semibold uppercase tracking-wide">L</th>
-              <th className="px-3 py-2 text-center text-xs font-semibold uppercase tracking-wide">Goals</th>
+              <th className="px-3 py-2 text-center text-xs font-semibold uppercase tracking-wide">Goals <span className="normal-case font-normal text-muted-foreground">(GF-GA = GD)</span></th>
               <th className="px-3 py-2 text-center text-xs font-semibold uppercase tracking-wide">Pts</th>
             </tr>
           </thead>

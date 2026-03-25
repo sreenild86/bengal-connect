@@ -115,7 +115,7 @@ export default function TournamentDetailView({ tournamentId, isLoggedIn }: { tou
                       <th className="px-4 py-3 text-center font-semibold text-xs uppercase tracking-wide text-foreground">W</th>
                       <th className="px-4 py-3 text-center font-semibold text-xs uppercase tracking-wide text-foreground">D</th>
                       <th className="px-4 py-3 text-center font-semibold text-xs uppercase tracking-wide text-foreground">L</th>
-                      <th className="px-4 py-3 text-center font-semibold text-xs uppercase tracking-wide text-foreground">Goals</th>
+                      <th className="px-4 py-3 text-center font-semibold text-xs uppercase tracking-wide text-foreground">Goals <span className="normal-case font-normal text-muted-foreground">(GF-GA = GD)</span></th>
                       <th className="px-4 py-3 text-center font-semibold text-xs uppercase tracking-wide text-foreground">Pts</th>
                     </tr>
                   </thead>
