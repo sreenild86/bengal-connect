@@ -54,11 +54,13 @@ export default function HomePage() {
           </div>)}
 
         <div className="relative z-10 h-full flex flex-col items-center justify-center text-center px-4">
-          <img
-            src="https://uploads.zite.com/orgid-525266/zite-uploads/7leyc5rnts/T4MxzzUBXMCKXCuf1FfPkkWjhwoILS6N_WhatsApp_Image_2026-03-29_at_13.38.32.jpeg"
-            alt="Bongo Buddies Bengaluru logo"
-            className="w-full h-full"
-          />
+          <div className="container mx-auto px-4 max-w-xl items-center justify-center">
+            <img
+              src="https://uploads.zite.com/orgid-525266/zite-uploads/7leyc5rnts/T4MxzzUBXMCKXCuf1FfPkkWjhwoILS6N_WhatsApp_Image_2026-03-29_at_13.38.32.jpeg"
+              alt="Bongo Buddies Bengaluru logo"
+              className="w-full h-full object-cover"
+            />
+          </div>
           <h1 className='md:text-6xl font-bold text-white mb-3 drop-shadow-lg text-5xl'>বঙ্গ বাডিজ ইন বেঙ্গালুরু</h1>
           {currentSlide && <>
               <p className="text-lg md:text-xl text-white/85 mb-1 max-w-xl drop-shadow">{currentSlide.caption}</p>
