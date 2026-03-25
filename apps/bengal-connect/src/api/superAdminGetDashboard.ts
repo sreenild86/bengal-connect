@@ -8,6 +8,7 @@ const userSchema = z.object({
   lastName: z.string().optional(),
   role: z.string().optional(),
   joinedAt: z.string().optional(),
+  phone: z.string().optional(),
 });
 
 const activitySchema = z.object({
@@ -16,6 +17,7 @@ const activitySchema = z.object({
   actorName: z.string(),
   actorEmail: z.string(),
   actorRole: z.string(),
+  actorPhone: z.string().optional(),
   targetType: z.string(),
   targetName: z.string(),
   details: z.string(),
@@ -27,7 +29,7 @@ export default createEndpoint({
   authenticated: true,
   inputSchema: z.object({
     activityOffset: z.number().int().min(0).optional(),
-    activityLimit: z.number().int().min(1).max(100).optional(),
+    activityLimit: z.number().int().min(1).max(500).optional(),
   }),
   outputSchema: z.object({
     users: z.array(userSchema),
@@ -47,14 +49,20 @@ export default createEndpoint({
       throw new ZiteError({ code: 'FORBIDDEN', message: 'Super Admins only' });
     }
 
-    const limit = input.activityLimit ?? 50;
+    const limit = input.activityLimit ?? 200;
     const offset = input.activityOffset ?? 0;
 
     const [usersRes, activityRes, membersRes] = await Promise.all([
       Users.findAll({ limit: 2000 }),
       AdminActivityLog.findAll({ limit, offset }),
-      Members.findAll({ fields: ['id', 'status'], limit: 2000 }),
+      Members.findAll({ fields: ['id', 'status', 'email', 'phone', 'fullName', 'customRole'], limit: 2000 }),
     ]);
+
+    // Build email -> phone lookup from members
+    const phoneByEmail: Record<string, string> = {};
+    for (const m of membersRes.records) {
+      if (m.email && m.phone) phoneByEmail[m.email.toLowerCase()] = m.phone;
+    }
 
     const users = usersRes.records;
     const admins = users.filter(u => u.role === 'Admin').length;
@@ -62,6 +70,12 @@ export default createEndpoint({
     const memberCount = users.filter(u => u.role === 'Member').length;
     const approvedMembers = membersRes.records.filter(m => m.status === 'Approved').length;
     const pendingMembers = membersRes.records.filter(m => m.status === 'Pending').length;
+
+    // Build email -> customRole lookup
+    const customRoleByEmail: Record<string, string> = {};
+    for (const m of membersRes.records) {
+      if (m.email && m.customRole) customRoleByEmail[m.email.toLowerCase()] = m.customRole;
+    }
 
     const activities = activityRes.records
       .sort((a, b) => new Date(b.performedAt ?? '').getTime() - new Date(a.performedAt ?? '').getTime())
@@ -71,6 +85,7 @@ export default createEndpoint({
         actorName: a.actorName ?? '',
         actorEmail: a.actorEmail ?? '',
         actorRole: a.actorRole ?? '',
+        actorPhone: phoneByEmail[(a.actorEmail ?? '').toLowerCase()] ?? '',
         targetType: a.targetType ?? '',
         targetName: a.targetName ?? '',
         details: a.details ?? '',
@@ -85,6 +100,7 @@ export default createEndpoint({
         lastName: u.lastName,
         role: u.role,
         joinedAt: u.joinedAt,
+        phone: phoneByEmail[(u.email ?? '').toLowerCase()],
       })),
       activities,
       hasMoreActivities: activityRes.hasMore,
