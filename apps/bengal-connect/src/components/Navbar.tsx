@@ -226,7 +226,7 @@ export default function Navbar() {
               <ul className="list-disc pl-5 space-y-1 text-muted-foreground">
                 <li>Lose access to all member-only content and pages</li>
                 <li>Be removed from the member directory</li>
-                <li>Contact<strong>Admin Team</strong>to re-activate your account within 14 days after deletion</li>
+                <li>Contact <strong>Admin Team</strong> to re-activate your account within 14 days after deletion</li>
               </ul>
               <span className="block pt-1 font-medium text-foreground">This action cannot be undone.</span>
             </AlertDialogDescription>
