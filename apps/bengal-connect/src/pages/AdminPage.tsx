@@ -21,6 +21,7 @@ import SlidesAdminTable from '@/components/admin/SlidesAdminTable';
 import { Plus } from 'lucide-react';
 import MembersAdminPanel from '@/components/admin/MembersAdminPanel';
 import FormBuilderPanel from '@/components/admin/FormBuilderPanel';
+import BackgroundSettingsPanel from '@/components/admin/BackgroundSettingsPanel';
 
 type AdminData = AdminGetAllOutputType;
 type Slide = AdminGetSlidesOutputType['slides'][0];
@@ -80,6 +81,7 @@ export default function AdminPage() {
           <TabsTrigger value="media">Media</TabsTrigger>
           <TabsTrigger value="members">👥 Members</TabsTrigger>
           <TabsTrigger value="formbuilder">📋 Form Builder</TabsTrigger>
+          <TabsTrigger value="backgrounds">🖼️ Backgrounds</TabsTrigger>
         </TabsList>
 
         <TabsContent value="slides">
@@ -145,6 +147,14 @@ export default function AdminPage() {
             <p className="text-sm text-muted-foreground">Add, remove, or reorder fields on the public member registration form. Core fields cannot be deleted.</p>
           </div>
           <FormBuilderPanel />
+        </TabsContent>
+
+        <TabsContent value="backgrounds">
+          <div className="mb-4">
+            <h2 className="text-lg font-semibold">Page Background Images</h2>
+            <p className="text-sm text-muted-foreground">Upload blurred background images for each page. Control blur intensity and overlay darkness.</p>
+          </div>
+          <BackgroundSettingsPanel />
         </TabsContent>
       </Tabs>
     </div>

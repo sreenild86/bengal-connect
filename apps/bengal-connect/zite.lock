@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "generatedAt": "2026-04-09T15:32:38.399Z",
+  "generatedAt": "2026-04-09T16:37:13.643Z",
   "integrations": {
     "bengali-community": {
       "idMappings": {
@@ -16,7 +16,8 @@
           "MediaFolders": "tbhSgrz1RoJ",
           "Members": "tneNHtDEbnL",
           "FormFields": "tos7D8g4wXN",
-          "Forms": "taAqE1kdhw7"
+          "Forms": "taAqE1kdhw7",
+          "SiteSettings": "twv62RZ3fUS"
         },
         "fields": {
           "Users": {
@@ -122,6 +123,10 @@
             "description": "fbrRRRdz4nA",
             "formType": "f3giuWpnnrS",
             "active": "fac4mkLQHVv"
+          },
+          "SiteSettings": {
+            "settingKey": "f5dZpJFzhnY",
+            "settingValue": "fo2Vkgpi6Ds"
           }
         }
       }

@@ -9,11 +9,13 @@ import AnnouncementsPage from '@/pages/AnnouncementsPage';
 import AdminPage from '@/pages/AdminPage';
 import TelemetryPage from '@/pages/TelemetryPage';
 import RegisterPage from '@/pages/RegisterPage';
+import PageBackground from '@/components/PageBackground';
 
 export default function App() {
   return (
     <BrowserRouter>
-      <div className="min-h-screen bg-background text-foreground flex flex-col">
+      <PageBackground />
+      <div className="min-h-screen text-foreground flex flex-col" style={{ backgroundColor: 'transparent' }}>
         <Navbar />
         <main className="flex-1">
           <Routes>
