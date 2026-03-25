@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Link } from 'react-router-dom';
 import { Toaster } from '@/components/ui/sonner';
 import Navbar from '@/components/Navbar';
 import HomePage from '@/pages/HomePage';
@@ -32,7 +32,15 @@ export default function App() {
           </Routes>
         </main>
         <footer className="border-t border-border py-6 text-center text-sm text-muted-foreground">
-          <p>© {new Date().getFullYear()} BBB Community · Built with ❤️ for the culture</p>
+          <p>© {new Date().getFullYear()} BBB Community · Built with ❤️ for the culture
+            <Link to="https://chat.whatsapp.com/DnYncXCuudVCAqbPXXW83i?mode=gi_t" className="font-bold flex items-center gap-1">
+              <img
+                src="https://uploads.zite.com/orgid-525266/zite-uploads/7leyc5rnts/R70axAleAmKXkYBT24rLKU2fF54VqdsK_WhatsApp_logo_on_transparent_background.png"
+                alt="WhatsApp"
+                className="w-8 h-8 object-contain"
+              />
+            </Link>
+          </p>
         </footer>
         <Toaster />
       </div>
