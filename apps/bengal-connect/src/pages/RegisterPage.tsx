@@ -26,6 +26,8 @@ function validateIndianPhone(v: string) {
 // ── Shared section definitions (mirrors ProfilePage exactly) ──────────────────
 export const PERSONAL_KEYS = ['fullName', 'email', 'phone', 'dateOfBirth'];
 export const ABOUT_KEYS    = ['aboutMe', 'profession', 'interests'];
+// Wider set for the About You section — includes conditional custom fields alongside core about fields
+export const ABOUT_SECTION_KEYS = ['aboutMe', 'profession', 'typeYourProfession', 'interests'];
 export const LOCATION_KEYS = ['hometown', 'neighborhoodInBengaluru'];
 // Wider set for the Location section — includes conditional custom fields that live alongside core location fields
 export const LOCATION_SECTION_KEYS = ['areYouBengali', 'hometown', 'currentlyStayingInBengaluru', 'neighborhoodInBengaluru'];
@@ -331,9 +333,9 @@ export default function RegisterPage() {
   // Partition fields into the 4 shared sections (by sortOrder within each group)
   const sorted = [...allFields].sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99));
   const personalFields = sorted.filter(f => f.fieldKey && PERSONAL_KEYS.includes(f.fieldKey));
-  const aboutFields    = sorted.filter(f => f.fieldKey && ABOUT_KEYS.includes(f.fieldKey));
+  const aboutFields    = sorted.filter(f => f.fieldKey && ABOUT_SECTION_KEYS.includes(f.fieldKey));
   const locationFields = sorted.filter(f => f.fieldKey && LOCATION_SECTION_KEYS.includes(f.fieldKey));
-  const extraFields    = sorted.filter(f => !f.fieldKey || (!ALL_KNOWN_KEYS.includes(f.fieldKey) && !LOCATION_SECTION_KEYS.includes(f.fieldKey)));
+  const extraFields    = sorted.filter(f => !f.fieldKey || (!ALL_KNOWN_KEYS.includes(f.fieldKey) && !LOCATION_SECTION_KEYS.includes(f.fieldKey) && !ABOUT_SECTION_KEYS.includes(f.fieldKey)));
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
