@@ -23,8 +23,8 @@ function initials(name: string) {
 
 /* ── List item ── */
 function MemberListItem({
-  member, selected, onClick, isSelf,
-}: { member: ListMember; selected: boolean; onClick: () => void; isSelf?: boolean }) {
+  member, selected, onClick,
+}: { member: ListMember; selected: boolean; onClick: () => void }) {
   return (
     <button
       onClick={onClick}
@@ -41,7 +41,7 @@ function MemberListItem({
       <div className="min-w-0 flex-1">
         <p className={`font-medium text-sm truncate ${selected ? 'text-primary-foreground' : 'text-foreground'}`}>
           {member.fullName}
-          {isSelf && (
+          {member.isSelf && (
             <span className={`ml-1.5 text-[10px] font-semibold px-1.5 py-0.5 rounded-full align-middle ${selected ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-primary/10 text-primary'}`}>
               You
             </span>
@@ -105,7 +105,6 @@ function InfoRow({ icon, label, value }: { icon: React.ReactNode; label: string;
 function MemberProfile({ member, onBack }: { member: FullMember; onBack?: () => void }) {
   return (
     <div className="overflow-y-auto h-full">
-      {/* Mobile back button */}
       {onBack && (
         <div className="sticky top-0 z-10 bg-background/90 backdrop-blur-sm border-b border-border px-4 py-3 md:hidden">
           <Button variant="ghost" size="sm" onClick={onBack} className="gap-1.5 -ml-1 text-sm">
@@ -116,7 +115,6 @@ function MemberProfile({ member, onBack }: { member: FullMember; onBack?: () => 
       )}
 
       <div className="p-5 md:p-8 space-y-4 max-w-lg mx-auto">
-        {/* Hero */}
         <div className="flex flex-col items-center text-center gap-3 pb-5 border-b border-border">
           <Avatar className="w-24 h-24 ring-4 ring-primary/20 shadow-md">
             <AvatarImage src={member.profilePhotoUrl} alt={member.fullName} className="object-cover" />
@@ -135,13 +133,11 @@ function MemberProfile({ member, onBack }: { member: FullMember; onBack?: () => 
           </div>
         </div>
 
-        {/* Location details */}
         <div className="space-y-2.5">
           <InfoRow icon={<MapPin size={15} />} label="Hometown" value={member.hometown} />
           <InfoRow icon={<Building2 size={15} />} label="Neighbourhood in Bengaluru" value={member.neighborhoodInBengaluru} />
         </div>
 
-        {/* About */}
         {member.aboutMe && (
           <div className="px-4 py-3.5 rounded-xl border border-border bg-card">
             <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">About</p>
@@ -149,7 +145,6 @@ function MemberProfile({ member, onBack }: { member: FullMember; onBack?: () => 
           </div>
         )}
 
-        {/* Interests */}
         {member.interests.length > 0 && (
           <div className="px-4 py-3.5 rounded-xl border border-border bg-card">
             <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3 flex items-center gap-1.5">
@@ -165,7 +160,6 @@ function MemberProfile({ member, onBack }: { member: FullMember; onBack?: () => 
           </div>
         )}
 
-        {/* Event registrations count */}
         <div className="px-4 py-3.5 rounded-xl border border-border bg-card flex items-center gap-4">
           <div className="flex items-center justify-center w-10 h-10 rounded-full bg-primary/10 shrink-0">
             <Ticket size={18} className="text-primary" />
@@ -181,7 +175,6 @@ function MemberProfile({ member, onBack }: { member: FullMember; onBack?: () => 
           </div>
         </div>
 
-        {/* Joined */}
         {member.registeredAt && (
           <p className="flex items-center gap-1.5 text-xs text-muted-foreground px-1 pb-2">
             <CalendarDays size={12} />
@@ -193,9 +186,9 @@ function MemberProfile({ member, onBack }: { member: FullMember; onBack?: () => 
   );
 }
 
-/* ── Member list panel (shared between mobile & desktop) ── */
+/* ── Member list panel ── */
 function MemberList({
-  members, loading, loadingMore, total, search, selectedId, selfId,
+  members, loading, loadingMore, total, search, selectedId,
   onSearch, onSelect, listRef, onScroll,
 }: {
   members: ListMember[];
@@ -204,7 +197,6 @@ function MemberList({
   total: number;
   search: string;
   selectedId: string | null;
-  selfId?: string;
   onSearch: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onSelect: (m: ListMember) => void;
   listRef: React.RefObject<HTMLDivElement>;
@@ -212,7 +204,6 @@ function MemberList({
 }) {
   return (
     <div className="flex flex-col min-h-0 h-full">
-      {/* Search */}
       <div className="p-3 border-b border-border shrink-0">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -225,7 +216,6 @@ function MemberList({
         </div>
       </div>
 
-      {/* List */}
       <div ref={listRef} className="flex-1 overflow-y-auto p-2" onScroll={onScroll}>
         {loading ? (
           <div className="space-y-1 p-1">
@@ -251,7 +241,6 @@ function MemberList({
                 key={m.id}
                 member={m}
                 selected={selectedId === m.id}
-                isSelf={m.id === selfId}
                 onClick={() => onSelect(m)}
               />
             ))}
@@ -272,8 +261,6 @@ export default function MemberDirectoryPage() {
   const { user, isLoading: authLoading, loginWithRedirect } = useAuth();
   const [memberStatus, setMemberStatus] = useState<string | undefined>(undefined);
   const [statusLoading, setStatusLoading] = useState(true);
-  const [selfMemberId, setSelfMemberId] = useState<string | undefined>(undefined);
-  const selfMemberIdRef = useRef<string | undefined>(undefined);
   const [members, setMembers] = useState<ListMember[]>([]);
   const [total, setTotal] = useState(0);
   const [hasMore, setHasMore] = useState(false);
@@ -283,7 +270,6 @@ export default function MemberDirectoryPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [profile, setProfile] = useState<FullMember | null>(null);
   const [loadingProfile, setLoadingProfile] = useState(false);
-  // Mobile: 'list' or 'profile'
   const [mobileView, setMobileView] = useState<'list' | 'profile'>('list');
   const offsetRef = useRef(0);
   const searchRef = useRef('');
@@ -293,58 +279,22 @@ export default function MemberDirectoryPage() {
     if (!authLoading && !user) loginWithRedirect({ redirectUrl: window.location.href });
   }, [authLoading, user, loginWithRedirect]);
 
-  // Fetch member status to gate access; also capture the Members-table record ID
   useEffect(() => {
     if (!user) return;
     if (user.role === 'Admin') { setMemberStatus('Approved'); setStatusLoading(false); return; }
     getMyProfile({})
-      .then(p => {
-        setMemberStatus(p.status);
-        if (p.id) {
-          setSelfMemberId(p.id);
-          selfMemberIdRef.current = p.id;
-        }
-      })
+      .then(p => setMemberStatus(p.status))
       .catch(() => setMemberStatus(undefined))
       .finally(() => setStatusLoading(false));
   }, [user]);
-
-  // Re-sort once selfMemberId arrives (in case directory loaded first)
-  useEffect(() => {
-    if (!selfMemberId) return;
-    setMembers(prev => {
-      if (prev.length === 0) return prev;
-      const self = prev.find(m => m.id === selfMemberId);
-      const rest = prev.filter(m => m.id !== selfMemberId)
-        .sort((a, b) => a.fullName.localeCompare(b.fullName, 'en', { sensitivity: 'base' }));
-      return self ? [self, ...rest] : rest;
-    });
-  }, [selfMemberId]);
-
-  const sortWithSelfFirst = useCallback((list: ListMember[], replace: boolean, prev: ListMember[]) => {
-    const selfId = selfMemberIdRef.current;
-    if (replace) {
-      const self = selfId ? list.find(m => m.id === selfId) : undefined;
-      const rest = list.filter(m => m.id !== selfId).sort((a, b) =>
-        a.fullName.localeCompare(b.fullName, 'en', { sensitivity: 'base' })
-      );
-      return self ? [self, ...rest] : rest;
-    } else {
-      // Load more: self is already pinned at top; just sort new items and append
-      const selfAlreadyLoaded = selfId ? prev.some(m => m.id === selfId) : false;
-      const newItems = list
-        .filter(m => !selfAlreadyLoaded || m.id !== selfId)
-        .sort((a, b) => a.fullName.localeCompare(b.fullName, 'en', { sensitivity: 'base' }));
-      return [...prev, ...newItems];
-    }
-  }, []);
 
   const fetchPage = useCallback(async (q: string, offset: number, replace: boolean) => {
     if (!user) return;
     if (replace) setLoading(true); else setLoadingMore(true);
     try {
       const res = await getMemberDirectory({ search: q, offset });
-      setMembers(prev => sortWithSelfFirst(res.members, replace, prev));
+      // Server already returns caller first + rest alphabetically
+      setMembers(prev => replace ? res.members : [...prev, ...res.members]);
       setHasMore(res.hasMore);
       setTotal(res.total);
       offsetRef.current = offset + res.members.length;
@@ -354,7 +304,7 @@ export default function MemberDirectoryPage() {
       setLoading(false);
       setLoadingMore(false);
     }
-  }, [user, sortWithSelfFirst]);
+  }, [user]);
 
   useEffect(() => {
     if (user) { offsetRef.current = 0; fetchPage('', 0, true); }
@@ -376,10 +326,7 @@ export default function MemberDirectoryPage() {
   };
 
   const handleSelectMember = async (member: ListMember) => {
-    if (selectedId === member.id) {
-      setMobileView('profile');
-      return;
-    }
+    if (selectedId === member.id) { setMobileView('profile'); return; }
     setSelectedId(member.id);
     setLoadingProfile(true);
     setProfile(null);
@@ -404,7 +351,6 @@ export default function MemberDirectoryPage() {
 
   if (authLoading || !user || statusLoading) return null;
 
-  // Not an approved member — show access denied
   if (memberStatus !== 'Approved') {
     return (
       <div className="min-h-[calc(100vh-64px)] flex items-center justify-center px-4">
@@ -444,7 +390,6 @@ export default function MemberDirectoryPage() {
 
   const listProps = {
     members, loading, loadingMore, total, search, selectedId,
-    selfId: selfMemberId,
     onSearch: handleSearch,
     onSelect: handleSelectMember,
     listRef,
@@ -459,8 +404,6 @@ export default function MemberDirectoryPage() {
 
   return (
     <div className="flex flex-col" style={{ height: 'calc(100vh - 64px)' }}>
-
-      {/* Header */}
       <div className="border-b border-border bg-card px-4 md:px-6 py-3 md:py-4 shrink-0">
         <div className="flex items-center gap-3 max-w-7xl mx-auto">
           <Users className="w-5 h-5 md:w-6 md:h-6 text-primary shrink-0" />
@@ -471,7 +414,6 @@ export default function MemberDirectoryPage() {
         </div>
       </div>
 
-      {/* ── Mobile layout (< md): single panel at a time ── */}
       <div className="flex flex-col flex-1 min-h-0 md:hidden">
         {mobileView === 'list' ? (
           <MemberList {...listProps} />
@@ -482,19 +424,14 @@ export default function MemberDirectoryPage() {
         )}
       </div>
 
-      {/* ── Desktop layout (≥ md): two panels side by side ── */}
       <div className="hidden md:flex flex-1 min-h-0 max-w-7xl mx-auto w-full">
-        {/* Left panel */}
         <div className="w-72 lg:w-80 shrink-0 border-r border-border flex flex-col min-h-0">
           <MemberList {...listProps} />
         </div>
-
-        {/* Right panel */}
         <div className="flex-1 min-w-0 bg-background overflow-hidden">
           {profilePanel}
         </div>
       </div>
-
     </div>
   );
 }
