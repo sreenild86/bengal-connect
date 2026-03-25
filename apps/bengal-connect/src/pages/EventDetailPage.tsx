@@ -95,12 +95,12 @@ export default function EventDetailPage() {
 
       {event.coverImageUrl && <img src={event.coverImageUrl} alt={event.eventTitle} className="w-full h-64 object-cover rounded-xl mb-6" />}
       <h1 className="text-3xl font-bold mb-3">{event.eventTitle}</h1>
-      <div className="flex flex-wrap gap-4 text-sm text-muted-foreground mb-6">
+      <div className="flex flex-wrap gap-4 text-sm font-bold mb-6">
         {event.location && <span className="flex items-center gap-1"><MapPin size={15} />{event.location}</span>}
         {event.eventDate && <span className="flex items-center gap-1"><CalendarDays size={15} />{format(new Date(event.eventDate), 'MMMM d, yyyy · h:mm a')}</span>}
         {event.maxAttendees && <span className="flex items-center gap-1"><Users size={15} />Max {event.maxAttendees} attendees</span>}
       </div>
-      {event.description && <p className="text-md text-muted-foreground font-bold mb-8 leading-relaxed">{event.description}</p>}
+      {event.description && <p className="text-md font-bold mb-8 leading-relaxed">{event.description}</p>}
 
       <Card>
         <CardHeader><CardTitle className="text-lg">Register for this Event</CardTitle></CardHeader>
