@@ -27,6 +27,8 @@ function validateIndianPhone(v: string) {
 export const PERSONAL_KEYS = ['fullName', 'email', 'phone', 'dateOfBirth'];
 export const ABOUT_KEYS    = ['aboutMe', 'profession', 'interests'];
 export const LOCATION_KEYS = ['hometown', 'neighborhoodInBengaluru'];
+// Wider set for the Location section — includes conditional custom fields that live alongside core location fields
+export const LOCATION_SECTION_KEYS = ['areYouBengali', 'hometown', 'currentlyStayingInBengaluru', 'neighborhoodInBengaluru'];
 export const ALL_KNOWN_KEYS = [...PERSONAL_KEYS, ...ABOUT_KEYS, ...LOCATION_KEYS];
 
 /* ─── Condition evaluation ─── */
@@ -330,8 +332,8 @@ export default function RegisterPage() {
   const sorted = [...allFields].sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99));
   const personalFields = sorted.filter(f => f.fieldKey && PERSONAL_KEYS.includes(f.fieldKey));
   const aboutFields    = sorted.filter(f => f.fieldKey && ABOUT_KEYS.includes(f.fieldKey));
-  const locationFields = sorted.filter(f => f.fieldKey && LOCATION_KEYS.includes(f.fieldKey));
-  const extraFields    = sorted.filter(f => !f.fieldKey || !ALL_KNOWN_KEYS.includes(f.fieldKey));
+  const locationFields = sorted.filter(f => f.fieldKey && LOCATION_SECTION_KEYS.includes(f.fieldKey));
+  const extraFields    = sorted.filter(f => !f.fieldKey || (!ALL_KNOWN_KEYS.includes(f.fieldKey) && !LOCATION_SECTION_KEYS.includes(f.fieldKey)));
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

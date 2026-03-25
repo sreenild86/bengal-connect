@@ -25,6 +25,8 @@ type ApprovedMember = GetApprovedMemberNamesOutputType['members'][0];
 const PERSONAL_KEYS  = ['fullName', 'email', 'phone', 'dateOfBirth'];
 const ABOUT_KEYS     = ['aboutMe', 'profession', 'interests'];
 const LOCATION_KEYS  = ['hometown', 'neighborhoodInBengaluru'];
+// Wider set for the Location section — includes conditional custom fields that live alongside core location fields
+const LOCATION_SECTION_KEYS = ['areYouBengali', 'hometown', 'currentlyStayingInBengaluru', 'neighborhoodInBengaluru'];
 const ALL_KNOWN_KEYS = [...PERSONAL_KEYS, ...ABOUT_KEYS, ...LOCATION_KEYS];
 
 // Fields locked after registration
@@ -403,8 +405,8 @@ export default function ProfilePage() {
   const sorted = [...allFields].sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99));
   const personalFields = sorted.filter(f => f.fieldKey && PERSONAL_KEYS.includes(f.fieldKey));
   const aboutFields    = sorted.filter(f => f.fieldKey && ABOUT_KEYS.includes(f.fieldKey));
-  const locationFields = sorted.filter(f => f.fieldKey && LOCATION_KEYS.includes(f.fieldKey));
-  const extraFields    = sorted.filter(f => !f.fieldKey || !ALL_KNOWN_KEYS.includes(f.fieldKey));
+  const locationFields = sorted.filter(f => f.fieldKey && LOCATION_SECTION_KEYS.includes(f.fieldKey));
+  const extraFields    = sorted.filter(f => !f.fieldKey || (!ALL_KNOWN_KEYS.includes(f.fieldKey) && !LOCATION_SECTION_KEYS.includes(f.fieldKey)));
 
   const sectionProps = { strValues, arrValues, onStr: setStr, onArr: setArr, members: approvedMembers, lockedKeys: LOCKED_KEYS };
 
