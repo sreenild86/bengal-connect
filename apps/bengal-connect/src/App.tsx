@@ -11,7 +11,7 @@ import AnnouncementsPage from '@/pages/AnnouncementsPage';
 import AdminPage from '@/pages/AdminPage';
 import SuperAdminPage from '@/pages/SuperAdminPage';
 import VolunteerPage from '@/pages/VolunteerPage';
-import TelemetryPage from '@/pages/TelemetryPage';
+// TelemetryPage removed — replaced by Zone-wise Members in Volunteer Dashboard
 import RegisterPage from '@/pages/RegisterPage';
 import ProfilePage from '@/pages/ProfilePage';
 import StoriesPage from '@/pages/StoriesPage';
@@ -256,7 +256,7 @@ function AppContent() {
             <Route path="/stories/submit" element={<AccessGatedRoute slug="stories"><SubmitStoryPage /></AccessGatedRoute>} />
             <Route path="/members" element={<AccessGatedRoute slug="members"><MemberDirectoryPage /></AccessGatedRoute>} />
             <Route path="/admin" element={<AdminPage />} />
-            <Route path="/admin/telemetry" element={<TelemetryPage />} />
+            <Route path="/admin/telemetry" element={<Navigate to="/volunteer?tab=zones" replace />} />
             <Route path="/admin/super" element={<SuperAdminPage />} />
             <Route path="/volunteer" element={<VolunteerPage />} />
             <Route path="/register" element={<RegisterPage />} />

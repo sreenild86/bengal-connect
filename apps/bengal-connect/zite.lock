@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "generatedAt": "2026-05-28T12:13:03.206Z",
+  "generatedAt": "2026-05-28T12:28:04.668Z",
   "integrations": {
     "bengali-community": {
       "idMappings": {
@@ -54,7 +54,8 @@
             "customResponses": "fdGBBMizzoF",
             "whatsAppMember": "foM3gGbL5Kx",
             "customRole": "f7ddmPfiQFi",
-            "reminderSentAt": "fg1aqh2Ljei"
+            "reminderSentAt": "fg1aqh2Ljei",
+            "bloodGroup": "fo4RZeasGvR"
           },
           "Forms": {
             "formName": "fbSKBmWe8jM",
