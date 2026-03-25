@@ -1,6 +1,9 @@
 import { z } from 'zod';
 import { createEndpoint, PageConfigs, Members, PageChatMessages } from 'zite-integrations-backend-sdk';
 
+const MEMBER_DIRECTORY_SLUG = 'member-directory';
+const MEMBER_DIRECTORY_PAGE_ID = '__member-directory__';
+
 function parseRoles(raw?: string): string[] {
   try { return JSON.parse(raw ?? '[]') as string[]; } catch { return []; }
 }
@@ -24,6 +27,36 @@ export default createEndpoint({
     pageId: z.string(),
   }),
   execute: async ({ input, context }) => {
+    // Special case: Member Directory chat — open to all approved logged-in members
+    if (input.slug === MEMBER_DIRECTORY_SLUG) {
+      if (!context?.user) return { messages: [], hasAccess: false, pageId: MEMBER_DIRECTORY_PAGE_ID };
+
+      let hasAccess = context.user.role === 'Admin';
+      if (!hasAccess) {
+        const member = await Members.findOne({ filters: { email: context.user.email } });
+        hasAccess = member?.status === 'Approved';
+      }
+      if (!hasAccess) return { messages: [], hasAccess: false, pageId: MEMBER_DIRECTORY_PAGE_ID };
+
+      const { records } = await PageChatMessages.findAll({
+        filters: { pageId: MEMBER_DIRECTORY_PAGE_ID },
+        limit: input.limit ?? 200,
+      });
+      const messages = records
+        .sort((a, b) => new Date(a.sentAt ?? '').getTime() - new Date(b.sentAt ?? '').getTime())
+        .map(m => ({
+          id: m.id,
+          content: m.messageContent ?? '',
+          senderEmail: m.senderEmail ?? '',
+          senderName: m.senderName ?? '',
+          senderPhotoUrl: m.senderPhotoUrl ?? '',
+          senderUserId: m.senderUserId ?? '',
+          sentAt: m.sentAt ?? '',
+        }))
+        .filter(m => m.content);
+      return { messages, hasAccess: true, pageId: MEMBER_DIRECTORY_PAGE_ID };
+    }
+
     const page = await PageConfigs.findOne({ filters: { slug: input.slug } });
     if (!page || !page.active) return { messages: [], hasAccess: false, pageId: '' };
 
