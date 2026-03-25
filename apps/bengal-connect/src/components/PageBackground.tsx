@@ -14,7 +14,7 @@ export type PageBackgrounds = {
   events?: PageBgConfig;
   announcements?: PageBgConfig;
   media?: PageBgConfig;
-  gallery?: PageBgConfig;
+  admin?: PageBgConfig;
   register?: PageBgConfig;
 };
 
@@ -25,7 +25,7 @@ function routeToPageKey(pathname: string): keyof Omit<PageBackgrounds, 'global'>
   if (pathname.startsWith('/events')) return 'events';
   if (pathname.startsWith('/announcements')) return 'announcements';
   if (pathname.startsWith('/media')) return 'media';
-  if (pathname.startsWith('/gallery')) return 'gallery';
+  if (pathname.startsWith('/admin')) return 'admin';
   if (pathname.startsWith('/register')) return 'register';
   return null;
 }
