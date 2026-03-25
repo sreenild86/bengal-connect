@@ -1,0 +1,62 @@
+import { z } from 'zod';
+import { createEndpoint, EventRegistrations, Events, ZiteError } from 'zite-integrations-backend-sdk';
+
+export default createEndpoint({
+  description: 'Admin: get event registrations, optionally filtered by event',
+  authenticated: true,
+  inputSchema: z.object({
+    eventId: z.string().optional(),
+  }),
+  outputSchema: z.object({
+    events: z.array(z.object({
+      id: z.string(),
+      eventTitle: z.string().optional(),
+    })),
+    registrations: z.array(z.object({
+      id: z.string(),
+      fullName: z.string().optional(),
+      email: z.string().optional(),
+      phone: z.string().optional(),
+      eventId: z.string().optional(),
+      eventTitle: z.string().optional(),
+      registeredAt: z.string().optional(),
+      status: z.string().optional(),
+      customResponses: z.string().optional(),
+    })),
+  }),
+  execute: async ({ input, context }) => {
+    if (context.user.role !== 'Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
+
+    const [eventsRes, regsRes] = await Promise.all([
+      Events.findAll({ limit: 500 }),
+      EventRegistrations.findAll({
+        filters: input.eventId ? { event: input.eventId } : undefined,
+        limit: 2000,
+      }),
+    ]);
+
+    // Build event lookup map
+    const eventMap: Record<string, string> = {};
+    for (const e of eventsRes.records) {
+      eventMap[e.id] = e.eventTitle ?? '—';
+    }
+
+    return {
+      events: eventsRes.records.map(e => ({ id: e.id, eventTitle: e.eventTitle })),
+      registrations: regsRes.records.map(r => {
+        const eventId = Array.isArray(r.event) ? r.event[0] : (r.event ?? '');
+        return {
+          id: r.id,
+          fullName: r.fullName,
+          email: r.email,
+          phone: r.phone,
+          eventId,
+          eventTitle: eventId ? eventMap[eventId] : undefined,
+          registeredAt: r.registeredAt,
+          status: r.status,
+          customResponses: r.customResponses,
+        };
+      }),
+    };
+  },
+});

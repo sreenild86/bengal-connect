@@ -22,6 +22,7 @@ import { Plus } from 'lucide-react';
 import MembersAdminPanel from '@/components/admin/MembersAdminPanel';
 import FormBuilderPanel from '@/components/admin/FormBuilderPanel';
 import BackgroundSettingsPanel from '@/components/admin/BackgroundSettingsPanel';
+import EventRegistrationsAdminPanel from '@/components/admin/EventRegistrationsAdminPanel';
 
 type AdminData = AdminGetAllOutputType;
 type Slide = AdminGetSlidesOutputType['slides'][0];
@@ -80,6 +81,7 @@ export default function AdminPage() {
           <TabsTrigger value="announcements">Announcements</TabsTrigger>
           <TabsTrigger value="media">Media</TabsTrigger>
           <TabsTrigger value="members">👥 Members</TabsTrigger>
+          <TabsTrigger value="event-registrations">🎟 Registrations</TabsTrigger>
           <TabsTrigger value="formbuilder">📋 Form Builder</TabsTrigger>
           <TabsTrigger value="backgrounds">🖼️ Backgrounds</TabsTrigger>
         </TabsList>
@@ -139,6 +141,14 @@ export default function AdminPage() {
             <p className="text-sm text-muted-foreground">Review and manage community member applications.</p>
           </div>
           <MembersAdminPanel />
+        </TabsContent>
+
+        <TabsContent value="event-registrations">
+          <div className="mb-4">
+            <h2 className="text-lg font-semibold">Event Registrations</h2>
+            <p className="text-sm text-muted-foreground">View registrations for all events or filter by a specific event and export to Excel.</p>
+          </div>
+          <EventRegistrationsAdminPanel />
         </TabsContent>
 
         <TabsContent value="formbuilder">
