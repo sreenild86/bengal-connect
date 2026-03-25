@@ -212,7 +212,7 @@ export default function NotificationBell() {
           {/* Chat Mentions */}
           {hasMentions && (() => {
             const slug = notifs!.latestMentionSlug;
-            const path = slug === 'member-directory' ? '/members' : `/pages/${slug}`;
+            const path = slug === 'member-directory' ? '/members#chat' : `/pages/${slug}#chat`;
             return (
               <button onClick={() => goTo(path)} className="w-full text-left rounded-xl border border-primary/20 bg-primary/5 p-3 hover:bg-primary/10 transition-colors">
                 <div className="flex items-center justify-between mb-1.5">

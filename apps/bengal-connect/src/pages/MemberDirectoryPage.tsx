@@ -345,7 +345,9 @@ export default function MemberDirectoryPage() {
   const [profile, setProfile] = useState<FullMember | null>(null);
   const [loadingProfile, setLoadingProfile] = useState(false);
   const [mobileView, setMobileView] = useState<'list' | 'profile'>('list');
-  const [activeTab, setActiveTab] = useState<'members' | 'chat'>('members');
+  const [activeTab, setActiveTab] = useState<'members' | 'chat'>(() =>
+    window.location.hash === '#chat' ? 'chat' : 'members'
+  );
   const offsetRef = useRef(0);
   const searchRef = useRef('');
   const roleFilterRef = useRef('');

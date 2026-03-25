@@ -995,7 +995,9 @@ function MemberDirectoryLayoutWrapper({ slug, page, fields, user, loginWithRedir
   const [selectedMember, setSelectedMember] = useState<PageMember | null>(null);
   const [mobileView, setMobileView] = useState<'list' | 'detail'>('list');
   const [search, setSearch] = useState('');
-  const [activeTab, setActiveTab] = useState<'members' | 'board' | 'chat'>('members');
+  const [activeTab, setActiveTab] = useState<'members' | 'board' | 'chat'>(() =>
+    window.location.hash === '#chat' ? 'chat' : 'members'
+  );
   const theme = detectTheme(page.pageName);
 
   const loadMembers = (s: string) => {
