@@ -14,7 +14,10 @@ export default createEndpoint({
         throw new ZiteError({ code: 'FORBIDDEN', message: 'Volunteer access required' });
       }
     }
+    const TRUSTED_EMAIL = 'snild1986@gmail.com';
+    const isTrusted = context.user.email?.toLowerCase() === TRUSTED_EMAIL;
     const target = await Members.findOne({ id: input.memberId, fields: ['phone'] });
-    return { phone: (target?.phone as string) ?? '' };
+    const phone = (target?.phone as string) ?? '';
+    return { phone: isTrusted ? phone : (phone ? phone.replace(/.(?=.{4})/g, '•') : '') };
   },
 });

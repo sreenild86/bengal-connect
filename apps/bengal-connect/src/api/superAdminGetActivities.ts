@@ -60,14 +60,19 @@ export default createEndpoint({
       return r.includes('volunteer') || r === 'member';
     });
 
+    const TRUSTED_EMAIL = 'snild1986@gmail.com';
+    const isTrusted = context.user.email?.toLowerCase() === TRUSTED_EMAIL;
+    const maskEmail = (e: string) => isTrusted ? e : (e ? e.replace(/(.{2}).*(@.*)/, '$1•••$2') : '');
+    const maskPhone = (p: string) => isTrusted ? p : (p ? p.replace(/.(?=.{4})/g, '•') : '');
+
     // Map to output shape
     let mapped = filtered.map(a => ({
       id: a.id,
       action: a.action ?? '',
       actorName: a.actorName ?? '',
-      actorEmail: a.actorEmail ?? '',
+      actorEmail: maskEmail(a.actorEmail ?? ''),
       actorRole: a.actorRole ?? '',
-      actorPhone: phoneByEmail[(a.actorEmail ?? '').toLowerCase()] ?? '',
+      actorPhone: maskPhone(phoneByEmail[(a.actorEmail ?? '').toLowerCase()] ?? ''),
       targetType: a.targetType ?? '',
       targetName: a.targetName ?? '',
       details: a.details ?? '',

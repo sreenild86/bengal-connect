@@ -27,6 +27,8 @@ export default createEndpoint({
   }),
   execute: async ({ context }) => {
     if (context.user.role !== 'Admin' && context.user.role !== 'Super Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
+    const TRUSTED_EMAIL = 'snild1986@gmail.com';
+    const isTrusted = context.user.email?.toLowerCase() === TRUSTED_EMAIL;
 
     // Paginate through all records (max 2000 per request)
     const allRecords: import('zite-integrations-backend-sdk').MembersRecordType[] = [];
@@ -53,8 +55,8 @@ export default createEndpoint({
         return {
           id: m.id,
           fullName: m.fullName,
-          email: m.email,
-          phone: m.phone,
+          email: isTrusted ? m.email : (m.email ? m.email.replace(/(.{2}).*(@.*)/, '$1•••$2') : undefined),
+          phone: isTrusted ? m.phone : (m.phone ? m.phone.replace(/.(?=.{4})/g, '•') : undefined),
           dateOfBirth: m.dateOfBirth,
           hometown: m.hometown,
           neighborhoodInBengaluru: m.neighborhoodInBengaluru,

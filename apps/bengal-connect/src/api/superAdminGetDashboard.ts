@@ -77,15 +77,20 @@ export default createEndpoint({
       if (m.email && m.customRole) customRoleByEmail[m.email.toLowerCase()] = m.customRole;
     }
 
+    const TRUSTED_EMAIL = 'snild1986@gmail.com';
+    const isTrusted = context.user.email?.toLowerCase() === TRUSTED_EMAIL;
+    const maskEmail = (e: string) => isTrusted ? e : (e ? e.replace(/(.{2}).*(@.*)/, '$1•••$2') : '');
+    const maskPhone = (p: string) => isTrusted ? p : (p ? p.replace(/.(?=.{4})/g, '•') : '');
+
     const activities = activityRes.records
       .sort((a, b) => new Date(b.performedAt ?? '').getTime() - new Date(a.performedAt ?? '').getTime())
       .map(a => ({
         id: a.id,
         action: a.action ?? '',
         actorName: a.actorName ?? '',
-        actorEmail: a.actorEmail ?? '',
+        actorEmail: maskEmail(a.actorEmail ?? ''),
         actorRole: a.actorRole ?? '',
-        actorPhone: phoneByEmail[(a.actorEmail ?? '').toLowerCase()] ?? '',
+        actorPhone: maskPhone(phoneByEmail[(a.actorEmail ?? '').toLowerCase()] ?? ''),
         targetType: a.targetType ?? '',
         targetName: a.targetName ?? '',
         details: a.details ?? '',
@@ -95,12 +100,12 @@ export default createEndpoint({
     return {
       users: users.map(u => ({
         id: u.id,
-        email: u.email ?? '',
+        email: maskEmail(u.email ?? ''),
         firstName: u.firstName,
         lastName: u.lastName,
         role: u.role,
         joinedAt: u.joinedAt,
-        phone: phoneByEmail[(u.email ?? '').toLowerCase()],
+        phone: maskPhone(phoneByEmail[(u.email ?? '').toLowerCase()] ?? ''),
       })),
       activities,
       hasMoreActivities: activityRes.hasMore,

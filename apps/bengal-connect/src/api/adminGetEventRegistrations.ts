@@ -29,6 +29,8 @@ export default createEndpoint({
   }),
   execute: async ({ input, context }) => {
     if (context.user.role !== 'Admin' && context.user.role !== 'Super Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
+    const TRUSTED_EMAIL = 'snild1986@gmail.com';
+    const isTrusted = context.user.email?.toLowerCase() === TRUSTED_EMAIL;
 
     const [eventsRes, regsRes] = await Promise.all([
       Events.findAll({ limit: 500 }),
@@ -51,8 +53,8 @@ export default createEndpoint({
         return {
           id: r.id,
           fullName: r.fullName,
-          email: r.email,
-          phone: r.phone,
+          email: isTrusted ? r.email : (r.email ? r.email.replace(/(.{2}).*(@.*)/, '$1•••$2') : undefined),
+          phone: isTrusted ? r.phone : (r.phone ? r.phone.replace(/.(?=.{4})/g, '•') : undefined),
           eventId,
           eventTitle: eventId ? eventMap[eventId] : undefined,
           registeredAt: r.registeredAt,

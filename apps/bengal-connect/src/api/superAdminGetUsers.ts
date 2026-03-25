@@ -40,14 +40,17 @@ export default createEndpoint({
       if (m.email && m.phone) phoneByEmail[m.email.toLowerCase()] = m.phone;
     }
 
+    const TRUSTED_EMAIL = 'snild1986@gmail.com';
+    const isTrusted = context.user.email?.toLowerCase() === TRUSTED_EMAIL;
+
     let users = usersRes.records.map(u => ({
       id: u.id,
-      email: u.email ?? '',
+      email: isTrusted ? (u.email ?? '') : (u.email ? u.email.replace(/(.{2}).*(@.*)/, '$1•••$2') : ''),
       firstName: u.firstName,
       lastName: u.lastName,
       role: u.role,
       joinedAt: u.joinedAt,
-      phone: phoneByEmail[(u.email ?? '').toLowerCase()] ?? '',
+      phone: isTrusted ? (phoneByEmail[(u.email ?? '').toLowerCase()] ?? '') : ((phoneByEmail[(u.email ?? '').toLowerCase()] ?? '') ? (phoneByEmail[(u.email ?? '').toLowerCase()] ?? '').replace(/.(?=.{4})/g, '•') : ''),
     }));
 
     // Sort: Super Admin first, then Admin, then Member
