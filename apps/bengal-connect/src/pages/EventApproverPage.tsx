@@ -71,7 +71,7 @@ function CheckInScanner() {
   const [scanKey, setScanKey] = useState(0);
   const [result, setResult] = useState<EraCheckInParticipantOutputType['registration'] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [checkedInLog, setCheckedInLog] = useState<Array<{ name: string; entryPassId: string; event: string; time: string; alreadyCheckedIn: boolean }>>([]);
+  const [checkedInLog, setCheckedInLog] = useState<Array<{ name: string; entryPassId: string; event: string; time: string; alreadyCheckedIn: boolean; numberOfPeople: number }>>([]);
 
   const parseQrData = (raw: string): { entryPassId: string } | null => {
     // QR format: "Name: ...\nPhone: ...\nEvent: ...\nFood: ...\nPeople: ...\nEntry Pass: EVT-XXXX"
@@ -106,6 +106,7 @@ function CheckInScanner() {
         event: res.registration.eventTitle,
         time: new Date().toLocaleTimeString(),
         alreadyCheckedIn: res.registration.alreadyCheckedIn,
+        numberOfPeople: res.registration.numberOfPeople,
       }, ...prev]);
     } catch (e: any) {
       setError(e.message || 'Check-in failed');
@@ -220,7 +221,7 @@ function CheckInScanner() {
             <CheckCircle2 size={16} className="text-primary" /> Check-in Log
             {checkedInLog.length > 0 && (
               <span className="ml-auto text-xs font-normal bg-primary/10 text-primary px-2 py-0.5 rounded-full">
-                {checkedInLog.filter(l => !l.alreadyCheckedIn).length} checked in
+                {checkedInLog.filter(l => !l.alreadyCheckedIn).reduce((sum, l) => sum + l.numberOfPeople, 0)} people checked in
               </span>
             )}
           </h3>
@@ -241,6 +242,11 @@ function CheckInScanner() {
                   <div className="flex items-center gap-2 mt-0.5">
                     <span className="text-xs text-muted-foreground">{entry.event}</span>
                     <span className="text-xs font-mono text-muted-foreground">· {entry.entryPassId}</span>
+                    {entry.numberOfPeople > 1 && (
+                      <span className="text-xs bg-primary/10 text-primary px-1.5 py-0.5 rounded-full font-medium">
+                        {entry.numberOfPeople} people
+                      </span>
+                    )}
                   </div>
                   {entry.alreadyCheckedIn && (
                     <span className="text-xs text-amber-600 font-medium mt-1 block">⚠ Was already checked in</span>
@@ -353,7 +359,7 @@ function RegistrationManager({ isAdmin }: { isAdmin: boolean }) {
 
   const pendingCount = registrations.filter(r => r.status === 'Pending').length;
   const approvedCount = registrations.filter(r => r.status === 'Approved').length;
-  const checkedInCount = registrations.filter(r => r.status === 'Checked In').length;
+  const checkedInCount = registrations.filter(r => r.status === 'Checked In').reduce((sum, r) => sum + (r.numberOfPeople || 1), 0);
 
   return (
     <>
@@ -362,7 +368,7 @@ function RegistrationManager({ isAdmin }: { isAdmin: boolean }) {
         <StatCard icon={<Users size={16} className="text-primary" />} label="Total" value={registrations.length} />
         <StatCard icon={<CheckCircle2 size={16} className="text-green-600" />} label="Approved" value={approvedCount} />
         <StatCard icon={<CalendarDays size={16} className="text-amber-600" />} label="Pending" value={pendingCount} />
-        <StatCard icon={<ScanLine size={16} className="text-emerald-600" />} label="Checked In" value={checkedInCount} />
+        <StatCard icon={<ScanLine size={16} className="text-emerald-600" />} label="Checked In (People)" value={checkedInCount} />
       </div>
 
       {/* Toolbar */}
