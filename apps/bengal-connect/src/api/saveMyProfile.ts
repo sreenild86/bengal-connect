@@ -29,6 +29,7 @@ export default createEndpoint({
       profession: input.profession,
       aboutMe: input.aboutMe,
       interests: input.interests,
+      profilePhotoUrl: input.profilePhotoUrl,
     };
 
     if (existing) {
