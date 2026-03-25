@@ -19,7 +19,7 @@ type AnyFolder = GalleryFolder | AdminFolder;
 type AnyMedia = GalleryMedia | AdminMedia;
 
 function getStatus(item: AnyMedia | AnyFolder): string | undefined {
-  return (item as AdminMedia).status;
+  return (item as AdminMedia)?.status;
 }
 
 function MediaGrid({
