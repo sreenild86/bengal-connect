@@ -39,10 +39,14 @@ export default createEndpoint({
       }
     }
 
+    const amt = coupon.discountAmount ?? 150;
+    const isFree = amt >= 10000;
     return {
       valid: true,
-      discountAmount: coupon.discountAmount ?? 150,
-      message: `Coupon applied! ₹${coupon.discountAmount ?? 150} discount.`,
+      discountAmount: amt,
+      message: isFree
+        ? 'Coupon applied! Entry fee fully waived. 🎉'
+        : `Coupon applied! ₹${amt} discount.`,
     };
   },
 });
