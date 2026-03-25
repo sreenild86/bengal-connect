@@ -63,18 +63,21 @@ export default createEndpoint({
     };
 
     // Determine access
-    let hasAccess = isPublic;
-    if (!hasAccess && context?.user) {
-      if ((context.user.role === 'Admin' || context.user.role === 'Super Admin')) {
-        hasAccess = true;
-      } else {
+    const userRole = (context.user.role ?? '').trim();
+    const isAdmin = userRole === 'Admin' || userRole === 'Super Admin';
+    let hasAccess = isPublic || isAdmin || allowedRoles.length === 0;
+
+    if (!hasAccess) {
+      // Build role set: always include 'Member' and 'Public' for any logged-in user
+      const userRoles = new Set<string>(['Public', 'Member']);
+      if (userRole) userRoles.add(userRole);
+      try {
         const member = await Members.findOne({ filters: { email: context.user.email } });
-        const userRoles = [context.user.role ?? 'Member', 'Public'];
         if (member?.customRole) {
-          member.customRole.split(',').map((s: string) => s.trim()).filter(Boolean).forEach((r: string) => userRoles.push(r));
+          member.customRole.split(',').map((s: string) => s.trim()).filter(Boolean).forEach((r: string) => userRoles.add(r));
         }
-        hasAccess = allowedRoles.length === 0 || allowedRoles.some(r => userRoles.includes(r));
-      }
+      } catch {}
+      hasAccess = allowedRoles.some(r => userRoles.has(r));
     }
 
     if (!hasAccess) return { page, fields: [], hasAccess: false };

@@ -15,44 +15,58 @@ export default createEndpoint({
   execute: async ({ context }) => {
     const { records: configs } = await PageConfigs.findAll({ filters: { active: true }, limit: 500 });
 
-    // Non-logged-in user: show only Public pages, hide non-public built-in pages that have a config
-    if (!context?.user) {
-      const hiddenSlugs: string[] = [];
-      const customPages: Array<{ slug: string; pageName: string; icon?: string }> = [];
-      for (const config of configs) {
-        const allowedRoles = parseRoles(config.allowedRoles);
-        const isPublic = allowedRoles.includes('Public');
-        if (config.isCustomPage) {
-          if (isPublic && config.slug) customPages.push({ slug: config.slug, pageName: config.pageName ?? '', icon: config.icon });
-        } else {
-          if (!isPublic && config.slug) hiddenSlugs.push(config.slug);
-        }
-      }
-      return { customPages, hiddenSlugs };
-    }
+    const userRole = (context.user.role ?? '').trim();
+    const isAdmin = userRole === 'Admin' || userRole === 'Super Admin';
 
-    // Logged-in user
-    const member = await Members.findOne({ filters: { email: context!.user.email } });
-    const userRoles = [context!.user.role ?? 'Member', 'Public']; // Public is always accessible to logged-in users too
-    if (member?.customRole) {
-      member.customRole.split(',').map(s => s.trim()).filter(Boolean).forEach(r => userRoles.push(r));
+    // Build the user's role list — always include 'Member' and 'Public' for any logged-in user
+    const userRoles = new Set<string>(['Public', 'Member']);
+    if (userRole) userRoles.add(userRole);
+
+    // Add custom roles from Members table
+    try {
+      const member = await Members.findOne({ filters: { email: context.user.email } });
+      if (member?.customRole) {
+        member.customRole.split(',').map(s => s.trim()).filter(Boolean).forEach(r => userRoles.add(r));
+      }
+    } catch {
+      // If Members lookup fails, continue with base roles
     }
 
     const hiddenSlugs: string[] = [];
     const customPages: Array<{ slug: string; pageName: string; icon?: string; sortOrder?: number }> = [];
 
     for (const config of configs) {
+      if (!config.slug) continue;
+
       const allowedRoles = parseRoles(config.allowedRoles);
-      const hasAccess = (context!.user.role === 'Admin' || context!.user.role === 'Super Admin') || allowedRoles.length === 0 || allowedRoles.some(r => userRoles.includes(r));
+
+      // Admin/Super Admin always have access to every page
+      // Also grant access if no roles are configured (open to all) or if any role matches
+      const hasAccess =
+        isAdmin ||
+        allowedRoles.length === 0 ||
+        allowedRoles.some(r => userRoles.has(r));
 
       if (config.isCustomPage) {
-        if (hasAccess && config.slug) customPages.push({ slug: config.slug, pageName: config.pageName ?? '', icon: config.icon, sortOrder: config.sortOrder });
+        if (hasAccess) {
+          customPages.push({
+            slug: config.slug,
+            pageName: config.pageName ?? '',
+            icon: config.icon,
+            sortOrder: config.sortOrder,
+          });
+        }
       } else {
-        if (!hasAccess && config.slug) hiddenSlugs.push(config.slug);
+        if (!hasAccess) {
+          hiddenSlugs.push(config.slug);
+        }
       }
     }
 
     customPages.sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
-    return { customPages: customPages.map(p => ({ slug: p.slug, pageName: p.pageName, icon: p.icon })), hiddenSlugs };
+    return {
+      customPages: customPages.map(p => ({ slug: p.slug, pageName: p.pageName, icon: p.icon })),
+      hiddenSlugs,
+    };
   },
 });

@@ -90,12 +90,12 @@ export default function Navbar() {
       items.push({ to: '/volunteer', label: '📋 Form Submissions' });
       items.push({ to: '/volunteer/zones', label: '📍 Zone-wise Members' });
     }
-    // Custom pages
+    // Custom pages (from navConfig — already filtered by role on the backend)
     for (const cp of customPageLinks) {
       items.push({ to: cp.to, label: cp.label });
     }
     return items;
-  }, [hasVolunteerAccess, customPageLinks]);
+  }, [hasVolunteerAccess, JSON.stringify(customPageLinks)]);
 
   const showYourRole = user && yourRoleItems.length > 0;
 
