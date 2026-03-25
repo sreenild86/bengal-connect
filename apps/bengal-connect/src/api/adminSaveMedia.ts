@@ -16,6 +16,7 @@ export default createEndpoint({
   outputSchema: z.object({ success: z.boolean(), id: z.string() }),
   execute: async ({ input, context }) => {
     if (context.user.role !== 'Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
+    const uploaderName = [context.user.firstName, context.user.lastName].filter(Boolean).join(' ') || context.user.email;
     const record = {
       title: input.title,
       caption: input.caption,
@@ -23,6 +24,7 @@ export default createEndpoint({
       mediaUrl: input.mediaUrl,
       status: input.status,
       folder: input.folderId || undefined,
+      uploadedBy: uploaderName,
     };
     if (input.id) {
       await Media.update({ id: input.id, record });

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Play, X, ChevronLeft, ChevronRight, EyeOff, Image as ImageIcon } from 'lucide-react';
+import { Play, X, ChevronLeft, ChevronRight, EyeOff, Image as ImageIcon, User } from 'lucide-react';
 
 export interface MediaItem {
   id: string;
@@ -9,6 +9,7 @@ export interface MediaItem {
   mediaType?: string;
   mediaUrl?: string;
   status?: string;
+  uploadedBy?: string;
 }
 
 interface Props {
@@ -82,12 +83,17 @@ function Lightbox({ items, index, onClose, onNav, isAdmin, onToggle }: {
         </AnimatePresence>
       </div>
 
-      {/* Caption + admin toggle */}
+      {/* Caption + uploader + admin toggle */}
       <div className="shrink-0 text-center px-6 py-3 space-y-2">
-        {(item.title || item.caption) && (
+        {(item.title || item.caption || item.uploadedBy) && (
           <div>
             {item.title && <p className="text-white font-semibold text-sm">{item.title}</p>}
             {item.caption && <p className="text-white/55 text-xs mt-0.5">{item.caption}</p>}
+            {item.uploadedBy && (
+              <p className="text-white/50 text-xs mt-1 flex items-center justify-center gap-1">
+                <User size={10} /> Uploaded by <span className="text-white/75 font-medium">{item.uploadedBy}</span>
+              </p>
+            )}
           </div>
         )}
         {isAdmin && onToggle && (
@@ -162,9 +168,14 @@ export default function MediaGrid({ items, isAdmin, onToggleMedia }: Props) {
                   <EyeOff size={9} /> Draft
                 </div>
               )}
-              {item.title && (
-                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent p-2 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
-                  <p className="text-white text-xs font-medium truncate">{item.title}</p>
+              {(item.title || item.uploadedBy) && (
+                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-2 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+                  {item.title && <p className="text-white text-xs font-semibold truncate leading-tight">{item.title}</p>}
+                  {item.uploadedBy && (
+                    <p className="text-white/65 text-[10px] truncate mt-0.5 flex items-center gap-1">
+                      <User size={8} /> {item.uploadedBy}
+                    </p>
+                  )}
                 </div>
               )}
             </button>

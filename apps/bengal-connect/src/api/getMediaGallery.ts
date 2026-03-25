@@ -9,6 +9,7 @@ const mediaSchema = z.object({
   mediaUrl: z.string().optional(),
   status: z.string().optional(),
   uploadedAt: z.string().optional(),
+  uploadedBy: z.string().optional(),
   folderId: z.string().optional(),
 });
 
@@ -45,7 +46,7 @@ export default createEndpoint({
           const fId = Array.isArray(m.folder) ? m.folder[0] : m.folder;
           return fId === folder.id;
         })
-        .map(m => ({ ...m, folderId: folder.id }));
+        .map(m => ({ ...m, folderId: folder.id, uploadedBy: m.uploadedBy }));
       const eventId = Array.isArray(folder.event) ? folder.event[0] : folder.event;
       return {
         id: folder.id,

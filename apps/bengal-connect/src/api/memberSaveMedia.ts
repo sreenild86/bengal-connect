@@ -26,6 +26,7 @@ export default createEndpoint({
         status: 'Published',
         folder: input.folderId || undefined,
         uploadedAt: new Date().toISOString(),
+        uploadedBy: member.fullName || context.user.email,
       },
     });
     return { success: true, id: created.id };
