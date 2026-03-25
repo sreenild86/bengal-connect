@@ -19,14 +19,28 @@ export default createEndpoint({
       interests: z.array(z.string()).optional(),
       status: z.string().optional(),
       registeredAt: z.string().optional(),
+      reminderSentAt: z.string().optional(),
       whatsAppMember: z.boolean().optional(),
+      customRole: z.string().optional(),
     })),
   }),
   execute: async ({ context }) => {
     if (context.user.role !== 'Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
-    const result = await Members.findAll({ limit: 500 });
+
+    // Paginate through all records (max 2000 per request)
+    const allRecords: import('zite-integrations-backend-sdk').MembersRecordType[] = [];
+    let offset = 0;
+    let hasMore = true;
+
+    while (hasMore) {
+      const result = await Members.findAll({ limit: 2000, offset });
+      allRecords.push(...result.records);
+      hasMore = result.hasMore;
+      offset += result.records.length;
+    }
+
     return {
-      members: result.records.map(m => ({
+      members: allRecords.map(m => ({
         id: m.id,
         fullName: m.fullName,
         email: m.email,
@@ -39,7 +53,9 @@ export default createEndpoint({
         interests: m.interests as string[] | undefined,
         status: m.status,
         registeredAt: m.registeredAt,
+        reminderSentAt: m.reminderSentAt,
         whatsAppMember: m.whatsAppMember ?? false,
+        customRole: m.customRole,
       })),
     };
   },

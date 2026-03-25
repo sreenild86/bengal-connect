@@ -411,7 +411,7 @@ export default function MembersAdminPanel() {
     const days = (Date.now() - new Date(m.registeredAt).getTime()) / (1000 * 60 * 60 * 24);
     return days > 30;
   });
-  const pendingDeletion = staleVerifying.filter(m => (m as any).reminderSentAt);
+  const pendingDeletion = staleVerifying.filter(m => !!m.reminderSentAt);
 
   return (
     <div className="space-y-8">
