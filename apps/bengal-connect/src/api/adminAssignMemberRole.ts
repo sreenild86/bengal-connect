@@ -8,7 +8,8 @@ export default createEndpoint({
   execute: async ({ input, context }) => {
     if (context.user.role !== 'Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
     const filtered = input.roleNames.filter(r => r.trim());
-    const customRole = filtered.length > 0 ? filtered.join(',') : undefined;
+    // Use empty string (not undefined) so the DB field is actually cleared when all roles are removed
+    const customRole = filtered.join(',');
     await Members.update({ id: input.memberId, record: { customRole } });
     return { success: true };
   },
