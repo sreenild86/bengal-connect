@@ -11,6 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { CheckCircle2, AlertCircle, User, Camera } from 'lucide-react';
+import { RoleTag, AdminTag } from '@/components/RoleTag';
 import { toast } from 'sonner';
 import { uploadFile } from 'zite-file-upload-sdk';
 
@@ -171,12 +172,9 @@ export default function ProfilePage() {
                     : 'Add your profession, neighbourhood, and interests to complete your profile.'}
                 </p>
               </div>
-              <div className="flex items-center gap-2 shrink-0 flex-wrap justify-end">
-                {profile.customRole && (
-                  <Badge className="text-xs bg-primary/10 text-primary border-primary/30 hover:bg-primary/10">
-                    🏷️ {profile.customRole}
-                  </Badge>
-                )}
+              <div className="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
+                {profile.isAdmin && <AdminTag />}
+                {profile.customRole && <RoleTag label={profile.customRole} color={profile.customRoleColor} />}
                 {profile.status && (
                   <Badge variant="outline" className="text-xs">{profile.status}</Badge>
                 )}

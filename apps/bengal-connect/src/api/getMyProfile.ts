@@ -1,8 +1,8 @@
 import { z } from 'zod';
-import { createEndpoint, Members } from 'zite-integrations-backend-sdk';
+import { createEndpoint, Members, CustomRoles } from 'zite-integrations-backend-sdk';
 
 export default createEndpoint({
-  description: 'Get the current user\'s member profile. Returns null profile if not yet registered.',
+  description: "Get the current user's member profile. Returns null profile if not yet registered.",
   authenticated: true,
   inputSchema: z.object({}),
   outputSchema: z.object({
@@ -19,32 +19,34 @@ export default createEndpoint({
     profilePhotoUrl: z.string().optional(),
     status: z.string().optional(),
     customRole: z.string().optional(),
+    customRoleColor: z.string().optional(),
+    isAdmin: z.boolean(),
     isProfileComplete: z.boolean(),
     hasRegistered: z.boolean(),
   }),
   execute: async ({ context }) => {
-    const { email } = context.user;
+    const { email, role } = context.user;
+    const isAdmin = role === 'Admin';
 
-    const member = await Members.findOne({ filters: { email } });
+    const [member, rolesResult] = await Promise.all([
+      Members.findOne({ filters: { email } }),
+      CustomRoles.findAll({ limit: 200 }),
+    ]);
 
-    // User has not completed registration — return empty shell, never auto-create
+    const validRoleMap = new Map(rolesResult.records.map(r => [r.roleName ?? '', r.color ?? 'blue']));
+
     if (!member) {
-      return {
-        isProfileComplete: false,
-        hasRegistered: false,
-        email,
-      };
+      return { isProfileComplete: false, hasRegistered: false, email, isAdmin };
     }
 
     const profilePhotoUrl = Array.isArray(member.profilePhoto) && member.profilePhoto.length > 0
       ? member.profilePhoto[0].url
       : undefined;
 
-    const isProfileComplete = !!(
-      member.fullName &&
-      member.phone &&
-      member.hometown
-    );
+    const isProfileComplete = !!(member.fullName && member.phone && member.hometown);
+
+    const validCustomRole = member.customRole && validRoleMap.has(member.customRole) ? member.customRole : undefined;
+    const customRoleColor = validCustomRole ? validRoleMap.get(validCustomRole) : undefined;
 
     return {
       id: member.id,
@@ -59,7 +61,9 @@ export default createEndpoint({
       interests: Array.isArray(member.interests) ? member.interests : [],
       profilePhotoUrl,
       status: member.status,
-      customRole: member.customRole || undefined,
+      customRole: validCustomRole,
+      customRoleColor,
+      isAdmin,
       isProfileComplete,
       hasRegistered: true,
     };

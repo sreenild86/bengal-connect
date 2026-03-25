@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { createEndpoint, Members } from 'zite-integrations-backend-sdk';
+import { createEndpoint, Members, Users, CustomRoles } from 'zite-integrations-backend-sdk';
 
 const PAGE_SIZE = 48;
 
@@ -11,6 +11,8 @@ const memberSchema = z.object({
   profilePhotoUrl: z.string(),
   isSelf: z.boolean(),
   customRole: z.string().optional(),
+  customRoleColor: z.string().optional(),
+  isAdmin: z.boolean(),
 });
 
 export default createEndpoint({
@@ -30,15 +32,29 @@ export default createEndpoint({
     const offset = input.offset ?? 0;
     const callerEmail = context.user.email;
 
-    const toMember = (m: { id: string; fullName?: string; hometown?: string; profession?: string; profilePhoto?: { url: string }[] | null; email?: string; customRole?: string }) => ({
-      id: m.id,
-      fullName: m.fullName ?? '',
-      hometown: m.hometown ?? '',
-      profession: m.profession ?? '',
-      profilePhotoUrl: m.profilePhoto?.[0]?.url ?? '',
-      isSelf: m.email === callerEmail,
-      customRole: m.customRole || undefined,
-    });
+    // Fetch valid roles and admin emails in parallel
+    const [rolesResult, adminUsersResult] = await Promise.all([
+      CustomRoles.findAll({ limit: 200 }),
+      Users.findAll({ filters: { role: 'Admin' }, limit: 500, fields: ['email'] }),
+    ]);
+
+    const validRoleMap = new Map(rolesResult.records.map(r => [r.roleName ?? '', r.color ?? 'blue']));
+    const adminEmails = new Set(adminUsersResult.records.map(u => (u.email ?? '').toLowerCase()));
+
+    const toMember = (m: { id: string; fullName?: string; hometown?: string; profession?: string; profilePhoto?: { url: string }[] | null; email?: string; customRole?: string }) => {
+      const validCustomRole = m.customRole && validRoleMap.has(m.customRole) ? m.customRole : undefined;
+      return {
+        id: m.id,
+        fullName: m.fullName ?? '',
+        hometown: m.hometown ?? '',
+        profession: m.profession ?? '',
+        profilePhotoUrl: m.profilePhoto?.[0]?.url ?? '',
+        isSelf: m.email === callerEmail,
+        customRole: validCustomRole,
+        customRoleColor: validCustomRole ? validRoleMap.get(validCustomRole) : undefined,
+        isAdmin: adminEmails.has((m.email ?? '').toLowerCase()),
+      };
+    };
 
     if (search) {
       const { records } = await Members.findAll({
@@ -63,7 +79,6 @@ export default createEndpoint({
       };
     }
 
-    // No search: fetch all, sort with self first, then paginate
     const { records: allRecords } = await Members.findAll({
       filters: { status: 'Approved' },
       limit: 2000,

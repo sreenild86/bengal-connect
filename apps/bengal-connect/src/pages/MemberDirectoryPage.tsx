@@ -12,6 +12,7 @@ import {
   MapPin, Briefcase, Search, Users, Building2, Heart,
   CalendarDays, UserCircle2, ChevronRight, ArrowLeft, Ticket,
 } from 'lucide-react';
+import { RoleTag, AdminTag } from '@/components/RoleTag';
 import { useDebouncedCallback } from 'use-debounce';
 
 type ListMember = GetMemberDirectoryOutputType['members'][0];
@@ -52,10 +53,11 @@ function MemberListItem({
             {member.profession}
           </p>
         )}
-        {member.customRole && (
-          <span className={`inline-block mt-0.5 text-[10px] font-semibold px-1.5 py-0.5 rounded-full leading-tight ${selected ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-primary/10 text-primary'}`}>
-            🏷️ {member.customRole}
-          </span>
+        {(member.isAdmin || member.customRole) && (
+          <div className="flex gap-1 mt-1 flex-wrap">
+            {member.isAdmin && <AdminTag size="xs" />}
+            {member.customRole && <RoleTag label={member.customRole} color={member.customRoleColor} size="xs" />}
+          </div>
         )}
       </div>
       <ChevronRight size={14} className={selected ? 'text-primary-foreground/50' : 'text-muted-foreground/30'} />
@@ -135,10 +137,11 @@ function MemberProfile({ member, onBack }: { member: FullMember; onBack?: () => 
                 {member.profession}
               </p>
             )}
-            {member.customRole && (
-              <span className="inline-flex items-center gap-1 mt-2 text-xs font-semibold px-2.5 py-1 rounded-full bg-primary/10 text-primary border border-primary/20">
-                🏷️ {member.customRole}
-              </span>
+            {(member.isAdmin || member.customRole) && (
+              <div className="flex gap-1.5 mt-2 flex-wrap justify-center">
+                {member.isAdmin && <AdminTag />}
+                {member.customRole && <RoleTag label={member.customRole} color={member.customRoleColor} />}
+              </div>
             )}
           </div>
         </div>

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { createEndpoint, Members, EventRegistrations, ZiteError } from 'zite-integrations-backend-sdk';
+import { createEndpoint, Members, EventRegistrations, Users, CustomRoles, ZiteError } from 'zite-integrations-backend-sdk';
 
 export default createEndpoint({
   authenticated: true,
@@ -18,15 +18,28 @@ export default createEndpoint({
       registeredAt: z.string().optional(),
       eventCount: z.number(),
       customRole: z.string().optional(),
+      customRoleColor: z.string().optional(),
+      isAdmin: z.boolean(),
     }),
   }),
   execute: async ({ input }) => {
-    const m = await Members.findOne({ id: input.memberId });
+    const [m, rolesResult, adminUsers] = await Promise.all([
+      Members.findOne({ id: input.memberId }),
+      CustomRoles.findAll({ limit: 200 }),
+      Users.findAll({ filters: { role: 'Admin' }, limit: 500, fields: ['email'] }),
+    ]);
+
     if (!m || m.status !== 'Approved') {
       throw new ZiteError({ code: 'NOT_FOUND', message: 'Member not found' });
     }
 
-    // Count event registrations matching this member's full name
+    const validRoleMap = new Map(rolesResult.records.map(r => [r.roleName ?? '', r.color ?? 'blue']));
+    const adminEmails = new Set(adminUsers.records.map(u => (u.email ?? '').toLowerCase()));
+
+    const validCustomRole = m.customRole && validRoleMap.has(m.customRole) ? m.customRole : undefined;
+    const customRoleColor = validCustomRole ? validRoleMap.get(validCustomRole) : undefined;
+    const isAdmin = adminEmails.has((m.email ?? '').toLowerCase());
+
     let eventCount = 0;
     if (m.fullName) {
       const { records } = await EventRegistrations.findAll({
@@ -49,7 +62,9 @@ export default createEndpoint({
         interests: m.interests ?? [],
         registeredAt: m.registeredAt,
         eventCount,
-        customRole: m.customRole || undefined,
+        customRole: validCustomRole,
+        customRoleColor,
+        isAdmin,
       },
     };
   },
