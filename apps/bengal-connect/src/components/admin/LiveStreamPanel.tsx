@@ -1,12 +1,12 @@
 import { useRef, useState, useCallback, useEffect } from 'react';
 import Webcam from 'react-webcam';
 import { uploadFile } from 'zite-file-upload-sdk';
-import { adminSetLiveStatus, adminUpdateLiveFrame, getLiveStatus } from 'zite-endpoints-sdk';
+import { adminSetLiveStatus, adminAddLiveChunk, getLiveStatus } from 'zite-endpoints-sdk';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { toast } from 'sonner';
-import { Radio, Square, Video, AlertCircle, CheckCircle2, Tv } from 'lucide-react';
+import { Radio, Square, Video, AlertCircle, CheckCircle2 } from 'lucide-react';
 import LiveVideosManager from '@/components/admin/LiveVideosManager';
 
 function formatTime(s: number) {
@@ -14,14 +14,25 @@ function formatTime(s: number) {
   return `${m}:${(s % 60).toString().padStart(2, '0')}`;
 }
 
+function getSupportedMimeType() {
+  const types = [
+    'video/webm;codecs=vp9,opus',
+    'video/webm;codecs=vp8,opus',
+    'video/webm;codecs=vp9',
+    'video/webm;codecs=vp8',
+    'video/webm',
+    'video/mp4',
+  ];
+  return types.find(t => MediaRecorder.isTypeSupported(t)) ?? '';
+}
+
 export default function LiveStreamPanel() {
   const webcamRef = useRef<Webcam>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
-  const chunksRef = useRef<Blob[]>([]);
+  const chunksRef = useRef<Blob[]>([]);          // full video assembly
+  const chunkIndexRef = useRef(0);               // streaming chunk counter
   const thumbnailUrlRef = useRef('');
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const frameIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const isUploadingFrameRef = useRef(false);
 
   const [isRecording, setIsRecording] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -34,19 +45,15 @@ export default function LiveStreamPanel() {
     getLiveStatus({}).then(s => { if (s.liveVideoUrl) setSavedVideoUrl(s.liveVideoUrl); }).catch(() => {});
   }, []);
 
-  /** Capture a webcam frame and push it to home page viewers */
-  const broadcastFrame = useCallback(async () => {
-    if (isUploadingFrameRef.current) return;
-    const screenshot = webcamRef.current?.getScreenshot();
-    if (!screenshot) return;
-    isUploadingFrameRef.current = true;
+  /** Upload one chunk blob and push its URL to the DB for home-page streaming */
+  const uploadChunk = useCallback(async (blob: Blob, index: number) => {
     try {
-      const res = await fetch(screenshot);
-      const blob = await res.blob();
-      const { fileUrl } = await uploadFile({ data: blob, filename: `live-frame-${Date.now()}.jpg` });
-      await adminUpdateLiveFrame({ frameUrl: fileUrl });
-    } catch { /* silently ignore frame errors */ }
-    isUploadingFrameRef.current = false;
+      const ext = blob.type.includes('mp4') ? 'mp4' : 'webm';
+      const { fileUrl } = await uploadFile({ data: blob, filename: `chunk-${index}.${ext}` });
+      await adminAddLiveChunk({ chunkIndex: index, chunkUrl: fileUrl });
+    } catch {
+      // silently skip failed chunks — stream continues
+    }
   }, []);
 
   const handleStart = useCallback(async () => {
@@ -54,52 +61,48 @@ export default function LiveStreamPanel() {
     if (!stream) { toast.error('Camera not ready. Please allow camera access.'); return; }
 
     try {
-      // Capture thumbnail for the saved video
-      const screenshotBase64 = webcamRef.current?.getScreenshot();
-      if (screenshotBase64) {
-        const res = await fetch(screenshotBase64);
+      // Capture thumbnail (poster for the saved video)
+      const screenshot = webcamRef.current?.getScreenshot();
+      if (screenshot) {
+        const res = await fetch(screenshot);
         const blob = await res.blob();
         const { fileUrl } = await uploadFile({ data: blob, filename: `live-thumb-${Date.now()}.jpg` });
         thumbnailUrlRef.current = fileUrl;
       }
 
-      // Start MediaRecorder
-      const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
-        ? 'video/webm;codecs=vp9'
-        : MediaRecorder.isTypeSupported('video/webm') ? 'video/webm' : '';
+      const mimeType = getSupportedMimeType();
+      // Tell the backend a new session is starting (clears old chunks)
+      await adminSetLiveStatus({ action: 'start', mimeType });
+
       const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
       chunksRef.current = [];
-      recorder.ondataavailable = (e) => { if (e.data.size > 0) chunksRef.current.push(e.data); };
+      chunkIndexRef.current = 0;
+
+      recorder.ondataavailable = (e) => {
+        if (e.data.size < 100) return; // skip empty/tiny blobs
+        chunksRef.current.push(e.data);                     // for full-video assembly
+        const idx = chunkIndexRef.current++;
+        uploadChunk(e.data, idx);                           // for live streaming
+      };
+
       mediaRecorderRef.current = recorder;
-      recorder.start(1000);
+      recorder.start(3000); // 3-second chunks
 
-      // Mark live in DB
-      await adminSetLiveStatus({ action: 'start' });
-
-      // Timers
       setIsRecording(true);
       setRecordingTime(0);
       timerRef.current = setInterval(() => setRecordingTime(t => t + 1), 1000);
-
-      // Broadcast frame immediately, then every 6 seconds
-      broadcastFrame();
-      frameIntervalRef.current = setInterval(broadcastFrame, 6000);
-
-      toast.success('🔴 Live! Viewers on the Home page now see your feed.');
+      toast.success('🔴 Live! Home page viewers now see your video feed in real-time.');
     } catch {
       toast.error('Failed to start recording');
     }
-  }, [broadcastFrame]);
+  }, [uploadChunk]);
 
   const handleStop = useCallback(async () => {
     const recorder = mediaRecorderRef.current;
     if (!recorder) return;
 
     setIsProcessing(true);
-
-    // Stop all intervals
     if (timerRef.current) { clearInterval(timerRef.current); timerRef.current = null; }
-    if (frameIntervalRef.current) { clearInterval(frameIntervalRef.current); frameIntervalRef.current = null; }
 
     recorder.stop();
     await new Promise<void>(resolve => { recorder.onstop = () => resolve(); });
@@ -110,18 +113,20 @@ export default function LiveStreamPanel() {
     const title = `Live Event — ${new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}`;
 
     try {
-      toast.info('Uploading recording to Gallery…');
-      const { fileUrl } = await uploadFile({ data: blob, filename: `live-${Date.now()}.${ext}` });
-      await adminSetLiveStatus({ action: 'stop', videoUrl: fileUrl, thumbnailUrl: thumbnailUrlRef.current, title });
-      // Clear live frame
-      await adminUpdateLiveFrame({ frameUrl: '' });
+      toast.info('Uploading full recording to Gallery…');
+      const { fileUrl } = await uploadFile({ data: blob, filename: `live-full-${Date.now()}.${ext}` });
+      await adminSetLiveStatus({
+        action: 'stop',
+        videoUrl: fileUrl,
+        thumbnailUrl: thumbnailUrlRef.current,
+        title,
+      });
       setSavedVideoUrl(fileUrl);
       setVideosRefreshKey(k => k + 1);
-      toast.success('✅ Saved to "Live Event Videos" in Gallery!');
+      toast.success('✅ Recording saved to "Live Event Videos" in Gallery!');
     } catch {
-      toast.error('Upload failed. Ending live session.');
+      toast.error('Upload failed. Ending session.');
       await adminSetLiveStatus({ action: 'stop' });
-      await adminUpdateLiveFrame({ frameUrl: '' });
     }
 
     setIsRecording(false);
@@ -129,14 +134,11 @@ export default function LiveStreamPanel() {
     thumbnailUrlRef.current = '';
   }, []);
 
-  useEffect(() => () => {
-    if (timerRef.current) clearInterval(timerRef.current);
-    if (frameIntervalRef.current) clearInterval(frameIntervalRef.current);
-  }, []);
+  useEffect(() => () => { if (timerRef.current) clearInterval(timerRef.current); }, []);
 
   return (
     <div className="space-y-8">
-      {/* Status badge */}
+      {/* Status */}
       <div className="flex flex-wrap items-center gap-3">
         {isRecording ? (
           <Badge variant="destructive" className="flex items-center gap-1.5 px-3 py-1 text-sm">
@@ -149,8 +151,8 @@ export default function LiveStreamPanel() {
           </Badge>
         )}
         {isRecording && (
-          <span className="text-xs text-muted-foreground flex items-center gap-1">
-            <Tv size={12} /> Home page viewers see your feed (updates every ~6 s)
+          <span className="text-xs text-muted-foreground">
+            Home page viewers see your video feed (3 s latency)
           </span>
         )}
       </div>
@@ -159,20 +161,20 @@ export default function LiveStreamPanel() {
       <div className="flex gap-2 p-3 bg-muted rounded-lg text-sm text-muted-foreground">
         <AlertCircle size={16} className="shrink-0 mt-0.5" />
         <p>
-          Your live webcam feed appears on the <strong>Home page</strong> in near-real-time (~6 s delay).
-          When you stop, the full recording is saved automatically to the
-          <strong> Live Event Videos</strong> folder in Gallery. Max size: 25 MB.
+          Your live webcam video streams to the <strong>Home page</strong> with ~3–6 s latency via
+          chunked streaming. When you stop, the full recording is automatically saved to the{' '}
+          <strong>Live Event Videos</strong> folder in Gallery. Max full-video size: 25 MB.
         </p>
       </div>
 
-      {/* Webcam */}
+      {/* Webcam preview */}
       <div className="relative rounded-xl overflow-hidden bg-black aspect-video max-w-2xl w-full shadow-lg">
         <Webcam
           ref={webcamRef}
           audio
           muted
           screenshotFormat="image/jpeg"
-          screenshotQuality={0.6}
+          screenshotQuality={0.7}
           className="w-full h-full object-cover"
           onUserMedia={() => setCamReady(true)}
           onUserMediaError={() => { setCamReady(false); toast.error('Camera access denied'); }}
@@ -222,7 +224,7 @@ export default function LiveStreamPanel() {
 
       <Separator />
 
-      {/* Past live recordings */}
+      {/* Past recordings manager */}
       <div>
         <h3 className="font-semibold text-base mb-1">Past Live Recordings</h3>
         <p className="text-sm text-muted-foreground mb-4">Play or permanently delete recordings from the Gallery.</p>

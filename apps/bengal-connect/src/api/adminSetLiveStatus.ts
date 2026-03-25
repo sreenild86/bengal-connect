@@ -15,6 +15,7 @@ export default createEndpoint({
   description: 'Admin starts or stops a live recording session',
   inputSchema: z.object({
     action: z.enum(['start', 'stop']),
+    mimeType: z.string().optional(),
     videoUrl: z.string().optional(),
     thumbnailUrl: z.string().optional(),
     title: z.string().optional(),
@@ -26,13 +27,18 @@ export default createEndpoint({
     }
 
     if (input.action === 'start') {
+      const sessionId = Date.now().toString();
       await upsertSetting('liveStatus', 'live');
       await upsertSetting('liveStartedAt', new Date().toISOString());
+      await upsertSetting('liveSessionId', sessionId);
+      await upsertSetting('liveChunks', '[]');
+      await upsertSetting('liveStreamMimeType', input.mimeType ?? 'video/webm;codecs=vp9,opus');
     } else {
       await upsertSetting('liveStatus', 'offline');
+      await upsertSetting('liveChunks', '[]');
+      await upsertSetting('liveCurrentFrameUrl', '');
 
       if (input.videoUrl) {
-        // Find or create "Live Event Videos" folder
         const { records: folders } = await MediaFolders.findAll({
           filters: { folderName: 'Live Event Videos' },
           limit: 1,
@@ -65,8 +71,6 @@ export default createEndpoint({
           },
         });
 
-        await upsertSetting('liveVideoUrl', input.videoUrl);
-        await upsertSetting('liveVideoTitle', title);
         if (input.thumbnailUrl) {
           await upsertSetting('liveThumbnailUrl', input.thumbnailUrl);
         }

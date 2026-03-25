@@ -1,21 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
 import { getLiveStatus, GetLiveStatusOutputType } from 'zite-endpoints-sdk';
 import { Link } from 'react-router-dom';
-import { Radio, Play, ChevronRight, Tv } from 'lucide-react';
+import { Radio, Play, ChevronRight, Wifi, WifiOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 
 type LiveStatus = GetLiveStatusOutputType;
+type Chunk = { index: number; url: string };
 
-/** Elapsed timer since live started */
+// ─── Elapsed timer ────────────────────────────────────────────────────────────
 function ElapsedTimer({ startedAt }: { startedAt: string }) {
   const [elapsed, setElapsed] = useState(0);
   useEffect(() => {
     if (!startedAt) return;
     const start = new Date(startedAt).getTime();
-    const update = () => setElapsed(Math.max(0, Math.floor((Date.now() - start) / 1000)));
-    update();
-    const t = setInterval(update, 1000);
+    const tick = () => setElapsed(Math.max(0, Math.floor((Date.now() - start) / 1000)));
+    tick();
+    const t = setInterval(tick, 1000);
     return () => clearInterval(t);
   }, [startedAt]);
   const h = Math.floor(elapsed / 3600);
@@ -24,41 +25,154 @@ function ElapsedTimer({ startedAt }: { startedAt: string }) {
   return <span>{h > 0 ? `${h}:${m}:${s}` : `${m}:${s}`}</span>;
 }
 
-/** Live feed card — shows the latest broadcast frame from the admin's camera */
-function LiveFeedCard({ status }: { status: LiveStatus }) {
-  const [frameUrl, setFrameUrl] = useState(status.liveCurrentFrameUrl);
+// ─── MediaSource live player ───────────────────────────────────────────────────
+function LivePlayer({
+  initialChunks,
+  mimeType,
+  startedAt,
+  onChunksPoll,
+}: {
+  initialChunks: Chunk[];
+  mimeType: string;
+  startedAt: string;
+  onChunksPoll: () => Promise<Chunk[]>;
+}) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const msRef = useRef<MediaSource | null>(null);
+  const sbRef = useRef<SourceBuffer | null>(null);
+  const appendQueue = useRef<ArrayBuffer[]>([]);
+  const processedSet = useRef<Set<number>>(new Set());
+  const isAppending = useRef(false);
+  const [bufferStatus, setBufferStatus] = useState<'loading' | 'live' | 'error'>('loading');
 
-  // Poll for frame updates every 6 seconds while live
+  // Drain the append queue one buffer at a time
+  const drainQueue = () => {
+    const sb = sbRef.current;
+    if (!sb || sb.updating || appendQueue.current.length === 0 || isAppending.current) return;
+    isAppending.current = true;
+    const buf = appendQueue.current.shift()!;
+    try {
+      sb.appendBuffer(buf);
+    } catch {
+      isAppending.current = false;
+      drainQueue();
+    }
+  };
+
+  // Fetch a chunk URL and enqueue the bytes
+  const fetchAndEnqueue = async (url: string) => {
+    try {
+      const res = await fetch(url);
+      const buf = await res.arrayBuffer();
+      appendQueue.current.push(buf);
+      drainQueue();
+    } catch {
+      // ignore fetch error for individual chunk
+    }
+  };
+
+  // Seek to live edge: 2 s before the end of buffered range
+  const seekToLiveEdge = () => {
+    const video = videoRef.current;
+    if (!video || video.buffered.length === 0) return;
+    const end = video.buffered.end(video.buffered.length - 1);
+    if (video.currentTime < end - 4) video.currentTime = Math.max(0, end - 2);
+  };
+
   useEffect(() => {
-    if (!status.isLive) return;
+    const video = videoRef.current;
+    if (!video) return;
+
+    // Graceful fallback: check MediaSource support
+    if (!('MediaSource' in window)) {
+      setBufferStatus('error');
+      return;
+    }
+
+    // Normalize the MIME type so MediaSource can check it
+    const effectiveMime = mimeType.replace(/;codecs=/, '; codecs=');
+    if (!MediaSource.isTypeSupported(effectiveMime)) {
+      setBufferStatus('error');
+      return;
+    }
+
+    const ms = new MediaSource();
+    msRef.current = ms;
+    const objUrl = URL.createObjectURL(ms);
+    video.src = objUrl;
+
+    ms.addEventListener('sourceopen', () => {
+      try {
+        const sb = ms.addSourceBuffer(effectiveMime);
+        sbRef.current = sb;
+
+        sb.addEventListener('updateend', () => {
+          isAppending.current = false;
+          seekToLiveEdge();
+          drainQueue();
+          if (video.paused) video.play().catch(() => {});
+          setBufferStatus('live');
+        });
+
+        sb.addEventListener('error', () => { isAppending.current = false; });
+
+        // Seed with initial chunks (already sorted asc by index)
+        initialChunks.forEach(c => {
+          if (!processedSet.current.has(c.index)) {
+            processedSet.current.add(c.index);
+            fetchAndEnqueue(c.url);
+          }
+        });
+      } catch {
+        setBufferStatus('error');
+      }
+    }, { once: true });
+
+    return () => {
+      URL.revokeObjectURL(objUrl);
+      try { if (ms.readyState === 'open') ms.endOfStream(); } catch {}
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Poll for new chunks every 3 s
+  useEffect(() => {
     const t = setInterval(async () => {
       try {
-        const { getLiveStatus: fetchStatus } = await import('zite-endpoints-sdk');
-        const s = await fetchStatus({});
-        if (s.liveCurrentFrameUrl) setFrameUrl(s.liveCurrentFrameUrl);
+        const fresh = await onChunksPoll();
+        fresh.forEach(c => {
+          if (!processedSet.current.has(c.index)) {
+            processedSet.current.add(c.index);
+            fetchAndEnqueue(c.url);
+          }
+        });
       } catch {}
-    }, 6000);
+    }, 3000);
     return () => clearInterval(t);
-  }, [status.isLive]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [onChunksPoll]);
+
+  if (bufferStatus === 'error') {
+    return (
+      <div className="w-full aspect-video flex flex-col items-center justify-center bg-muted rounded-2xl gap-3 text-muted-foreground">
+        <WifiOff size={36} className="opacity-40" />
+        <p className="text-sm font-medium">Live streaming not supported on this browser.</p>
+        <p className="text-xs opacity-70">Try Chrome or Edge for the best experience.</p>
+      </div>
+    );
+  }
 
   return (
-    <div className="rounded-2xl overflow-hidden border border-destructive/40 shadow-lg bg-black relative">
-      {/* Frame */}
-      {frameUrl ? (
-        <img
-          key={frameUrl}
-          src={frameUrl}
-          alt="Live broadcast"
-          className="w-full aspect-video object-cover"
-        />
-      ) : (
-        <div className="w-full aspect-video flex flex-col items-center justify-center bg-gradient-to-br from-destructive/30 to-black gap-4">
-          <Tv size={48} className="text-white/40" />
-          <p className="text-white/60 text-sm">Connecting to live feed…</p>
-        </div>
-      )}
+    <div className="relative rounded-2xl overflow-hidden bg-black shadow-lg border border-destructive/30">
+      <video
+        ref={videoRef}
+        autoPlay
+        playsInline
+        className="w-full aspect-video object-cover"
+        onCanPlay={() => setBufferStatus('live')}
+      />
 
-      {/* LIVE overlay badge */}
+      {/* LIVE badge */}
       <div className="absolute top-3 left-3 flex items-center gap-1.5 bg-destructive text-white text-xs font-bold px-3 py-1.5 rounded-full shadow-lg">
         <span className="relative flex h-2 w-2">
           <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-80" />
@@ -67,33 +181,45 @@ function LiveFeedCard({ status }: { status: LiveStatus }) {
         LIVE
       </div>
 
-      {/* Elapsed time */}
-      {status.liveStartedAt && (
+      {/* Elapsed */}
+      {startedAt && (
         <div className="absolute top-3 right-3 bg-black/60 text-white text-xs px-2 py-1 rounded-full backdrop-blur-sm">
-          <ElapsedTimer startedAt={status.liveStartedAt} />
+          <ElapsedTimer startedAt={startedAt} />
         </div>
       )}
 
-      {/* Bottom gradient info */}
+      {/* Loading overlay */}
+      {bufferStatus === 'loading' && (
+        <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/70 gap-3 text-white">
+          <Wifi size={32} className="animate-pulse opacity-60" />
+          <p className="text-sm font-medium">Connecting to live feed…</p>
+          <p className="text-xs opacity-60">This may take a few seconds</p>
+        </div>
+      )}
+
+      {/* Bottom info */}
       <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent px-4 py-4">
         <p className="text-white font-semibold text-sm sm:text-base flex items-center gap-2">
           <Radio size={14} className="animate-pulse text-destructive" />
           Live Event Broadcast — Community BBB
         </p>
-        <p className="text-white/60 text-xs mt-0.5">Feed refreshes every ~6 seconds</p>
+        <p className="text-white/50 text-xs mt-0.5">~3–6 s latency · Chunked streaming</p>
       </div>
     </div>
   );
 }
 
-/** Last recorded video card */
+// ─── Last video card ────────────────────────────────────────────────────────────
 function LastVideoCard({ status }: { status: LiveStatus }) {
   const [playing, setPlaying] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
 
   return (
     <div className="rounded-2xl overflow-hidden border border-border shadow-sm bg-card">
-      <div className="relative aspect-video bg-black group cursor-pointer" onClick={() => { setPlaying(true); videoRef.current?.play(); }}>
+      <div
+        className="relative aspect-video bg-black group cursor-pointer"
+        onClick={() => { setPlaying(true); videoRef.current?.play(); }}
+      >
         {!playing && (
           <>
             {status.liveThumbnailUrl ? (
@@ -132,16 +258,23 @@ function LastVideoCard({ status }: { status: LiveStatus }) {
   );
 }
 
+// ─── Main exported section ──────────────────────────────────────────────────────
 export default function LiveVideoSection() {
   const [status, setStatus] = useState<LiveStatus | null>(null);
   const [loading, setLoading] = useState(true);
 
+  const refresh = async () => {
+    try {
+      const s = await getLiveStatus({});
+      setStatus(s);
+    } catch {}
+    setLoading(false);
+  };
+
   useEffect(() => {
-    getLiveStatus({}).then(s => { setStatus(s); }).catch(() => {}).finally(() => setLoading(false));
-    // Poll every 8 seconds to detect live start/stop
-    const t = setInterval(() => {
-      getLiveStatus({}).then(s => setStatus(s)).catch(() => {});
-    }, 8000);
+    refresh();
+    // Poll every 8 s to detect live start/stop
+    const t = setInterval(refresh, 8000);
     return () => clearInterval(t);
   }, []);
 
@@ -152,7 +285,8 @@ export default function LiveVideoSection() {
     </section>
   );
 
-  if (!status?.isLive && !status?.liveVideoUrl) return null;
+  // Hide section if no live session AND no saved videos
+  if (!status?.isLive && !status?.hasAnyLiveVideos) return null;
 
   return (
     <section className="container mx-auto px-4 py-10 max-w-5xl">
@@ -168,10 +302,19 @@ export default function LiveVideoSection() {
         )}
       </div>
 
-      {status.isLive
-        ? <LiveFeedCard status={status} />
-        : <LastVideoCard status={status} />
-      }
+      {status.isLive ? (
+        <LivePlayer
+          initialChunks={status.liveChunks}
+          mimeType={status.liveStreamMimeType}
+          startedAt={status.liveStartedAt}
+          onChunksPoll={async () => {
+            const s = await getLiveStatus({});
+            return s.liveChunks;
+          }}
+        />
+      ) : (
+        <LastVideoCard status={status} />
+      )}
     </section>
   );
 }
