@@ -91,7 +91,7 @@ export default function HomePage() {
           <div className="container mx-auto px-4 absolute items-center justify-center h-48 w-48 top-0">
             <img src="https://uploads.zite.com/orgid-525266/zite-uploads/7leyc5rnts/Hbp11G28gjj9kyUgi1KrIX7fKpOi6Jt4_Bongo_Buddies_cultural_emblem.png" alt="Bongo Buddies Bengaluru logo" className="w-48 h-48 object-cover" />
           </div>
-          <div className="container mx-auto px-4 absolute items-center justify-center bottom-0">
+          <div className="container mx-auto px-4 absolute items-center justify-center bottom-4">
             <h1 className='md:text-6xl font-bold text-white drop-shadow-lg text-5xl mt-12 mb-3'>বঙ্গ বাডিজ ইন বেঙ্গালুরু</h1>
             {currentSlide && <>
                 <p className="text-lg md:text-xl text-white/85 mb-1 max-w-xl drop-shadow">{currentSlide.caption}</p>
