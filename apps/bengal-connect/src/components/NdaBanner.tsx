@@ -18,10 +18,8 @@ export default function NdaBanner() {
 
   useEffect(() => {
     if (isLoading || !user) return;
-    // Only check for Admins and Volunteers (not Super Admins or regular Members)
-    const role = user.role ?? 'Member';
-    if (role === 'Super Admin' || role === 'Member') return;
 
+    // Check if the user has a pending NDA (the endpoint returns empty if none exists)
     const t = setTimeout(() => {
       getMyNda({}).then(setNda).catch(() => {});
     }, 1000);
