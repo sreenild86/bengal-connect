@@ -16,6 +16,7 @@ const memberItemSchema = z.object({
 });
 
 export default createEndpoint({
+  authenticated: true,
   inputSchema: z.object({ slug: z.string() }),
   outputSchema: z.object({
     members: z.array(memberItemSchema),

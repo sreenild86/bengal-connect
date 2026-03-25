@@ -3,6 +3,7 @@ import { createEndpoint, Events } from 'zite-integrations-backend-sdk';
 
 export default createEndpoint({
   description: 'Get published events (public and members-only)',
+  authenticated: true,
   inputSchema: z.object({}),
   outputSchema: z.object({
     events: z.array(z.object({

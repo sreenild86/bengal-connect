@@ -117,7 +117,7 @@ function BirthdayGate() {
 }
 
 function AppContent() {
-  const { user, isLoading, logout } = useAuth();
+  const { user, isLoading, logout, loginWithRedirect } = useAuth();
   const location = useLocation();
   const hasVerified = useRef(false);
   const [gateState, setGateState] = useState<GateState>('idle');
@@ -126,11 +126,18 @@ function AppContent() {
   const isApproved = user?.role === 'Member' || user?.role === 'Admin' || user?.role === 'Super Admin';
   const isOnRegisterPage = location.pathname === '/register';
 
+  // Force login for all users — no anonymous access
+  useEffect(() => {
+    if (!isLoading && !user) {
+      loginWithRedirect({ redirectUrl: window.location.href });
+    }
+  }, [isLoading, user, loginWithRedirect]);
+
   // Fetch nav config — deduplicated: only refetch when user identity actually changes
   const lastNavFetchKey = useRef<string | undefined>(undefined);
   useEffect(() => {
-    if (isLoading) return;
-    const key = user?.id ?? 'anonymous';
+    if (isLoading || !user) return;
+    const key = user.id;
     if (lastNavFetchKey.current === key) return;
     lastNavFetchKey.current = key;
     getNavConfig({}).then(setNavConfig).catch(() => {});
@@ -138,9 +145,22 @@ function AppContent() {
 
   // Run chat cleanup once on app load — delayed 10s so it doesn't compete with critical requests
   useEffect(() => {
+    if (!user) return;
     const t = setTimeout(() => cleanupOldMessages({}).catch(() => {}), 10000);
     return () => clearTimeout(t);
-  }, []);
+  }, [user]);
+
+  // Show nothing while redirecting to login
+  if (isLoading || !user) {
+    return (
+      <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-background">
+        <div className="flex flex-col items-center gap-3 text-muted-foreground">
+          <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+          <p className="text-sm">Loading…</p>
+        </div>
+      </div>
+    );
+  }
 
   useEffect(() => {
     if (isLoading) return;

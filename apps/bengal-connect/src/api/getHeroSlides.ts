@@ -46,6 +46,7 @@ const slideSchema = z.object({
 
 export default createEndpoint({
   description: 'Get hero slides for homepage (DB records if any, else defaults)',
+  authenticated: true,
   inputSchema: z.object({}),
   outputSchema: z.object({
     slides: z.array(slideSchema),

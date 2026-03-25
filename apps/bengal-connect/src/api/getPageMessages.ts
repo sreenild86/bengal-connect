@@ -20,6 +20,7 @@ const messageSchema = z.object({
 
 export default createEndpoint({
   description: 'Get chat messages for a custom page (access-controlled)',
+  authenticated: true,
   inputSchema: z.object({ slug: z.string(), limit: z.number().int().min(1).max(500).optional() }),
   outputSchema: z.object({
     messages: z.array(messageSchema),

@@ -5,6 +5,7 @@ const CUTOFF_DAYS = 14;
 
 export default createEndpoint({
   description: 'Delete chat messages and mention records older than 14 days',
+  authenticated: true,
   inputSchema: z.object({}),
   outputSchema: z.object({ deletedMessages: z.number(), deletedMentions: z.number() }),
   execute: async () => {

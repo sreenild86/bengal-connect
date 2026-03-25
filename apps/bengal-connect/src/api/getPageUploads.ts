@@ -17,6 +17,7 @@ const uploadItemSchema = z.object({
 });
 
 export default createEndpoint({
+  authenticated: true,
   inputSchema: z.object({ slug: z.string() }),
   outputSchema: z.object({
     uploads: z.array(uploadItemSchema),

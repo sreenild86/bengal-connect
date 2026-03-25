@@ -25,6 +25,7 @@ const submissionSchema = z.object({
 
 export default createEndpoint({
   description: 'Get all submissions across all members for a custom page (shared board)',
+  authenticated: true,
   inputSchema: z.object({ slug: z.string() }),
   outputSchema: z.object({
     pageId: z.string(),

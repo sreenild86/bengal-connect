@@ -3,6 +3,7 @@ import { createEndpoint, EventRegistrations, Events, FormFields } from 'zite-int
 
 export default createEndpoint({
   description: 'Register for an event with dynamic form field values',
+  authenticated: true,
   inputSchema: z.object({
     eventId: z.string(),
     fieldValues: z.record(z.string()),

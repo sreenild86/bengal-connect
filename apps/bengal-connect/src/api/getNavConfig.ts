@@ -6,6 +6,7 @@ function parseRoles(raw?: string): string[] {
 }
 
 export default createEndpoint({
+  authenticated: true,
   inputSchema: z.object({}),
   outputSchema: z.object({
     customPages: z.array(z.object({ slug: z.string(), pageName: z.string(), icon: z.string().optional() })),

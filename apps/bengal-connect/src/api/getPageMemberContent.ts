@@ -33,6 +33,7 @@ const memberProfileSchema = z.object({
 });
 
 export default createEndpoint({
+  authenticated: true,
   inputSchema: z.object({ slug: z.string(), memberId: z.string() }),
   outputSchema: z.object({
     member: memberProfileSchema.nullable(),

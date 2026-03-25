@@ -3,6 +3,7 @@ import { createEndpoint, Announcements } from 'zite-integrations-backend-sdk';
 
 export default createEndpoint({
   description: 'Get published announcements',
+  authenticated: true,
   inputSchema: z.object({}),
   outputSchema: z.object({
     announcements: z.array(z.object({

@@ -16,6 +16,7 @@ const fieldSchema = z.object({
 
 export default createEndpoint({
   description: 'Get active form fields for a specific form by ID or formType',
+  authenticated: true,
   inputSchema: z.object({
     formId: z.string().optional(),
     formType: z.string().optional(),

@@ -3,6 +3,7 @@ import { createEndpoint, Forms, FormSubmissions, ZiteError } from 'zite-integrat
 
 export default createEndpoint({
   description: 'Submit a standalone form response',
+  authenticated: true,
   inputSchema: z.object({
     formId: z.string(),
     responses: z.record(z.string()),

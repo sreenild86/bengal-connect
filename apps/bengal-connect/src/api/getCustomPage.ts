@@ -36,6 +36,7 @@ const fieldShape = z.object({
 });
 
 export default createEndpoint({
+  authenticated: true,
   inputSchema: z.object({ slug: z.string() }),
   outputSchema: z.object({
     page: pageShape.nullable(),
