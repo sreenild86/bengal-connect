@@ -53,14 +53,14 @@ export default createEndpoint({
         .sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99))
         .map(f => ({
           id: f.id,
-          fieldLabel: f.fieldLabel,
-          fieldKey: f.fieldKey,
-          fieldType: f.fieldType,
-          placeholder: f.placeholder,
-          options: f.options,
-          required: f.required,
-          isCore: f.isCore,
-          sortOrder: f.sortOrder,
+          fieldLabel: f.fieldLabel ?? undefined,
+          fieldKey: f.fieldKey ?? undefined,
+          fieldType: f.fieldType ?? undefined,
+          placeholder: f.placeholder ?? undefined,
+          options: f.options ?? undefined,
+          required: f.required ?? undefined,
+          isCore: f.isCore ?? undefined,
+          sortOrder: f.sortOrder ?? undefined,
         })),
     };
   },

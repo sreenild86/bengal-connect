@@ -32,31 +32,33 @@ export default createEndpoint({
 
     const { records } = await FormFields.findAll({
       filters: { formId: input.formId, active: true },
+      limit: 200,
     });
 
     const fields = records
-      .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
+      .sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99))
       .map(f => ({
         id: f.id,
         fieldLabel: f.fieldLabel ?? '',
         fieldKey: f.fieldKey ?? '',
         fieldType: f.fieldType ?? 'Short Text',
-        placeholder: f.placeholder,
-        options: f.options,
+        placeholder: f.placeholder ?? undefined,
+        options: f.options ?? undefined,
         required: f.required ?? false,
         isCore: f.isCore ?? false,
-        sortOrder: f.sortOrder ?? 0,
-        condition: f.condition,
+        sortOrder: f.sortOrder ?? 99,
+        // Normalize null → undefined so Zod's z.string().optional() accepts it
+        condition: f.condition ?? undefined,
       }));
 
     return {
       form: {
         id: form.id,
         formName: form.formName ?? '',
-        description: form.description,
+        description: form.description ?? undefined,
         formType: form.formType ?? 'Custom',
         visibility: form.visibility ?? 'Public',
-        submitLabel: undefined,
+        submitLabel: form.submitLabel ?? undefined,
       },
       fields,
     };
