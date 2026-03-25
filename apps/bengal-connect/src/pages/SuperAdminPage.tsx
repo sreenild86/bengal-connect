@@ -525,11 +525,13 @@ export default function SuperAdminPage() {
         </div>
 
         {/* Desktop: tab strip */}
-        <TabsList className="hidden md:flex flex-wrap h-auto gap-1 mb-6 p-1">
-          {TAB_OPTIONS.map(t => (
-            <TabsTrigger key={t.value} value={t.value} className="text-xs">{t.label}</TabsTrigger>
-          ))}
-        </TabsList>
+        <div className="hidden md:block mb-6 overflow-x-auto">
+          <TabsList className="inline-flex flex-wrap h-auto gap-1 p-1 w-full">
+            {TAB_OPTIONS.map(t => (
+              <TabsTrigger key={t.value} value={t.value} className="text-xs whitespace-nowrap">{t.label}</TabsTrigger>
+            ))}
+          </TabsList>
+        </div>
 
         {/* Change Roles */}
         <TabsContent value="roles">
