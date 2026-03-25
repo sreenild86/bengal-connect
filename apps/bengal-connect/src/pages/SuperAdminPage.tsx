@@ -4,7 +4,6 @@ import { superAdminGetDashboard, superAdminChangeRole } from 'zite-endpoints-sdk
 import type { SuperAdminGetDashboardOutputType } from 'zite-endpoints-sdk';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
@@ -284,7 +283,7 @@ export default function SuperAdminPage() {
 
   const loadData = () => {
     setLoading(true);
-    superAdminGetDashboard({ activityLimit: 500 })
+    superAdminGetDashboard({ activityLimit: 100 })
       .then(setData)
       .catch(() => toast.error('Failed to load dashboard'))
       .finally(() => setLoading(false));
