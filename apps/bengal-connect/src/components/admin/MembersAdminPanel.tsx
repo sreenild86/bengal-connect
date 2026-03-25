@@ -41,7 +41,7 @@ function whatsAppHref(phone?: string, name?: string, status?: string): string | 
   const safeName = name || 'there';
   const msg = status === 'Approved'
     ? `Hello ${safeName}! 🎉 Welcome to the Bengali Community in Bengaluru! Your membership has been approved. We are excited to have you with us!`
-    : `Hello ${safeName}! 🙏 We have received your registration for the Bengali Community in Bengaluru. Your profile is currently under review. Please SIGN UP with the same EMAIL ID and finish the email verification process. Thank you!`;
+    : `Hello ${safeName}! 🙏 We have received your registration for the Bengali Community in Bengaluru. Your profile is currently under review.\n Please SIGN UP in https://bengaluru.bongobuddies.in/ with the same EMAIL ID and finish the email verification process. Thank you!`;
   return `https://wa.me/${num}?text=${encodeURIComponent(msg)}`;
 }
 
