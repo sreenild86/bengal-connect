@@ -26,6 +26,8 @@ const FIELD_TYPES = [
   { value: 'Number', label: '🔢 Number' },
   { value: 'Dropdown Select', label: '🔽 Dropdown Select' },
   { value: 'Multi Select', label: '☑️ Multi Select' },
+  { value: 'Radio Select', label: '🔘 Radio Select (Single Choice)' },
+  { value: 'Member Multi Select', label: '👥 Member Multi-Select (from member list)' },
   { value: 'Upload Screenshot', label: '🖼️ Upload Screenshot' },
 ];
 
@@ -38,7 +40,9 @@ const typeColor: Record<string, string> = {
   'Number': 'bg-yellow-100 text-yellow-700',
   'Dropdown Select': 'bg-green-100 text-green-700',
   'Multi Select': 'bg-emerald-100 text-emerald-700',
-  'Upload Screenshot': 'bg-pink-100 text-pink-700',
+  'Radio Select': 'bg-violet-100 text-violet-700',
+  'Member Multi Select': 'bg-pink-100 text-pink-700',
+  'Upload Screenshot': 'bg-rose-100 text-rose-700',
 };
 
 const formTypeIcon: Record<string, React.ReactNode> = {
@@ -97,6 +101,7 @@ export default function FormBuilderPanel() {
         description: editingForm.description,
         formType: (editingForm.formType ?? 'Custom') as 'Member Registration' | 'Event Registration' | 'Custom',
         active: editingForm.active ?? true,
+        submitLabel: (editingForm as any).submitLabel ?? '',
       });
       toast.success(editingForm.id ? 'Form updated!' : 'Form created!');
       setEditingForm(null);
@@ -169,7 +174,8 @@ export default function FormBuilderPanel() {
   const autoKey = (label: string) =>
     label.toLowerCase().replace(/[^a-z0-9 ]/g, '').replace(/ +(.)/g, (_, c: string) => c.toUpperCase()).replace(/ /g, '');
 
-  const needsOptions = (type?: string) => type === 'Dropdown Select' || type === 'Multi Select';
+  const needsOptions = (type?: string) =>
+    type === 'Dropdown Select' || type === 'Multi Select' || type === 'Radio Select';
 
   return (
     <div className="flex gap-6 min-h-[520px]">
@@ -217,6 +223,11 @@ export default function FormBuilderPanel() {
                   <Badge variant="secondary" className="text-xs">{selectedForm?.formType}</Badge>
                 </h3>
                 {selectedForm?.description && <p className="text-sm text-muted-foreground">{selectedForm.description}</p>}
+                {(selectedForm as any)?.submitLabel && (
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    Submit button: <span className="font-medium text-foreground">"{(selectedForm as any).submitLabel}"</span>
+                  </p>
+                )}
               </div>
               <div className="flex gap-2">
                 <Button size="sm" variant="outline" onClick={() => setEditingForm({ ...selectedForm })}>
@@ -332,6 +343,15 @@ export default function FormBuilderPanel() {
               <Label>Description</Label>
               <Textarea rows={2} placeholder="What is this form for?" value={editingForm?.description ?? ''} onChange={e => setEditingForm(f => ({ ...f, description: e.target.value }))} />
             </div>
+            <div className="space-y-1.5">
+              <Label>Submit Button Label</Label>
+              <Input
+                placeholder="e.g. Submit Registration, Join Now, Register"
+                value={(editingForm as any)?.submitLabel ?? ''}
+                onChange={e => setEditingForm(f => ({ ...f, submitLabel: e.target.value } as any))}
+              />
+              <p className="text-xs text-muted-foreground">Leave blank to use the default "Submit" label.</p>
+            </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setEditingForm(null)}>Cancel</Button>
@@ -363,10 +383,17 @@ export default function FormBuilderPanel() {
                 <SelectContent>{FIELD_TYPES.map(t => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}</SelectContent>
               </Select>
             </div>
-            <div className="space-y-1.5">
-              <Label>Placeholder</Label>
-              <Input placeholder="Hint text inside the input..." value={editingField?.placeholder ?? ''} onChange={e => setEditingField(f => ({ ...f, placeholder: e.target.value }))} />
-            </div>
+            {editingField?.fieldType === 'Member Multi Select' && (
+              <div className="p-3 rounded-lg bg-pink-50 border border-pink-200 text-xs text-pink-700">
+                👥 This field auto-populates with the list of approved community members. No options to configure — members are fetched dynamically.
+              </div>
+            )}
+            {editingField?.fieldType !== 'Member Multi Select' && (
+              <div className="space-y-1.5">
+                <Label>Placeholder</Label>
+                <Input placeholder="Hint text inside the input..." value={editingField?.placeholder ?? ''} onChange={e => setEditingField(f => ({ ...f, placeholder: e.target.value }))} />
+              </div>
+            )}
             {needsOptions(editingField?.fieldType) && (
               <div className="space-y-1.5">
                 <Label>Options <span className="text-destructive">*</span></Label>

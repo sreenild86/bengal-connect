@@ -24,6 +24,7 @@ export default createEndpoint({
       description: z.string().optional(),
       formType: z.string().optional(),
       active: z.boolean().optional(),
+      submitLabel: z.string().optional(),
     })),
   }),
   execute: async ({ context }) => {
@@ -56,6 +57,7 @@ export default createEndpoint({
         description: f.description,
         formType: f.formType,
         active: f.active,
+        submitLabel: (f as any).submitLabel ?? undefined,
       })),
     };
   },

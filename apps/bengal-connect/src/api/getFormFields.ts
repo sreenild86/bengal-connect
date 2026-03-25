@@ -21,16 +21,22 @@ export default createEndpoint({
   }),
   outputSchema: z.object({
     formId: z.string().optional(),
+    submitLabel: z.string().optional(),
     fields: z.array(fieldSchema),
   }),
   execute: async ({ input }) => {
     let resolvedFormId = input.formId;
+    let submitLabel: string | undefined;
 
     // Look up by type if no direct ID given
     if (!resolvedFormId && input.formType) {
       const form = await Forms.findOne({ filters: { formType: input.formType } });
       if (!form) return { fields: [] };
       resolvedFormId = form.id;
+      submitLabel = (form as any).submitLabel ?? undefined;
+    } else if (resolvedFormId) {
+      const form = await Forms.findOne({ id: resolvedFormId });
+      submitLabel = form ? ((form as any).submitLabel ?? undefined) : undefined;
     }
 
     if (!resolvedFormId) return { fields: [] };
@@ -38,6 +44,7 @@ export default createEndpoint({
     const result = await FormFields.findAll({ filters: { formId: resolvedFormId, active: true }, limit: 200 });
     return {
       formId: resolvedFormId,
+      submitLabel,
       fields: result.records
         .sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99))
         .map(f => ({
