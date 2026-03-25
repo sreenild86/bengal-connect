@@ -5,7 +5,7 @@ const REMINDER_DAYS = 30;            // days in Verifying before reminder
 const DELETE_AFTER_REMINDER_DAYS = 2; // days after reminder before deletion
 
 export default createEndpoint({
-  description: 'Admin: process stale Verifying registrations — mark reminder at 30 days, delete at 9 days',
+  description: 'Admin: process stale Verifying registrations — mark reminder at 30 days, delete at 32 days',
   authenticated: true,
   inputSchema: z.object({}),
   outputSchema: z.object({
