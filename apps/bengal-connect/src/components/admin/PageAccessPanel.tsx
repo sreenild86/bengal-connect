@@ -15,7 +15,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
-import { Plus, Pencil, Trash2, Eye, Settings, FileText, LayoutGrid, GripVertical } from 'lucide-react';
+import { Plus, Pencil, Trash2, Eye, Settings, FileText, LayoutGrid, GripVertical, Copy, Check } from 'lucide-react';
 
 type PageConfig = AdminGetPageConfigsOutputType['configs'][0];
 type PageField = AdminGetPageFieldsOutputType['fields'][0];
@@ -433,6 +433,26 @@ function PageVisibilityTab({ configs, customRoles, onRefresh }: {
 
 // ─── Custom Pages Tab ─────────────────────────────────────────────────────────
 
+function CopyLinkButton({ slug }: { slug: string }) {
+  const [copied, setCopied] = useState(false);
+  const url = `${window.location.origin}/pages/${slug}`;
+  const handleCopy = async () => {
+    await navigator.clipboard.writeText(url);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+  return (
+    <button
+      onClick={handleCopy}
+      title="Copy page link"
+      className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors px-1.5 py-0.5 rounded border border-border hover:border-primary/40 bg-muted/30 hover:bg-primary/5"
+    >
+      {copied ? <Check size={10} className="text-green-600" /> : <Copy size={10} />}
+      {copied ? 'Copied!' : 'Copy link'}
+    </button>
+  );
+}
+
 function CustomPagesTab({ configs, customRoles, onRefresh }: {
   configs: PageConfig[]; customRoles: string[]; onRefresh: () => void;
 }) {
@@ -469,6 +489,7 @@ function CustomPagesTab({ configs, customRoles, onRefresh }: {
                 <div className="flex items-center gap-2 flex-wrap">
                   <p className="font-semibold">{p.pageName}</p>
                   <span className="text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded-full font-mono">/pages/{p.slug}</span>
+                  <CopyLinkButton slug={p.slug} />
                   <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${p.active ? 'bg-green-100 text-green-700 border border-green-200' : 'bg-muted text-muted-foreground border border-border'}`}>
                     {p.active ? 'Active' : 'Inactive'}
                   </span>
