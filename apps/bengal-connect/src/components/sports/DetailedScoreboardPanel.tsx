@@ -30,7 +30,7 @@ export default function DetailedScoreboardPanel() {
     getTournaments({ includeAll: true }).then(r => {
       const active = r.tournaments.filter(t => t.status === 'In Progress' || t.status === 'Registration Closed' || t.status === 'Registration Open' || t.status === 'Completed');
       // Sort: most upcoming first (closest future startDate), then in-progress, then completed
-      const now = new Date().toISOString();
+      const now = new Date().toISOString().slice(0, 10); // date-only for fair comparison with startDate
       active.sort((a, b) => {
         const aStart = a.startDate || '';
         const bStart = b.startDate || '';

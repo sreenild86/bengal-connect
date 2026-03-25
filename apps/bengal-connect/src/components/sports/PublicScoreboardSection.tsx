@@ -19,10 +19,24 @@ export default function PublicScoreboardSection() {
     getTournaments({}).then(r => {
       // Show tournaments that are In Progress or Completed with fixtures
       const relevant = r.tournaments.filter(t => t.status === 'In Progress' || t.status === 'Completed' || t.status === 'Registration Closed');
+      // Sort: most upcoming first (closest future startDate), then in-progress, then completed
+      const now = new Date().toISOString().slice(0, 10); // date-only for fair comparison
+      relevant.sort((a, b) => {
+        const aStart = a.startDate || '';
+        const bStart = b.startDate || '';
+        const aFuture = aStart >= now;
+        const bFuture = bStart >= now;
+        if (aFuture && bFuture) return aStart.localeCompare(bStart);
+        if (aFuture && !bFuture) return -1;
+        if (!aFuture && bFuture) return 1;
+        const sp: Record<string, number> = { 'In Progress': 0, 'Registration Closed': 1, 'Completed': 2 };
+        const pa = sp[a.status] ?? 9;
+        const pb = sp[b.status] ?? 9;
+        if (pa !== pb) return pa - pb;
+        return bStart.localeCompare(aStart);
+      });
       setTournaments(relevant);
-      const inProgress = relevant.find(t => t.status === 'In Progress');
-      if (inProgress) setSelectedId(inProgress.id);
-      else if (relevant.length > 0) setSelectedId(relevant[0].id);
+      if (relevant.length > 0) setSelectedId(relevant[0].id);
     }).finally(() => setLoading(false));
   }, []);
 
