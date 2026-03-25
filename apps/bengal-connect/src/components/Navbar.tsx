@@ -92,6 +92,8 @@ export default function Navbar() {
       items.push({ to: '/volunteer', label: '📋 Form Submissions' });
       items.push({ to: '/volunteer/zones', label: '📍 Zone-wise Members' });
     }
+    // My Influencer Status (for all logged-in users)
+    items.push({ to: '/influencer', label: '🌟 My Influencer Status' });
     // Custom pages (from navConfig — already filtered by role on the backend)
     for (const cp of customPageLinks) {
       items.push({ to: cp.to, label: cp.label });
@@ -99,7 +101,7 @@ export default function Navbar() {
     return items;
   }, [hasVolunteerAccess, JSON.stringify(customPageLinks)]);
 
-  const showYourRole = user && yourRoleItems.length > 0;
+  const showYourRole = !!user;
 
   // Main nav links — WITHOUT custom pages (those go under "Your Role")
   const navLinks = useMemo(() => {
@@ -114,7 +116,6 @@ export default function Navbar() {
         { to: '/announcements', label: 'Announcements' },
         { to: '/community-rules', label: 'Community Rules' },
         { to: '/influencers', label: 'Influencers' },
-        { to: '/influencer', label: 'My Influencer Status' },
       ];
     }
     if (user) {
@@ -122,7 +123,6 @@ export default function Navbar() {
         .filter(l => l.slug !== 'register')
         .filter(l => !hiddenSlugs.includes(l.slug))
         .map(l => ({ to: l.to, label: l.label }));
-      base.push({ to: '/influencer', label: 'My Influencer Status' });
       return base;
     }
     return ALL_BASE_LINKS
@@ -183,7 +183,11 @@ export default function Navbar() {
                       </DropdownMenuItem>
                     </>
                   )}
-                  {hasVolunteerAccess && customPageLinks.length > 0 && <DropdownMenuSeparator />}
+                  {hasVolunteerAccess && <DropdownMenuSeparator />}
+                  <DropdownMenuItem asChild>
+                    <Link to="/influencer" className="gap-2">🌟 My Influencer Status</Link>
+                  </DropdownMenuItem>
+                  {customPageLinks.length > 0 && <DropdownMenuSeparator />}
                   {customPageLinks.map(cp => (
                     <DropdownMenuItem key={cp.to} asChild>
                       <Link to={cp.to}>{cp.label}</Link>
@@ -284,6 +288,9 @@ export default function Navbar() {
                     </Link>
                   </>
                 )}
+                <Link to="/influencer" onClick={() => setOpen(false)} className="text-sm font-medium text-muted-foreground hover:text-primary pl-3">
+                  🌟 My Influencer Status
+                </Link>
                 {customPageLinks.map(cp => (
                   <Link key={cp.to} to={cp.to} onClick={() => setOpen(false)} className="text-sm font-medium text-muted-foreground hover:text-primary pl-3">
                     {cp.label}
