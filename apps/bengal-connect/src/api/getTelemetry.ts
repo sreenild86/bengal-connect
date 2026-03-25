@@ -3,14 +3,26 @@ import { createEndpoint, Telemetry, ZiteError } from 'zite-integrations-backend-
 
 const TRACKED_PAGES: Record<string, string> = {
   '/': 'Home',
+  '/register': 'BBB Registration',
+  '/members': 'Members',
+  '/stories': 'Stories',
+  '/media': 'Gallery',
   '/events': 'Events',
   '/announcements': 'Announcements',
-  '/media': 'Gallery',
-  '/stories': 'Stories',
-  '/members': 'Member Directory',
   '/profile': 'Profile',
   '/my-submissions': 'My Submissions',
 };
+
+// The 7 key pages to always show in the dashboard
+const KEY_PAGES = [
+  { path: '/', label: 'Home', emoji: '🏠' },
+  { path: '/register', label: 'BBB Registration', emoji: '📝' },
+  { path: '/members', label: 'Members', emoji: '👥' },
+  { path: '/stories', label: 'Stories', emoji: '📖' },
+  { path: '/media', label: 'Gallery', emoji: '🖼️' },
+  { path: '/events', label: 'Events', emoji: '📅' },
+  { path: '/announcements', label: 'Announcements', emoji: '📢' },
+];
 
 function friendlyLabel(page: string): string {
   if (TRACKED_PAGES[page]) return TRACKED_PAGES[page];
@@ -80,25 +92,18 @@ function countMap(items: string[]): { label: string; count: number }[] {
 }
 
 export default createEndpoint({
-  description: 'Admin: get telemetry data with browser/device/OS/referrer breakdowns',
+  description: 'Admin: get telemetry data with browser/device/OS/referrer breakdowns and key page hit counts',
   authenticated: true,
   inputSchema: z.object({}),
   outputSchema: z.object({
-    records: z.array(z.object({
-      id: z.string(),
-      eventType: z.string().optional(),
-      page: z.string().optional(),
-      pageLabel: z.string().optional(),
-      referrer: z.string().optional(),
-      referrerLabel: z.string().optional(),
-      timestamp: z.string().optional(),
-      browser: z.string().optional(),
-      device: z.string().optional(),
-      os: z.string().optional(),
-      userAgent: z.string().optional(),
-    })),
     totalCount: z.number(),
     pageViews: z.number(),
+    keyPages: z.array(z.object({
+      path: z.string(),
+      label: z.string(),
+      emoji: z.string(),
+      count: z.number(),
+    })),
     uniquePages: z.array(z.object({
       page: z.string(),
       label: z.string(),
@@ -117,38 +122,27 @@ export default createEndpoint({
     const records = all.filter(r => isTrackedPage(r.page ?? ''));
     const pageViews = records.filter(r => r.eventType === 'page_view').length;
 
+    // Count hits per exact page path
     const pageCounts: Record<string, number> = {};
     records.forEach(r => {
       if (r.page) pageCounts[r.page] = (pageCounts[r.page] ?? 0) + 1;
     });
 
+    // Build keyPages with exact path match counts
+    const keyPages = KEY_PAGES.map(kp => ({
+      ...kp,
+      count: pageCounts[kp.path] ?? 0,
+    }));
+
     const uniquePages = Object.entries(pageCounts)
       .map(([page, count]) => ({ page, label: friendlyLabel(page), count }))
       .sort((a, b) => b.count - a.count);
-
-    const recent = records
-      .slice()
-      .sort((a, b) => new Date(b.timestamp ?? 0).getTime() - new Date(a.timestamp ?? 0).getTime())
-      .slice(0, 50)
-      .map(r => ({
-        id: r.id,
-        eventType: r.eventType,
-        page: r.page,
-        pageLabel: friendlyLabel(r.page ?? ''),
-        referrer: r.referrer,
-        referrerLabel: parseReferrer(r.referrer ?? ''),
-        timestamp: r.timestamp,
-        browser: parseBrowser(r.userAgent ?? ''),
-        device: parseDevice(r.userAgent ?? ''),
-        os: parseOS(r.userAgent ?? ''),
-        userAgent: r.userAgent,
-      }));
 
     const browsers = countMap(records.map(r => parseBrowser(r.userAgent ?? '')));
     const devices = countMap(records.map(r => parseDevice(r.userAgent ?? '')));
     const operatingSystems = countMap(records.map(r => parseOS(r.userAgent ?? '')));
     const referrers = countMap(records.map(r => parseReferrer(r.referrer ?? '')));
 
-    return { records: recent, totalCount: records.length, pageViews, uniquePages, browsers, devices, operatingSystems, referrers };
+    return { totalCount: records.length, pageViews, keyPages, uniquePages, browsers, devices, operatingSystems, referrers };
   },
 });

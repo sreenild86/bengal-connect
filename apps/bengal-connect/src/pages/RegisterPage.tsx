@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from 'zite-auth-sdk';
 import {
   registerMember, getFormFields, getMyProfile,
-  verifyAndApproveMember, getApprovedMemberNames,
+  verifyAndApproveMember, getApprovedMemberNames, trackTelemetry,
 } from 'zite-endpoints-sdk';
 import type { GetFormFieldsOutputType, GetApprovedMemberNamesOutputType } from 'zite-endpoints-sdk';
 import { Button } from '@/components/ui/button';
@@ -241,6 +241,10 @@ export default function RegisterPage() {
     setStr('phone', v);
     setPhoneError(v.trim() && !validateIndianPhone(v) ? 'Please enter a valid Indian mobile number (e.g. +91 98765 43210)' : '');
   }, [setStr]);
+
+  useEffect(() => {
+    trackTelemetry({ eventType: 'page_view', page: '/register' }).catch(() => {});
+  }, []);
 
   useEffect(() => {
     getFormFields({ formType: 'Member Registration' })
