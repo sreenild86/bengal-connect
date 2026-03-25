@@ -54,6 +54,7 @@ export default createEndpoint({
           eventTitle: eventId ? eventMap[eventId] : undefined,
           registeredAt: r.registeredAt,
           status: r.status,
+          noOfPeople: JSON.parse(r.customResponses).noOfPeople,
           customResponses: r.customResponses,
         };
       }),
