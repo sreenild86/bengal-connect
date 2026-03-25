@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Skeleton } from '@/components/ui/skeleton';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { toast } from 'sonner';
-import { CalendarDays, CheckCircle2, XCircle, Trash2, Download, Search, Users, Settings, Image, ExternalLink, ScanLine, ClipboardList, AlertTriangle, RotateCcw, IndianRupee } from 'lucide-react';
+import { CalendarDays, CheckCircle2, XCircle, Trash2, Download, Search, Users, Settings, Image, ExternalLink, ScanLine, ClipboardList, AlertTriangle, RotateCcw, IndianRupee, QrCode } from 'lucide-react';
 import EventBudgetPanel from '@/components/EventBudgetPanel';
 
 type Reg = EraGetEventRegistrationsOutputType['registrations'][0];
@@ -317,6 +317,7 @@ function RegistrationManager({ isAdmin }: { isAdmin: boolean }) {
   const [deletingReg, setDeletingReg] = useState<Reg | null>(null);
   const [exporting, setExporting] = useState(false);
   const [initialLoaded, setInitialLoaded] = useState(false);
+  const [qrReg, setQrReg] = useState<Reg | null>(null);
 
   const load = useCallback(async (eventId?: string) => {
     setLoading(true);
@@ -484,6 +485,11 @@ function RegistrationManager({ isAdmin }: { isAdmin: boolean }) {
                   </td>
                   <td className="px-4 py-3 text-right">
                     <div className="flex gap-1 justify-end flex-wrap">
+                      {(r.status === 'Approved' || r.status === 'Checked In') && (
+                        <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={() => setQrReg(r)}>
+                          <QrCode size={11} /> QR
+                        </Button>
+                      )}
                       {r.status === 'Pending' && (
                         <>
                           <Button size="sm" variant="outline" className="h-7 text-xs gap-1 text-green-600" disabled={updating === r.id} onClick={() => handleStatus(r.id, 'Approved')}>
@@ -524,7 +530,52 @@ function RegistrationManager({ isAdmin }: { isAdmin: boolean }) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* QR Code Dialog for Admin/ERA to show to guests */}
+      {qrReg && (
+        <QrDialog reg={qrReg} onClose={() => setQrReg(null)} />
+      )}
     </>
+  );
+}
+
+function QrDialog({ reg, onClose }: { reg: Reg; onClose: () => void }) {
+  const companionLine = reg.companionNames ? `\nCompanions: ${reg.companionNames.replace(/\n/g, ', ')}` : '';
+  const qrData = `Name: ${reg.fullName}\nPhone: ${reg.phone || 'N/A'}\nEvent: ${reg.eventTitle}\nPeople: ${reg.numberOfPeople}${companionLine}\nEntry Pass: ${reg.entryPassId}`;
+  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(qrData)}`;
+
+  return (
+    <AlertDialog open onOpenChange={o => !o && onClose()}>
+      <AlertDialogContent className="max-w-xs">
+        <AlertDialogHeader>
+          <AlertDialogTitle className="text-center text-base">Event Pass QR Code</AlertDialogTitle>
+          <AlertDialogDescription className="sr-only">QR code for {reg.fullName}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <div className="flex flex-col items-center gap-3 py-2">
+          <div className="p-3 bg-white rounded-xl border border-border shadow-sm">
+            <img src={qrUrl} alt="Event Pass QR" className="w-[180px] h-[180px]" />
+          </div>
+          <div className="text-center space-y-1">
+            <p className="font-bold text-foreground">{reg.fullName}</p>
+            <p className="text-sm text-primary font-medium">{reg.eventTitle}</p>
+            <p className="text-xs text-muted-foreground">{reg.phone || 'No phone'}</p>
+            <p className="text-xs text-muted-foreground">{reg.numberOfPeople} {reg.numberOfPeople > 1 ? 'people' : 'person'}</p>
+            {reg.companionNames && (
+              <p className="text-xs text-muted-foreground">
+                👥 {reg.companionNames.split('\n').filter((n: string) => n.trim()).join(', ')}
+              </p>
+            )}
+            <p className="text-xs text-muted-foreground font-mono">{reg.entryPassId}</p>
+            {reg.registrationType === 'Guest' && (
+              <span className="inline-block text-xs px-2 py-0.5 rounded-full bg-orange-100 text-orange-700 font-medium mt-1">Guest</span>
+            )}
+          </div>
+        </div>
+        <AlertDialogFooter>
+          <AlertDialogCancel className="w-full">Close</AlertDialogCancel>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }
 
