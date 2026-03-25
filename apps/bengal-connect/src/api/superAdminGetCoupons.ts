@@ -1,12 +1,11 @@
 import { z } from 'zod';
-import { createEndpoint, DiscountCoupons, Members, ZiteError } from 'zite-integrations-backend-sdk';
+import { createEndpoint, DiscountCoupons, CouponEligibleMembers, ZiteError } from 'zite-integrations-backend-sdk';
 
 export default createEndpoint({
   authenticated: true,
-  description: 'Get all coupons with optional status filter, plus approved members list for assignment',
+  description: 'Get all coupons with optional status filter, plus eligible members for assignment',
   inputSchema: z.object({
     statusFilter: z.enum(['all', 'Active', 'Used']).optional(),
-    searchMembers: z.string().optional(),
   }),
   outputSchema: z.object({
     coupons: z.array(z.object({
@@ -27,6 +26,7 @@ export default createEndpoint({
       name: z.string(),
       email: z.string(),
       phone: z.string(),
+      category: z.string(),
     })),
   }),
   execute: async ({ input, context }) => {
@@ -39,21 +39,10 @@ export default createEndpoint({
       filters.status = input.statusFilter;
     }
 
-    const { records: coupons } = await DiscountCoupons.findAll({
-      filters,
-      limit: 500,
-    });
-
-    // Fetch approved members for assignment dropdown
-    const memberFilters: any = { status: 'Approved' };
-    if (input.searchMembers) {
-      memberFilters.fullName = { contains: input.searchMembers };
-    }
-    const { records: members } = await Members.findAll({
-      filters: memberFilters,
-      limit: 200,
-      fields: ['fullName', 'email', 'phone'],
-    });
+    const [{ records: coupons }, { records: eligibleMembers }] = await Promise.all([
+      DiscountCoupons.findAll({ filters, limit: 500 }),
+      CouponEligibleMembers.findAll({ limit: 500 }),
+    ]);
 
     return {
       coupons: coupons.map(c => ({
@@ -69,11 +58,12 @@ export default createEndpoint({
         usedByEmail: c.usedByEmail ?? '',
         usedAt: c.usedAt ?? '',
       })),
-      members: members.map(m => ({
+      members: eligibleMembers.map(m => ({
         id: m.id,
-        name: m.fullName ?? '',
+        name: m.name ?? '',
         email: m.email ?? '',
         phone: m.phone ?? '',
+        category: m.category ?? 'Normal Member',
       })),
     };
   },

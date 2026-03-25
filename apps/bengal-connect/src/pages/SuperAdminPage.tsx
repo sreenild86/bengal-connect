@@ -29,6 +29,7 @@ import NdaManagementPanel from '@/components/admin/NdaManagementPanel';
 import ErrorConsolePanel from '@/components/admin/ErrorConsolePanel';
 import CommunityRulesPanel from '@/components/admin/CommunityRulesPanel';
 import CouponAssignPanel from '@/components/admin/CouponAssignPanel';
+import EligibleMembersPanel from '@/components/admin/EligibleMembersPanel';
 import { format } from 'date-fns';
 import { useDebouncedCallback } from 'use-debounce';
 
@@ -441,6 +442,7 @@ const TAB_OPTIONS = [
   { value: 'community-rules', label: '📋 Community Rules' },
   { value: 'error-console', label: '🐛 Error Console' },
   { value: 'coupons', label: '🎟 Coupon Console' },
+  { value: 'eligible-members', label: '👥 Member Lists' },
 ];
 
 /* ─── Main Page ─── */
@@ -582,6 +584,15 @@ export default function SuperAdminPage() {
             <p className="text-sm text-muted-foreground">View all discount coupons and assign active ones to approved members.</p>
           </div>
           <CouponAssignPanel />
+        </TabsContent>
+
+        {/* Member Lists */}
+        <TabsContent value="eligible-members">
+          <div className="mb-4">
+            <h2 className="text-lg font-semibold flex items-center gap-2">👥 Member List Console</h2>
+            <p className="text-sm text-muted-foreground">Add players, event performers, and members to the coupon-eligible list. Import from tournaments, events, or approved members.</p>
+          </div>
+          <EligibleMembersPanel />
         </TabsContent>
       </Tabs>
     </div>

@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "generatedAt": "2026-07-31T14:51:58.356Z",
+  "generatedAt": "2026-07-31T15:12:17.229Z",
   "integrations": {
     "bengali-community": {
       "idMappings": {
@@ -39,7 +39,8 @@
           "TournamentFixtures": "twR39FkPtpj",
           "BudgetExpenses": "tgztUdgjzQL",
           "VolunteerUpdates": "txt4bnCGh9u",
-          "DiscountCoupons": "t4cxsxJtDAS"
+          "DiscountCoupons": "t4cxsxJtDAS",
+          "CouponEligibleMembers": "tuW5CaVepPw"
         },
         "fields": {
           "Users": {
@@ -419,6 +420,17 @@
             "createdAt": "fhuTDjTyt9o",
             "event": "fogYsnm7wCv",
             "validUntil": "fiWFYpKf9sZ"
+          },
+          "CouponEligibleMembers": {
+            "name": "fp9H4RRpVJX",
+            "email": "fxcNSATJJya",
+            "phone": "fqremB6mocX",
+            "category": "favmG8ZtBcr",
+            "source": "fuGonCrob1p",
+            "eventOrTournament": "f4R86mxh4a1",
+            "couponAssigned": "faixyWrb6iS",
+            "assignedCouponCode": "f5httx7PH3X",
+            "addedAt": "fv8h43tMDVv"
           }
         }
       }

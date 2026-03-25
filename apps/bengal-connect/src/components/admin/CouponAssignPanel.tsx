@@ -209,6 +209,9 @@ export default function CouponAssignPanel() {
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-medium text-foreground truncate">{m.name || '—'}</p>
                       <p className="text-xs text-muted-foreground truncate">{m.email}</p>
+                      {'category' in m && (m as any).category && (
+                        <span className="text-[9px] text-muted-foreground">{(m as any).category}</span>
+                      )}
                     </div>
                     {selectedMember?.id === m.id && (
                       <Badge className="shrink-0 text-[10px]">Selected</Badge>
