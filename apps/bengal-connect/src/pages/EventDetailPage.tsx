@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useAuth } from 'zite-auth-sdk';
-import { getPublicEvents, getFormFields, registerForEvent, registerForEventEnhanced, getMyEventRegistrations } from 'zite-endpoints-sdk';
+import { getPublicEvents, getFormFields, registerForEvent, registerForEventEnhanced, getMyEventRegistrations, validateCoupon } from 'zite-endpoints-sdk';
 import type { GetPublicEventsOutputType, GetFormFieldsOutputType, GetMyEventRegistrationsOutputType } from 'zite-endpoints-sdk';
 import { uploadFile } from 'zite-file-upload-sdk';
 import { Button } from '@/components/ui/button';
@@ -244,6 +244,35 @@ function EnhancedRegistrationForm({ eventId, event, onSuccess }: {
   const [uploading, setUploading] = useState(false);
   const [successInfo, setSuccessInfo] = useState<{ entryPassId: string } | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const [couponCode, setCouponCode] = useState('');
+  const [couponApplied, setCouponApplied] = useState(false);
+  const [couponDiscount, setCouponDiscount] = useState(0);
+  const [couponLoading, setCouponLoading] = useState(false);
+
+  const BASE_PRICE = 849;
+  const finalPrice = couponApplied ? BASE_PRICE - couponDiscount : BASE_PRICE;
+
+  const handleApplyCoupon = async () => {
+    if (!couponCode.trim()) return;
+    setCouponLoading(true);
+    try {
+      const res = await validateCoupon({ couponCode: couponCode.trim() });
+      if (res.valid) {
+        setCouponApplied(true);
+        setCouponDiscount(res.discountAmount);
+        toast.success(res.message);
+      } else {
+        toast.error(res.message);
+      }
+    } catch (e: any) { toast.error(e.message || 'Failed to validate coupon'); }
+    finally { setCouponLoading(false); }
+  };
+
+  const handleRemoveCoupon = () => {
+    setCouponApplied(false);
+    setCouponDiscount(0);
+    setCouponCode('');
+  };
 
   if (successInfo) {
     return (
@@ -304,7 +333,7 @@ function EnhancedRegistrationForm({ eventId, event, onSuccess }: {
     setUploading(true);
     try {
       const { fileUrl } = await uploadFile({ data: file, filename: file.name });
-      const res = await registerForEventEnhanced({ eventId, paymentScreenshotUrl: fileUrl, numberOfPeople, companionNames: companionNames.trim() || undefined });
+      const res = await registerForEventEnhanced({ eventId, paymentScreenshotUrl: fileUrl, numberOfPeople, companionNames: companionNames.trim() || undefined, couponCode: couponApplied ? couponCode.trim() : undefined });
       setSuccessInfo({ entryPassId: res.entryPassId });
       onSuccess({
         id: '', eventId, eventTitle: event.eventTitle ?? '', eventDate: event.eventDate ?? '',
@@ -322,8 +351,36 @@ function EnhancedRegistrationForm({ eventId, event, onSuccess }: {
     <div className="space-y-5">
       <div className="rounded-xl bg-muted/50 p-3 text-sm text-muted-foreground space-y-1">
         <p>📋 Your name, phone, and details will be auto-filled from your profile.</p>
-        <p>💳 Scan the QR below to make payment of <span className="font-bold text-foreground">₹849/-</span>, then upload the screenshot.</p>
+        <p>💳 Scan the QR below to make payment of <span className="font-bold text-foreground">₹{finalPrice}/-</span>{couponApplied && <span className="text-green-600 font-medium"> (₹{couponDiscount} discount applied!)</span>}, then upload the screenshot.</p>
+        <p>🎟️ Tournament finalists can apply a discount coupon below.</p>
         <p>⏳ Your registration will be reviewed and approved by the ERA.</p>
+      </div>
+
+      {/* Coupon Code */}
+      <div>
+        <label className="text-xs font-semibold text-foreground mb-1.5 block">Discount Coupon (Optional)</label>
+        {!couponApplied ? (
+          <div className="flex gap-2">
+            <Input
+              placeholder="Enter coupon code"
+              value={couponCode}
+              onChange={e => setCouponCode(e.target.value.toUpperCase())}
+              className="text-sm font-mono uppercase"
+            />
+            <Button variant="outline" onClick={handleApplyCoupon} disabled={couponLoading || !couponCode.trim()}>
+              {couponLoading ? 'Checking...' : 'Apply'}
+            </Button>
+          </div>
+        ) : (
+          <div className="flex items-center justify-between rounded-lg border border-green-200 bg-green-50 px-3 py-2">
+            <div className="flex items-center gap-2">
+              <CheckCircle2 size={16} className="text-green-600" />
+              <span className="text-sm font-mono font-semibold text-green-800">{couponCode}</span>
+              <span className="text-xs text-green-600">(-₹{couponDiscount})</span>
+            </div>
+            <button onClick={handleRemoveCoupon} className="text-xs text-red-500 hover:text-red-700 font-medium">Remove</button>
+          </div>
+        )}
       </div>
 
       {/* Payment QR */}
@@ -332,7 +389,7 @@ function EnhancedRegistrationForm({ eventId, event, onSuccess }: {
         <div className="inline-block p-3 bg-white rounded-xl border border-border shadow-sm">
           <img src={paymentQrUrl} alt="Payment QR Code" className="w-[200px] mx-auto rounded-lg" />
         </div>
-        <p className="text-sm font-bold text-primary mt-2">Amount: ₹849/-</p>
+        <p className="text-sm font-bold text-primary mt-2">Amount: ₹{finalPrice}/-{couponApplied && <span className="text-xs font-normal text-muted-foreground ml-1 line-through">₹{BASE_PRICE}/-</span>}</p>
         <p className="text-xs text-muted-foreground mt-1">Scan this QR code to make your payment</p>
       </div>
 

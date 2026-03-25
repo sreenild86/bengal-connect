@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { createEndpoint, EventRegistrations, Events, Members, ZiteError } from 'zite-integrations-backend-sdk';
+import { createEndpoint, EventRegistrations, Events, Members, DiscountCoupons, ZiteError } from 'zite-integrations-backend-sdk';
 
 export default createEndpoint({
   authenticated: true,
@@ -9,6 +9,7 @@ export default createEndpoint({
     foodPreference: z.string().optional(),
     numberOfPeople: z.number().int().min(1).max(20),
     companionNames: z.string().optional(),
+    couponCode: z.string().optional(),
   }),
   outputSchema: z.object({ success: z.boolean(), entryPassId: z.string() }),
   execute: async ({ input, context }) => {
@@ -45,6 +46,22 @@ export default createEndpoint({
       }
     }
 
+    // Validate coupon if provided
+    let validCoupon: any = null;
+    if (input.couponCode) {
+      const code = input.couponCode.trim().toUpperCase();
+      const coupon = await DiscountCoupons.findOne({ filters: { couponCode: code } });
+      if (!coupon) throw new ZiteError({ code: 'BAD_REQUEST', message: 'Invalid coupon code.' });
+      if (coupon.status === 'Used') throw new ZiteError({ code: 'BAD_REQUEST', message: 'This coupon has already been used.' });
+      // Check if this email already used any coupon
+      const { records: usedByEmail } = await DiscountCoupons.findAll({
+        filters: { usedByEmail: context.user.email, status: 'Used' },
+        limit: 1,
+      });
+      if (usedByEmail.length > 0) throw new ZiteError({ code: 'BAD_REQUEST', message: 'You have already used a discount coupon for this event.' });
+      validCoupon = coupon;
+    }
+
     const entryPassId = `EVT-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
 
     await EventRegistrations.create({
@@ -62,6 +79,19 @@ export default createEndpoint({
         paymentScreenshot: [{ url: input.paymentScreenshotUrl }],
       },
     });
+
+    // Mark coupon as used
+    if (validCoupon) {
+      await DiscountCoupons.update({
+        id: validCoupon.id,
+        record: {
+          status: 'Used',
+          usedByName: member.fullName ?? context.user.firstName ?? '',
+          usedByEmail: context.user.email,
+          usedAt: new Date().toISOString(),
+        },
+      });
+    }
 
     return { success: true, entryPassId };
   },
