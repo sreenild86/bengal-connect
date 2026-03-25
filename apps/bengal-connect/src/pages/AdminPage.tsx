@@ -27,6 +27,7 @@ import EventRegistrationsAdminPanel from '@/components/admin/EventRegistrationsA
 import StoriesAdminPanel from '@/components/admin/StoriesAdminPanel';
 import BirthdayAdminPanel from '@/components/admin/BirthdayAdminPanel';
 import LiveStreamPanel from '@/components/admin/LiveStreamPanel';
+import FormSubmissionsPanel from '@/components/admin/FormSubmissionsPanel';
 
 type AdminData = AdminGetAllOutputType;
 type Slide = AdminGetSlidesOutputType['slides'][0];
@@ -41,6 +42,7 @@ const TAB_OPTIONS = [
   { value: 'members', label: '👥 Registered as Members' },
   { value: 'event-registrations', label: '🎟 Event Registrations' },
   { value: 'formbuilder', label: '📋 Form Builder' },
+  { value: 'formsubmissions', label: '📩 Form Submissions' },
   { value: 'stories', label: '📖 Stories' },
   { value: 'birthdays', label: '🎂 Birthdays' },
   { value: 'backgrounds', label: '🖼️ Backgrounds' },
@@ -241,6 +243,15 @@ export default function AdminPage() {
             <p className="text-sm text-muted-foreground">Add, remove, or reorder fields on the public member registration form.</p>
           </div>
           <FormBuilderPanel />
+        </TabsContent>
+
+        {/* Form Submissions */}
+        <TabsContent value="formsubmissions">
+          <div className="mb-4">
+            <h2 className="text-lg font-semibold">Form Submissions</h2>
+            <p className="text-sm text-muted-foreground">Review responses submitted through your forms. Mark as reviewed or delete entries.</p>
+          </div>
+          <FormSubmissionsPanel />
         </TabsContent>
 
         {/* Stories */}
