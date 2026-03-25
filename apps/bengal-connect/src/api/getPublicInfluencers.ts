@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { createEndpoint, InfluencerRequests, Users } from 'zite-integrations-backend-sdk';
+import { createEndpoint, InfluencerRequests, Members, Users } from 'zite-integrations-backend-sdk';
 
 export default createEndpoint({
   inputSchema: z.object({}),
@@ -14,23 +14,39 @@ export default createEndpoint({
     })),
   }),
   execute: async () => {
-    const [{ records }, { records: adminUsers }] = await Promise.all([
+    const [{ records }, { records: adminUsers }, { records: members }] = await Promise.all([
       InfluencerRequests.findAll({ filters: { status: 'Approved' } }),
       Users.findAll({ filters: { role: { in: ['Admin', 'Super Admin'] } }, fields: ['email'] }),
+      Members.findAll({ filters: { status: 'Approved' }, fields: ['email', 'profilePhoto'], limit: 2000 }),
     ]);
 
     const adminEmails = new Set(adminUsers.map(u => (u.email ?? '').toLowerCase()));
 
+    // Build email -> profile photo URL map from Members table
+    const emailToPhoto = new Map<string, string>();
+    for (const m of members) {
+      const email = (m.email ?? '').toLowerCase();
+      const photoUrl = m.profilePhoto?.[0]?.url;
+      if (email && photoUrl) {
+        emailToPhoto.set(email, photoUrl);
+      }
+    }
+
     const influencers = records
       .filter(r => (r.instagramLink && r.instagramLink.trim() !== '') || (r.youTubeLink && r.youTubeLink.trim() !== ''))
-      .map(r => ({
-        id: r.id,
-        memberName: r.memberName ?? 'Unknown',
-        instagramLink: r.instagramLink ?? '',
-        youtubeLink: r.youTubeLink ?? '',
-        profilePhotoUrl: r.profilePhotoUrl ?? '',
-        isAdmin: adminEmails.has((r.memberEmail ?? '').toLowerCase()),
-      }))
+      .map(r => {
+        const memberEmail = (r.memberEmail ?? '').toLowerCase();
+        // Use live profile photo from Members table, fall back to stored URL
+        const livePhoto = emailToPhoto.get(memberEmail);
+        return {
+          id: r.id,
+          memberName: r.memberName ?? 'Unknown',
+          instagramLink: r.instagramLink ?? '',
+          youtubeLink: r.youTubeLink ?? '',
+          profilePhotoUrl: livePhoto || r.profilePhotoUrl || '',
+          isAdmin: adminEmails.has(memberEmail),
+        };
+      })
       .sort((a, b) => (a.isAdmin === b.isAdmin ? 0 : a.isAdmin ? -1 : 1));
 
     return { influencers };
