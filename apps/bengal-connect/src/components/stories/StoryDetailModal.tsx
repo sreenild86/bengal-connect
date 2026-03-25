@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { format } from 'date-fns';
 import InteractionPanel from '@/components/InteractionPanel';
 
@@ -29,14 +29,41 @@ export default function StoryDetailModal({
 
   return (
     <Dialog open onOpenChange={open => !open && onClose()}>
-      {/* Fixed height modal that is split: scrollable content on top, pinned interaction bar on bottom */}
-      <DialogContent className="max-w-2xl h-[90vh] flex flex-col p-0 overflow-hidden">
+      <DialogContent className="max-w-2xl h-[90vh] flex flex-col p-0 overflow-hidden gap-0">
 
-        {/* ── Scrollable section ── */}
+        {/* ── Pinned header: title + author ── */}
+        <div className="shrink-0 px-6 pt-5 pb-4 border-b border-border bg-background">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2 flex-wrap mb-2">
+                <span className={`text-xs font-medium px-2 py-0.5 rounded-full border ${colorClass}`}>
+                  {story.category}
+                </span>
+                {story.submittedAt && (
+                  <span className="text-xs text-muted-foreground">
+                    {format(new Date(story.submittedAt), 'MMMM d, yyyy')}
+                  </span>
+                )}
+              </div>
+              {/* DialogTitle is required by shadcn for accessibility */}
+              <DialogTitle className="text-xl font-bold leading-snug text-foreground pr-2">
+                {story.title}
+              </DialogTitle>
+              <p className="text-sm text-muted-foreground mt-1">by {story.authorName}</p>
+            </div>
+            <button
+              onClick={onClose}
+              className="shrink-0 mt-0.5 p-1.5 rounded-full hover:bg-muted text-muted-foreground transition-colors"
+            >
+              <X size={16} />
+            </button>
+          </div>
+        </div>
+
+        {/* ── Scrollable: image carousel + story text ── */}
         <div className="flex-1 overflow-y-auto min-h-0">
-          {/* Image carousel */}
           {images.length > 0 && (
-            <div className="relative bg-muted aspect-video shrink-0">
+            <div className="relative bg-muted aspect-video">
               <img
                 src={images[imgIndex]}
                 alt={`Image ${imgIndex + 1}`}
@@ -70,33 +97,16 @@ export default function StoryDetailModal({
             </div>
           )}
 
-          <div className="p-6 space-y-4">
-            <DialogHeader>
-              <div className="flex items-center gap-2 flex-wrap mb-2">
-                <span className={`text-xs font-medium px-2 py-0.5 rounded-full border ${colorClass}`}>
-                  {story.category}
-                </span>
-                {story.submittedAt && (
-                  <span className="text-xs text-muted-foreground">
-                    {format(new Date(story.submittedAt), 'MMMM d, yyyy')}
-                  </span>
-                )}
-              </div>
-              <DialogTitle className="text-xl font-bold leading-snug text-left">{story.title}</DialogTitle>
-              <p className="text-sm text-muted-foreground mt-1">by {story.authorName}</p>
-            </DialogHeader>
-
-            <div className="prose prose-sm max-w-none text-foreground">
-              {story.content.split('\n').map((para, i) =>
-                para.trim() ? (
-                  <p key={i} className="mb-3 leading-relaxed text-sm text-foreground/90">
-                    {para}
-                  </p>
-                ) : (
-                  <br key={i} />
-                )
-              )}
-            </div>
+          <div className="p-6">
+            {story.content.split('\n').map((para, i) =>
+              para.trim() ? (
+                <p key={i} className="mb-3 leading-relaxed text-sm text-foreground/90">
+                  {para}
+                </p>
+              ) : (
+                <br key={i} />
+              )
+            )}
           </div>
         </div>
 
