@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "generatedAt": "2026-07-06T11:47:44.917Z",
+  "generatedAt": "2026-07-07T06:20:31.229Z",
   "integrations": {
     "bengali-community": {
       "idMappings": {
@@ -336,7 +336,8 @@
             "entryPassId": "fpjJtYszWRR",
             "assignedTeam": "fdezXwoz2Qk",
             "registeredAt": "fgBog8y2uBv",
-            "paymentScreenshot": "f1fw5JNJDkW"
+            "paymentScreenshot": "f1fw5JNJDkW",
+            "playingPosition": "f4HxCKYfoRr"
           },
           "TournamentTeams": {
             "teamName": "fs7qw65PtA6",

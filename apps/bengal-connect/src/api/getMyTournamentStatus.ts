@@ -15,6 +15,9 @@ export default createEndpoint({
       entryPassId: z.string(),
       assignedTeam: z.string(),
       registeredAt: z.string(),
+      playingPosition: z.string(),
+      phone: z.string(),
+      memberName: z.string(),
     })),
   }),
   execute: async ({ context }) => {
@@ -54,6 +57,9 @@ export default createEndpoint({
           entryPassId: r.entryPassId ?? '',
           assignedTeam: r.assignedTeam ?? '',
           registeredAt: r.registeredAt ?? '',
+          playingPosition: (r as any).playingPosition ?? '',
+          phone: r.phone ?? '',
+          memberName: r.memberName ?? '',
         };
       }),
     };

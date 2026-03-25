@@ -3,7 +3,7 @@ import {
   getSports, getTournaments, adminSaveTournament, adminDeleteTournament,
   adminGetTournamentParticipants, adminUpdateParticipantStatus, adminDeleteParticipant,
   adminSaveTournamentTeam, adminDeleteTournamentTeam,
-  adminSaveTournamentFixture, getTournamentDetails,
+  adminSaveTournamentFixture, getTournamentDetails, exportTournamentParticipants,
 } from 'zite-endpoints-sdk';
 import type { GetSportsOutputType, GetTournamentsOutputType, GetTournamentDetailsOutputType, AdminGetTournamentParticipantsOutputType } from 'zite-endpoints-sdk';
 import { Button } from '@/components/ui/button';
@@ -15,7 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from 'sonner';
-import { Plus, Pencil, Trash2, Users, Swords, Medal, Settings, CheckCircle2, XCircle, Trophy, ChevronLeft, Image, ExternalLink } from 'lucide-react';
+import { Plus, Pencil, Trash2, Users, Swords, Medal, Settings, CheckCircle2, XCircle, Trophy, ChevronLeft, Image, ExternalLink, Download, Search } from 'lucide-react';
 
 type Sport = GetSportsOutputType['sports'][0];
 type Tournament = GetTournamentsOutputType['tournaments'][0];
@@ -260,6 +260,8 @@ function TournamentManager({ tournament, sports, isAdmin, onBack }: { tournament
 function ParticipantsTab({ participants, tournamentId, isAdmin, onRefresh }: { participants: Participant[]; tournamentId: string; isAdmin: boolean; onRefresh: () => void }) {
   const [updating, setUpdating] = useState<string | null>(null);
   const [deletingParticipant, setDeletingParticipant] = useState<Participant | null>(null);
+  const [search, setSearch] = useState('');
+  const [exporting, setExporting] = useState(false);
 
   const handleStatus = async (id: string, status: 'Approved' | 'Rejected') => {
     setUpdating(id);
@@ -275,17 +277,66 @@ function ParticipantsTab({ participants, tournamentId, isAdmin, onRefresh }: { p
     setDeletingParticipant(null);
   };
 
-  if (participants.length === 0) return <div className="text-center py-10 text-muted-foreground">No participants registered yet</div>;
+  const handleExport = async () => {
+    setExporting(true);
+    try {
+      const result = await exportTournamentParticipants({ tournamentId });
+      const blob = new Blob([result.csvData], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${result.tournamentName.replace(/[^a-zA-Z0-9]/g, '_')}_participants.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast.success('Export downloaded');
+    } catch { toast.error('Export failed'); }
+    finally { setExporting(false); }
+  };
+
+  const filtered = participants.filter(p => {
+    if (!search) return true;
+    const q = search.toLowerCase();
+    return p.memberName.toLowerCase().includes(q) || p.phone.includes(q) || (p as any).playingPosition?.toLowerCase().includes(q);
+  });
+
+  const pendingCount = participants.filter(p => p.status === 'Pending').length;
+  const approvedCount = participants.filter(p => p.status === 'Approved').length;
 
   return (
     <>
-    <div className="rounded-xl border border-border overflow-hidden bg-card">
+    {/* Stats bar */}
+    <div className="flex flex-wrap items-center gap-3 mb-4">
+      <div className="flex items-center gap-4 text-xs">
+        <span className="px-2.5 py-1 rounded-full bg-muted text-muted-foreground font-medium">Total: {participants.length}</span>
+        {pendingCount > 0 && <span className="px-2.5 py-1 rounded-full bg-amber-100 text-amber-700 font-medium">Pending: {pendingCount}</span>}
+        <span className="px-2.5 py-1 rounded-full bg-green-100 text-green-700 font-medium">Approved: {approvedCount}</span>
+      </div>
+      <div className="flex-1" />
+      <div className="relative w-48">
+        <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+        <input
+          type="text"
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          placeholder="Search participants…"
+          className="flex h-8 w-full rounded-md border border-input bg-transparent pl-8 pr-3 py-1 text-xs shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+        />
+      </div>
+      <Button size="sm" variant="outline" className="h-8 gap-1.5 text-xs" onClick={handleExport} disabled={exporting || participants.length === 0}>
+        <Download size={13} /> {exporting ? 'Exporting…' : 'Export CSV'}
+      </Button>
+    </div>
+
+    {participants.length === 0 ? (
+      <div className="text-center py-10 text-muted-foreground border border-dashed rounded-xl">No participants registered yet</div>
+    ) : (
+    <div className="rounded-xl border border-border overflow-x-auto bg-card">
       <table className="w-full text-sm">
         <thead className="bg-muted/60">
           <tr>
             <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-foreground">Name</th>
             <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-foreground">Phone</th>
-            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-foreground">Location</th>
+            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-foreground">Position</th>
             <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-foreground">Status</th>
             <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-foreground">Entry Pass</th>
             <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-foreground">Payment</th>
@@ -293,25 +344,29 @@ function ParticipantsTab({ participants, tournamentId, isAdmin, onRefresh }: { p
           </tr>
         </thead>
         <tbody>
-          {participants.map(p => (
-            <tr key={p.id} className="border-t border-border">
+          {filtered.map(p => (
+            <tr key={p.id} className="border-t border-border hover:bg-muted/30 transition-colors">
               <td className="px-4 py-3">
                 <p className="font-medium">{p.memberName}</p>
                 <p className="text-xs text-muted-foreground">{p.memberEmail}</p>
               </td>
-              <td className="px-4 py-3 text-muted-foreground">{p.phone || '—'}</td>
-              <td className="px-4 py-3 text-muted-foreground">{p.location || '—'}</td>
+              <td className="px-4 py-3 text-muted-foreground text-xs">{p.phone || '—'}</td>
+              <td className="px-4 py-3">
+                {(p as any).playingPosition ? (
+                  <span className="text-xs font-medium text-primary bg-primary/10 px-2 py-0.5 rounded-full">{(p as any).playingPosition}</span>
+                ) : <span className="text-xs text-muted-foreground">—</span>}
+              </td>
               <td className="px-4 py-3"><StatusBadge status={p.status} /></td>
               <td className="px-4 py-3 font-mono text-xs">{p.entryPassId || '—'}</td>
               <td className="px-4 py-3">
-                {(p as any).paymentScreenshotUrl ? (
-                  <a href={(p as any).paymentScreenshotUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-primary hover:underline">
+                {p.paymentScreenshotUrl ? (
+                  <a href={p.paymentScreenshotUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-primary hover:underline">
                     <Image size={12} /> View <ExternalLink size={10} />
                   </a>
                 ) : <span className="text-xs text-muted-foreground">—</span>}
               </td>
               <td className="px-4 py-3 text-right">
-                <div className="flex gap-1 justify-end">
+                <div className="flex gap-1 justify-end flex-wrap">
                   {p.status === 'Pending' && (
                     <>
                       <Button size="sm" variant="outline" className="h-7 text-xs gap-1 text-green-600" disabled={updating === p.id} onClick={() => handleStatus(p.id, 'Approved')}>
@@ -344,6 +399,7 @@ function ParticipantsTab({ participants, tournamentId, isAdmin, onRefresh }: { p
         </tbody>
       </table>
     </div>
+    )}
     <AlertDialog open={!!deletingParticipant} onOpenChange={o => !o && setDeletingParticipant(null)}>
       <AlertDialogContent>
         <AlertDialogHeader><AlertDialogTitle>Remove "{deletingParticipant?.memberName}"?</AlertDialogTitle><AlertDialogDescription>This will permanently delete this participant's registration.</AlertDialogDescription></AlertDialogHeader>

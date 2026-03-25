@@ -10,6 +10,7 @@ export default createEndpoint({
       phone: z.string(), location: z.string(), status: z.string(),
       entryPassId: z.string(), assignedTeam: z.string(), registeredAt: z.string(),
       paymentScreenshotUrl: z.string(),
+      playingPosition: z.string(),
     })),
   }),
   execute: async ({ input, context }) => {
@@ -34,6 +35,7 @@ export default createEndpoint({
         entryPassId: r.entryPassId ?? '', assignedTeam: r.assignedTeam ?? '',
         registeredAt: r.registeredAt ?? '',
         paymentScreenshotUrl: r.paymentScreenshot?.[0]?.url ?? '',
+        playingPosition: (r as any).playingPosition ?? '',
       })),
     };
   },

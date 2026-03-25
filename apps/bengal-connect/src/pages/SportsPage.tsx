@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { toast } from 'sonner';
-import { Trophy, Calendar, MapPin, Users, ChevronRight, Ticket, CheckCircle2, Shield, Upload, Image, BookOpen } from 'lucide-react';
+import { Trophy, Calendar, MapPin, Users, ChevronRight, Ticket, CheckCircle2, Shield, Upload, BookOpen } from 'lucide-react';
 import TournamentDetailView from '@/components/sports/TournamentDetailView';
 import MyParticipationsPanel from '@/components/sports/MyParticipationsPanel';
 import { Markdown } from '@/components/markdown';
@@ -233,6 +233,7 @@ function RegistrationDialog({ tournament: t, onClose, onSuccess }: {
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string>('');
   const [uploading, setUploading] = useState(false);
+  const [playingPosition, setPlayingPosition] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -246,10 +247,11 @@ function RegistrationDialog({ tournament: t, onClose, onSuccess }: {
 
   const handleSubmit = async () => {
     if (!file) { toast.error('Please upload a payment screenshot'); return; }
+    if (!playingPosition.trim()) { toast.error('Please enter your playing position'); return; }
     setUploading(true);
     try {
       const { fileUrl } = await uploadFile({ data: file, filename: file.name });
-      await joinTournament({ tournamentId: t.id, paymentScreenshotUrl: fileUrl });
+      await joinTournament({ tournamentId: t.id, paymentScreenshotUrl: fileUrl, playingPosition: playingPosition.trim() });
       toast.success('Registration submitted! Your payment will be reviewed by the organiser.');
       onSuccess();
     } catch (e: any) {
@@ -259,9 +261,12 @@ function RegistrationDialog({ tournament: t, onClose, onSuccess }: {
     }
   };
 
+  // Placeholder QR — you can replace this URL with your actual payment QR
+  const paymentQrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=' + encodeURIComponent('Payment QR - Update with actual UPI/Payment link');
+
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <span className="text-2xl">{t.sportEmoji}</span> Register for {t.tournamentName}
@@ -270,7 +275,7 @@ function RegistrationDialog({ tournament: t, onClose, onSuccess }: {
         <div className="space-y-4">
           <div className="rounded-xl bg-muted/50 p-3 text-sm text-muted-foreground space-y-1">
             <p>📋 Your name, phone, and location will be auto-filled from your profile.</p>
-            <p>💳 Upload a screenshot of your payment to complete registration.</p>
+            <p>💳 Scan the QR below to make payment, then upload the screenshot.</p>
             <p>⏳ Your entry will be reviewed and approved by the organiser.</p>
             {t.maxParticipants > 0 && (
               <p className="font-medium text-foreground">
@@ -282,21 +287,43 @@ function RegistrationDialog({ tournament: t, onClose, onSuccess }: {
             )}
           </div>
 
+          {/* Payment QR Code */}
+          <div className="text-center">
+            <label className="text-xs font-semibold text-foreground mb-2 block">Scan to Pay</label>
+            <div className="inline-block p-3 bg-white rounded-xl border border-border shadow-sm">
+              <img src={paymentQrUrl} alt="Payment QR Code" className="w-[160px] h-[160px] mx-auto" />
+            </div>
+            <p className="text-xs text-muted-foreground mt-2">Scan this QR code to make your payment</p>
+          </div>
+
+          {/* Playing Position */}
+          <div>
+            <label className="text-xs font-semibold text-foreground mb-1.5 block">Playing Position *</label>
+            <input
+              type="text"
+              value={playingPosition}
+              onChange={e => setPlayingPosition(e.target.value)}
+              placeholder="e.g. Batsman, Goalkeeper, Forward, All-rounder"
+              className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            />
+          </div>
+
+          {/* Payment Screenshot Upload */}
           <div>
             <label className="text-xs font-semibold text-foreground mb-2 block">Payment Screenshot *</label>
             <input type="file" accept="image/*" ref={inputRef} onChange={handleFileChange} className="hidden" />
             {!preview ? (
               <button
                 onClick={() => inputRef.current?.click()}
-                className="w-full border-2 border-dashed border-border rounded-xl p-8 hover:border-primary/40 transition-colors flex flex-col items-center gap-2 text-muted-foreground"
+                className="w-full border-2 border-dashed border-border rounded-xl p-6 hover:border-primary/40 transition-colors flex flex-col items-center gap-2 text-muted-foreground"
               >
-                <Upload size={28} className="text-muted-foreground/50" />
-                <p className="text-sm font-medium">Click to upload payment screenshot</p>
+                <Upload size={24} className="text-muted-foreground/50" />
+                <p className="text-sm font-medium">Upload payment screenshot</p>
                 <p className="text-xs">JPG, PNG up to 10MB</p>
               </button>
             ) : (
               <div className="relative rounded-xl border border-border overflow-hidden">
-                <img src={preview} alt="Payment screenshot" className="w-full max-h-64 object-contain bg-muted/30" />
+                <img src={preview} alt="Payment screenshot" className="w-full max-h-48 object-contain bg-muted/30" />
                 <button
                   onClick={() => { setFile(null); setPreview(''); if (inputRef.current) inputRef.current.value = ''; }}
                   className="absolute top-2 right-2 bg-background/80 backdrop-blur rounded-full p-1.5 text-xs font-medium border border-border hover:bg-destructive hover:text-destructive-foreground transition-colors"
@@ -308,7 +335,7 @@ function RegistrationDialog({ tournament: t, onClose, onSuccess }: {
           </div>
 
           <div className="flex gap-2">
-            <Button className="flex-1" onClick={handleSubmit} disabled={uploading || !file}>
+            <Button className="flex-1" onClick={handleSubmit} disabled={uploading || !file || !playingPosition.trim()}>
               {uploading ? 'Submitting…' : 'Submit Registration'}
             </Button>
             <Button variant="outline" onClick={onClose}>Cancel</Button>
