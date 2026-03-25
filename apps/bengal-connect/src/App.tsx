@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route, Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from 'zite-auth-sdk';
 import { Toaster } from '@/components/ui/sonner';
@@ -15,39 +15,18 @@ import ProfilePage from '@/pages/ProfilePage';
 import StoriesPage from '@/pages/StoriesPage';
 import SubmitStoryPage from '@/pages/SubmitStoryPage';
 import PageBackground from '@/components/PageBackground';
+import BirthdayOverlay from '@/components/BirthdayOverlay';
+import { getBirthdayData, getMyProfile } from 'zite-endpoints-sdk';
 
-/**
- * Global registration gate — runs on every route change.
- *
- * If a user is authenticated (signed in via Zite auth) but does NOT yet have
- * a Member or Admin role, they are immediately redirected to /register so they
- * must complete the BBB registration form (with phone + hometown) before they
- * can access any part of the app.
- *
- * This closes the bypass where someone signs up directly through the Zite auth
- * login page (providing only email + name) and gets a magic link without ever
- * filling our registration form.
- */
 function RegistrationGate() {
   const { user, isLoading } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
 
   useEffect(() => {
-    // Wait until auth state is resolved
     if (isLoading) return;
-
-    // Non-authenticated visitors can browse freely (public pages)
     if (!user) return;
-
-    // The /register page (and /register?action=verify) is always accessible
-    // so users can actually complete the form — never gate this path
     if (location.pathname.startsWith('/register')) return;
-
-    // ── Gate: authenticated but incomplete registration ───────────────────
-    // user.role is only assigned ('Member' or 'Admin') AFTER the user has
-    // completed the BBB registration form AND had their email verified.
-    // Anyone who signed up via Zite auth directly will have no role here.
     if (!user.role || (user.role !== 'Member' && user.role !== 'Admin')) {
       navigate('/register', { replace: true });
     }
@@ -56,11 +35,61 @@ function RegistrationGate() {
   return null;
 }
 
-/** All app content — must be inside BrowserRouter to use router hooks */
+/** Birthday overlay — shown once per session for logged-in celebrants on non-admin routes */
+function BirthdayGate() {
+  const { user, isLoading } = useAuth();
+  const location = useLocation();
+  const [overlayData, setOverlayData] = useState<{
+    name: string; animStyle: string; colorScheme: string;
+  } | null>(null);
+  const [checked, setChecked] = useState(false);
+
+  const isAdminRoute = location.pathname.startsWith('/admin');
+
+  useEffect(() => {
+    if (isLoading || !user || isAdminRoute || checked) return;
+    if ((user.role !== 'Member' && user.role !== 'Admin')) return;
+
+    // Only show once per browser session
+    const sessionKey = `bday_shown_${user.id}_${new Date().toDateString()}`;
+    if (sessionStorage.getItem(sessionKey)) { setChecked(true); return; }
+
+    Promise.all([getBirthdayData({}), getMyProfile({})])
+      .then(([bday, profile]) => {
+        if (!bday.enabled || !profile.dateOfBirth) return;
+        const dob = new Date(profile.dateOfBirth);
+        const now = new Date();
+        const isBirthday =
+          dob.getUTCMonth() === now.getUTCMonth() &&
+          dob.getUTCDate() === now.getUTCDate();
+        if (isBirthday) {
+          const firstName = [user.firstName, user.lastName].filter(Boolean).join(' ').split(' ')[0]
+            || user.email.split('@')[0];
+          setOverlayData({ name: firstName, animStyle: bday.style, colorScheme: bday.colorScheme });
+          sessionStorage.setItem(sessionKey, '1');
+        }
+      })
+      .catch(() => {})
+      .finally(() => setChecked(true));
+  }, [user, isLoading, isAdminRoute]);
+
+  if (!overlayData) return null;
+
+  return (
+    <BirthdayOverlay
+      name={overlayData.name}
+      animStyle={overlayData.animStyle}
+      colorScheme={overlayData.colorScheme}
+      onDismiss={() => setOverlayData(null)}
+    />
+  );
+}
+
 function AppContent() {
   return (
     <>
       <RegistrationGate />
+      <BirthdayGate />
       <PageBackground />
       <div className="min-h-screen text-foreground flex flex-col" style={{ backgroundColor: 'transparent' }}>
         <Navbar />

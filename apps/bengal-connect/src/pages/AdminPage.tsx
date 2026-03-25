@@ -25,6 +25,7 @@ import FormBuilderPanel from '@/components/admin/FormBuilderPanel';
 import BackgroundSettingsPanel from '@/components/admin/BackgroundSettingsPanel';
 import EventRegistrationsAdminPanel from '@/components/admin/EventRegistrationsAdminPanel';
 import StoriesAdminPanel from '@/components/admin/StoriesAdminPanel';
+import BirthdayAdminPanel from '@/components/admin/BirthdayAdminPanel';
 
 type AdminData = AdminGetAllOutputType;
 type Slide = AdminGetSlidesOutputType['slides'][0];
@@ -40,6 +41,7 @@ const TAB_OPTIONS = [
   { value: 'event-registrations', label: '🎟 Event Registrations' },
   { value: 'formbuilder', label: '📋 Form Builder' },
   { value: 'stories', label: '📖 Stories' },
+  { value: 'birthdays', label: '🎂 Birthdays' },
   { value: 'backgrounds', label: '🖼️ Backgrounds' },
 ];
 
@@ -246,6 +248,15 @@ export default function AdminPage() {
             <p className="text-sm text-muted-foreground">Review, approve, or reject member-submitted stories.</p>
           </div>
           <StoriesAdminPanel />
+        </TabsContent>
+
+        {/* Birthdays */}
+        <TabsContent value="birthdays">
+          <div className="mb-4">
+            <h2 className="text-lg font-semibold">Birthday Animation System</h2>
+            <p className="text-sm text-muted-foreground">Configure the birthday celebration animations shown to members and on the home page.</p>
+          </div>
+          <BirthdayAdminPanel />
         </TabsContent>
 
         {/* Backgrounds */}

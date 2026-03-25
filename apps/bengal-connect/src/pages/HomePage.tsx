@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getPublicEvents, getPublicAnnouncements, getHeroSlides, trackTelemetry, getMyProfile } from 'zite-endpoints-sdk';
-import type { GetPublicEventsOutputType, GetPublicAnnouncementsOutputType, GetHeroSlidesOutputType } from 'zite-endpoints-sdk';
+import { getPublicEvents, getPublicAnnouncements, getHeroSlides, trackTelemetry, getMyProfile, getBirthdayData } from 'zite-endpoints-sdk';
+import type { GetPublicEventsOutputType, GetPublicAnnouncementsOutputType, GetHeroSlidesOutputType, GetBirthdayDataOutputType } from 'zite-endpoints-sdk';
+import HomeBirthdayBanner from '@/components/HomeBirthdayBanner';
 import { useAuth } from 'zite-auth-sdk';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -28,6 +29,7 @@ export default function HomePage() {
   const [slide, setSlide] = useState(0);
   const [profileIncomplete, setProfileIncomplete] = useState(false);
   const [profileBannerDismissed, setProfileBannerDismissed] = useState(false);
+  const [birthdayData, setBirthdayData] = useState<GetBirthdayDataOutputType | null>(null);
 
   // Check profile completeness when user is signed in
   useEffect(() => {
@@ -41,6 +43,7 @@ export default function HomePage() {
       eventType: 'page_view',
       page: '/'
     }).catch(() => {});
+    getBirthdayData({}).then(bd => setBirthdayData(bd)).catch(() => {});
     Promise.all([getPublicEvents({}), getPublicAnnouncements({}), getHeroSlides({})]).then(([e, a, s]) => {
       setEvents(e.events.slice(0, 3));
       setAnnouncements(a.announcements.slice(0, 4));
@@ -74,6 +77,15 @@ export default function HomePage() {
             </button>
           </div>
         </div>}
+
+      {/* Birthday Banner */}
+      {birthdayData && birthdayData.enabled && birthdayData.celebrants.length > 0 && (
+        <HomeBirthdayBanner
+          celebrants={birthdayData.celebrants}
+          animStyle={birthdayData.style}
+          colorScheme={birthdayData.colorScheme}
+        />
+      )}
 
       {/* Hero Slideshow */}
       <section className="relative h-[90vh] min-h-[500px] overflow-hidden bg-muted">
