@@ -1,12 +1,12 @@
 import { useState, useCallback, useEffect } from 'react';
-import { adminGetMembers, adminUpdateMemberStatus, adminDeleteMember } from 'zite-endpoints-sdk';
-import type { AdminGetMembersOutputType } from 'zite-endpoints-sdk';
+import { adminGetMembers, adminUpdateMemberStatus, adminDeleteMember, adminRunStaleCheck } from 'zite-endpoints-sdk';
+import type { AdminGetMembersOutputType, AdminRunStaleCheckOutputType } from 'zite-endpoints-sdk';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogClose } from '@/components/ui/dialog';
-import { CheckCircle2, XCircle, Clock, Trash2, RefreshCw, Download, Mail, Send, X } from 'lucide-react';
+import { CheckCircle2, XCircle, Clock, Trash2, RefreshCw, Download, Mail, Send, X, ShieldAlert, BellRing, PlayCircle } from 'lucide-react';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 import AdminTable from '@/components/admin/AdminTable';
@@ -313,6 +313,8 @@ export default function MembersAdminPanel() {
   const [loading, setLoading] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [viewing, setViewing] = useState<Member | null>(null);
+  const [staleRunning, setStaleRunning] = useState(false);
+  const [staleResult, setStaleResult] = useState<AdminRunStaleCheckOutputType | null>(null);
 
   const load = async () => {
     setLoading(true);
@@ -345,6 +347,25 @@ export default function MembersAdminPanel() {
       toast.success('Member deleted');
     } catch {
       toast.error('Failed to delete');
+    }
+  };
+
+  const runStaleCheck = async () => {
+    setStaleRunning(true);
+    setStaleResult(null);
+    try {
+      const result = await adminRunStaleCheck({});
+      setStaleResult(result);
+      if (result.membersDeleted > 0 || result.remindersMarked > 0) {
+        await load(); // refresh member list
+        toast.success(`Stale check done: ${result.remindersMarked} reminded, ${result.membersDeleted} removed`);
+      } else {
+        toast.success('Stale check complete — nothing to action right now');
+      }
+    } catch {
+      toast.error('Stale check failed');
+    } finally {
+      setStaleRunning(false);
     }
   };
 
@@ -383,6 +404,14 @@ export default function MembersAdminPanel() {
 
   const approvedMembers = members.filter(m => m.status === 'Approved');
   const otherMembers    = members.filter(m => m.status !== 'Approved');
+
+  // Members stuck in Verifying > 7 days (awaiting reminder or deletion)
+  const staleVerifying = members.filter(m => {
+    if (m.status !== 'Verifying' || !m.registeredAt) return false;
+    const days = (Date.now() - new Date(m.registeredAt).getTime()) / (1000 * 60 * 60 * 24);
+    return days > 7;
+  });
+  const pendingDeletion = staleVerifying.filter(m => (m as any).reminderSentAt);
 
   return (
     <div className="space-y-8">
@@ -424,6 +453,121 @@ export default function MembersAdminPanel() {
         onDelete={deleteMember}
         defaultStatus="Approved"
       />
+
+      {/* ── Stale Registration Maintenance ─────────────────────────────── */}
+      <div className="rounded-xl border border-border bg-card overflow-hidden">
+        <div className="px-5 py-4 border-b border-border bg-muted/30 flex items-center justify-between gap-3 flex-wrap">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+              <ShieldAlert size={16} className="text-primary" />
+            </div>
+            <div>
+              <h3 className="font-semibold text-sm">Registration Maintenance</h3>
+              <p className="text-xs text-muted-foreground">Remind at 7 days · Remove if incomplete at 9 days</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 flex-wrap">
+            {staleVerifying.length > 0 && (
+              <span className="text-xs px-2 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-200 font-medium flex items-center gap-1">
+                <Clock size={11} />
+                {staleVerifying.length} stale Verifying
+              </span>
+            )}
+            {pendingDeletion.length > 0 && (
+              <span className="text-xs px-2 py-1 rounded-full bg-destructive/10 text-destructive border border-destructive/30 font-medium flex items-center gap-1">
+                <Trash2 size={11} />
+                {pendingDeletion.length} due for removal
+              </span>
+            )}
+          </div>
+        </div>
+
+        <div className="px-5 py-4 space-y-4">
+          {/* Timeline guide */}
+          <div className="flex items-start gap-2 text-xs text-muted-foreground">
+            <div className="flex items-center gap-1.5 shrink-0 mt-0.5">
+              <div className="w-2 h-2 rounded-full bg-amber-400"></div>
+              <span>Day 7</span>
+            </div>
+            <span>→ Reminder sent &amp; <code className="bg-muted px-1 rounded">reminderSentAt</code> stamped</span>
+            <span className="mx-2 text-border">|</span>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <div className="w-2 h-2 rounded-full bg-destructive"></div>
+              <span>Day 9</span>
+            </div>
+            <span>→ Member &amp; User records deleted</span>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <Button
+              size="sm"
+              onClick={runStaleCheck}
+              disabled={staleRunning}
+              className="gap-2"
+            >
+              <PlayCircle size={14} className={staleRunning ? 'animate-spin' : ''} />
+              {staleRunning ? 'Running…' : 'Run Stale Check Now'}
+            </Button>
+            <p className="text-xs text-muted-foreground">
+              Safely re-run anytime — already-reminded members won't be double-counted.
+            </p>
+          </div>
+
+          {/* Results */}
+          {staleResult && (
+            <div className="space-y-3 pt-1">
+              <div className="grid grid-cols-3 gap-3">
+                <div className="rounded-lg border border-border bg-background p-3 text-center">
+                  <p className="text-2xl font-bold text-amber-600">{staleResult.remindersMarked}</p>
+                  <p className="text-xs text-muted-foreground mt-0.5 flex items-center justify-center gap-1"><BellRing size={11} /> Reminders Marked</p>
+                </div>
+                <div className="rounded-lg border border-border bg-background p-3 text-center">
+                  <p className="text-2xl font-bold text-destructive">{staleResult.membersDeleted}</p>
+                  <p className="text-xs text-muted-foreground mt-0.5 flex items-center justify-center gap-1"><Trash2 size={11} /> Members Deleted</p>
+                </div>
+                <div className="rounded-lg border border-border bg-background p-3 text-center">
+                  <p className="text-2xl font-bold text-destructive">{staleResult.usersDeleted}</p>
+                  <p className="text-xs text-muted-foreground mt-0.5 flex items-center justify-center gap-1"><Trash2 size={11} /> Users Deleted</p>
+                </div>
+              </div>
+
+              {staleResult.reminderMembers.length > 0 && (
+                <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 space-y-1.5">
+                  <p className="text-xs font-semibold text-amber-800 flex items-center gap-1.5"><BellRing size={12} /> Reminder Marked For:</p>
+                  {staleResult.reminderMembers.map((m, i) => (
+                    <div key={i} className="flex items-center justify-between text-xs text-amber-800">
+                      <span className="font-medium">{m.name}</span>
+                      <span className="opacity-70">{m.email} · {m.daysSince} days</span>
+                    </div>
+                  ))}
+                  <p className="text-xs text-amber-700 pt-1 border-t border-amber-200">
+                    ⚠️ Connect an Email integration to auto-send reminder emails. See the commented code in <code className="bg-amber-100 px-1 rounded">adminRunStaleCheck.ts</code>.
+                  </p>
+                </div>
+              )}
+
+              {staleResult.deletedMembers.length > 0 && (
+                <div className="rounded-lg border border-destructive/20 bg-destructive/5 px-4 py-3 space-y-1.5">
+                  <p className="text-xs font-semibold text-destructive flex items-center gap-1.5"><Trash2 size={12} /> Permanently Removed:</p>
+                  {staleResult.deletedMembers.map((m, i) => (
+                    <div key={i} className="flex items-center justify-between text-xs text-destructive/80">
+                      <span className="font-medium">{m.name}</span>
+                      <span className="opacity-70">{m.email}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {staleResult.remindersMarked === 0 && staleResult.membersDeleted === 0 && (
+                <div className="flex items-center gap-2 text-xs text-muted-foreground bg-muted/40 rounded-lg px-4 py-3">
+                  <CheckCircle2 size={14} className="text-emerald-600 shrink-0" />
+                  All Verifying members are within their grace period. No action needed.
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
 
       {/* Detail / Edit Modal */}
       <Dialog open={!!viewing} onOpenChange={() => setViewing(null)}>
