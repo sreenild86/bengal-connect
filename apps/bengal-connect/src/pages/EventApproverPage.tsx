@@ -3,7 +3,7 @@ import { useAuth } from 'zite-auth-sdk';
 import {
   eraGetEventRegistrations, eraUpdateRegistrationStatus,
   eraDeleteEventParticipant, eraExportEventRegistrations,
-  eraCheckInParticipant,
+  eraCheckInParticipant, eraCheckInByPhone,
 } from 'zite-endpoints-sdk';
 import type { EraGetEventRegistrationsOutputType, EraCheckInParticipantOutputType } from 'zite-endpoints-sdk';
 import { Button } from '@/components/ui/button';
@@ -11,7 +11,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Skeleton } from '@/components/ui/skeleton';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { toast } from 'sonner';
-import { CalendarDays, CheckCircle2, XCircle, Trash2, Download, Search, Users, Settings, Image, ExternalLink, ScanLine, ClipboardList, AlertTriangle, RotateCcw, IndianRupee, QrCode } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { CalendarDays, CheckCircle2, XCircle, Trash2, Download, Search, Users, Settings, Image, ExternalLink, ScanLine, ClipboardList, AlertTriangle, RotateCcw, IndianRupee, QrCode, Phone } from 'lucide-react';
 import EventBudgetPanel from '@/components/EventBudgetPanel';
 
 type Reg = EraGetEventRegistrationsOutputType['registrations'][0];
@@ -43,7 +44,7 @@ export default function EventApproverPage() {
       {/* Tabs */}
       <div className="flex gap-1 mb-6 border-b border-border">
         <TabButton active={activeTab === 'registrations'} onClick={() => setActiveTab('registrations')} icon={<ClipboardList size={15} />} label="Registrations" />
-        <TabButton active={activeTab === 'checkin'} onClick={() => setActiveTab('checkin')} icon={<ScanLine size={15} />} label="QR Check-in" />
+        <TabButton active={activeTab === 'checkin'} onClick={() => setActiveTab('checkin')} icon={<ScanLine size={15} />} label="Check-in" />
         <TabButton active={activeTab === 'budget'} onClick={() => setActiveTab('budget')} icon={<IndianRupee size={15} />} label="Budget & Expenses" />
       </div>
 
@@ -73,167 +74,168 @@ function TabButton({ active, onClick, icon, label }: { active: boolean; onClick:
   );
 }
 
-// ── Check-In Scanner Tab ──────────────────────────────────────────
+// ── Check-In Tab (QR + Phone) ─────────────────────────────────────
 function CheckInScanner({ checkedInLog, setCheckedInLog }: { checkedInLog: CheckInLogEntry[]; setCheckedInLog: React.Dispatch<React.SetStateAction<CheckInLogEntry[]>> }) {
+  const [checkinMode, setCheckinMode] = useState<'qr' | 'phone'>('qr');
   const [scanning, setScanning] = useState(false);
   const [processing, setProcessing] = useState(false);
   const [scanKey, setScanKey] = useState(0);
   const [result, setResult] = useState<EraCheckInParticipantOutputType['registration'] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  // Phone check-in state
+  const [phoneNumber, setPhoneNumber] = useState('');
+  const [phoneEventId, setPhoneEventId] = useState('');
+  const [phoneEvents, setPhoneEvents] = useState<{ id: string; eventTitle: string }[]>([]);
+
+  // Load events for phone check-in
+  useEffect(() => {
+    eraGetEventRegistrations({}).then(res => setPhoneEvents(res.events)).catch(() => {});
+  }, []);
+
   const parseQrData = (raw: string): { entryPassId: string } | null => {
-    // QR format: "Name: ...\nPhone: ...\nEvent: ...\nFood: ...\nPeople: ...\nEntry Pass: EVT-XXXX"
     const lines = raw.split('\n');
     for (const line of lines) {
       const match = line.match(/Entry Pass:\s*(.+)/i);
       if (match) return { entryPassId: match[1].trim() };
     }
-    // If the whole string looks like an entry pass ID
     if (raw.startsWith('EVT-')) return { entryPassId: raw.trim() };
     return null;
+  };
+
+  const addToLog = (reg: EraCheckInParticipantOutputType['registration']) => {
+    setCheckedInLog(prev => [{
+      name: reg.fullName, entryPassId: reg.entryPassId, event: reg.eventTitle,
+      time: new Date().toLocaleTimeString(), alreadyCheckedIn: reg.alreadyCheckedIn,
+      numberOfPeople: reg.numberOfPeople, companionNames: reg.companionNames,
+    }, ...prev]);
   };
 
   const handleScan = async (value: string) => {
     setProcessing(true);
     setError(null);
     setResult(null);
-
     const parsed = parseQrData(value);
-    if (!parsed) {
-      setError('Invalid QR code. Could not find an Entry Pass ID.');
-      setProcessing(false);
-      return;
-    }
-
+    if (!parsed) { setError('Invalid QR code. Could not find an Entry Pass ID.'); setProcessing(false); return; }
     try {
       const res = await eraCheckInParticipant({ entryPassId: parsed.entryPassId });
       setResult(res.registration);
-      setCheckedInLog(prev => [{
-        name: res.registration.fullName,
-        entryPassId: res.registration.entryPassId,
-        event: res.registration.eventTitle,
-        time: new Date().toLocaleTimeString(),
-        alreadyCheckedIn: res.registration.alreadyCheckedIn,
-        numberOfPeople: res.registration.numberOfPeople,
-        companionNames: res.registration.companionNames,
-      }, ...prev]);
-    } catch (e: any) {
-      setError(e.message || 'Check-in failed');
-    } finally {
-      setProcessing(false);
-      setScanning(false);
-    }
+      addToLog(res.registration);
+    } catch (e: any) { setError(e.message || 'Check-in failed'); }
+    finally { setProcessing(false); setScanning(false); }
   };
 
-  const resetScanner = () => {
-    setResult(null);
+  const handlePhoneCheckin = async () => {
+    if (!phoneNumber.trim() || !phoneEventId) { toast.error('Please enter phone number and select an event'); return; }
+    setProcessing(true);
     setError(null);
-    setScanning(true);
-    setScanKey(k => k + 1);
+    setResult(null);
+    try {
+      const res = await eraCheckInByPhone({ phone: phoneNumber.trim(), eventId: phoneEventId });
+      setResult(res.registration);
+      addToLog(res.registration);
+    } catch (e: any) { setError(e.message || 'Check-in failed'); }
+    finally { setProcessing(false); }
   };
+
+  const resetState = () => { setResult(null); setError(null); };
+  const resetScanner = () => { resetState(); setScanning(true); setScanKey(k => k + 1); };
+  const resetPhone = () => { resetState(); setPhoneNumber(''); };
 
   return (
     <div className="space-y-6">
-      {/* Scanner area */}
       <div className="grid md:grid-cols-2 gap-6">
         <div className="space-y-4">
-          <div className="rounded-xl border border-border bg-card p-5">
-            <h3 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
-              <ScanLine size={16} className="text-primary" /> Scan QR Code
-            </h3>
-
-            {!scanning && !result && !error && (
-              <div className="flex flex-col items-center py-10 gap-4">
-                <div className="w-20 h-20 rounded-2xl bg-primary/10 flex items-center justify-center">
-                  <ScanLine size={36} className="text-primary" />
-                </div>
-                <p className="text-sm text-muted-foreground text-center max-w-xs">
-                  Scan the member's event QR code to check them in
-                </p>
-                <Button onClick={() => { setScanning(true); setScanKey(k => k + 1); }} className="gap-2">
-                  <ScanLine size={15} /> Start Scanning
-                </Button>
-              </div>
-            )}
-
-            {scanning && !processing && (
-              <div className="space-y-3">
-                <div className="relative rounded-lg overflow-hidden border border-border">
-                  <ScannerLoader scanKey={scanKey} onScan={handleScan} />
-                  {/* Scanner overlay frame */}
-                  <div className="absolute inset-0 pointer-events-none">
-                    <div className="absolute inset-8 border-2 border-primary/50 rounded-xl" />
-                    <div className="absolute top-8 left-8 w-6 h-6 border-t-3 border-l-3 border-primary rounded-tl-lg" />
-                    <div className="absolute top-8 right-8 w-6 h-6 border-t-3 border-r-3 border-primary rounded-tr-lg" />
-                    <div className="absolute bottom-8 left-8 w-6 h-6 border-b-3 border-l-3 border-primary rounded-bl-lg" />
-                    <div className="absolute bottom-8 right-8 w-6 h-6 border-b-3 border-r-3 border-primary rounded-br-lg" />
-                  </div>
-                </div>
-                <p className="text-xs text-muted-foreground text-center">Point camera at the member's event QR code</p>
-                <Button variant="outline" size="sm" className="w-full" onClick={() => setScanning(false)}>Cancel</Button>
-              </div>
-            )}
-
-            {processing && (
-              <div className="flex flex-col items-center py-10 gap-3">
-                <div className="w-12 h-12 rounded-full border-4 border-primary/30 border-t-primary animate-spin" />
-                <p className="text-sm text-muted-foreground">Checking in…</p>
-              </div>
-            )}
-
-            {/* Success Result */}
-            {result && !error && (
-              <div className={`rounded-xl border-2 p-5 space-y-3 ${result.alreadyCheckedIn ? 'border-amber-300 bg-amber-50' : 'border-green-300 bg-green-50'}`}>
-                <div className="flex items-center gap-2">
-                  {result.alreadyCheckedIn ? (
-                    <AlertTriangle size={20} className="text-amber-600" />
-                  ) : (
-                    <CheckCircle2 size={20} className="text-green-600" />
-                  )}
-                  <span className="font-bold text-sm">
-                    {result.alreadyCheckedIn ? 'Already Checked In' : 'Checked In Successfully!'}
-                  </span>
-                </div>
-                <div className="space-y-1.5 text-sm">
-                  <InfoRow label="Name" value={result.fullName} />
-                  <InfoRow label="Event" value={result.eventTitle} />
-                  <InfoRow label="Phone" value={result.phone || '—'} />
-                  <InfoRow label="People" value={String(result.numberOfPeople)} />
-                  {result.companionNames && (
-                    <div className="pt-1">
-                      <span className="text-muted-foreground text-xs">Companions</span>
-                      <div className="mt-0.5 space-y-0.5">
-                        {result.companionNames.split('\n').filter((n: string) => n.trim()).map((name: string, i: number) => (
-                          <div key={i} className="flex items-center gap-1.5 text-xs font-medium text-foreground">
-                            <span className="w-4 h-4 rounded-full bg-primary/10 text-primary flex items-center justify-center text-[10px] font-bold">{i + 1}</span>
-                            {name.trim()}
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                  <InfoRow label="Entry Pass" value={result.entryPassId} />
-                </div>
-                <Button onClick={resetScanner} className="w-full gap-2 mt-2">
-                  <RotateCcw size={14} /> Scan Next
-                </Button>
-              </div>
-            )}
-
-            {/* Error */}
-            {error && (
-              <div className="rounded-xl border-2 border-destructive/30 bg-destructive/5 p-5 space-y-3">
-                <div className="flex items-center gap-2">
-                  <XCircle size={20} className="text-destructive" />
-                  <span className="font-bold text-sm text-destructive">Check-in Failed</span>
-                </div>
-                <p className="text-sm text-muted-foreground">{error}</p>
-                <Button onClick={resetScanner} variant="outline" className="w-full gap-2">
-                  <RotateCcw size={14} /> Try Again
-                </Button>
-              </div>
-            )}
+          {/* Mode toggle */}
+          <div className="flex rounded-lg border border-border bg-muted/30 p-1 gap-1">
+            <button onClick={() => { setCheckinMode('qr'); resetState(); }}
+              className={`flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors ${checkinMode === 'qr' ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>
+              <ScanLine size={15} /> QR Code
+            </button>
+            <button onClick={() => { setCheckinMode('phone'); resetState(); setScanning(false); }}
+              className={`flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors ${checkinMode === 'phone' ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>
+              <Phone size={15} /> Phone Number
+            </button>
           </div>
+
+          {/* QR Scanner */}
+          {checkinMode === 'qr' && (
+            <div className="rounded-xl border border-border bg-card p-5">
+              <h3 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
+                <ScanLine size={16} className="text-primary" /> Scan QR Code
+              </h3>
+
+              {!scanning && !result && !error && (
+                <div className="flex flex-col items-center py-10 gap-4">
+                  <div className="w-20 h-20 rounded-2xl bg-primary/10 flex items-center justify-center">
+                    <ScanLine size={36} className="text-primary" />
+                  </div>
+                  <p className="text-sm text-muted-foreground text-center max-w-xs">
+                    Scan the member's event QR code to check them in
+                  </p>
+                  <Button onClick={() => { setScanning(true); setScanKey(k => k + 1); }} className="gap-2">
+                    <ScanLine size={15} /> Start Scanning
+                  </Button>
+                </div>
+              )}
+
+              {scanning && !processing && (
+                <div className="space-y-3">
+                  <div className="relative rounded-lg overflow-hidden border border-border">
+                    <ScannerLoader scanKey={scanKey} onScan={handleScan} />
+                    <div className="absolute inset-0 pointer-events-none">
+                      <div className="absolute inset-8 border-2 border-primary/50 rounded-xl" />
+                      <div className="absolute top-8 left-8 w-6 h-6 border-t-3 border-l-3 border-primary rounded-tl-lg" />
+                      <div className="absolute top-8 right-8 w-6 h-6 border-t-3 border-r-3 border-primary rounded-tr-lg" />
+                      <div className="absolute bottom-8 left-8 w-6 h-6 border-b-3 border-l-3 border-primary rounded-bl-lg" />
+                      <div className="absolute bottom-8 right-8 w-6 h-6 border-b-3 border-r-3 border-primary rounded-br-lg" />
+                    </div>
+                  </div>
+                  <p className="text-xs text-muted-foreground text-center">Point camera at the member's event QR code</p>
+                  <Button variant="outline" size="sm" className="w-full" onClick={() => setScanning(false)}>Cancel</Button>
+                </div>
+              )}
+
+              {checkinMode === 'qr' && processing && <ProcessingSpinner />}
+              {checkinMode === 'qr' && result && !error && <CheckInResult result={result} onNext={resetScanner} />}
+              {checkinMode === 'qr' && error && <CheckInError error={error} onRetry={resetScanner} />}
+            </div>
+          )}
+
+          {/* Phone Check-in */}
+          {checkinMode === 'phone' && (
+            <div className="rounded-xl border border-border bg-card p-5">
+              <h3 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
+                <Phone size={16} className="text-primary" /> Check-in by Phone
+              </h3>
+
+              {!result && !error && (
+                <div className="space-y-4">
+                  <p className="text-xs text-muted-foreground">Enter the registrant's phone number and select the event to check them in.</p>
+                  <div>
+                    <label className="text-xs font-medium text-muted-foreground mb-1.5 block">Event *</label>
+                    <Select value={phoneEventId} onValueChange={setPhoneEventId}>
+                      <SelectTrigger><SelectValue placeholder="Select event" /></SelectTrigger>
+                      <SelectContent>
+                        {phoneEvents.map(e => <SelectItem key={e.id} value={e.id}>{e.eventTitle}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <label className="text-xs font-medium text-muted-foreground mb-1.5 block">Phone Number *</label>
+                    <Input placeholder="+91 98765 43210" value={phoneNumber} onChange={e => setPhoneNumber(e.target.value)} type="tel" />
+                  </div>
+                  <Button className="w-full gap-2" onClick={handlePhoneCheckin} disabled={processing || !phoneNumber.trim() || !phoneEventId}>
+                    {processing ? 'Checking in…' : <><CheckCircle2 size={15} /> Check In</>}
+                  </Button>
+                </div>
+              )}
+
+              {checkinMode === 'phone' && processing && !result && !error && <ProcessingSpinner />}
+              {checkinMode === 'phone' && result && !error && <CheckInResult result={result} onNext={resetPhone} />}
+              {checkinMode === 'phone' && error && <CheckInError error={error} onRetry={resetPhone} />}
+            </div>
+          )}
         </div>
 
         {/* Check-in Log */}
@@ -250,7 +252,7 @@ function CheckInScanner({ checkedInLog, setCheckedInLog }: { checkedInLog: Check
             <div className="text-center py-12 text-muted-foreground">
               <Users size={32} className="mx-auto mb-2 opacity-30" />
               <p className="text-sm">No check-ins yet this session.</p>
-              <p className="text-xs mt-1">Scanned members will appear here.</p>
+              <p className="text-xs mt-1">Use QR scan or phone number to check in.</p>
             </div>
           ) : (
             <div className="space-y-2 max-h-[400px] overflow-y-auto">
@@ -270,7 +272,8 @@ function CheckInScanner({ checkedInLog, setCheckedInLog }: { checkedInLog: Check
                     )}
                   </div>
                   {entry.companionNames && (
-                    <p className="text-xs text-muted-foreground mt-0.5">👥 {entry.companionNames.split('\n').filter(n => n.trim()).join(', ')}</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">👥 {entry.companionNames.split('
+').filter(n => n.trim()).join(', ')}</p>
                   )}
                   {entry.alreadyCheckedIn && (
                     <span className="text-xs text-amber-600 font-medium mt-1 block">⚠ Was already checked in</span>
@@ -281,6 +284,61 @@ function CheckInScanner({ checkedInLog, setCheckedInLog }: { checkedInLog: Check
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+function ProcessingSpinner() {
+  return (
+    <div className="flex flex-col items-center py-10 gap-3">
+      <div className="w-12 h-12 rounded-full border-4 border-primary/30 border-t-primary animate-spin" />
+      <p className="text-sm text-muted-foreground">Checking in…</p>
+    </div>
+  );
+}
+
+function CheckInResult({ result, onNext }: { result: EraCheckInParticipantOutputType['registration']; onNext: () => void }) {
+  return (
+    <div className={`rounded-xl border-2 p-5 space-y-3 mt-4 ${result.alreadyCheckedIn ? 'border-amber-300 bg-amber-50' : 'border-green-300 bg-green-50'}`}>
+      <div className="flex items-center gap-2">
+        {result.alreadyCheckedIn ? <AlertTriangle size={20} className="text-amber-600" /> : <CheckCircle2 size={20} className="text-green-600" />}
+        <span className="font-bold text-sm">{result.alreadyCheckedIn ? 'Already Checked In' : 'Checked In Successfully!'}</span>
+      </div>
+      <div className="space-y-1.5 text-sm">
+        <InfoRow label="Name" value={result.fullName} />
+        <InfoRow label="Event" value={result.eventTitle} />
+        <InfoRow label="Phone" value={result.phone || '—'} />
+        <InfoRow label="People" value={String(result.numberOfPeople)} />
+        {result.companionNames && (
+          <div className="pt-1">
+            <span className="text-muted-foreground text-xs">Companions</span>
+            <div className="mt-0.5 space-y-0.5">
+              {result.companionNames.split('
+').filter((n: string) => n.trim()).map((name: string, i: number) => (
+                <div key={i} className="flex items-center gap-1.5 text-xs font-medium text-foreground">
+                  <span className="w-4 h-4 rounded-full bg-primary/10 text-primary flex items-center justify-center text-[10px] font-bold">{i + 1}</span>
+                  {name.trim()}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+        <InfoRow label="Entry Pass" value={result.entryPassId} />
+      </div>
+      <Button onClick={onNext} className="w-full gap-2 mt-2"><RotateCcw size={14} /> Next</Button>
+    </div>
+  );
+}
+
+function CheckInError({ error, onRetry }: { error: string; onRetry: () => void }) {
+  return (
+    <div className="rounded-xl border-2 border-destructive/30 bg-destructive/5 p-5 space-y-3 mt-4">
+      <div className="flex items-center gap-2">
+        <XCircle size={20} className="text-destructive" />
+        <span className="font-bold text-sm text-destructive">Check-in Failed</span>
+      </div>
+      <p className="text-sm text-muted-foreground">{error}</p>
+      <Button onClick={onRetry} variant="outline" className="w-full gap-2"><RotateCcw size={14} /> Try Again</Button>
     </div>
   );
 }
@@ -485,7 +543,7 @@ function RegistrationManager({ isAdmin }: { isAdmin: boolean }) {
                   </td>
                   <td className="px-4 py-3 text-right">
                     <div className="flex gap-1 justify-end flex-wrap">
-                      {(r.status === 'Approved' || r.status === 'Checked In') && (
+                      {isAdmin && (r.status === 'Approved' || r.status === 'Checked In') && (
                         <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={() => setQrReg(r)}>
                           <QrCode size={11} /> QR
                         </Button>
