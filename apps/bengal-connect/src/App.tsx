@@ -20,7 +20,7 @@ import MySubmissionsPage from '@/pages/MySubmissionsPage';
 import CustomPageView from '@/pages/CustomPageView';
 import PageBackground from '@/components/PageBackground';
 import BirthdayOverlay from '@/components/BirthdayOverlay';
-import { getBirthdayData, getMyProfile, verifyAndApproveMember, getNavConfig } from 'zite-endpoints-sdk';
+import { getBirthdayData, getMyProfile, verifyAndApproveMember, getNavConfig, cleanupOldMessages } from 'zite-endpoints-sdk';
 import type { GetNavConfigOutputType } from 'zite-endpoints-sdk';
 import { Button } from '@/components/ui/button';
 
@@ -123,6 +123,11 @@ function AppContent() {
     if (isLoading) return;
     getNavConfig({}).then(setNavConfig).catch(() => {});
   }, [isLoading, user]);
+
+  // Run chat cleanup once on app load — deletes messages & mentions older than 14 days
+  useEffect(() => {
+    cleanupOldMessages({}).catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (isLoading) return;
