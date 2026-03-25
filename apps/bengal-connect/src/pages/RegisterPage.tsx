@@ -81,7 +81,7 @@ export default function RegisterPage() {
           <p className="text-muted-foreground mb-2 text-lg">Thank you for registering!</p>
           <p className="text-muted-foreground mb-8">Your application is under review. We'll get back to you soon.</p>
           <Button asChild>
-            <Link to="https://chat.whatsapp.com/DnYncXCuudVCAqbPXXW83i?mode=gi_t" className="flex items-center gap-1">
+            <Link to="https://chat.whatsapp.com/DnYncXCuudVCAqbPXXW83i?mode=gi_t" className="font-bold flex items-center gap-0">
               <span>Join our Bongo Buddies</span><img
                 src="https://uploads.zite.com/orgid-525266/zite-uploads/7leyc5rnts/R70axAleAmKXkYBT24rLKU2fF54VqdsK_WhatsApp_logo_on_transparent_background.png"
                 alt="Join Bongo Buddies Group"
