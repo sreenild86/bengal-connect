@@ -48,6 +48,7 @@ function RegistrationManager({ isAdmin }: { isAdmin: boolean }) {
   const [updating, setUpdating] = useState<string | null>(null);
   const [deletingReg, setDeletingReg] = useState<Reg | null>(null);
   const [exporting, setExporting] = useState(false);
+  const [initialLoaded, setInitialLoaded] = useState(false);
 
   const load = useCallback(async (eventId?: string) => {
     setLoading(true);
@@ -55,9 +56,21 @@ function RegistrationManager({ isAdmin }: { isAdmin: boolean }) {
       const res = await eraGetEventRegistrations({ eventId: eventId && eventId !== 'all' ? eventId : undefined });
       setEvents(res.events);
       setRegistrations(res.registrations);
+
+      // On first load, auto-select the last event if available
+      if (!initialLoaded) {
+        setInitialLoaded(true);
+        if (res.events.length > 0) {
+          const lastEvent = res.events[res.events.length - 1];
+          setSelectedEventId(lastEvent.id);
+          // Re-fetch filtered for that event
+          const filtered = await eraGetEventRegistrations({ eventId: lastEvent.id });
+          setRegistrations(filtered.registrations);
+        }
+      }
     } catch { toast.error('Failed to load'); }
     finally { setLoading(false); }
-  }, []);
+  }, [initialLoaded]);
 
   useEffect(() => { load(); }, [load]);
 
