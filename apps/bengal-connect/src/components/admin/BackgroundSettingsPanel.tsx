@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
-import { ImageIcon, Upload, Trash2, Globe, Home, CalendarDays, Megaphone, Image, UserPlus } from 'lucide-react';
+import { ImageIcon, Upload, Trash2, Globe, Home, CalendarDays, Megaphone, Image, UserPlus, GalleryHorizontal } from 'lucide-react';
 import { toast } from 'sonner';
 import { uploadFile } from 'zite-file-upload-sdk';
 import type { PageBackgrounds, PageBgConfig } from '@/components/PageBackground';
@@ -19,6 +19,7 @@ const PAGES: { key: keyof PageBackgrounds; label: string; icon: React.ReactNode;
   { key: 'events', label: 'Events', icon: <CalendarDays size={16} />, description: 'Events listing & detail pages' },
   { key: 'announcements', label: 'Announcements', icon: <Megaphone size={16} />, description: 'Announcements page' },
   { key: 'media', label: 'Media', icon: <Image size={16} />, description: 'Media gallery page' },
+  { key: 'gallery', label: 'Gallery', icon: <GalleryHorizontal size={16} />, description: 'Photo & video gallery flipbook page' },
   { key: 'register', label: 'Register', icon: <UserPlus size={16} />, description: 'Member registration page' },
 ];
 
