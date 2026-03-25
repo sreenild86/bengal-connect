@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "generatedAt": "2026-06-15T10:44:07.911Z",
+  "generatedAt": "2026-06-15T10:53:34.751Z",
   "integrations": {
     "bengali-community": {
       "idMappings": {
@@ -29,7 +29,8 @@
           "YouTubeVideos": "thMmoVJCKi5",
           "AdminActivityLog": "twtqaQPcCgx",
           "NdaAgreements": "tk22YxWrYjS",
-          "ErrorLogs": "tdZchVjtpoX"
+          "ErrorLogs": "tdZchVjtpoX",
+          "ContactRequests": "t1PMwnxLkLj"
         },
         "fields": {
           "Users": {
@@ -266,6 +267,17 @@
             "httpStatus": "fk2Xi1ZrbpS",
             "occurredAt": "frvyjRT2FGJ",
             "userAgent": "f627uWY8kcK"
+          },
+          "ContactRequests": {
+            "requesterName": "fgB2xHsujU1",
+            "requesterEmail": "ffj5R9mjq4v",
+            "targetMemberName": "fcrKPyadsfP",
+            "targetMemberId": "fpudZEk4RHR",
+            "targetProfession": "f2wAR18135A",
+            "reason": "fpZWHtZbSu4",
+            "status": "fr4dMo9qcjg",
+            "adminNotes": "fvd8BW4rDZ2",
+            "requestedAt": "fkjp88V56Z2"
           }
         }
       }

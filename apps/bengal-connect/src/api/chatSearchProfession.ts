@@ -1,0 +1,42 @@
+import { z } from 'zod';
+import { createEndpoint, Members, ZiteError } from 'zite-integrations-backend-sdk';
+
+export default createEndpoint({
+  authenticated: true,
+  description: 'Search approved members by profession — returns names only, no contact info',
+  inputSchema: z.object({
+    query: z.string().min(1).max(100),
+  }),
+  outputSchema: z.object({
+    members: z.array(z.object({
+      id: z.string(),
+      fullName: z.string(),
+      profession: z.string(),
+    })),
+  }),
+  execute: async ({ input, context }) => {
+    // Only approved members (non-admin) can use this
+    const userRole = context.user.role ?? '';
+    if (userRole !== 'Member' && userRole !== 'Admin' && userRole !== 'Super Admin') {
+      throw new ZiteError({ code: 'FORBIDDEN', message: 'Members only' });
+    }
+
+    const q = input.query.trim();
+    const { records } = await Members.findAll({
+      filters: { status: 'Approved', profession: { contains: q } },
+      limit: 20,
+      fields: ['fullName', 'profession', 'email'],
+    });
+
+    // Exclude the requester themselves
+    const filtered = records.filter(m => m.email?.toLowerCase() !== context.user.email.toLowerCase());
+
+    return {
+      members: filtered.map(m => ({
+        id: m.id,
+        fullName: m.fullName ?? '—',
+        profession: m.profession ?? '—',
+      })),
+    };
+  },
+});

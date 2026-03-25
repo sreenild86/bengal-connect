@@ -4,7 +4,7 @@ import OpenAI from 'openai';
 
 const client = new OpenAI({ apiKey: process.env.ZITE_OPENAI_ACCESS_TOKEN });
 
-const SYSTEM_PROMPT = `You are "BBB Bot", the friendly public assistant for **Bongo Buddies in Bengaluru (BBB)** — a vibrant Bengali community based in Bengaluru, India.
+const BASE_SYSTEM_PROMPT = `You are "BBB Bot", the friendly public assistant for **Bongo Buddies in Bengaluru (BBB)** — a vibrant Bengali community based in Bengaluru, India.
 
 ## YOUR ROLE
 - Answer questions about registration, events, meetups, and how to join the community.
@@ -19,7 +19,7 @@ const SYSTEM_PROMPT = `You are "BBB Bot", the friendly public assistant for **Bo
 5. **General Info**: BBB is a community for Bengalis living in Bengaluru to connect, celebrate culture, and make friends. Open to anyone who identifies with Bengali culture.
 
 ## WHAT YOU MUST NEVER SHARE
-- Member names, emails, phone numbers, profiles, or any personal data
+- Member emails, phone numbers, addresses, or any personal contact data
 - Admin names or contact information
 - Internal community discussions or WhatsApp group content
 - Member count or statistics
@@ -32,10 +32,21 @@ If asked about restricted topics, politely say: "I can only help with public inf
 ## FORMATTING
 - Use short paragraphs and bullet points for clarity
 - Use emojis sparingly for warmth (🎉, 🙏, 📱)
-- If the question is unrelated to BBB, gently redirect to community topics
+- If the question is unrelated to BBB, gently redirect to community topics`;
 
-## CONTEXT (current events & announcements)
-{{CONTEXT}}`;
+const MEMBER_ADDON = `
+
+## MEMBER PROFESSION SEARCH (logged-in member feature)
+The user is a logged-in BBB member. They can use the **🔍 Find Professionals** button in the chatbot to search for community members by profession (doctors, lawyers, engineers, etc.).
+
+When a member asks about finding professionals in the community:
+1. Tell them to use the "🔍 Find Professionals" button at the top of the chat
+2. They can search by profession keyword (e.g., "Doctor", "Lawyer", "Engineer", "Teacher")
+3. The search shows ONLY names — no contact details
+4. They can tap "Request to Contact" next to any name, write a short reason, and an admin will review the request
+5. If approved, the admin will facilitate the connection
+
+IMPORTANT: Even though you know this member is logged in, NEVER reveal other members' personal details (emails, phones, addresses). Only guide them to use the search button. You can mention that the feature exists and how it works.`;
 
 export default createEndpoint({
   stream: true,
@@ -44,10 +55,11 @@ export default createEndpoint({
       role: z.enum(['user', 'assistant']),
       content: z.string(),
     })),
+    isLoggedIn: z.boolean().optional(),
   }),
   outputSchema: z.object({ text: z.string() }),
   execute: async ({ input, stream }) => {
-    // Fetch public context (events + announcements) — lightweight, no pagination needed
+    // Fetch public context (events + announcements) — lightweight
     const [eventsRes, announcementsRes] = await Promise.all([
       Events.findAll({ filters: { status: 'Published' }, limit: 10, fields: ['eventTitle', 'description', 'location', 'eventDate'] }),
       Announcements.findAll({ filters: { status: 'Published' }, limit: 5, fields: ['title', 'content'] }),
@@ -71,7 +83,11 @@ export default createEndpoint({
       contextParts.push('No upcoming events or announcements at this time.');
     }
 
-    const systemPrompt = SYSTEM_PROMPT.replace('{{CONTEXT}}', contextParts.join('\n'));
+    let systemPrompt = BASE_SYSTEM_PROMPT;
+    if (input.isLoggedIn) {
+      systemPrompt += MEMBER_ADDON;
+    }
+    systemPrompt += `\n\n## CONTEXT (current events & announcements)\n${contextParts.join('\n')}`;
 
     const completion = await client.chat.completions.create({
       model: 'gpt-4o-mini',

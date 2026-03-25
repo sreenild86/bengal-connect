@@ -33,6 +33,7 @@ import ChatSummaryPanel from '@/components/admin/ChatSummaryPanel';
 import RoleManagementPanel from '@/components/admin/RoleManagementPanel';
 import PageAccessPanel from '@/components/admin/PageAccessPanel';
 import YoutubeVideosAdminPanel from '@/components/admin/YoutubeVideosAdminPanel';
+import ContactRequestsPanel from '@/components/admin/ContactRequestsPanel';
 
 type AdminData = AdminGetAllOutputType;
 type Slide = AdminGetSlidesOutputType['slides'][0];
@@ -57,6 +58,7 @@ const TAB_OPTIONS = [
   { value: 'roles', label: '🎭 Roles' },
   { value: 'pages', label: '📄 Page Access' },
   { value: 'youtube', label: '▶️ YouTube Videos' },
+  { value: 'contact-requests', label: '📨 Contact Requests' },
 ];
 
 export default function AdminPage() {
@@ -334,6 +336,15 @@ export default function AdminPage() {
             <p className="text-sm text-muted-foreground">Manage community YouTube videos shown on the home page below the carousel.</p>
           </div>
           <YoutubeVideosAdminPanel />
+        </TabsContent>
+
+        {/* Contact Requests */}
+        <TabsContent value="contact-requests">
+          <div className="mb-4">
+            <h2 className="text-lg font-semibold">Contact Requests</h2>
+            <p className="text-sm text-muted-foreground">Members can request permission to connect with professionals in the community. Review and approve or reject requests here.</p>
+          </div>
+          <ContactRequestsPanel />
         </TabsContent>
 
         {/* Live Streaming */}
