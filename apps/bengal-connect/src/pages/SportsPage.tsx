@@ -245,12 +245,20 @@ function RegistrationDialog({ tournament: t, onClose, onSuccess }: {
     if (!level) { toast.error('Please select your level'); return; }
     setUploading(true);
     try {
-      const { fileUrl } = await uploadFile({ data: file, filename: file.name });
+      let fileUrl: string;
+      try {
+        const result = await uploadFile({ data: file, filename: file.name });
+        fileUrl = result.fileUrl;
+      } catch (uploadErr: any) {
+        toast.error(uploadErr?.message || 'Payment screenshot upload failed. Please try again.');
+        return;
+      }
       await joinTournament({ tournamentId: t.id, paymentScreenshotUrl: fileUrl, playingPosition: playingPosition.trim(), level });
       toast.success('Registration submitted! Your payment will be reviewed by the organiser.');
       onSuccess();
     } catch (e: any) {
-      toast.error(e.message || 'Failed to register');
+      const msg = e?.message || e?.error?.message || (typeof e === 'string' ? e : '');
+      toast.error(msg || 'Registration failed. Please check your profile is approved and try again.');
     } finally {
       setUploading(false);
     }
