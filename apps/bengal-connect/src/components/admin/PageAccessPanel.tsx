@@ -294,6 +294,7 @@ function FieldManagerDialog({ page, onClose, onRefresh }: { page: PageConfig; on
 // ─── Custom Page Form Dialog ──────────────────────────────────────────────────
 
 const LAYOUTS = [
+  { value: 'member_directory', label: 'Member Directory', desc: 'Members list + content panel', icon: '👥' },
   { value: 'default',    label: 'Default',     desc: 'Single column, centered', icon: '▭' },
   { value: 'two_column', label: 'Two Column',   desc: 'Side-by-side fields', icon: '⊟' },
   { value: 'card_grid',  label: 'Card Grid',    desc: 'Each field in a card', icon: '⊞' },

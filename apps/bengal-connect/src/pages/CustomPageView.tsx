@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from 'zite-auth-sdk';
-import { getCustomPage, submitCustomPageForm, getPageUploads } from 'zite-endpoints-sdk';
-import type { GetCustomPageOutputType, GetPageUploadsOutputType } from 'zite-endpoints-sdk';
+import { getCustomPage, submitCustomPageForm, getPageUploads, getPageMembers, getPageMemberContent } from 'zite-endpoints-sdk';
+import type { GetCustomPageOutputType, GetPageUploadsOutputType, GetPageMembersOutputType, GetPageMemberContentOutputType } from 'zite-endpoints-sdk';
 import { uploadFile } from 'zite-file-upload-sdk';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,8 +10,10 @@ import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
-import { CheckCircle2, Lock, LogIn, Music, Video, Upload, X, FileAudio, FileVideo, Users } from 'lucide-react';
+import { CheckCircle2, Lock, LogIn, Music, Video, Upload, X, FileAudio, FileVideo, Users, Search, ChevronRight, MapPin, Briefcase, ArrowLeft, Heart, UserCircle2, Plus } from 'lucide-react';
 
 type PageData = GetCustomPageOutputType;
 type Field = PageData['fields'][0];
@@ -314,6 +316,332 @@ function FormFields({ fields, responses, onChange, layout }: {
   );
 }
 
+// ── Member Directory Layout ───────────────────────────────────────────────────
+type PageMember = GetPageMembersOutputType['members'][0];
+type MemberContent = GetPageMemberContentOutputType;
+
+function initials(name: string) {
+  return name.split(' ').map(n => n[0]).filter(Boolean).join('').slice(0, 2).toUpperCase();
+}
+
+function MemberCard({ member, selected, onClick }: { member: PageMember; selected: boolean; onClick: () => void }) {
+  return (
+    <button onClick={onClick}
+      className={`w-full flex items-center gap-3 px-3 py-3 text-left rounded-xl transition-colors ${selected ? 'bg-primary text-primary-foreground' : 'hover:bg-muted/60'}`}>
+      <Avatar className="w-10 h-10 shrink-0">
+        <AvatarImage src={member.profilePhotoUrl} alt={member.fullName} className="object-cover" />
+        <AvatarFallback className={`text-sm font-semibold ${selected ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-primary/10 text-primary'}`}>
+          {initials(member.fullName)}
+        </AvatarFallback>
+      </Avatar>
+      <div className="min-w-0 flex-1">
+        <p className={`font-medium text-sm truncate ${selected ? 'text-primary-foreground' : ''}`}>{member.fullName}</p>
+        {member.profession && <p className={`text-xs truncate mt-0.5 ${selected ? 'text-primary-foreground/70' : 'text-muted-foreground'}`}>{member.profession}</p>}
+        {member.customRoles.length > 0 && (
+          <div className="flex gap-1 mt-1 flex-wrap">
+            {member.customRoles.map(r => (
+              <span key={r} className={`text-[10px] px-1.5 py-0.5 rounded-full font-medium ${selected ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-primary/10 text-primary'}`}>{r}</span>
+            ))}
+          </div>
+        )}
+      </div>
+      <ChevronRight size={14} className={selected ? 'text-primary-foreground/50 shrink-0' : 'text-muted-foreground/30 shrink-0'} />
+    </button>
+  );
+}
+
+function MemberContentPanel({ slug, member, pageId, fields, currentUserEmail, onSubmitted, onBack }: {
+  slug: string;
+  member: PageMember;
+  pageId: string;
+  fields: Field[];
+  currentUserEmail?: string;
+  onSubmitted: () => void;
+  onBack?: () => void;
+}) {
+  const [content, setContent] = useState<MemberContent | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [showForm, setShowForm] = useState(false);
+  const [responses, setResponses] = useState<Record<string, string>>({});
+  const [submitting, setSubmitting] = useState(false);
+  const isSelf = member.email === currentUserEmail;
+
+  useEffect(() => {
+    setLoading(true);
+    setContent(null);
+    setShowForm(false);
+    getPageMemberContent({ slug, memberId: member.id })
+      .then(d => { setContent(d); if (isSelf && d.submissions.length === 0) setShowForm(true); })
+      .catch(() => {})
+      .finally(() => setLoading(false));
+    const init: Record<string, string> = {};
+    fields.forEach(f => { init[f.fieldKey] = f.fieldType === 'checkbox' ? 'false' : ''; });
+    setResponses(init);
+  }, [member.id, slug]);
+
+  const handleSubmit = async () => {
+    const missing = fields.filter(f => f.required && f.fieldType !== 'checkbox' && !['Upload Audio/Video', 'upload_audio_video'].includes(f.fieldType) && !responses[f.fieldKey]?.trim());
+    if (missing.length > 0) { toast.error(`Fill in: ${missing.map(f => f.fieldLabel).join(', ')}`); return; }
+    setSubmitting(true);
+    try {
+      await submitCustomPageForm({ pageId, pageName: member.fullName, responses });
+      toast.success('Submitted!');
+      setShowForm(false);
+      onSubmitted();
+      const d = await getPageMemberContent({ slug, memberId: member.id });
+      setContent(d);
+    } catch { toast.error('Failed to submit'); }
+    finally { setSubmitting(false); }
+  };
+
+  const AUDIO_EXTS = ['mp3', 'wav', 'ogg', 'm4a', 'aac', 'flac'];
+  const VIDEO_EXTS = ['mp4', 'webm', 'mov', 'avi', 'mkv'];
+  const getFileType = (url: string) => {
+    const ext = url.split('.').pop()?.toLowerCase().split('?')[0] ?? '';
+    if (AUDIO_EXTS.includes(ext)) return 'audio';
+    if (VIDEO_EXTS.includes(ext)) return 'video';
+    return 'other';
+  };
+
+  return (
+    <div className="h-full overflow-y-auto">
+      {onBack && (
+        <div className="sticky top-0 z-10 bg-background/90 backdrop-blur-sm border-b border-border px-4 py-3 md:hidden">
+          <Button variant="ghost" size="sm" onClick={onBack} className="gap-1.5 -ml-1"><ArrowLeft size={16} />Back</Button>
+        </div>
+      )}
+      <div className="p-5 md:p-7 space-y-5 max-w-lg mx-auto">
+        {/* Profile header */}
+        <div className="flex flex-col items-center text-center gap-3 pb-5 border-b border-border">
+          <Avatar className="w-20 h-20 ring-4 ring-primary/20 shadow-md">
+            <AvatarImage src={member.profilePhotoUrl} alt={member.fullName} className="object-cover" />
+            <AvatarFallback className="text-2xl font-bold bg-primary/10 text-primary">{initials(member.fullName)}</AvatarFallback>
+          </Avatar>
+          <div>
+            <h2 className="text-xl font-bold leading-tight">{member.fullName}
+              {isSelf && <span className="ml-2 text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full font-semibold align-middle">You</span>}
+            </h2>
+            {member.profession && <p className="text-muted-foreground text-sm mt-1 flex items-center justify-center gap-1.5"><Briefcase size={13} />{member.profession}</p>}
+            {member.customRoles.length > 0 && (
+              <div className="flex gap-1.5 mt-2 flex-wrap justify-center">
+                {member.customRoles.map(r => <span key={r} className="text-xs bg-primary/10 text-primary px-2.5 py-1 rounded-full font-medium">{r}</span>)}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {loading && <div className="space-y-3">{[...Array(3)].map((_, i) => <Skeleton key={i} className="h-16 rounded-xl" />)}</div>}
+
+        {!loading && content && (
+          <>
+            {/* Profile details */}
+            {(content.member?.hometown || content.member?.neighborhood) && (
+              <div className="rounded-xl border border-border bg-card px-4 py-3 flex items-start gap-3">
+                <MapPin size={15} className="text-primary mt-0.5 shrink-0" />
+                <div>
+                  {content.member.hometown && <p className="text-sm">{content.member.hometown}</p>}
+                  {content.member.neighborhood && <p className="text-xs text-muted-foreground">{content.member.neighborhood}</p>}
+                </div>
+              </div>
+            )}
+            {content.member?.aboutMe && (
+              <div className="rounded-xl border border-border bg-card px-4 py-3.5">
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">About</p>
+                <p className="text-sm leading-relaxed whitespace-pre-line">{content.member.aboutMe}</p>
+              </div>
+            )}
+            {(content.member?.interests ?? []).length > 0 && (
+              <div className="rounded-xl border border-border bg-card px-4 py-3.5">
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2.5 flex items-center gap-1.5"><Heart size={11} />Interests</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {(content.member?.interests ?? []).map(i => <Badge key={i} variant="secondary" className="text-xs">{i}</Badge>)}
+                </div>
+              </div>
+            )}
+
+            {/* Submissions */}
+            {content.submissions.length > 0 && (
+              <div className="space-y-3">
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Submissions ({content.submissions.length})</p>
+                {content.submissions.map(sub => (
+                  <div key={sub.id} className="rounded-xl border border-border bg-card p-4 space-y-3">
+                    <p className="text-[10px] text-muted-foreground">{sub.submittedAt ? new Date(sub.submittedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : ''}</p>
+                    {sub.fields.map(f => {
+                      const ft = getFileType(f.value);
+                      return (
+                        <div key={f.fieldKey}>
+                          <p className="text-xs font-semibold text-muted-foreground mb-1">{f.fieldLabel}</p>
+                          {ft === 'audio' ? (
+                            <audio controls src={f.value} className="w-full" style={{ height: 36 }} />
+                          ) : ft === 'video' ? (
+                            <video controls src={f.value} className="w-full rounded-lg max-h-48" />
+                          ) : f.value.startsWith('http') ? (
+                            <a href={f.value} target="_blank" rel="noreferrer" className="text-xs text-primary underline break-all">{f.value.split('/').pop()?.split('?')[0]}</a>
+                          ) : (
+                            <p className="text-sm">{f.value}</p>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {content.submissions.length === 0 && !isSelf && (
+              <div className="text-center py-8 text-muted-foreground">
+                <UserCircle2 size={36} className="mx-auto mb-2 opacity-30" />
+                <p className="text-sm">No submissions yet from {member.fullName.split(' ')[0]}</p>
+              </div>
+            )}
+
+            {/* Self: add/update form */}
+            {isSelf && (
+              <div className="pt-2">
+                {!showForm ? (
+                  <Button variant="outline" className="w-full gap-2" onClick={() => setShowForm(true)}>
+                    <Plus size={14} />{content.submissions.length > 0 ? 'Add Another Submission' : 'Add Your Submission'}
+                  </Button>
+                ) : (
+                  <div className="rounded-xl border border-primary/30 bg-primary/5 p-4 space-y-4">
+                    <p className="text-sm font-semibold text-primary">Your Submission</p>
+                    {fields.map(field => (
+                      <div key={field.id}>
+                        {field.fieldType !== 'checkbox' && (
+                          <label className="block text-xs font-semibold mb-1.5">{field.fieldLabel}{field.required && <span className="text-destructive ml-1">*</span>}</label>
+                        )}
+                        <FieldRenderer field={field} value={responses[field.fieldKey] ?? ''} onChange={v => setResponses(p => ({ ...p, [field.fieldKey]: v }))} />
+                      </div>
+                    ))}
+                    <div className="flex gap-2">
+                      <Button className="flex-1" onClick={handleSubmit} disabled={submitting}>{submitting ? 'Submitting…' : 'Submit'}</Button>
+                      <Button variant="outline" onClick={() => setShowForm(false)}>Cancel</Button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function MemberDirectoryLayoutWrapper({ slug, page, fields, user, loginWithRedirect }: {
+  slug: string;
+  page: NonNullable<GetCustomPageOutputType['page']>;
+  fields: Field[];
+  user: { email: string; id: string } | undefined;
+  loginWithRedirect: (opts?: { redirectUrl?: string }) => void;
+}) {
+  const [members, setMembers] = useState<PageMember[]>([]);
+  const [pageId, setPageId] = useState('');
+  const [loadingMembers, setLoadingMembers] = useState(true);
+  const [selectedMember, setSelectedMember] = useState<PageMember | null>(null);
+  const [mobileView, setMobileView] = useState<'list' | 'detail'>('list');
+  const [search, setSearch] = useState('');
+  const theme = detectTheme(page.pageName);
+
+  const loadMembers = (s: string) => {
+    setLoadingMembers(true);
+    getPageMembers({ slug: s })
+      .then(d => { setMembers(d.members); setPageId(d.pageId); })
+      .catch(() => {})
+      .finally(() => setLoadingMembers(false));
+  };
+
+  useEffect(() => { loadMembers(slug); }, [slug]);
+
+  const filtered = members.filter(m =>
+    !search || m.fullName.toLowerCase().includes(search.toLowerCase()) || m.profession.toLowerCase().includes(search.toLowerCase())
+  );
+
+  const handleSelect = (m: PageMember) => {
+    setSelectedMember(m);
+    setMobileView('detail');
+  };
+
+  const handleSubmitted = () => loadMembers(slug);
+
+  const listPanel = (
+    <div className="flex flex-col h-full min-h-0">
+      <div className="p-3 border-b border-border shrink-0">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search members…" className="pl-9 h-9 text-sm" />
+        </div>
+        <p className="text-[11px] text-muted-foreground mt-2 px-0.5">{filtered.length} member{filtered.length !== 1 ? 's' : ''}</p>
+      </div>
+      <div className="flex-1 overflow-y-auto p-2">
+        {loadingMembers ? (
+          <div className="space-y-1">{[...Array(6)].map((_, i) => (
+            <div key={i} className="flex items-center gap-3 px-3 py-2.5"><Skeleton className="w-10 h-10 rounded-full shrink-0" /><div className="flex-1 space-y-1.5"><Skeleton className="h-3.5 w-3/4" /><Skeleton className="h-3 w-1/2" /></div></div>
+          ))}</div>
+        ) : filtered.length === 0 ? (
+          <div className="text-center py-12 text-muted-foreground"><Users size={28} className="mx-auto mb-2 opacity-30" /><p className="text-sm">No members found</p></div>
+        ) : filtered.map(m => (
+          <MemberCard key={m.id} member={m} selected={selectedMember?.id === m.id} onClick={() => handleSelect(m)} />
+        ))}
+      </div>
+    </div>
+  );
+
+  const detailPanel = selectedMember ? (
+    <MemberContentPanel
+      slug={slug}
+      member={selectedMember}
+      pageId={pageId}
+      fields={fields}
+      currentUserEmail={user?.email}
+      onSubmitted={handleSubmitted}
+      onBack={() => setMobileView('list')}
+    />
+  ) : (
+    <div className="flex flex-col items-center justify-center h-full gap-4 text-center p-8">
+      <div className="w-20 h-20 rounded-full bg-muted flex items-center justify-center">
+        <UserCircle2 size={40} className="text-muted-foreground/30" />
+      </div>
+      <div>
+        <p className="font-medium">Select a member</p>
+        <p className="text-sm text-muted-foreground mt-1">Choose someone to view their content</p>
+      </div>
+      {!user && (
+        <Button size="sm" onClick={() => loginWithRedirect({ redirectUrl: window.location.href })}><LogIn size={13} className="mr-1.5" />Sign in to submit</Button>
+      )}
+    </div>
+  );
+
+  return (
+    <div className="flex flex-col" style={{ height: 'calc(100vh - 64px)' }}>
+      {/* Header */}
+      <div className="border-b border-border bg-card px-4 md:px-6 py-3 shrink-0" style={{ borderTop: `3px solid ${theme.patternColor}40` }}>
+        <div className="flex items-center gap-3 max-w-7xl mx-auto">
+          <div className="w-9 h-9 rounded-xl flex items-center justify-center text-lg shrink-0" style={{ background: theme.gradient }}>
+            {page.icon ?? theme.emoji}
+          </div>
+          <div className="min-w-0 flex-1">
+            <h1 className="text-base md:text-lg font-bold leading-tight truncate">{page.pageName}</h1>
+            {page.description && <p className="text-xs text-muted-foreground truncate hidden sm:block">{page.description}</p>}
+          </div>
+          {page.isPublic && <span className="text-xs px-2 py-1 rounded-full bg-primary/10 text-primary border border-primary/20 shrink-0">🌐 Public</span>}
+        </div>
+      </div>
+
+      {/* Mobile: stack list / detail */}
+      <div className="flex flex-col flex-1 min-h-0 md:hidden">
+        {mobileView === 'list' ? listPanel : detailPanel}
+      </div>
+
+      {/* Desktop: side-by-side */}
+      <div className="hidden md:flex flex-1 min-h-0 max-w-7xl mx-auto w-full">
+        <div className="w-72 lg:w-80 shrink-0 border-r border-border flex flex-col min-h-0">{listPanel}</div>
+        <div className="flex-1 min-w-0 bg-background overflow-hidden">{detailPanel}</div>
+      </div>
+    </div>
+  );
+}
+
 // ── Main Page ─────────────────────────────────────────────────────────────────
 export default function CustomPageView() {
   const { slug } = useParams<{ slug: string }>();
@@ -409,6 +737,12 @@ export default function CustomPageView() {
 
   const { page, fields } = pageData;
   const layout = page.layout ?? 'default';
+
+  // ── MEMBER DIRECTORY layout ──
+  if (layout === 'member_directory') {
+    return <MemberDirectoryLayoutWrapper slug={slug!} page={page} fields={fields} user={user} loginWithRedirect={loginWithRedirect} />;
+  }
+
   const theme = detectTheme(page.pageName);
   const patternSvg = getPatternSvg(theme);
 
