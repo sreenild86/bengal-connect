@@ -232,7 +232,7 @@ function CustomPageDialog({ initial, allRoles, onSave, onClose }: {
     finally { setSaving(false); }
   };
 
-  const roles = ['Admin', 'Member', ...allRoles.filter(r => r !== 'Admin' && r !== 'Member')];
+  const roles = ['Public', 'Admin', 'Member', ...allRoles.filter(r => r !== 'Admin' && r !== 'Member')];
 
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
@@ -275,7 +275,10 @@ function CustomPageDialog({ initial, allRoles, onSave, onClose }: {
                 </label>
               ))}
             </div>
-            <p className="text-xs text-muted-foreground mt-1.5">Admin always has access.</p>
+            <div className="text-xs text-muted-foreground mt-1.5 space-y-0.5">
+              <p>🌐 <strong>Public</strong> — everyone, including non-logged-in visitors</p>
+              <p>Admin always has access regardless.</p>
+            </div>
           </div>
           <div className="flex items-center gap-2">
             <Switch checked={active} onCheckedChange={setActive} />
@@ -293,10 +296,31 @@ function CustomPageDialog({ initial, allRoles, onSave, onClose }: {
 
 // ─── Page Visibility Tab ──────────────────────────────────────────────────────
 
+const ROLE_INFO: Record<string, { label: string; desc: string; color: string }> = {
+  Public:  { label: 'Public',  desc: 'Everyone (incl. non-logged-in)', color: 'bg-primary/10 text-primary border-primary/30' },
+  Member:  { label: 'Member',  desc: 'Logged-in members',              color: 'bg-muted text-foreground border-border' },
+};
+
+function RoleToggle({ role, checked, onChange }: { role: string; checked: boolean; onChange: () => void }) {
+  const info = ROLE_INFO[role];
+  return (
+    <button
+      onClick={onChange}
+      className={`text-xs px-3 py-1.5 rounded-lg border font-medium transition-all ${
+        checked
+          ? (info?.color ?? 'bg-primary/10 text-primary border-primary/30')
+          : 'bg-muted/20 text-muted-foreground border-border hover:bg-muted/50'
+      }`}
+    >
+      {checked ? '✓ ' : ''}{role}
+    </button>
+  );
+}
+
 function PageVisibilityTab({ configs, customRoles, onRefresh }: {
   configs: PageConfig[]; customRoles: string[]; onRefresh: () => void;
 }) {
-  const roles = ['Member', ...customRoles];
+  const roles = ['Public', 'Member', ...customRoles];
   const [localRoles, setLocalRoles] = useState<Record<string, string[]>>({});
   const [saving, setSaving] = useState(false);
 
@@ -330,15 +354,48 @@ function PageVisibilityTab({ configs, customRoles, onRefresh }: {
     finally { setSaving(false); }
   };
 
+  const getChecked = (slug: string) => localRoles[slug] ?? ['Admin', 'Member'];
+
   return (
     <div>
-      <p className="text-sm text-muted-foreground mb-4">Control which member roles can see each page. Admin always has access.</p>
-      <div className="rounded-xl border border-border overflow-hidden mb-4">
+      <p className="text-sm text-muted-foreground mb-1">Control which roles can see each page. <strong>Admin</strong> always has access.</p>
+      <div className="flex flex-wrap gap-3 text-xs text-muted-foreground mb-4">
+        <span className="flex items-center gap-1.5"><span className="inline-block w-3 h-3 rounded-full bg-primary/20 border border-primary/40" />Public = everyone including non-logged-in</span>
+        <span className="flex items-center gap-1.5"><span className="inline-block w-3 h-3 rounded-full bg-muted border border-border" />Member = logged-in members only</span>
+      </div>
+
+      {/* Mobile card layout */}
+      <div className="space-y-2 md:hidden mb-4">
+        {BUILTIN_PAGES.map(page => (
+          <div key={page.slug} className="rounded-xl border border-border bg-card p-3.5">
+            <div className="flex items-center gap-2.5 mb-3">
+              <span className="text-lg leading-none">{page.icon}</span>
+              <div className="min-w-0">
+                <p className="font-medium text-sm leading-tight">{page.name}</p>
+                <p className="text-xs text-muted-foreground">{page.path}</p>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {roles.map(r => (
+                <RoleToggle key={r} role={r} checked={getChecked(page.slug).includes(r)} onChange={() => toggle(page.slug, r)} />
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Desktop table layout */}
+      <div className="hidden md:block rounded-xl border border-border overflow-x-auto mb-4">
         <table className="w-full text-sm">
           <thead className="bg-muted/40">
             <tr>
               <th className="px-4 py-3 text-left font-medium text-muted-foreground">Page</th>
-              {roles.map(r => <th key={r} className="px-3 py-3 text-center font-medium text-muted-foreground min-w-[90px]">{r}</th>)}
+              {roles.map(r => (
+                <th key={r} className="px-3 py-3 text-center font-medium text-muted-foreground min-w-[100px]">
+                  <span>{r}</span>
+                  {ROLE_INFO[r] && <p className="text-[10px] font-normal text-muted-foreground/70 mt-0.5 whitespace-nowrap">{ROLE_INFO[r].desc}</p>}
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>
@@ -356,7 +413,7 @@ function PageVisibilityTab({ configs, customRoles, onRefresh }: {
                 {roles.map(r => (
                   <td key={r} className="px-3 py-3 text-center">
                     <Checkbox
-                      checked={(localRoles[page.slug] ?? ['Member']).includes(r)}
+                      checked={getChecked(page.slug).includes(r)}
                       onCheckedChange={() => toggle(page.slug, r)}
                     />
                   </td>
@@ -366,6 +423,7 @@ function PageVisibilityTab({ configs, customRoles, onRefresh }: {
           </tbody>
         </table>
       </div>
+
       <Button onClick={saveAll} disabled={saving}>{saving ? 'Saving…' : 'Save Visibility Settings'}</Button>
     </div>
   );

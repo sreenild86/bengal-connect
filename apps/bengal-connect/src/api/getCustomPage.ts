@@ -1,41 +1,44 @@
 import { z } from 'zod';
 import { createEndpoint, PageConfigs, PageFields, Members } from 'zite-integrations-backend-sdk';
 
+function parseRoles(raw?: string): string[] {
+  try { return JSON.parse(raw ?? '[]') as string[]; } catch { return []; }
+}
+
+const pageShape = z.object({
+  id: z.string(),
+  pageName: z.string(),
+  description: z.string().optional(),
+  icon: z.string().optional(),
+  allowedRoles: z.array(z.string()),
+  active: z.boolean(),
+  isPublic: z.boolean(),
+});
+
+const fieldShape = z.object({
+  id: z.string(),
+  fieldLabel: z.string(),
+  fieldKey: z.string(),
+  fieldType: z.string(),
+  placeholder: z.string().optional(),
+  options: z.array(z.string()),
+  required: z.boolean(),
+  sortOrder: z.number().optional(),
+});
+
 export default createEndpoint({
-  authenticated: true,
   inputSchema: z.object({ slug: z.string() }),
   outputSchema: z.object({
-    page: z.object({
-      id: z.string(),
-      pageName: z.string(),
-      description: z.string().optional(),
-      icon: z.string().optional(),
-      allowedRoles: z.array(z.string()),
-      active: z.boolean(),
-    }).nullable(),
-    fields: z.array(z.object({
-      id: z.string(),
-      fieldLabel: z.string(),
-      fieldKey: z.string(),
-      fieldType: z.string(),
-      placeholder: z.string().optional(),
-      options: z.array(z.string()),
-      required: z.boolean(),
-      sortOrder: z.number().optional(),
-    })),
+    page: pageShape.nullable(),
+    fields: z.array(fieldShape),
     hasAccess: z.boolean(),
   }),
   execute: async ({ input, context }) => {
     const pageResult = await PageConfigs.findOne({ filters: { slug: input.slug } });
     if (!pageResult || !pageResult.active) return { page: null, fields: [], hasAccess: false };
 
-    const allowedRoles: string[] = (() => { try { return JSON.parse(pageResult.allowedRoles ?? '[]') as string[]; } catch { return []; } })();
-
-    const member = await Members.findOne({ filters: { email: context.user.email } });
-    const userRoles = [context.user.role ?? 'Member'];
-    if (member?.customRole) userRoles.push(member.customRole);
-    // Admin always has access
-    const hasAccess = context.user.role === 'Admin' || allowedRoles.length === 0 || allowedRoles.some(r => userRoles.includes(r));
+    const allowedRoles = parseRoles(pageResult.allowedRoles);
+    const isPublic = allowedRoles.includes('Public');
 
     const page = {
       id: pageResult.id,
@@ -44,7 +47,21 @@ export default createEndpoint({
       icon: pageResult.icon,
       allowedRoles,
       active: pageResult.active ?? true,
+      isPublic,
     };
+
+    // Determine access
+    let hasAccess = isPublic; // Public pages are always accessible
+    if (!hasAccess && context.user) {
+      if (context.user.role === 'Admin') {
+        hasAccess = true;
+      } else {
+        const member = await Members.findOne({ filters: { email: context.user.email } });
+        const userRoles = [context.user.role ?? 'Member', 'Public'];
+        if (member?.customRole) userRoles.push(member.customRole);
+        hasAccess = allowedRoles.length === 0 || allowedRoles.some(r => userRoles.includes(r));
+      }
+    }
 
     if (!hasAccess) return { page, fields: [], hasAccess: false };
 

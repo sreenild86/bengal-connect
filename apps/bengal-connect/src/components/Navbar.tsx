@@ -33,6 +33,7 @@ export default function Navbar() {
   const [navConfig, setNavConfig] = useState<NavConfig | null>(null);
 
   useEffect(() => {
+    if (isLoading) return;
     if (user) {
       Promise.all([getMyProfile({}), getNavConfig({})]).then(([profile, nav]) => {
         setMemberStatus(profile.status);
@@ -47,9 +48,10 @@ export default function Navbar() {
     } else {
       setMemberStatus(undefined);
       setMemberFullName(undefined);
-      setNavConfig(null);
+      // Fetch nav config even for non-logged-in users to enforce public page visibility
+      getNavConfig({}).then(nav => setNavConfig(nav)).catch(() => {});
     }
-  }, [user]);
+  }, [user, isLoading]);
 
   const isApproved = memberStatus === 'Approved';
   const isAdmin = user?.role === 'Admin';

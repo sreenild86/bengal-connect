@@ -9,24 +9,23 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from 'sonner';
-import { CheckCircle2, Lock } from 'lucide-react';
+import { CheckCircle2, Lock, LogIn } from 'lucide-react';
 
 type PageData = GetCustomPageOutputType;
 type Field = PageData['fields'][0];
 
 function FieldRenderer({ field, value, onChange }: { field: Field; value: string; onChange: (v: string) => void }) {
-  const base = 'w-full';
   switch (field.fieldType) {
     case 'long_text':
-      return <Textarea className={base} placeholder={field.placeholder} value={value} onChange={e => onChange(e.target.value)} rows={4} />;
+      return <Textarea className="w-full" placeholder={field.placeholder} value={value} onChange={e => onChange(e.target.value)} rows={4} />;
     case 'number':
-      return <Input type="number" className={base} placeholder={field.placeholder} value={value} onChange={e => onChange(e.target.value)} />;
+      return <Input type="number" className="w-full" placeholder={field.placeholder} value={value} onChange={e => onChange(e.target.value)} />;
     case 'date':
-      return <Input type="date" className={base} value={value} onChange={e => onChange(e.target.value)} />;
+      return <Input type="date" className="w-full" value={value} onChange={e => onChange(e.target.value)} />;
     case 'email':
-      return <Input type="email" className={base} placeholder={field.placeholder ?? 'email@example.com'} value={value} onChange={e => onChange(e.target.value)} />;
+      return <Input type="email" className="w-full" placeholder={field.placeholder ?? 'email@example.com'} value={value} onChange={e => onChange(e.target.value)} />;
     case 'phone':
-      return <Input type="tel" className={base} placeholder={field.placeholder ?? '+91 00000 00000'} value={value} onChange={e => onChange(e.target.value)} />;
+      return <Input type="tel" className="w-full" placeholder={field.placeholder ?? '+91 00000 00000'} value={value} onChange={e => onChange(e.target.value)} />;
     case 'checkbox':
       return (
         <div className="flex items-center gap-2">
@@ -37,12 +36,12 @@ function FieldRenderer({ field, value, onChange }: { field: Field; value: string
     case 'dropdown':
       return (
         <Select value={value} onValueChange={onChange}>
-          <SelectTrigger className={base}><SelectValue placeholder={field.placeholder ?? 'Select an option…'} /></SelectTrigger>
+          <SelectTrigger className="w-full"><SelectValue placeholder={field.placeholder ?? 'Select an option…'} /></SelectTrigger>
           <SelectContent>{field.options.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent>
         </Select>
       );
     default:
-      return <Input className={base} placeholder={field.placeholder} value={value} onChange={e => onChange(e.target.value)} />;
+      return <Input className="w-full" placeholder={field.placeholder} value={value} onChange={e => onChange(e.target.value)} />;
   }
 }
 
@@ -56,12 +55,9 @@ export default function CustomPageView() {
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
+  // Fetch page data immediately — no auth required (public pages work without login)
   useEffect(() => {
-    if (!isLoading && !user) loginWithRedirect({ redirectUrl: window.location.href });
-  }, [isLoading, user, loginWithRedirect]);
-
-  useEffect(() => {
-    if (!slug || !user) return;
+    if (!slug) return;
     setLoading(true);
     getCustomPage({ slug }).then(d => {
       setPageData(d);
@@ -69,11 +65,17 @@ export default function CustomPageView() {
       d.fields.forEach(f => { init[f.fieldKey] = f.fieldType === 'checkbox' ? 'false' : ''; });
       setResponses(init);
     }).catch(() => toast.error('Failed to load page')).finally(() => setLoading(false));
-  }, [slug, user]);
+  }, [slug]);
 
-  if (isLoading || !user) return null;
+  // If page requires auth and user is not logged in, prompt login
+  useEffect(() => {
+    if (isLoading || !pageData || loading) return;
+    if (!pageData.hasAccess && !user && pageData.page) {
+      // Page exists but requires login — will show login prompt in UI (not auto-redirect)
+    }
+  }, [isLoading, user, pageData, loading]);
 
-  if (loading) {
+  if (loading || isLoading) {
     return (
       <div className="container mx-auto px-4 py-10 max-w-2xl space-y-4">
         <Skeleton className="h-10 w-48 rounded-xl" />
@@ -83,14 +85,43 @@ export default function CustomPageView() {
     );
   }
 
-  if (!pageData?.page || !pageData.hasAccess) {
+  // Page not found or inactive
+  if (!pageData?.page) {
+    return (
+      <div className="container mx-auto px-4 py-20 max-w-md text-center">
+        <Lock size={48} className="mx-auto mb-4 text-muted-foreground/40" />
+        <h1 className="text-xl font-bold mb-2">Page Not Found</h1>
+        <p className="text-muted-foreground text-sm mb-6">This page does not exist or is not active.</p>
+        <Button variant="outline" onClick={() => navigate('/')}>Go Home</Button>
+      </div>
+    );
+  }
+
+  // Page exists but user needs to log in
+  if (!pageData.hasAccess && !user) {
+    return (
+      <div className="container mx-auto px-4 py-20 max-w-md text-center">
+        <div className="rounded-full w-16 h-16 bg-primary/10 flex items-center justify-center mx-auto mb-4">
+          <LogIn size={28} className="text-primary" />
+        </div>
+        <h1 className="text-xl font-bold mb-2">Login Required</h1>
+        <p className="text-muted-foreground text-sm mb-6">
+          You need to sign in to access <strong>{pageData.page.pageName}</strong>.
+        </p>
+        <Button onClick={() => loginWithRedirect({ redirectUrl: window.location.href })}>
+          Sign In to Continue
+        </Button>
+      </div>
+    );
+  }
+
+  // Page exists but user doesn't have the right role
+  if (!pageData.hasAccess) {
     return (
       <div className="container mx-auto px-4 py-20 max-w-md text-center">
         <Lock size={48} className="mx-auto mb-4 text-muted-foreground/40" />
         <h1 className="text-xl font-bold mb-2">Access Restricted</h1>
-        <p className="text-muted-foreground text-sm mb-6">
-          {!pageData?.page ? 'This page does not exist or is not active.' : 'You don\'t have permission to view this page.'}
-        </p>
+        <p className="text-muted-foreground text-sm mb-6">You don't have permission to view this page.</p>
         <Button variant="outline" onClick={() => navigate('/')}>Go Home</Button>
       </div>
     );
@@ -105,7 +136,10 @@ export default function CustomPageView() {
         <h1 className="text-xl font-bold mb-2">Submitted!</h1>
         <p className="text-muted-foreground text-sm mb-6">Your response has been recorded. Thank you!</p>
         <div className="flex gap-3 justify-center">
-          <Button variant="outline" onClick={() => { setSubmitted(false); setResponses(Object.fromEntries(pageData.fields.map(f => [f.fieldKey, f.fieldType === 'checkbox' ? 'false' : '']))); }}>Submit Again</Button>
+          <Button variant="outline" onClick={() => {
+            setSubmitted(false);
+            setResponses(Object.fromEntries(pageData.fields.map(f => [f.fieldKey, f.fieldType === 'checkbox' ? 'false' : ''])));
+          }}>Submit Again</Button>
           <Button onClick={() => navigate('/')}>Go Home</Button>
         </div>
       </div>
@@ -115,7 +149,10 @@ export default function CustomPageView() {
   const { page, fields } = pageData;
 
   const handleSubmit = async () => {
-    // Validate required fields
+    if (!user) {
+      loginWithRedirect({ redirectUrl: window.location.href });
+      return;
+    }
     const missing = fields.filter(f => f.required && f.fieldType !== 'checkbox' && !responses[f.fieldKey]?.trim());
     if (missing.length > 0) { toast.error(`Please fill in: ${missing.map(f => f.fieldLabel).join(', ')}`); return; }
     setSubmitting(true);
@@ -128,12 +165,14 @@ export default function CustomPageView() {
 
   return (
     <div className="container mx-auto px-4 py-10 max-w-2xl">
-      {/* Header */}
       <div className="mb-8">
         {page.icon && <span className="text-4xl mb-3 block">{page.icon}</span>}
         <h1 className="text-3xl font-bold">{page.pageName}</h1>
-        {page.description && (
-          <p className="text-muted-foreground mt-2 text-base leading-relaxed">{page.description}</p>
+        {page.description && <p className="text-muted-foreground mt-2 text-base leading-relaxed">{page.description}</p>}
+        {page.isPublic && (
+          <span className="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full bg-primary/10 text-primary border border-primary/20 mt-3">
+            🌐 Public Page
+          </span>
         )}
       </div>
 
@@ -160,9 +199,19 @@ export default function CustomPageView() {
               </div>
             ))}
           </div>
-          <Button className="w-full" size="lg" onClick={handleSubmit} disabled={submitting}>
-            {submitting ? 'Submitting…' : 'Submit'}
-          </Button>
+
+          {!user ? (
+            <div className="rounded-xl border border-border bg-muted/30 p-4 text-center">
+              <p className="text-sm text-muted-foreground mb-3">You need to sign in to submit this form.</p>
+              <Button onClick={() => loginWithRedirect({ redirectUrl: window.location.href })}>
+                <LogIn size={14} className="mr-1.5" /> Sign In to Submit
+              </Button>
+            </div>
+          ) : (
+            <Button className="w-full" size="lg" onClick={handleSubmit} disabled={submitting}>
+              {submitting ? 'Submitting…' : 'Submit'}
+            </Button>
+          )}
         </div>
       )}
     </div>
