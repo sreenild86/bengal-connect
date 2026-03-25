@@ -9,6 +9,7 @@ export default createEndpoint({
     pageSize: z.number().int().min(1).max(100).optional(),
     severity: z.enum(['Error', 'Warning', 'Info']).optional(),
     search: z.string().max(200).optional(),
+    userEmail: z.string().max(200).optional(),
     sinceMinutesAgo: z.number().int().min(1).optional(),
   }),
   outputSchema: z.object({
@@ -28,6 +29,7 @@ export default createEndpoint({
     page: z.number(),
     pageSize: z.number(),
     totalPages: z.number(),
+    uniqueUsers: z.array(z.string()),
   }),
   execute: async ({ context, input }) => {
     if (context.user.role !== 'Super Admin') {
@@ -60,6 +62,13 @@ export default createEndpoint({
       filtered = filtered.filter(r => r.occurredAt && new Date(r.occurredAt).getTime() >= cutoff);
     }
 
+    // Filter by user email
+    if (input.userEmail === '__public__') {
+      filtered = filtered.filter(r => !r.userEmail || r.userEmail.trim() === '');
+    } else if (input.userEmail) {
+      filtered = filtered.filter(r => r.userEmail === input.userEmail);
+    }
+
     // Text search
     if (input.search) {
       const q = input.search.toLowerCase();
@@ -76,12 +85,19 @@ export default createEndpoint({
     const offset = (page - 1) * pageSize;
     const paged = filtered.slice(offset, offset + pageSize);
 
+    // Collect unique user emails from ALL records (before pagination) for the filter dropdown
+    const uniqueUsersSet = new Set<string>();
+    for (const r of records) {
+      if (r.userEmail && r.userEmail.trim()) uniqueUsersSet.add(r.userEmail);
+    }
+
     return {
       logs: paged,
       total,
       page,
       pageSize,
       totalPages,
+      uniqueUsers: Array.from(uniqueUsersSet).sort(),
     };
   },
 });
