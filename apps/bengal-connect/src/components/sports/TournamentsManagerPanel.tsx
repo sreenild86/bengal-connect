@@ -36,14 +36,14 @@ export default function TournamentsManagerPanel({ isAdmin = false }: { isAdmin?:
   const currentYear = new Date().getFullYear();
   const [selectedYear, setSelectedYear] = useState(String(currentYear));
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const [s, t] = await Promise.all([getSports({}), getTournaments({ includeAll: true })]);
       setSports(s.sports);
       setTournaments(t.tournaments);
     } catch { toast.error('Failed to load'); }
-    finally { setLoading(false); }
+    finally { if (!silent) setLoading(false); }
   }, []);
 
   useEffect(() => { load(); }, [load]);
@@ -145,7 +145,7 @@ export default function TournamentsManagerPanel({ isAdmin = false }: { isAdmin?:
                     isAdmin={isAdmin}
                     onEdit={() => setEditing(t)}
                     onDelete={() => setDeleting(t)}
-                    onRefresh={load}
+                    onRefresh={() => load(true)}
                   />
                 ))}
               </div>
@@ -211,6 +211,10 @@ function TournamentCard({ tournament: t, sports, isAdmin, onEdit, onDelete, onRe
 
   const handleRefresh = () => {
     loadDetails();
+  };
+
+  const handleRefreshWithParent = () => {
+    loadDetails();
     onRefresh();
   };
 
@@ -258,7 +262,7 @@ function TournamentCard({ tournament: t, sports, isAdmin, onEdit, onDelete, onRe
                 <TabsTrigger value="fixtures" className="gap-1.5 text-xs"><Swords size={12} /> Fixtures ({details?.fixtures.length ?? 0})</TabsTrigger>
               </TabsList>
               <TabsContent value="participants">
-                <ParticipantsTab participants={participants} tournamentId={t.id} isAdmin={isAdmin} onRefresh={handleRefresh} />
+                <ParticipantsTab participants={participants} tournamentId={t.id} isAdmin={isAdmin} onRefresh={handleRefreshWithParent} />
               </TabsContent>
               <TabsContent value="teams">
                 <TeamsTab teams={details?.teams ?? []} tournamentId={t.id} participants={participants.filter(p => p.status === 'Approved')} onRefresh={handleRefresh} />
