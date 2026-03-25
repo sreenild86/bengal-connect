@@ -60,7 +60,6 @@ export default function Navbar() {
               <DropdownMenuContent align="end">
                 {user.role === 'Admin' && <DropdownMenuItem asChild><Link to="/admin">Admin Panel</Link></DropdownMenuItem>}
                 {user.role === 'Admin' && <DropdownMenuItem asChild><Link to="/admin/telemetry">Telemetry</Link></DropdownMenuItem>}
-                {user.role === 'Admin' && <DropdownMenuItem asChild><Link to="/admin/telemetry">Telemetry</Link></DropdownMenuItem>}
                 <DropdownMenuItem onClick={() => logout()}>Sign Out</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
