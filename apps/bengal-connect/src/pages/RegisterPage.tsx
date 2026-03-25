@@ -23,6 +23,12 @@ function validateIndianPhone(v: string) {
   return INDIAN_PHONE_REGEX.test(v.replace(/[\s\-().]/g, ''));
 }
 
+// ── Shared section definitions (mirrors ProfilePage exactly) ──────────────────
+export const PERSONAL_KEYS = ['fullName', 'email', 'phone', 'dateOfBirth'];
+export const ABOUT_KEYS    = ['aboutMe', 'profession', 'interests'];
+export const LOCATION_KEYS = ['hometown', 'neighborhoodInBengaluru'];
+export const ALL_KNOWN_KEYS = [...PERSONAL_KEYS, ...ABOUT_KEYS, ...LOCATION_KEYS];
+
 /* ─── Condition evaluation ─── */
 interface FieldCondition {
   fieldKey: string;
@@ -206,11 +212,54 @@ function FieldRenderer({
   );
 }
 
+/* ─── Section card ─── */
+function SectionCard({ title, description, fields, strValues, arrValues, onStr, onArr, members, isEmailLocked, phoneError, onPhoneChange }: {
+  title: string; description?: string;
+  fields: FormField[]; strValues: Record<string, string>; arrValues: Record<string, string[]>;
+  onStr: (key: string, v: string) => void; onArr: (key: string, v: string[]) => void;
+  members: ApprovedMember[]; isEmailLocked: boolean;
+  phoneError: string; onPhoneChange: (v: string) => void;
+}) {
+  const visibleFields = fields.filter(f => isFieldVisible(f, strValues, arrValues));
+  if (!visibleFields.length) return null;
+  return (
+    <Card>
+      <CardHeader className="pb-3">
+        <CardTitle className="text-base">{title}</CardTitle>
+        {description && <CardDescription>{description}</CardDescription>}
+      </CardHeader>
+      <CardContent className="space-y-5">
+        {visibleFields.map(field => {
+          const key = field.fieldKey ?? field.id;
+          const isConditional = !!(field as any).condition;
+          return (
+            <div key={field.id}
+              className={isConditional ? 'pl-4 border-l-2 border-primary/30 bg-muted/20 rounded-r-lg py-3 pr-3 -ml-1' : ''}>
+              <FieldRenderer
+                field={field}
+                strValue={strValues[key] ?? ''}
+                arrValue={arrValues[key] ?? []}
+                onStr={v => onStr(key, v)}
+                onArr={v => onArr(key, v)}
+                members={members}
+                isEmailLocked={isEmailLocked}
+                phoneError={key === 'phone' ? phoneError : ''}
+                onPhoneChange={key === 'phone' ? onPhoneChange : undefined}
+              />
+            </div>
+          );
+        })}
+      </CardContent>
+    </Card>
+  );
+}
+
 function RegisterSkeleton() {
   return (
     <div className="container mx-auto px-4 py-10 max-w-2xl space-y-4">
       <Skeleton className="h-8 w-52" /><Skeleton className="h-4 w-80" />
-      <Skeleton className="h-96 rounded-xl" />
+      <Skeleton className="h-52 rounded-xl" /><Skeleton className="h-48 rounded-xl" />
+      <Skeleton className="h-36 rounded-xl" /><Skeleton className="h-10 rounded-xl" />
     </div>
   );
 }
@@ -276,10 +325,12 @@ export default function RegisterPage() {
     }).catch(() => {});
   }, [user, navigate, setStr, setArr]);
 
-  // All fields sorted by sortOrder — renders in order so dependent fields always follow their triggers
-  const sortedFields = [...allFields].sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99));
-
-  const CORE_KEYS = ['fullName', 'email', 'phone', 'dateOfBirth', 'profession', 'hometown', 'neighborhoodInBengaluru', 'aboutMe', 'interests'];
+  // Partition fields into the 4 shared sections (by sortOrder within each group)
+  const sorted = [...allFields].sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99));
+  const personalFields = sorted.filter(f => f.fieldKey && PERSONAL_KEYS.includes(f.fieldKey));
+  const aboutFields    = sorted.filter(f => f.fieldKey && ABOUT_KEYS.includes(f.fieldKey));
+  const locationFields = sorted.filter(f => f.fieldKey && LOCATION_KEYS.includes(f.fieldKey));
+  const extraFields    = sorted.filter(f => !f.fieldKey || !ALL_KNOWN_KEYS.includes(f.fieldKey));
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -417,49 +468,49 @@ export default function RegisterPage() {
     </div>
   );
 
+  const sectionProps = {
+    strValues, arrValues, onStr: setStr, onArr: setArr,
+    members: approvedMembers, isEmailLocked: !!user,
+    phoneError, onPhoneChange: handlePhoneChange,
+  };
+
   return (
     <div className="container mx-auto px-4 py-10 max-w-2xl">
       <div className="mb-8">
         <h1 className="text-3xl font-bold mb-1">Join Bongo Buddies</h1>
         <p className="text-muted-foreground">
-          {user ? 'Complete your profile to finish setting up your membership.' : "Fill in your details below. You'll verify your email after submitting to activate your account."}
+          {user
+            ? 'Complete your profile to finish setting up your membership.'
+            : "Fill in your details below. You'll verify your email after submitting to activate your account."}
         </p>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Registration Form</CardTitle>
-            <CardDescription>Fields marked with <span className="text-destructive">*</span> are required.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            {sortedFields.map(field => {
-              if (!isFieldVisible(field, strValues, arrValues)) return null;
-              const key = field.fieldKey ?? field.id;
-              const isConditional = !!(field as any).condition;
-              return (
-                <div
-                  key={field.id}
-                  className={isConditional
-                    ? 'pl-4 border-l-2 border-primary/30 bg-muted/20 rounded-r-lg py-3 pr-3 -ml-1'
-                    : ''}
-                >
-                  <FieldRenderer
-                    field={field}
-                    strValue={strValues[key] ?? ''}
-                    arrValue={arrValues[key] ?? []}
-                    onStr={v => setStr(key, v)}
-                    onArr={v => setArr(key, v)}
-                    members={approvedMembers}
-                    isEmailLocked={!!user}
-                    phoneError={key === 'phone' ? phoneError : ''}
-                    onPhoneChange={key === 'phone' ? handlePhoneChange : undefined}
-                  />
-                </div>
-              );
-            })}
-          </CardContent>
-        </Card>
+        <SectionCard
+          title="Personal Details"
+          description="Fields marked with * are required."
+          fields={personalFields}
+          {...sectionProps}
+        />
+        <SectionCard
+          title="About You"
+          description="Tell the community about yourself and what you do."
+          fields={aboutFields}
+          {...sectionProps}
+        />
+        <SectionCard
+          title="Location"
+          description="Where are you from and where do you live now?"
+          fields={locationFields}
+          {...sectionProps}
+        />
+        {extraFields.length > 0 && (
+          <SectionCard
+            title="Additional Information"
+            fields={extraFields}
+            {...sectionProps}
+          />
+        )}
 
         <Button type="submit" className="w-full" size="lg" disabled={submitting || !!phoneError}>
           {submitting ? 'Submitting…' : submitLabel}

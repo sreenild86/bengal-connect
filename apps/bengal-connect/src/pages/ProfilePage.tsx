@@ -21,7 +21,13 @@ type Profile = GetMyProfileOutputType;
 type FormField = GetFormFieldsOutputType['fields'][0];
 type ApprovedMember = GetApprovedMemberNamesOutputType['members'][0];
 
-// Fields locked after registration — shown disabled
+// ── Shared section definitions (mirrors RegisterPage exactly) ─────────────────
+const PERSONAL_KEYS  = ['fullName', 'email', 'phone', 'dateOfBirth'];
+const ABOUT_KEYS     = ['aboutMe', 'profession', 'interests'];
+const LOCATION_KEYS  = ['hometown', 'neighborhoodInBengaluru'];
+const ALL_KNOWN_KEYS = [...PERSONAL_KEYS, ...ABOUT_KEYS, ...LOCATION_KEYS];
+
+// Fields locked after registration
 const LOCKED_KEYS = ['fullName', 'email', 'phone', 'dateOfBirth', 'hometown'];
 
 /* ─── Condition evaluation ─── */
@@ -59,11 +65,6 @@ function isFieldVisible(field: FormField, strValues: Record<string, string>, arr
   return evaluateCondition(parseCondition((field as any).condition), strValues, arrValues);
 }
 
-// Section groupings — matching RegisterPage
-const BASIC_INFO_KEYS  = ['fullName', 'email', 'phone', 'dateOfBirth', 'profession'];
-const LOCATION_KEYS    = ['hometown', 'neighborhoodInBengaluru'];
-const ABOUT_KEYS       = ['aboutMe', 'interests'];
-
 function ProfileSkeleton() {
   return (
     <div className="container mx-auto px-4 py-10 max-w-2xl">
@@ -73,16 +74,16 @@ function ProfileSkeleton() {
       </div>
       <div className="space-y-4">
         <Skeleton className="h-20 rounded-xl" />
-        <Skeleton className="h-64 rounded-xl" />
-        <Skeleton className="h-32 rounded-xl" />
+        <Skeleton className="h-52 rounded-xl" />
         <Skeleton className="h-48 rounded-xl" />
+        <Skeleton className="h-36 rounded-xl" />
         <Skeleton className="h-10 rounded-xl" />
       </div>
     </div>
   );
 }
 
-/* ─── Field renderers (same as RegisterPage) ─── */
+/* ─── Field renderers ─── */
 
 function RadioField({ field, value, onChange, disabled }: { field: FormField; value: string; onChange: (v: string) => void; disabled?: boolean }) {
   const opts = (field.options ?? '').split(',').map(o => o.trim()).filter(Boolean);
@@ -225,29 +226,39 @@ function FieldRenderer({
   );
 }
 
+/* ─── Section card ─── */
 function SectionCard({ title, description, fields, strValues, arrValues, onStr, onArr, members, lockedKeys }: {
   title: string; description?: string;
   fields: FormField[]; strValues: Record<string, string>; arrValues: Record<string, string[]>;
   onStr: (key: string, v: string) => void; onArr: (key: string, v: string[]) => void;
   members: ApprovedMember[]; lockedKeys: string[];
 }) {
-  // Filter out fields whose conditions are not met
   const visibleFields = fields.filter(f => isFieldVisible(f, strValues, arrValues));
   if (!visibleFields.length) return null;
   return (
     <Card>
-      <CardHeader>
+      <CardHeader className="pb-3">
         <CardTitle className="text-base">{title}</CardTitle>
         {description && <CardDescription>{description}</CardDescription>}
       </CardHeader>
       <CardContent className="space-y-5">
         {visibleFields.map(field => {
           const key = field.fieldKey ?? field.id;
+          const isLocked = lockedKeys.includes(key);
+          const isConditional = !!(field as any).condition;
           return (
-            <FieldRenderer key={field.id} field={field}
-              strValue={strValues[key] ?? ''} arrValue={arrValues[key] ?? []}
-              onStr={v => onStr(key, v)} onArr={v => onArr(key, v)}
-              members={members} isLocked={lockedKeys.includes(key)} />
+            <div key={field.id}
+              className={isConditional ? 'pl-4 border-l-2 border-primary/30 bg-muted/20 rounded-r-lg py-3 pr-3 -ml-1' : ''}>
+              <FieldRenderer
+                field={field}
+                strValue={strValues[key] ?? ''}
+                arrValue={arrValues[key] ?? []}
+                onStr={v => onStr(key, v)}
+                onArr={v => onArr(key, v)}
+                members={members}
+                isLocked={isLocked}
+              />
+            </div>
           );
         })}
       </CardContent>
@@ -266,7 +277,6 @@ export default function ProfilePage() {
   const [uploading, setUploading] = useState(false);
   const [photoUrl, setPhotoUrl] = useState('');
 
-  // Dynamic field values
   const [strValues, setStrValues] = useState<Record<string, string>>({});
   const [arrValues, setArrValues] = useState<Record<string, string[]>>({});
 
@@ -294,7 +304,6 @@ export default function ProfilePage() {
       setAllFields(formRes.fields);
       setPhotoUrl(p.profilePhotoUrl ?? '');
 
-      // Seed str values from core profile fields
       const initStr: Record<string, string> = {
         fullName: p.fullName ?? '',
         email: p.email ?? user.email,
@@ -306,7 +315,6 @@ export default function ProfilePage() {
         aboutMe: p.aboutMe ?? '',
       };
 
-      // Seed custom fields
       if (p.customFields) {
         Object.entries(p.customFields).forEach(([k, v]) => { initStr[k] = v; });
       }
@@ -314,7 +322,6 @@ export default function ProfilePage() {
       setStrValues(initStr);
       setArrValues({ interests: p.interests ?? [] });
 
-      // Load member picker data if needed
       if (formRes.fields.some(f => f.fieldType === 'Member Multi Select')) {
         getApprovedMemberNames({}).then(r => setApprovedMembers(r.members)).catch(() => {});
       }
@@ -341,14 +348,12 @@ export default function ProfilePage() {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    // Collect custom (non-core) field values — skip hidden conditional fields
-    const coreKeys = new Set([...BASIC_INFO_KEYS, ...LOCATION_KEYS, ...ABOUT_KEYS, 'email']);
     const customFields: Record<string, string> = {};
     for (const field of allFields) {
       if (field.isCore) continue;
       if (!isFieldVisible(field, strValues, arrValues)) continue;
       const key = field.fieldKey ?? '';
-      if (!key || coreKeys.has(key)) continue;
+      if (!key || ALL_KNOWN_KEYS.includes(key)) continue;
       const isMulti = field.fieldType === 'Multi Select' || field.fieldType === 'Member Multi Select';
       const val = isMulti ? (arrValues[key] ?? []).join(', ') : (strValues[key] ?? '');
       if (val) customFields[key] = val;
@@ -377,15 +382,12 @@ export default function ProfilePage() {
   if (authLoading || loading) return <ProfileSkeleton />;
   if (!user) return <ProfileSkeleton />;
 
-  // Partition fields into sections (same logic as RegisterPage)
+  // Partition fields into the 4 shared sections (by sortOrder within each group)
   const sorted = [...allFields].sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99));
-  const basicFields    = sorted.filter(f => f.fieldKey && BASIC_INFO_KEYS.includes(f.fieldKey));
-  const locationFields = sorted.filter(f => f.fieldKey && LOCATION_KEYS.includes(f.fieldKey));
+  const personalFields = sorted.filter(f => f.fieldKey && PERSONAL_KEYS.includes(f.fieldKey));
   const aboutFields    = sorted.filter(f => f.fieldKey && ABOUT_KEYS.includes(f.fieldKey));
-  const extraFields    = sorted.filter(f =>
-    !f.isCore ||
-    (f.fieldKey && !BASIC_INFO_KEYS.includes(f.fieldKey) && !LOCATION_KEYS.includes(f.fieldKey) && !ABOUT_KEYS.includes(f.fieldKey))
-  );
+  const locationFields = sorted.filter(f => f.fieldKey && LOCATION_KEYS.includes(f.fieldKey));
+  const extraFields    = sorted.filter(f => !f.fieldKey || !ALL_KNOWN_KEYS.includes(f.fieldKey));
 
   const sectionProps = { strValues, arrValues, onStr: setStr, onArr: setArr, members: approvedMembers, lockedKeys: LOCKED_KEYS };
 
@@ -461,11 +463,32 @@ export default function ProfilePage() {
           </CardContent>
         </Card>
 
-        {/* Dynamic sections — same fields as Registration */}
-        <SectionCard title="Basic Information" description="Fields marked with * are locked after registration." fields={basicFields} {...sectionProps} />
-        <SectionCard title="Location" fields={locationFields} {...sectionProps} />
-        <SectionCard title="About You" description="These can be updated anytime." fields={aboutFields} {...sectionProps} />
-        {extraFields.length > 0 && <SectionCard title="Additional Information" fields={extraFields} {...sectionProps} />}
+        {/* ── Sections (identical structure to RegisterPage) ── */}
+        <SectionCard
+          title="Personal Details"
+          description="These fields are locked after registration."
+          fields={personalFields}
+          {...sectionProps}
+        />
+        <SectionCard
+          title="About You"
+          description="Tell the community about yourself and what you do."
+          fields={aboutFields}
+          {...sectionProps}
+        />
+        <SectionCard
+          title="Location"
+          description="Where are you from and where do you live now?"
+          fields={locationFields}
+          {...sectionProps}
+        />
+        {extraFields.length > 0 && (
+          <SectionCard
+            title="Additional Information"
+            fields={extraFields}
+            {...sectionProps}
+          />
+        )}
 
         <Button type="submit" className="w-full" size="lg" disabled={saving}>
           {saving ? 'Saving…' : 'Save Profile'}
