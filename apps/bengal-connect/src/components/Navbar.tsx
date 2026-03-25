@@ -54,43 +54,46 @@ export default function Navbar() {
             </>}
         </nav>
 
-        <div className="hidden md:flex items-center gap-2">
-          {!isLoading && !user && <Button size="sm" onClick={() => loginWithRedirect()}>Sign In</Button>}
-          {user && <div className="flex flex-col sm:flex-row gap-1 justify-center pt-2">
-              <Link to="https://chat.whatsapp.com/DnYncXCuudVCAqbPXXW83i?mode=gi_t" className="font-bold flex items-center gap-1">
-                  <img
-                    src="https://uploads.zite.com/orgid-525266/zite-uploads/7leyc5rnts/R70axAleAmKXkYBT24rLKU2fF54VqdsK_WhatsApp_logo_on_transparent_background.png"
-                    alt="WhatsApp"
-                    className="w-12 h-12 object-contain"
-                  />
-                </Link>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="outline" size="sm">{user.firstName ?? user.email}</Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem asChild><Link to="/profile">My Profile</Link></DropdownMenuItem>
-                    {user.role === 'Admin' && <DropdownMenuItem asChild><Link to="/admin">Admin Panel</Link></DropdownMenuItem>}
-                    {user.role === 'Admin' && <DropdownMenuItem asChild><Link to="/admin/telemetry">Telemetry</Link></DropdownMenuItem>}
-                    <DropdownMenuItem onClick={() => logout()}>Sign Out</DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-            </div>
-            }
-        </div>
+        {/* Right side: WhatsApp icon (all screens) + desktop user menu + mobile hamburger */}
+        <div className="flex items-center gap-2">
+          {/* WhatsApp icon — always visible for logged-in users */}
+          {user && (
+            <Link to="https://chat.whatsapp.com/DnYncXCuudVCAqbPXXW83i?mode=gi_t" target="_blank" rel="noopener noreferrer">
+              <img
+                src="https://uploads.zite.com/orgid-525266/zite-uploads/7leyc5rnts/R70axAleAmKXkYBT24rLKU2fF54VqdsK_WhatsApp_logo_on_transparent_background.png"
+                alt="WhatsApp"
+                className="w-10 h-10 object-contain"
+              />
+            </Link>
+          )}
 
-        {/* Mobile */}
-        <button className="md:hidden" onClick={() => setOpen(!open)}>
-          {open ? <X size={22} /> : <Menu size={22} />}
-        </button>
+          {/* Desktop: Sign In / User dropdown */}
+          <div className="hidden md:flex items-center gap-2">
+            {!isLoading && !user && <Button size="sm" onClick={() => loginWithRedirect()}>Sign In</Button>}
+            {user && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" size="sm">{user.firstName ?? user.email}</Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem asChild><Link to="/profile">My Profile</Link></DropdownMenuItem>
+                  {user.role === 'Admin' && <DropdownMenuItem asChild><Link to="/admin">Admin Panel</Link></DropdownMenuItem>}
+                  {user.role === 'Admin' && <DropdownMenuItem asChild><Link to="/admin/telemetry">Telemetry</Link></DropdownMenuItem>}
+                  <DropdownMenuItem onClick={() => logout()}>Sign Out</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+          </div>
+
+          {/* Mobile hamburger */}
+          <button className="md:hidden" onClick={() => setOpen(!open)}>
+            {open ? <X size={22} /> : <Menu size={22} />}
+          </button>
+        </div>
       </div>
 
       {open && <div className="md:hidden border-t border-border bg-background px-4 py-4 flex flex-col gap-3">
           {navLinks.map(link => <Link key={link.to} to={link.to} onClick={() => setOpen(false)} className="text-sm font-medium text-muted-foreground hover:text-primary">{link.label}</Link>)}
-          {user && <Link to="https://chat.whatsapp.com/DnYncXCuudVCAqbPXXW83i?mode=gi_t" onClick={() => setOpen(false)} className="flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-primary">
-              <img src="https://uploads.zite.com/orgid-525266/zite-uploads/7leyc5rnts/R70axAleAmKXkYBT24rLKU2fF54VqdsK_WhatsApp_logo_on_transparent_background.png" alt="WhatsApp" className="w-6 h-6 object-contain" />
-              Join WhatsApp Group
-            </Link>}
           {user && <Link to="/profile" onClick={() => setOpen(false)} className="text-sm font-medium text-muted-foreground hover:text-primary">My Profile</Link>}
           {user?.role === 'Admin' && <Link to="/admin" onClick={() => setOpen(false)} className="text-sm font-medium text-muted-foreground hover:text-primary">Admin</Link>}
           {!isLoading && !user && <Button size="sm" onClick={() => loginWithRedirect()}>Sign In</Button>}
