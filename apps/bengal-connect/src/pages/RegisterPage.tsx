@@ -28,6 +28,41 @@ const BASIC_INFO_KEYS  = ['fullName', 'email', 'phone', 'dateOfBirth', 'professi
 const LOCATION_KEYS    = ['hometown', 'neighborhoodInBengaluru'];
 const ABOUT_KEYS       = ['aboutMe', 'interests'];
 
+/* ─── Condition evaluation ─── */
+interface FieldCondition {
+  fieldKey: string;
+  operator: 'equals' | 'not_equals' | 'contains' | 'is_filled' | 'is_empty';
+  value: string;
+}
+
+function evaluateCondition(
+  condition: FieldCondition | null,
+  strValues: Record<string, string>,
+  arrValues: Record<string, string[]>,
+): boolean {
+  if (!condition) return true; // No condition → always show
+  const watchedStr = strValues[condition.fieldKey] ?? '';
+  const watchedArr = arrValues[condition.fieldKey] ?? [];
+  const watchedVal = watchedArr.length > 0 ? watchedArr.join(', ') : watchedStr;
+  switch (condition.operator) {
+    case 'equals':     return watchedVal === condition.value;
+    case 'not_equals': return watchedVal !== condition.value;
+    case 'contains':   return watchedVal.toLowerCase().includes(condition.value.toLowerCase());
+    case 'is_filled':  return watchedVal.trim().length > 0;
+    case 'is_empty':   return watchedVal.trim().length === 0;
+    default:           return true;
+  }
+}
+
+function parseCondition(raw?: string | null): FieldCondition | null {
+  if (!raw) return null;
+  try { return JSON.parse(raw) as FieldCondition; } catch { return null; }
+}
+
+function isFieldVisible(field: FormField, strValues: Record<string, string>, arrValues: Record<string, string[]>): boolean {
+  return evaluateCondition(parseCondition((field as any).condition), strValues, arrValues);
+}
+
 /* ─── Field renderers ─── */
 
 function RadioField({ field, value, onChange }: { field: FormField; value: string; onChange: (v: string) => void }) {
@@ -184,7 +219,9 @@ function SectionCard({ title, description, fields, strValues, arrValues, onStr, 
   members: ApprovedMember[]; isEmailLocked: boolean;
   phoneError: string; onPhoneChange: (v: string) => void;
 }) {
-  if (!fields.length) return null;
+  // Filter out fields whose conditions are not met
+  const visibleFields = fields.filter(f => isFieldVisible(f, strValues, arrValues));
+  if (!visibleFields.length) return null;
   return (
     <Card>
       <CardHeader>
@@ -192,7 +229,7 @@ function SectionCard({ title, description, fields, strValues, arrValues, onStr, 
         {description && <CardDescription>{description}</CardDescription>}
       </CardHeader>
       <CardContent className="space-y-5">
-        {fields.map(field => {
+        {visibleFields.map(field => {
           const key = field.fieldKey ?? field.id;
           return (
             <FieldRenderer key={field.id} field={field}
@@ -296,6 +333,7 @@ export default function RegisterPage() {
 
     for (const field of allFields) {
       if (!field.required) continue;
+      if (!isFieldVisible(field, strValues, arrValues)) continue; // skip hidden conditional fields
       const key = field.fieldKey ?? '';
       const isMulti = field.fieldType === 'Multi Select' || field.fieldType === 'Member Multi Select';
       if (isMulti ? !(arrValues[key] ?? []).length : !(strValues[key] ?? '').trim()) {
@@ -306,6 +344,7 @@ export default function RegisterPage() {
     const customFields: Record<string, string> = {};
     for (const field of allFields) {
       if (field.isCore) continue;
+      if (!isFieldVisible(field, strValues, arrValues)) continue; // skip hidden conditional fields
       const key = field.fieldKey ?? '';
       const isMulti = field.fieldType === 'Multi Select' || field.fieldType === 'Member Multi Select';
       const val = isMulti ? (arrValues[key] ?? []).join(', ') : (strValues[key] ?? '');

@@ -24,6 +24,41 @@ type ApprovedMember = GetApprovedMemberNamesOutputType['members'][0];
 // Fields locked after registration — shown disabled
 const LOCKED_KEYS = ['fullName', 'email', 'phone', 'dateOfBirth', 'hometown'];
 
+/* ─── Condition evaluation ─── */
+interface FieldCondition {
+  fieldKey: string;
+  operator: 'equals' | 'not_equals' | 'contains' | 'is_filled' | 'is_empty';
+  value: string;
+}
+
+function evaluateCondition(
+  condition: FieldCondition | null,
+  strValues: Record<string, string>,
+  arrValues: Record<string, string[]>,
+): boolean {
+  if (!condition) return true;
+  const watchedStr = strValues[condition.fieldKey] ?? '';
+  const watchedArr = arrValues[condition.fieldKey] ?? [];
+  const watchedVal = watchedArr.length > 0 ? watchedArr.join(', ') : watchedStr;
+  switch (condition.operator) {
+    case 'equals':     return watchedVal === condition.value;
+    case 'not_equals': return watchedVal !== condition.value;
+    case 'contains':   return watchedVal.toLowerCase().includes(condition.value.toLowerCase());
+    case 'is_filled':  return watchedVal.trim().length > 0;
+    case 'is_empty':   return watchedVal.trim().length === 0;
+    default:           return true;
+  }
+}
+
+function parseCondition(raw?: string | null): FieldCondition | null {
+  if (!raw) return null;
+  try { return JSON.parse(raw) as FieldCondition; } catch { return null; }
+}
+
+function isFieldVisible(field: FormField, strValues: Record<string, string>, arrValues: Record<string, string[]>): boolean {
+  return evaluateCondition(parseCondition((field as any).condition), strValues, arrValues);
+}
+
 // Section groupings — matching RegisterPage
 const BASIC_INFO_KEYS  = ['fullName', 'email', 'phone', 'dateOfBirth', 'profession'];
 const LOCATION_KEYS    = ['hometown', 'neighborhoodInBengaluru'];
@@ -196,7 +231,9 @@ function SectionCard({ title, description, fields, strValues, arrValues, onStr, 
   onStr: (key: string, v: string) => void; onArr: (key: string, v: string[]) => void;
   members: ApprovedMember[]; lockedKeys: string[];
 }) {
-  if (!fields.length) return null;
+  // Filter out fields whose conditions are not met
+  const visibleFields = fields.filter(f => isFieldVisible(f, strValues, arrValues));
+  if (!visibleFields.length) return null;
   return (
     <Card>
       <CardHeader>
@@ -204,7 +241,7 @@ function SectionCard({ title, description, fields, strValues, arrValues, onStr, 
         {description && <CardDescription>{description}</CardDescription>}
       </CardHeader>
       <CardContent className="space-y-5">
-        {fields.map(field => {
+        {visibleFields.map(field => {
           const key = field.fieldKey ?? field.id;
           return (
             <FieldRenderer key={field.id} field={field}
@@ -304,11 +341,12 @@ export default function ProfilePage() {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    // Collect custom (non-core) field values
+    // Collect custom (non-core) field values — skip hidden conditional fields
     const coreKeys = new Set([...BASIC_INFO_KEYS, ...LOCATION_KEYS, ...ABOUT_KEYS, 'email']);
     const customFields: Record<string, string> = {};
     for (const field of allFields) {
       if (field.isCore) continue;
+      if (!isFieldVisible(field, strValues, arrValues)) continue;
       const key = field.fieldKey ?? '';
       if (!key || coreKeys.has(key)) continue;
       const isMulti = field.fieldType === 'Multi Select' || field.fieldType === 'Member Multi Select';

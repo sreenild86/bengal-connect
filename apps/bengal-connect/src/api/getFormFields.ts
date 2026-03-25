@@ -11,6 +11,7 @@ const fieldSchema = z.object({
   required: z.boolean().optional(),
   isCore: z.boolean().optional(),
   sortOrder: z.number().optional(),
+  condition: z.string().optional(),
 });
 
 export default createEndpoint({
@@ -61,6 +62,7 @@ export default createEndpoint({
           required: f.required ?? undefined,
           isCore: f.isCore ?? undefined,
           sortOrder: f.sortOrder ?? undefined,
+          condition: (f as any).condition ?? undefined,
         })),
     };
   },
