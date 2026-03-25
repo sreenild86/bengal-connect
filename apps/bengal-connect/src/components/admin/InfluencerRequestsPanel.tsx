@@ -6,7 +6,8 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
-import { CheckCircle, XCircle, Instagram, ExternalLink } from 'lucide-react';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import { CheckCircle, XCircle, Instagram, ExternalLink, Trash2, RotateCcw } from 'lucide-react';
 
 type Request = AdminGetInfluencerRequestsOutputType['requests'][0];
 
@@ -15,6 +16,7 @@ export default function InfluencerRequestsPanel() {
   const [loading, setLoading] = useState(true);
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [acting, setActing] = useState<string | null>(null);
+  const [confirm, setConfirm] = useState<{ id: string; action: 'clearLink' | 'revoke' } | null>(null);
 
   const load = () => {
     setLoading(true);
@@ -32,6 +34,28 @@ export default function InfluencerRequestsPanel() {
     setActing(null);
   };
 
+  const handleClearLink = async (id: string) => {
+    setActing(id);
+    try {
+      await adminUpdateInfluencerRequest({ id, clearInstagramLink: true });
+      toast.success('Instagram link removed');
+      load();
+    } catch { toast.error('Action failed'); }
+    setActing(null);
+    setConfirm(null);
+  };
+
+  const handleRevoke = async (id: string) => {
+    setActing(id);
+    try {
+      await adminUpdateInfluencerRequest({ id, status: 'Pending', clearInstagramLink: true });
+      toast.success('Approval revoked — status reset to Pending');
+      load();
+    } catch { toast.error('Action failed'); }
+    setActing(null);
+    setConfirm(null);
+  };
+
   if (loading) return <Skeleton className="h-40 rounded-xl" />;
 
   if (requests.length === 0) {
@@ -44,6 +68,7 @@ export default function InfluencerRequestsPanel() {
   }
 
   return (
+    <>
     <div className="space-y-3">
       {requests.map(req => (
         <div key={req.id} className="border border-border rounded-xl p-4 bg-card space-y-3">
@@ -92,8 +117,55 @@ export default function InfluencerRequestsPanel() {
               </div>
             </div>
           )}
+
+          {(req.status === 'Approved' || req.status === 'Rejected') && (
+            <div className="flex flex-wrap gap-2 pt-1 border-t border-border mt-2">
+              {req.status === 'Approved' && req.instagramLink && (
+                <Button size="sm" variant="outline" onClick={() => setConfirm({ id: req.id, action: 'clearLink' })} disabled={acting === req.id} className="gap-1.5 text-xs">
+                  <Trash2 size={13} /> Remove Insta Link
+                </Button>
+              )}
+              {req.status === 'Approved' && (
+                <Button size="sm" variant="outline" onClick={() => setConfirm({ id: req.id, action: 'revoke' })} disabled={acting === req.id} className="gap-1.5 text-xs text-destructive border-destructive/30 hover:bg-destructive/10">
+                  <RotateCcw size={13} /> Revoke Approval
+                </Button>
+              )}
+              {req.status === 'Rejected' && (
+                <Button size="sm" variant="outline" onClick={() => handleAction(req.id, 'Approved')} disabled={acting === req.id} className="gap-1.5 text-xs">
+                  <CheckCircle size={13} /> Approve
+                </Button>
+              )}
+            </div>
+          )}
         </div>
       ))}
     </div>
+
+      <AlertDialog open={!!confirm} onOpenChange={open => { if (!open) setConfirm(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{confirm?.action === 'clearLink' ? 'Remove Instagram Link?' : 'Revoke Approval?'}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {confirm?.action === 'clearLink'
+                ? 'This will remove the Instagram link from this member. They will need to re-submit it. Their profile will be hidden from the public influencer page.'
+                : 'This will reset the member back to Pending status, remove their Instagram link, and hide them from the public influencer directory.'}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                if (!confirm) return;
+                if (confirm.action === 'clearLink') handleClearLink(confirm.id);
+                else handleRevoke(confirm.id);
+              }}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Confirm
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }
