@@ -182,9 +182,16 @@ function AssignTab({ members, roles, onRefresh }: { members: Member[]; roles: Ro
   const [pendingChanges, setPendingChanges] = useState<Record<string, string[]>>({});
   const [saving, setSaving] = useState(false);
 
-  const filtered = members.filter(m =>
-    !search.trim() || m.fullName.toLowerCase().includes(search.toLowerCase()) || m.email.toLowerCase().includes(search.toLowerCase())
-  );
+  const filtered = members.filter(m => {
+    if (!search.trim()) return true;
+    const q = search.toLowerCase();
+    return (
+      m.fullName.toLowerCase().includes(q) ||
+      m.email.toLowerCase().includes(q) ||
+      (m.phone ?? '').replace(/\D/g, '').includes(q.replace(/\D/g, '')) ||
+      (m.phone ?? '').toLowerCase().includes(q)
+    );
+  });
 
   const handleSaveAll = async () => {
     const entries = Object.entries(pendingChanges);
@@ -209,7 +216,7 @@ function AssignTab({ members, roles, onRefresh }: { members: Member[]; roles: Ro
       <div className="flex gap-2 items-center mb-4">
         <div className="relative flex-1">
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-          <Input placeholder="Search members…" value={search} onChange={e => setSearch(e.target.value)} className="pl-8 h-9 text-sm" />
+          <Input placeholder="Search by name, email or phone…" value={search} onChange={e => setSearch(e.target.value)} className="pl-8 h-9 text-sm" />
         </div>
         {hasChanges && (
           <Button size="sm" onClick={handleSaveAll} disabled={saving} className="gap-1.5 shrink-0">
@@ -237,9 +244,10 @@ function AssignTab({ members, roles, onRefresh }: { members: Member[]; roles: Ro
               key={m.id}
               className={`flex flex-col sm:flex-row sm:items-center gap-3 p-3.5 rounded-xl border transition-colors ${isDirty ? 'border-primary/30 bg-primary/5' : 'border-border bg-card'}`}
             >
-              <div className="sm:w-48 shrink-0 min-w-0">
+              <div className="sm:w-56 shrink-0 min-w-0">
                 <p className="font-medium text-sm text-foreground truncate">{m.fullName}</p>
                 <p className="text-xs text-muted-foreground truncate">{m.email}</p>
+                {m.phone && <p className="text-xs text-muted-foreground truncate">{m.phone}</p>}
               </div>
               <div className="flex-1">
                 <RoleCheckboxes
