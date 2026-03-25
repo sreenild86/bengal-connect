@@ -20,7 +20,7 @@ export default function SportsBudgetPanel({ isAdmin }: { isAdmin: boolean }) {
   const [loadingTournaments, setLoadingTournaments] = useState(true);
 
   useEffect(() => {
-    getTournaments({ includeAll: true }).then(res => {
+    getTournaments({ includeAll: isAdmin }).then(res => {
       const list = res.tournaments.map((t: any) => ({ id: t.id, name: t.tournamentName, status: t.status }));
       setTournaments(list);
       if (list.length > 0) setSelectedTournament(list[0].name);

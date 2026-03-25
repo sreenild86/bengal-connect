@@ -39,7 +39,7 @@ export default function TournamentsManagerPanel({ isAdmin = false }: { isAdmin?:
   const load = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
     try {
-      const [s, t] = await Promise.all([getSports({}), getTournaments({ includeAll: true })]);
+      const [s, t] = await Promise.all([getSports({}), getTournaments({ includeAll: isAdmin })]);
       setSports(s.sports);
       setTournaments(t.tournaments);
     } catch { toast.error('Failed to load'); }
