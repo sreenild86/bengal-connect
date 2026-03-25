@@ -100,6 +100,11 @@ export default function Navbar() {
     if (hasVolunteerAccess || isSportsOrganiser) {
       items.push({ to: '/sports/organise', label: '🏆 Sports Organiser' });
     }
+    // ERA - Event Registration Approver
+    const isERA = customRoleNames.some(r => r.toLowerCase().includes('era') || r.toLowerCase().includes('event'));
+    if (hasVolunteerAccess || isERA) {
+      items.push({ to: '/events/approver', label: '📋 Event Approver' });
+    }
     // Custom pages (from navConfig — already filtered by role on the backend)
     for (const cp of customPageLinks) {
       items.push({ to: cp.to, label: cp.label });
@@ -197,6 +202,11 @@ export default function Navbar() {
                   {(isAdmin || customRoleNames.some(r => r.toLowerCase().includes('organiser') || r.toLowerCase().includes('organizer') || r.toUpperCase().includes('TO'))) && (
                     <DropdownMenuItem asChild>
                       <Link to="/sports/organise" className="gap-2">🏆 Sports Organiser</Link>
+                    </DropdownMenuItem>
+                  )}
+                  {(isAdmin || customRoleNames.some(r => r.toLowerCase().includes('era') || r.toLowerCase().includes('event'))) && (
+                    <DropdownMenuItem asChild>
+                      <Link to="/events/approver" className="gap-2">📋 Event Approver</Link>
                     </DropdownMenuItem>
                   )}
                   {customPageLinks.length > 0 && <DropdownMenuSeparator />}
@@ -306,6 +316,11 @@ export default function Navbar() {
                 {(isAdmin || customRoleNames.some(r => r.toLowerCase().includes('organiser') || r.toLowerCase().includes('organizer') || r.toUpperCase().includes('TO'))) && (
                   <Link to="/sports/organise" onClick={() => setOpen(false)} className="text-sm font-medium text-muted-foreground hover:text-primary pl-3">
                     🏆 Sports Organiser
+                  </Link>
+                )}
+                {(isAdmin || customRoleNames.some(r => r.toLowerCase().includes('era') || r.toLowerCase().includes('event'))) && (
+                  <Link to="/events/approver" onClick={() => setOpen(false)} className="text-sm font-medium text-muted-foreground hover:text-primary pl-3">
+                    📋 Event Approver
                   </Link>
                 )}
                 {customPageLinks.map(cp => (

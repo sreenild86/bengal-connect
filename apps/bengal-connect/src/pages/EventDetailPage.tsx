@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useAuth } from 'zite-auth-sdk';
-import { getPublicEvents, getFormFields, registerForEvent } from 'zite-endpoints-sdk';
-import type { GetPublicEventsOutputType, GetFormFieldsOutputType } from 'zite-endpoints-sdk';
+import { getPublicEvents, getFormFields, registerForEvent, registerForEventEnhanced, getMyEventRegistrations } from 'zite-endpoints-sdk';
+import type { GetPublicEventsOutputType, GetFormFieldsOutputType, GetMyEventRegistrationsOutputType } from 'zite-endpoints-sdk';
+import { uploadFile } from 'zite-file-upload-sdk';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -10,16 +11,16 @@ import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
-import { CalendarDays, MapPin, Users, ArrowLeft, CheckCircle2, Upload, ImageIcon } from 'lucide-react';
+import { CalendarDays, MapPin, Users, ArrowLeft, CheckCircle2, Upload, ImageIcon, QrCode, Ticket, Clock, XCircle } from 'lucide-react';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
-import { uploadFile } from 'zite-file-upload-sdk';
 
 type Event = GetPublicEventsOutputType['events'][0];
 type FormField = GetFormFieldsOutputType['fields'][0];
+type MyReg = GetMyEventRegistrationsOutputType['registrations'][0];
 
-// Default fields when no custom form is linked
 const DEFAULT_FIELDS: FormField[] = [
   { id: 'fullName', fieldKey: 'fullName', fieldLabel: 'Full Name', fieldType: 'Short Text', placeholder: 'Your full name', required: true },
   { id: 'email', fieldKey: 'email', fieldLabel: 'Email', fieldType: 'Email', placeholder: 'your@email.com', required: true },
@@ -38,6 +39,9 @@ export default function EventDetailPage() {
   const [multiValues, setMultiValues] = useState<Record<string, string[]>>({});
   const [submitting, setSubmitting] = useState(false);
   const [registered, setRegistered] = useState(false);
+  const [useEnhanced, setUseEnhanced] = useState(false);
+  const [myReg, setMyReg] = useState<MyReg | null>(null);
+  const [showQr, setShowQr] = useState(false);
 
   const fetchEventData = useCallback(() => {
     getPublicEvents({}).then(async r => {
@@ -49,23 +53,31 @@ export default function EventDetailPage() {
           setFormVisibility((fRes.visibility ?? 'Public') as 'Public' | 'Members Only' | 'Draft');
           if (fRes.submitLabel) setSubmitLabel(fRes.submitLabel);
           setFormFields(fRes.fields.length > 0 ? fRes.fields : DEFAULT_FIELDS);
+          // Check if form has payment-related fields → use enhanced
+          const hasPayment = fRes.fields.some(f => f.fieldType === 'Upload Screenshot');
+          setUseEnhanced(hasPayment);
         } catch { setFormFields(DEFAULT_FIELDS); setFormVisibility('Public'); }
       } else {
         setFormFields(DEFAULT_FIELDS);
         setFormVisibility('Public');
+        setUseEnhanced(true); // Default to enhanced registration
       }
     }).finally(() => setLoading(false));
   }, [id]);
 
-  useEffect(() => {
-    fetchEventData();
-  }, [fetchEventData]);
+  useEffect(() => { fetchEventData(); }, [fetchEventData]);
 
-  // Re-fetch form fields when tab regains focus (picks up admin changes)
+  // Fetch my registration status
   useEffect(() => {
-    const handleVisibility = () => {
-      if (document.visibilityState === 'visible') fetchEventData();
-    };
+    if (!user || !id) return;
+    getMyEventRegistrations({}).then(r => {
+      const mine = r.registrations.find(reg => reg.eventId === id);
+      if (mine) { setMyReg(mine); setRegistered(true); }
+    }).catch(() => {});
+  }, [user, id]);
+
+  useEffect(() => {
+    const handleVisibility = () => { if (document.visibilityState === 'visible') fetchEventData(); };
     document.addEventListener('visibilitychange', handleVisibility);
     return () => document.removeEventListener('visibilitychange', handleVisibility);
   }, [fetchEventData]);
@@ -85,16 +97,14 @@ export default function EventDetailPage() {
     const fieldValues: Record<string, string> = {};
     for (const f of formFields) {
       const key = f.fieldKey ?? '';
-      fieldValues[key] = f.fieldType === 'Multi Select'
-        ? (multiValues[key] ?? []).join(', ')
-        : (values[key] ?? '');
+      fieldValues[key] = f.fieldType === 'Multi Select' ? (multiValues[key] ?? []).join(', ') : (values[key] ?? '');
     }
     setSubmitting(true);
     try {
       const res = await registerForEvent({ eventId: id, fieldValues });
       if (res.success) { setRegistered(true); toast.success(res.message); }
       else toast.error(res.message);
-    } catch { toast.error('Registration failed. Please try again.'); }
+    } catch { toast.error('Registration failed.'); }
     finally { setSubmitting(false); }
   };
 
@@ -121,54 +131,224 @@ export default function EventDetailPage() {
       </div>
       {event.description && <p className="text-md font-bold mb-8 leading-relaxed whitespace-pre-line">{event.description}</p>}
 
-      <Card>
-        <CardHeader><CardTitle className="text-lg">Register for this Event</CardTitle></CardHeader>
-        <CardContent>
-          {formVisibility === 'Draft' ? (
-            <div className="flex flex-col items-center py-6 gap-3 text-center text-muted-foreground">
-              <span className="text-4xl">📝</span>
-              <p className="font-medium">Registration is not available yet.</p>
-              <p className="text-sm">Please check back later.</p>
-            </div>
-          ) : formVisibility === 'Members Only' && !authLoading && !user ? (
-            <div className="flex flex-col items-center py-6 gap-3 text-center">
-              <span className="text-4xl">🔐</span>
-              <p className="font-semibold">Members Only</p>
-              <p className="text-muted-foreground text-sm">Sign in to register for this event.</p>
-              <Button onClick={() => loginWithRedirect({ redirectUrl: window.location.href })}>Sign In to Register</Button>
-            </div>
-          ) : registered ? (
-            <div className="flex flex-col items-center py-6 gap-3 text-center">
-              <CheckCircle2 size={48} className="text-primary" />
-              <p className="font-semibold text-lg">You're registered!</p>
-              <p className="text-muted-foreground text-sm">We look forward to seeing you there.</p>
-            </div>
-          ) : (
-            <form onSubmit={handleSubmit} className="space-y-4">
-              {formFields.map(field => (
-                <DynamicField
-                  key={field.id}
-                  field={field}
-                  value={values[field.fieldKey ?? ''] ?? ''}
-                  multiValue={multiValues[field.fieldKey ?? ''] ?? []}
-                  onChange={val => setValue(field.fieldKey ?? '', val)}
-                  onToggle={opt => toggleMulti(field.fieldKey ?? '', opt)}
-                />
-              ))}
-              <Button type="submit" className="w-full" disabled={submitting}>
-                {submitting ? 'Registering...' : submitLabel}
-              </Button>
-            </form>
-          )}
-        </CardContent>
-      </Card>
+      {/* My Registration Status */}
+      {myReg && (
+        <div className="mb-6">
+          <MyRegistrationCard reg={myReg} onShowQr={() => setShowQr(true)} />
+        </div>
+      )}
+
+      {/* Registration Form */}
+      {!registered && (
+        <Card>
+          <CardHeader><CardTitle className="text-lg">Register for this Event</CardTitle></CardHeader>
+          <CardContent>
+            {formVisibility === 'Draft' ? (
+              <div className="flex flex-col items-center py-6 gap-3 text-center text-muted-foreground">
+                <span className="text-4xl">📝</span>
+                <p className="font-medium">Registration is not available yet.</p>
+              </div>
+            ) : formVisibility === 'Members Only' && !authLoading && !user ? (
+              <div className="flex flex-col items-center py-6 gap-3 text-center">
+                <span className="text-4xl">🔐</span>
+                <p className="font-semibold">Members Only</p>
+                <Button onClick={() => loginWithRedirect({ redirectUrl: window.location.href })}>Sign In to Register</Button>
+              </div>
+            ) : useEnhanced ? (
+              <EnhancedRegistrationForm eventId={id!} event={event} onSuccess={(reg) => { setRegistered(true); setMyReg(reg); }} />
+            ) : (
+              <form onSubmit={handleSubmit} className="space-y-4">
+                {formFields.map(field => (
+                  <DynamicField key={field.id} field={field} value={values[field.fieldKey ?? ''] ?? ''} multiValue={multiValues[field.fieldKey ?? ''] ?? []}
+                    onChange={val => setValue(field.fieldKey ?? '', val)} onToggle={opt => toggleMulti(field.fieldKey ?? '', opt)} />
+                ))}
+                <Button type="submit" className="w-full" disabled={submitting}>{submitting ? 'Registering...' : submitLabel}</Button>
+              </form>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {/* QR Code Dialog */}
+      {showQr && myReg && (
+        <Dialog open onOpenChange={o => !o && setShowQr(false)}>
+          <DialogContent className="max-w-xs">
+            <DialogHeader><DialogTitle className="text-center text-base">Event Pass QR Code</DialogTitle></DialogHeader>
+            <EventQrCard reg={myReg} />
+          </DialogContent>
+        </Dialog>
+      )}
     </div>
   );
 }
 
+// ── My Registration Card ──────────────────────────────────────────
+function MyRegistrationCard({ reg, onShowQr }: { reg: MyReg; onShowQr: () => void }) {
+  const statusConfig: Record<string, { bg: string; icon: React.ReactNode; text: string }> = {
+    Approved: { bg: 'bg-green-50 border-green-200', icon: <CheckCircle2 size={16} className="text-green-600" />, text: 'Your registration has been approved!' },
+    Pending: { bg: 'bg-amber-50 border-amber-200', icon: <Clock size={16} className="text-amber-600" />, text: 'Your registration is pending approval.' },
+    Rejected: { bg: 'bg-red-50 border-red-200', icon: <XCircle size={16} className="text-red-500" />, text: 'Your registration was rejected.' },
+  };
+  const cfg = statusConfig[reg.status] ?? statusConfig['Pending'];
+
+  return (
+    <div className={`rounded-xl border p-4 ${cfg.bg}`}>
+      <div className="flex items-center gap-2 mb-2">{cfg.icon}<span className="font-semibold text-sm">{cfg.text}</span></div>
+      {reg.entryPassId && <p className="text-xs text-muted-foreground font-mono">Entry Pass: {reg.entryPassId}</p>}
+      {reg.status === 'Approved' && (
+        <Button variant="outline" size="sm" className="mt-3 gap-1.5 text-xs" onClick={onShowQr}>
+          <QrCode size={13} /> View Event Pass QR
+        </Button>
+      )}
+    </div>
+  );
+}
+
+// ── Event QR Card ─────────────────────────────────────────────────
+function EventQrCard({ reg }: { reg: MyReg }) {
+  const qrData = `Name: ${reg.fullName}\nPhone: ${reg.phone || 'N/A'}\nEvent: ${reg.eventTitle}\nFood: ${reg.foodPreference || 'N/A'}\nPeople: ${reg.numberOfPeople}\nEntry Pass: ${reg.entryPassId}`;
+  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(qrData)}`;
+
+  return (
+    <div className="flex flex-col items-center gap-3 py-2">
+      <div className="p-3 bg-white rounded-xl border border-border shadow-sm">
+        <img src={qrUrl} alt="Event Pass QR" className="w-[180px] h-[180px]" />
+      </div>
+      <div className="text-center space-y-1">
+        <p className="font-bold text-foreground">{reg.fullName}</p>
+        <p className="text-sm text-primary font-medium">{reg.eventTitle}</p>
+        {reg.foodPreference && <p className="text-xs text-muted-foreground">{reg.foodPreference === 'Veg' ? '🥬' : '🍖'} {reg.foodPreference} · {reg.numberOfPeople} {reg.numberOfPeople > 1 ? 'people' : 'person'}</p>}
+        <p className="text-xs text-muted-foreground font-mono">{reg.entryPassId}</p>
+      </div>
+    </div>
+  );
+}
+
+// ── Enhanced Registration Form ────────────────────────────────────
+function EnhancedRegistrationForm({ eventId, event, onSuccess }: {
+  eventId: string; event: Event;
+  onSuccess: (reg: MyReg) => void;
+}) {
+  const { user, loginWithRedirect } = useAuth();
+  const [foodPreference, setFoodPreference] = useState<string>('');
+  const [numberOfPeople, setNumberOfPeople] = useState(1);
+  const [file, setFile] = useState<File | null>(null);
+  const [preview, setPreview] = useState('');
+  const [uploading, setUploading] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  if (!user) {
+    return (
+      <div className="flex flex-col items-center py-6 gap-3 text-center">
+        <span className="text-4xl">🔐</span>
+        <p className="font-semibold">Sign in to register</p>
+        <Button onClick={() => loginWithRedirect({ redirectUrl: window.location.href })}>Sign In</Button>
+      </div>
+    );
+  }
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    if (!f.type.startsWith('image/')) { toast.error('Please upload an image file'); return; }
+    if (f.size > 10 * 1024 * 1024) { toast.error('Max 10MB'); return; }
+    setFile(f); setPreview(URL.createObjectURL(f));
+  };
+
+  const handleSubmit = async () => {
+    if (!foodPreference) { toast.error('Please select food preference'); return; }
+    if (!file) { toast.error('Please upload payment screenshot'); return; }
+    setUploading(true);
+    try {
+      const { fileUrl } = await uploadFile({ data: file, filename: file.name });
+      const res = await registerForEventEnhanced({ eventId, paymentScreenshotUrl: fileUrl, foodPreference: foodPreference as 'Veg' | 'Non-Veg', numberOfPeople });
+      toast.success('Registration submitted! Pending approval.');
+      onSuccess({
+        id: '', eventId, eventTitle: event.eventTitle ?? '', eventDate: event.eventDate ?? '',
+        eventLocation: event.location ?? '', status: 'Pending', entryPassId: res.entryPassId,
+        fullName: user.firstName ?? '', phone: '', foodPreference, numberOfPeople, registeredAt: new Date().toISOString(),
+      });
+    } catch (e: any) { toast.error(e.message || 'Registration failed'); }
+    finally { setUploading(false); }
+  };
+
+  const paymentQrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=' + encodeURIComponent('Payment QR - Update with actual UPI/Payment link');
+
+  return (
+    <div className="space-y-5">
+      <div className="rounded-xl bg-muted/50 p-3 text-sm text-muted-foreground space-y-1">
+        <p>📋 Your name, phone, and details will be auto-filled from your profile.</p>
+        <p>💳 Scan the QR below to make payment, then upload the screenshot.</p>
+        <p>⏳ Your registration will be reviewed and approved by the ERA.</p>
+        {event.maxAttendees && event.maxAttendees > 0 && (
+          <p className="font-medium text-foreground">🎯 Max attendees: {event.maxAttendees}</p>
+        )}
+      </div>
+
+      {/* Payment QR */}
+      <div className="text-center">
+        <label className="text-xs font-semibold text-foreground mb-2 block">Scan to Pay</label>
+        <div className="inline-block p-3 bg-white rounded-xl border border-border shadow-sm">
+          <img src={paymentQrUrl} alt="Payment QR Code" className="w-[160px] h-[160px] mx-auto" />
+        </div>
+        <p className="text-xs text-muted-foreground mt-2">Scan this QR code to make your payment</p>
+      </div>
+
+      {/* Food Preference */}
+      <div>
+        <label className="text-xs font-semibold text-foreground mb-1.5 block">Food Preference *</label>
+        <div className="flex gap-3">
+          {(['Veg', 'Non-Veg'] as const).map(opt => (
+            <button key={opt} onClick={() => setFoodPreference(opt)}
+              className={`flex-1 py-3 rounded-xl border-2 text-sm font-medium transition-all ${foodPreference === opt ? 'border-primary bg-primary/10 text-primary' : 'border-border text-muted-foreground hover:border-primary/30'}`}>
+              {opt === 'Veg' ? '🥬' : '🍖'} {opt}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Number of People */}
+      <div>
+        <label className="text-xs font-semibold text-foreground mb-1.5 block">Number of People (including you) *</label>
+        <div className="flex items-center gap-3">
+          <Button variant="outline" size="sm" onClick={() => setNumberOfPeople(p => Math.max(1, p - 1))} disabled={numberOfPeople <= 1}>−</Button>
+          <span className="text-lg font-bold w-8 text-center">{numberOfPeople}</span>
+          <Button variant="outline" size="sm" onClick={() => setNumberOfPeople(p => Math.min(20, p + 1))} disabled={numberOfPeople >= 20}>+</Button>
+        </div>
+      </div>
+
+      {/* Payment Screenshot */}
+      <div>
+        <label className="text-xs font-semibold text-foreground mb-2 block">Payment Screenshot *</label>
+        <input type="file" accept="image/*" ref={inputRef} onChange={handleFileChange} className="hidden" />
+        {!preview ? (
+          <button onClick={() => inputRef.current?.click()}
+            className="w-full border-2 border-dashed border-border rounded-xl p-6 hover:border-primary/40 transition-colors flex flex-col items-center gap-2 text-muted-foreground">
+            <Upload size={24} className="text-muted-foreground/50" />
+            <p className="text-sm font-medium">Upload payment screenshot</p>
+            <p className="text-xs">JPG, PNG up to 10MB</p>
+          </button>
+        ) : (
+          <div className="relative rounded-xl border border-border overflow-hidden">
+            <img src={preview} alt="Payment screenshot" className="w-full max-h-48 object-contain bg-muted/30" />
+            <button onClick={() => { setFile(null); setPreview(''); if (inputRef.current) inputRef.current.value = ''; }}
+              className="absolute top-2 right-2 bg-background/80 backdrop-blur rounded-full p-1.5 text-xs font-medium border border-border hover:bg-destructive hover:text-destructive-foreground transition-colors">
+              ✕ Remove
+            </button>
+          </div>
+        )}
+      </div>
+
+      <Button className="w-full" onClick={handleSubmit} disabled={uploading || !file || !foodPreference}>
+        {uploading ? 'Submitting…' : 'Submit Registration'}
+      </Button>
+    </div>
+  );
+}
+
+// ── Legacy Dynamic Field Component ────────────────────────────────
 function UploadScreenshotField({ id, label, placeholder, value, onChange }: {
-  id: string; label: React.ReactNode; placeholder: string;
-  value: string; onChange: (v: string) => void;
+  id: string; label: React.ReactNode; placeholder: string; value: string; onChange: (v: string) => void;
 }) {
   const [uploading, setUploading] = useState(false);
   const [preview, setPreview] = useState<string | null>(value || null);
@@ -180,34 +360,23 @@ function UploadScreenshotField({ id, label, placeholder, value, onChange }: {
     setUploading(true);
     try {
       const { fileUrl } = await uploadFile({ data: file, filename: file.name });
-      setPreview(fileUrl);
-      onChange(fileUrl);
-      toast.success('Screenshot uploaded!');
-    } catch { toast.error('Upload failed. Please try again.'); }
+      setPreview(fileUrl); onChange(fileUrl); toast.success('Screenshot uploaded!');
+    } catch { toast.error('Upload failed.'); }
     finally { setUploading(false); }
   };
 
   return (
-    <div className="space-y-2">
-      {label}
-      <label
-        htmlFor={id}
-        className={`flex flex-col items-center justify-center gap-2 border-2 border-dashed rounded-xl p-6 cursor-pointer transition-colors ${uploading ? 'opacity-60 pointer-events-none' : 'hover:bg-muted/40 border-border'}`}
-      >
+    <div className="space-y-2">{label}
+      <label htmlFor={id} className={`flex flex-col items-center justify-center gap-2 border-2 border-dashed rounded-xl p-6 cursor-pointer transition-colors ${uploading ? 'opacity-60 pointer-events-none' : 'hover:bg-muted/40 border-border'}`}>
         {preview ? (
           <div className="w-full flex flex-col items-center gap-2">
-            <img src={preview} alt="Uploaded screenshot" className="max-h-48 rounded-lg object-contain border border-border" />
+            <img src={preview} alt="Uploaded" className="max-h-48 rounded-lg object-contain border border-border" />
             <span className="text-xs text-muted-foreground">Click to replace</span>
           </div>
         ) : (
           <>
-            {uploading
-              ? <Upload size={28} className="text-primary animate-bounce" />
-              : <ImageIcon size={28} className="text-muted-foreground" />}
-            <span className="text-sm font-medium text-muted-foreground">
-              {uploading ? 'Uploading...' : (placeholder || 'Click to upload a screenshot')}
-            </span>
-            <span className="text-xs text-muted-foreground">PNG, JPG, GIF — up to 25MB</span>
+            {uploading ? <Upload size={28} className="text-primary animate-bounce" /> : <ImageIcon size={28} className="text-muted-foreground" />}
+            <span className="text-sm font-medium text-muted-foreground">{uploading ? 'Uploading...' : (placeholder || 'Click to upload')}</span>
           </>
         )}
         <input id={id} type="file" accept="image/*" className="sr-only" onChange={handleFile} />
@@ -217,8 +386,7 @@ function UploadScreenshotField({ id, label, placeholder, value, onChange }: {
 }
 
 function DynamicField({ field, value, multiValue, onChange, onToggle }: {
-  field: FormField; value: string; multiValue: string[];
-  onChange: (v: string) => void; onToggle: (opt: string) => void;
+  field: FormField; value: string; multiValue: string[]; onChange: (v: string) => void; onToggle: (opt: string) => void;
 }) {
   const id = field.fieldKey ?? field.id;
   const lbl = <Label htmlFor={id}>{field.fieldLabel}{field.required && <span className="text-destructive ml-1">*</span>}</Label>;
@@ -226,23 +394,17 @@ function DynamicField({ field, value, multiValue, onChange, onToggle }: {
   const opts = field.options ? field.options.split(',').map(o => o.trim()).filter(Boolean) : [];
 
   switch (field.fieldType) {
-    case 'Email':
-      return <div className="space-y-1.5">{lbl}<Input id={id} type="email" placeholder={ph} value={value} onChange={e => onChange(e.target.value)} /></div>;
-    case 'Phone':
-      return <div className="space-y-1.5">{lbl}<Input id={id} type="tel" placeholder={ph} value={value} onChange={e => onChange(e.target.value)} /></div>;
-    case 'Date':
-      return <div className="space-y-1.5">{lbl}<Input id={id} type="date" value={value} onChange={e => onChange(e.target.value)} /></div>;
-    case 'Long Text':
-      return <div className="space-y-1.5">{lbl}<Textarea id={id} rows={3} placeholder={ph} value={value} onChange={e => onChange(e.target.value)} /></div>;
-    case 'Number':
-      return <div className="space-y-1.5">{lbl}<Input id={id} type="number" placeholder={ph || '0'} value={value} onChange={e => onChange(e.target.value)} /></div>;
-    case 'Upload Screenshot':
-      return <UploadScreenshotField id={id} label={lbl} placeholder={ph} value={value} onChange={onChange} />;
+    case 'Email': return <div className="space-y-1.5">{lbl}<Input id={id} type="email" placeholder={ph} value={value} onChange={e => onChange(e.target.value)} /></div>;
+    case 'Phone': return <div className="space-y-1.5">{lbl}<Input id={id} type="tel" placeholder={ph} value={value} onChange={e => onChange(e.target.value)} /></div>;
+    case 'Date': return <div className="space-y-1.5">{lbl}<Input id={id} type="date" value={value} onChange={e => onChange(e.target.value)} /></div>;
+    case 'Long Text': return <div className="space-y-1.5">{lbl}<Textarea id={id} rows={3} placeholder={ph} value={value} onChange={e => onChange(e.target.value)} /></div>;
+    case 'Number': return <div className="space-y-1.5">{lbl}<Input id={id} type="number" placeholder={ph || '0'} value={value} onChange={e => onChange(e.target.value)} /></div>;
+    case 'Upload Screenshot': return <UploadScreenshotField id={id} label={lbl} placeholder={ph} value={value} onChange={onChange} />;
     case 'Dropdown Select':
       return (
         <div className="space-y-1.5">{lbl}
           <Select value={value} onValueChange={onChange}>
-            <SelectTrigger><SelectValue placeholder={ph || 'Select an option'} /></SelectTrigger>
+            <SelectTrigger><SelectValue placeholder={ph || 'Select'} /></SelectTrigger>
             <SelectContent>{opts.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent>
           </Select>
         </div>
@@ -259,7 +421,6 @@ function DynamicField({ field, value, multiValue, onChange, onToggle }: {
           </div>
         </div>
       );
-    default:
-      return <div className="space-y-1.5">{lbl}<Input id={id} type="text" placeholder={ph} value={value} onChange={e => onChange(e.target.value)} /></div>;
+    default: return <div className="space-y-1.5">{lbl}<Input id={id} type="text" placeholder={ph} value={value} onChange={e => onChange(e.target.value)} /></div>;
   }
 }

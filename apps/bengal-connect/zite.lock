@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "generatedAt": "2026-07-07T06:20:31.229Z",
+  "generatedAt": "2026-07-07T06:41:43.938Z",
   "integrations": {
     "bengali-community": {
       "idMappings": {
@@ -107,7 +107,11 @@
             "event": "f1hs4quXvxp",
             "registeredAt": "f7ixPmdA7Cu",
             "status": "fwS9YUQqENg",
-            "customResponses": "f493DDhMVi3"
+            "customResponses": "f493DDhMVi3",
+            "paymentScreenshot": "ft79HmFm2kD",
+            "foodPreference": "f3SKAuqrsdT",
+            "numberOfPeople": "fu9VfqHXvot",
+            "entryPassId": "f3223Ec77bc"
           },
           "MediaFolders": {
             "folderName": "f3qv8uTF2vB",

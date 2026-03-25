@@ -3,10 +3,13 @@ import { Link } from 'react-router-dom';
 import { useAuth } from 'zite-auth-sdk';
 import { getPublicEvents } from 'zite-endpoints-sdk';
 import type { GetPublicEventsOutputType } from 'zite-endpoints-sdk';
+import { getMyEventRegistrations } from 'zite-endpoints-sdk';
+import type { GetMyEventRegistrationsOutputType } from 'zite-endpoints-sdk';
 import { Card, CardContent } from '@/components/ui/card';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
-import { CalendarDays, MapPin, Users, Lock } from 'lucide-react';
+import { CalendarDays, MapPin, Users, Lock, Ticket, QrCode, CheckCircle2, Clock, XCircle } from 'lucide-react';
 import { format } from 'date-fns';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -18,6 +21,10 @@ export default function EventsPage() {
   const [events, setEvents] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [showMyRegs, setShowMyRegs] = useState(false);
+  const [myRegs, setMyRegs] = useState<GetMyEventRegistrationsOutputType['registrations']>([]);
+  const [loadingRegs, setLoadingRegs] = useState(false);
+  const [qrReg, setQrReg] = useState<GetMyEventRegistrationsOutputType['registrations'][0] | null>(null);
 
   useEffect(() => {
     getPublicEvents({}).then(r => setEvents(r.events)).finally(() => setLoading(false));
@@ -40,8 +47,20 @@ export default function EventsPage() {
 
   return (
     <div className="container mx-auto px-4 py-10 max-w-5xl">
-      <h1 className="text-3xl font-bold mb-2">Events</h1>
-      <p className="font-semibold mb-6">Join us at our upcoming Bengali community events and meetups. Click the events you want to register for.</p>
+      <div className="flex items-start justify-between gap-4 mb-6">
+        <div>
+          <h1 className="text-3xl font-bold mb-2">Events</h1>
+          <p className="font-semibold">Join us at our upcoming Bengali community events and meetups.</p>
+        </div>
+        {user && (
+          <Button variant="outline" className="gap-1.5 shrink-0" onClick={() => {
+            setShowMyRegs(true); setLoadingRegs(true);
+            getMyEventRegistrations({}).then(r => setMyRegs(r.registrations)).catch(() => {}).finally(() => setLoadingRegs(false));
+          }}>
+            <Ticket size={14} /> My Registrations
+          </Button>
+        )}
+      </div>
 
       <Input placeholder="Search by title or location..." value={search} onChange={e => setSearch(e.target.value)} className="max-w-sm mb-6" />
 
@@ -100,6 +119,78 @@ export default function EventsPage() {
             );
           })}
         </div>
+      )}
+      {/* My Registrations Dialog */}
+      {showMyRegs && (
+        <Dialog open onOpenChange={o => !o && setShowMyRegs(false)}>
+          <DialogContent className="max-w-lg max-h-[80vh] overflow-y-auto">
+            <DialogHeader><DialogTitle className="flex items-center gap-2"><Ticket size={18} /> My Event Registrations</DialogTitle></DialogHeader>
+            {loadingRegs ? (
+              <div className="space-y-3">{[1,2,3].map(i => <Skeleton key={i} className="h-20 rounded-xl" />)}</div>
+            ) : myRegs.length === 0 ? (
+              <div className="text-center py-10 text-muted-foreground">
+                <Ticket size={36} className="mx-auto mb-3 opacity-30" />
+                <p className="font-medium">No event registrations yet</p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {myRegs.map(r => (
+                  <div key={r.id} className="rounded-xl border border-border bg-card p-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="font-semibold text-foreground truncate">{r.eventTitle}</p>
+                        {r.eventDate && <p className="text-xs text-muted-foreground">{format(new Date(r.eventDate), 'MMMM d, yyyy')}</p>}
+                        {r.foodPreference && <p className="text-xs text-muted-foreground mt-0.5">{r.foodPreference === 'Veg' ? '🥬' : '🍖'} {r.foodPreference} · {r.numberOfPeople} people</p>}
+                      </div>
+                      <span className={`text-xs px-2 py-0.5 rounded-full font-medium shrink-0 ${
+                        r.status === 'Approved' ? 'bg-green-100 text-green-700' :
+                        r.status === 'Rejected' ? 'bg-red-100 text-red-600' :
+                        'bg-amber-100 text-amber-700'
+                      }`}>{r.status}</span>
+                    </div>
+                    {r.status === 'Approved' && (
+                      <div className="mt-3 p-2.5 rounded-lg bg-green-50 border border-green-200 flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <Ticket size={14} className="text-green-600" />
+                          <span className="text-xs font-semibold text-green-700">Pass: {r.entryPassId}</span>
+                        </div>
+                        <Button variant="outline" size="sm" className="h-7 gap-1 text-xs border-green-300 text-green-700 hover:bg-green-100" onClick={() => setQrReg(r)}>
+                          <QrCode size={12} /> QR
+                        </Button>
+                      </div>
+                    )}
+                    <Button variant="ghost" size="sm" className="w-full mt-2 text-xs" asChild>
+                      <Link to={`/events/${r.eventId}`}>View Event →</Link>
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
+      )}
+
+      {/* QR Code Dialog */}
+      {qrReg && (
+        <Dialog open onOpenChange={o => !o && setQrReg(null)}>
+          <DialogContent className="max-w-xs">
+            <DialogHeader><DialogTitle className="text-center text-base">Event Pass QR Code</DialogTitle></DialogHeader>
+            <div className="flex flex-col items-center gap-3 py-2">
+              <div className="p-3 bg-white rounded-xl border border-border shadow-sm">
+                <img src={`https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(`Name: ${qrReg.fullName}
+Phone: ${qrReg.phone || 'N/A'}
+Event: ${qrReg.eventTitle}
+Food: ${qrReg.foodPreference || 'N/A'}
+People: ${qrReg.numberOfPeople}
+Entry Pass: ${qrReg.entryPassId}`)}`} alt="QR" className="w-[180px] h-[180px]" />
+              </div>
+              <p className="font-bold text-foreground">{qrReg.fullName}</p>
+              <p className="text-sm text-primary font-medium">{qrReg.eventTitle}</p>
+              {qrReg.foodPreference && <p className="text-xs text-muted-foreground">{qrReg.foodPreference === 'Veg' ? '🥬' : '🍖'} {qrReg.foodPreference} · {qrReg.numberOfPeople} people</p>}
+              <p className="text-xs text-muted-foreground font-mono">{qrReg.entryPassId}</p>
+            </div>
+          </DialogContent>
+        </Dialog>
       )}
     </div>
   );

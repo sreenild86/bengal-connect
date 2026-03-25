@@ -25,6 +25,7 @@ import InfluencerPage from '@/pages/InfluencerPage';
 import PublicInfluencersPage from '@/pages/PublicInfluencersPage';
 import SportsPage from '@/pages/SportsPage';
 import SportsOrganiserPage from '@/pages/SportsOrganiserPage';
+import EventApproverPage from '@/pages/EventApproverPage';
 import PageBackground from '@/components/PageBackground';
 import PublicChatbot from '@/components/PublicChatbot';
 import BirthdayOverlay from '@/components/BirthdayOverlay';
@@ -322,6 +323,7 @@ function AppContent() {
             <Route path="/influencers" element={<PublicInfluencersPage />} />
             <Route path="/sports" element={<SportsPage />} />
             <Route path="/sports/organise" element={<SportsOrganiserPage />} />
+            <Route path="/events/approver" element={<EventApproverPage />} />
             <Route path="/pages/:slug" element={<CustomPageView />} />
           </Routes>
         </main>
