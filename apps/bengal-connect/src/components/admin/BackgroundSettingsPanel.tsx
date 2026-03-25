@@ -19,7 +19,7 @@ const PAGES: { key: keyof PageBackgrounds; label: string; icon: React.ReactNode;
   { key: 'events', label: 'Events', icon: <CalendarDays size={16} />, description: 'Events listing & detail pages' },
   { key: 'announcements', label: 'Announcements', icon: <Megaphone size={16} />, description: 'Announcements page' },
   { key: 'media', label: 'Media', icon: <Image size={16} />, description: 'Media gallery page' },
-  { key: 'gallery', label: 'Gallery', icon: <GalleryHorizontal size={16} />, description: 'Photo & video gallery flipbook page' },
+  { key: 'admin', label: 'Gallery', icon: <GalleryHorizontal size={16} />, description: 'Photo & video gallery flipbook page' },
   { key: 'register', label: 'Register', icon: <UserPlus size={16} />, description: 'Member registration page' },
 ];
 
