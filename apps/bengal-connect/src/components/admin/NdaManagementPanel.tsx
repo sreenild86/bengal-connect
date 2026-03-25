@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import {
   superAdminGetNda, superAdminSaveNdaContent, superAdminDispatchNda,
-  superAdminApproveNda, superAdminGetNdaTargets,
+  superAdminApproveNda, superAdminGetNdaTargets, superAdminDeleteNda,
 } from 'zite-endpoints-sdk';
 import type { SuperAdminGetNdaOutputType, SuperAdminGetNdaTargetsOutputType } from 'zite-endpoints-sdk';
 import { Button } from '@/components/ui/button';
@@ -19,7 +19,7 @@ import { toast } from 'sonner';
 import { format } from 'date-fns';
 import {
   FileText, Send, CheckCircle2, XCircle, Clock, RefreshCw,
-  Save, Shield, Users, Search, Loader2,
+  Save, Shield, Users, Search, Loader2, Trash2,
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 
@@ -220,6 +220,8 @@ function AgreementsTable({ agreements, onRefresh }: { agreements: Agreement[]; o
   const [actionType, setActionType] = useState<'approve' | 'reject'>('approve');
   const [acting, setActing] = useState(false);
   const [filter, setFilter] = useState('all');
+  const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const filtered = agreements.filter(a => filter === 'all' || a.status === filter);
   const signedCount = agreements.filter(a => a.status === 'Signed').length;
@@ -299,18 +301,21 @@ function AgreementsTable({ agreements, onRefresh }: { agreements: Agreement[]; o
                       </div>
                     </td>
                     <td className="px-4 py-3 text-right">
-                      {a.status === 'Signed' ? (
-                        <div className="flex items-center justify-end gap-1.5">
-                          <Button size="sm" className="h-7 text-xs gap-1" onClick={() => { setActionId(a.id); setActionType('approve'); }}>
-                            <CheckCircle2 size={12} /> Approve
-                          </Button>
-                          <Button size="sm" variant="outline" className="h-7 text-xs text-destructive hover:text-destructive gap-1" onClick={() => { setActionId(a.id); setActionType('reject'); }}>
-                            <XCircle size={12} /> Reject
-                          </Button>
-                        </div>
-                      ) : (
-                        <span className="text-xs text-muted-foreground">—</span>
-                      )}
+                      <div className="flex items-center justify-end gap-1.5">
+                        {a.status === 'Signed' && (
+                          <>
+                            <Button size="sm" className="h-7 text-xs gap-1" onClick={() => { setActionId(a.id); setActionType('approve'); }}>
+                              <CheckCircle2 size={12} /> Approve
+                            </Button>
+                            <Button size="sm" variant="outline" className="h-7 text-xs text-destructive hover:text-destructive gap-1" onClick={() => { setActionId(a.id); setActionType('reject'); }}>
+                              <XCircle size={12} /> Reject
+                            </Button>
+                          </>
+                        )}
+                        <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive" onClick={() => setDeleteId(a.id)}>
+                          <Trash2 size={13} />
+                        </Button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -338,6 +343,42 @@ function AgreementsTable({ agreements, onRefresh }: { agreements: Agreement[]; o
               className={actionType === 'reject' ? 'bg-destructive text-destructive-foreground hover:bg-destructive/90' : ''}
             >
               {acting ? 'Processing…' : (actionType === 'approve' ? 'Approve & Assign PDA' : 'Reject')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={!!deleteId} onOpenChange={o => { if (!deleting && !o) setDeleteId(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete NDA Agreement?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {(() => {
+                const target = agreements.find(a => a.id === deleteId);
+                const isApproved = target?.status === 'Approved';
+                return isApproved
+                  ? `This will permanently delete the NDA for ${target?.memberName} and automatically remove their PDA (data access) role.`
+                  : `This will permanently delete the NDA for ${target?.memberName ?? 'this member'}. They can be re-dispatched a new NDA later.`;
+              })()}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={deleting}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={async () => {
+                if (!deleteId) return;
+                setDeleting(true);
+                try {
+                  await superAdminDeleteNda({ agreementId: deleteId });
+                  toast.success('NDA agreement deleted');
+                  onRefresh();
+                } catch (e: any) { toast.error(e?.message ?? 'Failed to delete'); }
+                finally { setDeleting(false); setDeleteId(null); }
+              }}
+            >
+              {deleting ? 'Deleting…' : 'Delete'}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
