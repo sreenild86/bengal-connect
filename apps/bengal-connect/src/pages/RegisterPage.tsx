@@ -80,7 +80,7 @@ export default function RegisterPage() {
           <h2 className="text-3xl font-bold mb-2">আপনাকে স্বাগতম! 🎉</h2>
           <p className="text-muted-foreground mb-2 text-lg">Thank you for registering!</p>
           <p className="text-muted-foreground mb-8">Your application is under review. We'll get back to you soon.</p>
-          <div>
+          <div className="inline-flex items-center justify-center">
             <Button asChild><Link to="/">Back to Home</Link></Button>
             <Link to="https://chat.whatsapp.com/DnYncXCuudVCAqbPXXW83i?mode=gi_t" className="flex items-center gap-2">
               <img
