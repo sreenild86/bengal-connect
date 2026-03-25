@@ -17,12 +17,22 @@ export default createEndpoint({
     if (context.user.role !== 'Super Admin')
       throw new ZiteError({ code: 'FORBIDDEN', message: 'Super Admin only' });
 
-    // Get all users who are Admin or have volunteer custom role
-    const [usersRes, membersRes, ndasRes] = await Promise.all([
-      Users.findAll({ limit: 500 }),
+    // Get all users (paginate), members with roles, and existing NDAs
+    const [membersRes, ndasRes] = await Promise.all([
       Members.findAll({ filters: { status: 'Approved' }, limit: 2000, fields: ['email', 'fullName', 'customRole'] }),
       NdaAgreements.findAll({ limit: 2000, fields: ['memberEmail', 'status'] }),
     ]);
+
+    // Paginate through ALL users to ensure none are missed
+    const allUsers: Awaited<ReturnType<typeof Users.findAll>>['records'] = [];
+    let offset = 0;
+    let hasMore = true;
+    while (hasMore) {
+      const batch = await Users.findAll({ limit: 500, offset });
+      allUsers.push(...batch.records);
+      hasMore = batch.hasMore;
+      offset += batch.records.length;
+    }
 
     const ndaByEmail = new Map<string, string>();
     for (const nda of ndasRes.records) {
@@ -37,7 +47,7 @@ export default createEndpoint({
     const targets: Array<{ email: string; name: string; role: string; hasNda: boolean; ndaStatus?: string }> = [];
     const currentEmail = context.user.email.toLowerCase();
 
-    for (const u of usersRes.records) {
+    for (const u of allUsers) {
       const email = (u.email ?? '').toLowerCase();
       if (!email) continue;
 
