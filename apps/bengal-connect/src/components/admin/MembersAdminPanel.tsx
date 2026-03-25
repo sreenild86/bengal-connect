@@ -65,17 +65,17 @@ export default function MembersAdminPanel() {
 
   const exportToExcel = () => {
     if (members.length === 0) { toast.error('No members to export.'); return; }
-    const headers = ['Full Name', 'Email', 'Phone', 'Date of Birth', 'Hometown', 'Neighborhood in Bengaluru', 'Profession', 'About Me', 'Interests', 'Status', 'Registered At'];
+    const headers = ['Full Name', 'Status', 'Email', 'Phone', 'Date of Birth', 'Hometown', 'Neighborhood in Bengaluru', 'Profession', 'About Me', 'Interests', 'Registered At'];
     const escape = (val?: string) => {
       if (!val) return '';
       const str = String(val).replace(/"/g, '""');
       return str.includes(',') || str.includes('\n') || str.includes('"') ? `"${str}"` : str;
     };
     const rows = members.map(m => [
-      escape(m.fullName), escape(m.email), escape(m.phone),
+      escape(m.fullName), escape(m.status), escape(m.email), escape(m.phone),
       escape(m.dateOfBirth ? format(new Date(m.dateOfBirth), 'yyyy-MM-dd') : undefined),
       escape(m.hometown), escape(m.neighborhoodInBengaluru), escape(m.profession),
-      escape(m.aboutMe), escape(m.interests?.join('; ')), escape(m.status),
+      escape(m.aboutMe), escape(m.interests?.join('; ')),
       escape(m.registeredAt ? format(new Date(m.registeredAt), 'yyyy-MM-dd HH:mm') : undefined),
     ].join(','));
     const csv = [headers.join(','), ...rows].join('\n');
