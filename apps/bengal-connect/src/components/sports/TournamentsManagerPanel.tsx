@@ -745,6 +745,26 @@ function FixturesTab({ fixtures, teams, tournamentId, onRefresh }: { fixtures: F
   // Inline score editing state
   const [inlineEdits, setInlineEdits] = useState<Record<string, { scoreA: string; scoreB: string; result: string; status: string }>>({});
   const [savingInline, setSavingInline] = useState<string | null>(null);
+  const [changingStatus, setChangingStatus] = useState<string | null>(null);
+
+  const STATUS_CYCLE = ['Upcoming', 'Live', 'Completed'] as const;
+
+  const cycleStatus = async (f: Fixture) => {
+    const curIdx = STATUS_CYCLE.indexOf(f.status as any);
+    const nextStatus = STATUS_CYCLE[(curIdx + 1) % STATUS_CYCLE.length];
+    setChangingStatus(f.id);
+    try {
+      await adminSaveTournamentFixture({
+        id: f.id, tournamentId, matchTitle: f.matchTitle || `${f.teamA} vs ${f.teamB}`,
+        teamA: f.teamA, teamB: f.teamB, matchDate: f.matchDate || undefined,
+        venue: f.venue, scoreA: f.scoreA, scoreB: f.scoreB,
+        status: nextStatus, result: f.result, matchNumber: f.matchNumber,
+      });
+      toast.success(`Match #${f.matchNumber} → ${nextStatus}`);
+      onRefresh();
+    } catch { toast.error('Failed to update status'); }
+    finally { setChangingStatus(null); }
+  };
 
   const startInlineEdit = (f: Fixture) => {
     setInlineEdits(prev => ({ ...prev, [f.id]: { scoreA: f.scoreA, scoreB: f.scoreB, result: f.result, status: f.status } }));
@@ -875,6 +895,13 @@ function FixturesTab({ fixtures, teams, tournamentId, onRefresh }: { fixtures: F
                           </div>
                         ) : (
                           <div className="flex gap-1 justify-end">
+                            <Button size="sm" variant={f.status === 'Live' ? 'default' : 'outline'}
+                              className={`h-7 text-xs px-2 gap-1 ${f.status === 'Upcoming' ? 'text-blue-600 hover:text-blue-700' : f.status === 'Live' ? '' : 'text-muted-foreground'}`}
+                              disabled={changingStatus === f.id}
+                              onClick={() => cycleStatus(f)}
+                              title={`Change to ${STATUS_CYCLE[(STATUS_CYCLE.indexOf(f.status as any) + 1) % STATUS_CYCLE.length]}`}>
+                              {changingStatus === f.id ? '…' : f.status === 'Upcoming' ? '▶ Go Live' : f.status === 'Live' ? '✓ End' : '↺ Reset'}
+                            </Button>
                             <Button size="sm" variant="outline" className="h-7 text-xs px-2 gap-1" onClick={() => startInlineEdit(f)}>
                               <Pencil size={11} /> Score
                             </Button>

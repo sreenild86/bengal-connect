@@ -49,6 +49,18 @@ export default function PublicScoreboardSection() {
       .finally(() => setLoadingDetails(false));
   }, [selectedId]);
 
+  // Auto-refresh every 30s when there are live matches
+  const hasLive = details?.fixtures.some(f => f.status === 'Live');
+  useEffect(() => {
+    if (!hasLive || !selectedId) return;
+    const interval = setInterval(() => {
+      getTournamentDetails({ tournamentId: selectedId })
+        .then(d => setDetails(d))
+        .catch(() => {});
+    }, 30_000);
+    return () => clearInterval(interval);
+  }, [hasLive, selectedId]);
+
   if (loading) return <Skeleton className="h-32 rounded-2xl mb-6" />;
   if (tournaments.length === 0) return null;
 

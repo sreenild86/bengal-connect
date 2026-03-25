@@ -27,6 +27,15 @@ export default function LiveScoreboard() {
     return () => clearTimeout(t);
   }, []);
 
+  // Auto-refresh every 30s when there are live matches
+  useEffect(() => {
+    if (!data?.liveMatches?.length) return;
+    const interval = setInterval(() => {
+      getLiveScoreboard({}).then(setData).catch(() => {});
+    }, 30_000);
+    return () => clearInterval(interval);
+  }, [data?.liveMatches?.length]);
+
   if (loading) return <ScoreboardSkeleton />;
   if (!data?.tournament) return null;
 
