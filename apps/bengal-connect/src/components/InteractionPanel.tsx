@@ -83,7 +83,7 @@ export default function InteractionPanel({ targetType, targetId, theme = 'light'
   const submitBtn = isDark ? 'bg-primary text-primary-foreground hover:bg-primary/80' : 'bg-primary text-primary-foreground hover:bg-primary/90';
 
   return (
-    <div className={`border-t ${border} pt-3 space-y-3`}>
+    <div className={`space-y-3`}>
       {/* Reaction bar */}
       <div className="flex items-center gap-3">
         <button

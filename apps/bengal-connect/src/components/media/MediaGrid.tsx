@@ -28,6 +28,7 @@ function Lightbox({ items, index, onClose, onNav, isAdmin, onToggle }: {
   onToggle?: (id: string, status: 'Draft' | 'Published') => void;
 }) {
   const item = items[index];
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -43,7 +44,7 @@ function Lightbox({ items, index, onClose, onNav, isAdmin, onToggle }: {
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
       className="fixed inset-0 z-50 bg-black/95 flex flex-col"
     >
-      {/* Top bar */}
+      {/* ── Top bar (pinned) ── */}
       <div className="flex items-center justify-between px-4 py-3 text-white/70 shrink-0">
         <span className="text-sm font-medium">{index + 1} / {items.length}</span>
         <button onClick={onClose} className="p-1.5 rounded-full hover:bg-white/10 text-white transition-colors">
@@ -51,80 +52,84 @@ function Lightbox({ items, index, onClose, onNav, isAdmin, onToggle }: {
         </button>
       </div>
 
-      {/* Media area */}
-      <div className="flex-1 flex items-center justify-center relative min-h-0 px-12 sm:px-16">
-        {items.length > 1 && (
-          <>
-            <button onClick={() => onNav(-1)} className="absolute left-2 sm:left-4 z-10 p-2 sm:p-3 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors">
-              <ChevronLeft size={20} />
-            </button>
-            <button onClick={() => onNav(1)} className="absolute right-2 sm:right-4 z-10 p-2 sm:p-3 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors">
-              <ChevronRight size={20} />
-            </button>
-          </>
-        )}
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={item.id}
-            initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.96 }} transition={{ duration: 0.18 }}
-            className="flex items-center justify-center w-full h-full"
-          >
-            {item.mediaType === 'Image' && item.mediaUrl ? (
-              <img src={item.mediaUrl} alt={item.title} className="max-w-full max-h-[60vh] rounded-xl object-contain shadow-2xl" />
-            ) : item.mediaType === 'Video' && item.mediaUrl ? (
-              <video src={item.mediaUrl} controls autoPlay className="max-w-full max-h-[60vh] rounded-xl shadow-2xl" />
-            ) : (
-              <div className="text-white/30 flex flex-col items-center gap-2">
-                <ImageIcon size={48} /> <span className="text-sm">No media</span>
-              </div>
-            )}
-          </motion.div>
-        </AnimatePresence>
-      </div>
+      {/* ── Scrollable middle: media + caption + thumbnails ── */}
+      <div className="flex-1 flex flex-col min-h-0 overflow-y-auto">
+        {/* Media */}
+        <div className="flex-1 flex items-center justify-center relative min-h-0 px-12 sm:px-16 py-2">
+          {items.length > 1 && (
+            <>
+              <button onClick={() => onNav(-1)} className="absolute left-2 sm:left-4 z-10 p-2 sm:p-3 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors">
+                <ChevronLeft size={20} />
+              </button>
+              <button onClick={() => onNav(1)} className="absolute right-2 sm:right-4 z-10 p-2 sm:p-3 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors">
+                <ChevronRight size={20} />
+              </button>
+            </>
+          )}
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={item.id}
+              initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.96 }} transition={{ duration: 0.18 }}
+              className="flex items-center justify-center w-full h-full"
+            >
+              {item.mediaType === 'Image' && item.mediaUrl ? (
+                <img src={item.mediaUrl} alt={item.title} className="max-w-full max-h-[55vh] rounded-xl object-contain shadow-2xl" />
+              ) : item.mediaType === 'Video' && item.mediaUrl ? (
+                <video src={item.mediaUrl} controls autoPlay className="max-w-full max-h-[55vh] rounded-xl shadow-2xl" />
+              ) : (
+                <div className="text-white/30 flex flex-col items-center gap-2">
+                  <ImageIcon size={48} /> <span className="text-sm">No media</span>
+                </div>
+              )}
+            </motion.div>
+          </AnimatePresence>
+        </div>
 
-      {/* Caption + uploader + admin toggle + interactions */}
-      <div className="shrink-0 px-4 pb-3 pt-2 max-w-xl mx-auto w-full space-y-3">
-        {(item.title || item.caption || item.uploadedBy) && (
-          <div className="text-center">
-            {item.title && <p className="text-white font-semibold text-sm">{item.title}</p>}
-            {item.caption && <p className="text-white/55 text-xs mt-0.5">{item.caption}</p>}
-            {item.uploadedBy && (
-              <p className="text-white/50 text-xs mt-1 flex items-center justify-center gap-1">
-                <User size={10} /> Uploaded by <span className="text-white/75 font-medium">{item.uploadedBy}</span>
-              </p>
-            )}
-          </div>
-        )}
-        {isAdmin && onToggle && (
-          <div className="text-center">
+        {/* Caption + admin toggle */}
+        <div className="shrink-0 text-center px-4 pt-1 pb-2 space-y-1.5">
+          {(item.title || item.caption || item.uploadedBy) && (
+            <div>
+              {item.title && <p className="text-white font-semibold text-sm">{item.title}</p>}
+              {item.caption && <p className="text-white/55 text-xs mt-0.5">{item.caption}</p>}
+              {item.uploadedBy && (
+                <p className="text-white/50 text-xs mt-1 flex items-center justify-center gap-1">
+                  <User size={10} /> Uploaded by <span className="text-white/75 font-medium">{item.uploadedBy}</span>
+                </p>
+              )}
+            </div>
+          )}
+          {isAdmin && onToggle && (
             <button
               onClick={() => onToggle(item.id, item.status === 'Published' ? 'Draft' : 'Published')}
               className={`text-xs px-3 py-1 rounded-full border transition-colors ${item.status === 'Published' ? 'border-primary/40 text-primary bg-primary/10' : 'border-white/20 text-white/50 bg-white/5'}`}
             >
               {item.status === 'Published' ? '✓ Live' : '○ Draft — tap to publish'}
             </button>
+          )}
+        </div>
+
+        {/* Thumbnail strip */}
+        {items.length > 1 && (
+          <div className="shrink-0 flex gap-1.5 overflow-x-auto px-4 pb-3 justify-start sm:justify-center scrollbar-hide">
+            {items.map((it, i) => (
+              <button
+                key={it.id} onClick={() => onNav(i - index)}
+                className={`w-10 h-10 sm:w-12 sm:h-12 rounded-lg overflow-hidden shrink-0 border-2 transition-all ${i === index ? 'border-primary scale-110' : 'border-transparent opacity-40 hover:opacity-75'}`}
+              >
+                {it.mediaType === 'Image' && it.mediaUrl
+                  ? <img src={it.mediaUrl} alt="" className="w-full h-full object-cover" />
+                  : <div className="w-full h-full bg-white/10 flex items-center justify-center"><Play size={10} className="text-white/60" /></div>}
+              </button>
+            ))}
           </div>
         )}
-
-        <InteractionPanel targetType="Gallery" targetId={item.id} theme="dark" />
       </div>
 
-      {/* Thumbnail strip */}
-      {items.length > 1 && (
-        <div className="shrink-0 flex gap-1.5 overflow-x-auto px-4 pb-4 justify-start sm:justify-center scrollbar-hide">
-          {items.map((it, i) => (
-            <button
-              key={it.id} onClick={() => onNav(i - index)}
-              className={`w-10 h-10 sm:w-12 sm:h-12 rounded-lg overflow-hidden shrink-0 border-2 transition-all ${i === index ? 'border-primary scale-110' : 'border-transparent opacity-40 hover:opacity-75'}`}
-            >
-              {it.mediaType === 'Image' && it.mediaUrl
-                ? <img src={it.mediaUrl} alt="" className="w-full h-full object-cover" />
-                : <div className="w-full h-full bg-white/10 flex items-center justify-center"><Play size={10} className="text-white/60" /></div>}
-            </button>
-          ))}
-        </div>
-      )}
+      {/* ── Pinned interaction bar (always visible at bottom) ── */}
+      <div className="shrink-0 border-t border-white/10 bg-black/60 backdrop-blur-sm px-4 py-3 max-w-xl mx-auto w-full">
+        <InteractionPanel targetType="Gallery" targetId={item.id} theme="dark" />
+      </div>
     </motion.div>
   );
 }
