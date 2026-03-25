@@ -3,13 +3,60 @@ import { useAuth } from 'zite-auth-sdk';
 import { getTelemetry } from 'zite-endpoints-sdk';
 import type { GetTelemetryOutputType } from 'zite-endpoints-sdk';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
-import { Activity, Eye, LayoutGrid, Link as LinkIcon } from 'lucide-react';
-import { format } from 'date-fns';
+import {
+  BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell,
+} from 'recharts';
+import {
+  Activity, Eye, LayoutGrid, TrendingUp, Clock, Home, Megaphone,
+  Images, BookOpen, Users, UserCircle, FileText, ClipboardList, CalendarDays,
+} from 'lucide-react';
+import { format, formatDistanceToNow } from 'date-fns';
 import { toast } from 'sonner';
 
 type TelemetryData = GetTelemetryOutputType;
+
+const PAGE_ICONS: Record<string, React.ReactNode> = {
+  'Home': <Home size={13} />,
+  'Events': <CalendarDays size={13} />,
+  'Event Detail': <CalendarDays size={13} />,
+  'Announcements': <Megaphone size={13} />,
+  'Gallery': <Images size={13} />,
+  'Stories': <BookOpen size={13} />,
+  'Member Directory': <Users size={13} />,
+  'Profile': <UserCircle size={13} />,
+  'My Submissions': <ClipboardList size={13} />,
+  'Form': <FileText size={13} />,
+};
+
+function StatCard({ icon, label, value, sub }: { icon: React.ReactNode; label: string; value: number | string; sub?: string }) {
+  return (
+    <Card>
+      <CardContent className="pt-5 pb-4">
+        <div className="flex items-start justify-between">
+          <div>
+            <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide">{label}</p>
+            <p className="text-3xl font-bold mt-1 text-foreground">{value}</p>
+            {sub && <p className="text-xs text-muted-foreground mt-1">{sub}</p>}
+          </div>
+          <div className="p-2.5 rounded-xl bg-primary/10 text-primary">{icon}</div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function CustomTooltip({ active, payload }: { active?: boolean; payload?: { payload: { label: string; count: number } }[] }) {
+  if (!active || !payload?.length) return null;
+  const { label, count } = payload[0].payload;
+  return (
+    <div className="bg-card border border-border rounded-lg px-3 py-2 shadow-lg text-sm">
+      <p className="font-semibold text-foreground">{label}</p>
+      <p className="text-muted-foreground">{count} view{count !== 1 ? 's' : ''}</p>
+    </div>
+  );
+}
 
 export default function TelemetryPage() {
   const { user, isLoading, loginWithRedirect } = useAuth();
@@ -18,107 +65,219 @@ export default function TelemetryPage() {
 
   useEffect(() => {
     if (!isLoading && !user) loginWithRedirect({ redirectUrl: window.location.href });
-  }, [isLoading, user]);
+  }, [isLoading, user, loginWithRedirect]);
 
   useEffect(() => {
     if (user?.role === 'Admin') {
-      getTelemetry({}).then(setData).catch(() => toast.error('Failed to load telemetry')).finally(() => setLoading(false));
+      getTelemetry({})
+        .then(setData)
+        .catch(() => toast.error('Failed to load telemetry'))
+        .finally(() => setLoading(false));
     }
   }, [user]);
 
   if (isLoading || !user) return null;
-  if (user.role !== 'Admin') return <div className="container mx-auto px-4 py-20 text-center"><p className="text-muted-foreground">Access denied. Admins only.</p></div>;
+  if (user.role !== 'Admin') {
+    return (
+      <div className="container mx-auto px-4 py-20 text-center">
+        <p className="text-muted-foreground">Access denied. Admins only.</p>
+      </div>
+    );
+  }
+
+  const chartData = (data?.uniquePages ?? []).slice(0, 10).map(p => ({
+    label: p.label,
+    count: p.count,
+  }));
 
   return (
-    <div className="container mx-auto px-4 py-10 max-w-5xl">
-      <h1 className="text-3xl font-bold mb-1 flex items-center gap-2"><Activity size={26} className="text-primary" />Telemetry</h1>
-      <p className="text-muted-foreground mb-8">Analytics and usage data for the Bengali Community platform.</p>
+    <div className="container mx-auto px-4 py-8 max-w-6xl">
+      {/* Header */}
+      <div className="mb-8">
+        <div className="flex items-center gap-2.5 mb-1">
+          <div className="p-2 rounded-xl bg-primary/10">
+            <Activity size={20} className="text-primary" />
+          </div>
+          <h1 className="text-2xl font-bold text-foreground">Analytics</h1>
+        </div>
+        <p className="text-sm text-muted-foreground ml-0.5">
+          Page-view tracking for public &amp; member-accessible pages only. Admin pages are excluded.
+        </p>
+      </div>
 
       {loading ? (
-        <div className="grid sm:grid-cols-3 gap-4 mb-8">{Array(3).fill(0).map((_, i) => <Skeleton key={i} className="h-28 rounded-xl" />)}</div>
+        <div className="space-y-6">
+          <div className="grid sm:grid-cols-3 gap-4">
+            {Array(3).fill(0).map((_, i) => <Skeleton key={i} className="h-28 rounded-xl" />)}
+          </div>
+          <Skeleton className="h-64 rounded-xl" />
+          <Skeleton className="h-80 rounded-xl" />
+        </div>
       ) : (
-        <>
-          <div className="grid sm:grid-cols-3 gap-4 mb-8">
-            <Card>
-              <CardContent className="pt-6">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 rounded-lg bg-primary/10"><Eye size={20} className="text-primary" /></div>
-                  <div>
-                    <p className="text-sm text-muted-foreground">Page Views</p>
-                    <p className="text-2xl font-bold">{data?.pageViews ?? 0}</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="pt-6">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 rounded-lg bg-primary/10"><Activity size={20} className="text-primary" /></div>
-                  <div>
-                    <p className="text-sm text-muted-foreground">Total Events</p>
-                    <p className="text-2xl font-bold">{data?.totalCount ?? 0}</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="pt-6">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 rounded-lg bg-primary/10"><LayoutGrid size={20} className="text-primary" /></div>
-                  <div>
-                    <p className="text-sm text-muted-foreground">Unique Pages</p>
-                    <p className="text-2xl font-bold">{data?.uniquePages.length ?? 0}</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+        <div className="space-y-6">
+          {/* Stats row */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+            <StatCard
+              icon={<Eye size={18} />}
+              label="Total Page Views"
+              value={(data?.pageViews ?? 0).toLocaleString()}
+              sub="across tracked pages"
+            />
+            <StatCard
+              icon={<TrendingUp size={18} />}
+              label="Total Events"
+              value={(data?.totalCount ?? 0).toLocaleString()}
+              sub="all event types"
+            />
+            <StatCard
+              icon={<LayoutGrid size={18} />}
+              label="Unique Pages"
+              value={data?.uniquePages.length ?? 0}
+              sub="with at least 1 view"
+            />
           </div>
 
-          {(data?.uniquePages ?? []).length > 0 && (
-            <Card className="mb-8">
-              <CardHeader><CardTitle className="text-base">Top Pages</CardTitle></CardHeader>
+          {/* Tracked pages list */}
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base flex items-center gap-2">
+                <LayoutGrid size={15} className="text-primary" />
+                Tracked Pages
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="flex flex-wrap gap-2">
+                {[
+                  'Home', 'Events', 'Event Detail', 'Announcements', 'Gallery',
+                  'Stories', 'Member Directory', 'Profile', 'My Submissions', 'Form',
+                ].map(label => (
+                  <span key={label} className="flex items-center gap-1.5 text-xs bg-muted/60 border border-border rounded-full px-3 py-1 text-foreground">
+                    <span className="text-primary">{PAGE_ICONS[label]}</span>
+                    {label}
+                  </span>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Bar chart */}
+          {chartData.length > 0 && (
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-base flex items-center gap-2">
+                  <TrendingUp size={15} className="text-primary" />
+                  Views by Page
+                </CardTitle>
+              </CardHeader>
               <CardContent>
-                <ResponsiveContainer width="100%" height={220}>
-                  <BarChart data={data?.uniquePages.slice(0, 10) ?? []}>
-                    <XAxis dataKey="page" tick={{ fontSize: 12 }} />
-                    <YAxis tick={{ fontSize: 12 }} />
-                    <Tooltip />
-                    <Bar dataKey="count" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                <ResponsiveContainer width="100%" height={240}>
+                  <BarChart data={chartData} margin={{ top: 4, right: 8, left: -16, bottom: 0 }}>
+                    <XAxis
+                      dataKey="label"
+                      tick={{ fontSize: 11, fill: 'hsl(var(--muted-foreground))' }}
+                      axisLine={false}
+                      tickLine={false}
+                    />
+                    <YAxis
+                      tick={{ fontSize: 11, fill: 'hsl(var(--muted-foreground))' }}
+                      axisLine={false}
+                      tickLine={false}
+                    />
+                    <Tooltip content={<CustomTooltip />} cursor={{ fill: 'hsl(var(--muted)/0.4)' }} />
+                    <Bar dataKey="count" radius={[6, 6, 0, 0]}>
+                      {chartData.map((_, i) => (
+                        <Cell
+                          key={i}
+                          fill={`hsl(var(--primary) / ${1 - i * 0.07 > 0.3 ? 1 - i * 0.07 : 0.3})`}
+                        />
+                      ))}
+                    </Bar>
                   </BarChart>
                 </ResponsiveContainer>
               </CardContent>
             </Card>
           )}
 
+          {/* Page breakdown table */}
+          {(data?.uniquePages ?? []).length > 0 && (
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base flex items-center gap-2">
+                  <LayoutGrid size={15} className="text-primary" />
+                  Page Breakdown
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-0">
+                <div className="divide-y divide-border">
+                  {data!.uniquePages.map((p, i) => {
+                    const pct = data!.pageViews > 0 ? (p.count / data!.pageViews) * 100 : 0;
+                    return (
+                      <div key={p.page} className="flex items-center gap-3 px-5 py-3">
+                        <span className="text-xs text-muted-foreground w-5 shrink-0 font-mono">{i + 1}</span>
+                        <span className="text-primary shrink-0">{PAGE_ICONS[p.label] ?? <FileText size={13} />}</span>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-medium text-foreground">{p.label}</p>
+                          <p className="text-xs text-muted-foreground font-mono">{p.page}</p>
+                        </div>
+                        <div className="flex items-center gap-3 shrink-0">
+                          <div className="w-24 hidden sm:block">
+                            <div className="h-1.5 bg-muted rounded-full overflow-hidden">
+                              <div
+                                className="h-full bg-primary rounded-full"
+                                style={{ width: `${Math.min(pct, 100)}%` }}
+                              />
+                            </div>
+                          </div>
+                          <Badge variant="secondary" className="text-xs font-semibold min-w-10 justify-center">
+                            {p.count}
+                          </Badge>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Recent events */}
           <Card>
-            <CardHeader><CardTitle className="text-base">Recent Events</CardTitle></CardHeader>
-            <CardContent>
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b">
-                      <th className="text-left py-2 pr-4 text-muted-foreground font-medium">Type</th>
-                      <th className="text-left py-2 pr-4 text-muted-foreground font-medium">Page</th>
-                      <th className="text-left py-2 pr-4 text-muted-foreground font-medium">Referrer</th>
-                      <th className="text-left py-2 text-muted-foreground font-medium">Time</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(data?.records ?? []).map(r => (
-                      <tr key={r.id} className="border-b last:border-0">
-                        <td className="py-2 pr-4"><span className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full">{r.eventType}</span></td>
-                        <td className="py-2 pr-4 text-foreground">{r.page ?? '—'}</td>
-                        <td className="py-2 pr-4 text-muted-foreground truncate max-w-[160px]">{r.referrer ? <span className="flex items-center gap-1"><LinkIcon size={10} />{r.referrer}</span> : '—'}</td>
-                        <td className="py-2 text-muted-foreground text-xs">{r.timestamp ? format(new Date(r.timestamp), 'MMM d, HH:mm') : '—'}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                {(data?.records ?? []).length === 0 && <p className="text-center text-muted-foreground py-8">No telemetry data yet.</p>}
-              </div>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base flex items-center gap-2">
+                <Clock size={15} className="text-primary" />
+                Recent Events
+                <span className="text-xs text-muted-foreground font-normal ml-1">last 100</span>
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-0">
+              {(data?.records ?? []).length === 0 ? (
+                <p className="text-center text-muted-foreground py-10 text-sm">No telemetry data yet.</p>
+              ) : (
+                <div className="divide-y divide-border">
+                  {(data?.records ?? []).map(r => (
+                    <div key={r.id} className="flex items-center gap-3 px-5 py-2.5">
+                      <span className="text-primary shrink-0">
+                        {PAGE_ICONS[r.pageLabel ?? ''] ?? <Activity size={13} />}
+                      </span>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium text-foreground truncate">
+                          {r.pageLabel ?? r.page ?? '—'}
+                        </p>
+                        <p className="text-xs text-muted-foreground font-mono truncate">{r.page}</p>
+                      </div>
+                      <div className="shrink-0 text-right">
+                        <Badge variant="outline" className="text-[10px] px-1.5 py-0">{r.eventType}</Badge>
+                        <p className="text-[10px] text-muted-foreground mt-0.5">
+                          {r.timestamp ? formatDistanceToNow(new Date(r.timestamp), { addSuffix: true }) : '—'}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </CardContent>
           </Card>
-        </>
+        </div>
       )}
     </div>
   );

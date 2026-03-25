@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, Fragment } from 'react';
 import { useAuth } from 'zite-auth-sdk';
 import { useNavigate } from 'react-router-dom';
-import { getMySubmissions, GetMySubmissionsOutputType } from 'zite-endpoints-sdk';
+import { getMySubmissions, GetMySubmissionsOutputType, trackTelemetry } from 'zite-endpoints-sdk';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -194,6 +194,10 @@ export default function MySubmissionsPage() {
     } catch { /* silently fail */ }
     finally { setLoading(false); }
   };
+
+  useEffect(() => {
+    trackTelemetry({ eventType: 'page_view', page: '/my-submissions' }).catch(() => {});
+  }, []);
 
   useEffect(() => { if (user) load(); }, [user]);
 

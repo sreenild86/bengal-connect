@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from 'zite-auth-sdk';
-import { getMyProfile, saveMyProfile } from 'zite-endpoints-sdk';
+import { getMyProfile, saveMyProfile, trackTelemetry } from 'zite-endpoints-sdk';
 import type { GetMyProfileOutputType } from 'zite-endpoints-sdk';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -64,6 +64,10 @@ export default function ProfilePage() {
       loginWithRedirect({ redirectUrl: window.location.href });
     }
   }, [authLoading, user, loginWithRedirect]);
+
+  useEffect(() => {
+    trackTelemetry({ eventType: 'page_view', page: '/profile' }).catch(() => {});
+  }, []);
 
   // Load profile once auth is resolved
   useEffect(() => {

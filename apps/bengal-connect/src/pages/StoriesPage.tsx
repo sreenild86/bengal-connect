@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from 'zite-auth-sdk';
-import { getPublicStories } from 'zite-endpoints-sdk';
+import { getPublicStories, trackTelemetry } from 'zite-endpoints-sdk';
 import type { GetPublicStoriesOutputType } from 'zite-endpoints-sdk';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';

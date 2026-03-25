@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useAuth } from 'zite-auth-sdk';
-import { getMemberDirectory, getMemberProfile, getMyProfile } from 'zite-endpoints-sdk';
+import { getMemberDirectory, getMemberProfile, getMyProfile, trackTelemetry } from 'zite-endpoints-sdk';
 import type { GetMemberDirectoryOutputType, GetMemberProfileOutputType } from 'zite-endpoints-sdk';
 import { Link } from 'react-router-dom';
 import { Input } from '@/components/ui/input';
@@ -305,6 +305,10 @@ export default function MemberDirectoryPage() {
       setLoadingMore(false);
     }
   }, [user]);
+
+  useEffect(() => {
+    trackTelemetry({ eventType: 'page_view', page: '/members' }).catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (user) { offsetRef.current = 0; fetchPage('', 0, true); }
