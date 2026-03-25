@@ -322,7 +322,6 @@ function CustomPageDialog({ initial, allRoles, onSave, onClose }: {
   const handle = async () => {
     if (!pageName.trim()) { toast.error('Page name is required'); return; }
     if (!slug.trim()) { toast.error('URL slug is required'); return; }
-    if (allowedRoles.length === 0) { toast.error('Select at least one role that can access this page'); return; }
     setSaving(true);
     try {
       await adminSavePageConfig({ id: initial?.id, pageName: pageName.trim(), slug: slug.trim(), description: description.trim() || undefined, icon, allowedRoles, isCustomPage: true, active, sortOrder: initial?.sortOrder, layout });
@@ -333,7 +332,7 @@ function CustomPageDialog({ initial, allRoles, onSave, onClose }: {
     finally { setSaving(false); }
   };
 
-  const roles = ['Public', 'Admin', 'Member', ...allRoles.filter(r => r !== 'Admin' && r !== 'Member')];
+  const roles = ['Public', 'Member', ...allRoles.filter(r => r !== 'Admin' && r !== 'Member')];
 
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
@@ -381,13 +380,21 @@ function CustomPageDialog({ initial, allRoles, onSave, onClose }: {
           </div>
           <div>
             <label className="text-xs font-medium mb-2 block text-muted-foreground uppercase tracking-wide">Who can access?</label>
+            {/* Admin always-on badge */}
+            <div className="flex items-center gap-2 mb-2.5 px-3 py-2 rounded-lg border border-primary/30 bg-primary/5">
+              <span className="text-sm">🔐</span>
+              <div className="flex-1 min-w-0">
+                <p className="text-xs font-semibold text-primary">Admin — Always has access</p>
+                <p className="text-[11px] text-muted-foreground leading-snug">Admins can access every custom page by default. This cannot be changed.</p>
+              </div>
+              <span className="text-xs font-semibold text-primary bg-primary/10 px-2 py-0.5 rounded-full shrink-0">✓ Always</span>
+            </div>
             <div className="flex flex-wrap gap-2">
               {roles.map(r => (
-                <label key={r} className={`flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-lg border cursor-pointer transition-colors ${r === 'Admin' ? 'opacity-60 cursor-not-allowed bg-muted border-border' : allowedRoles.includes(r) ? 'bg-primary text-primary-foreground border-primary' : 'bg-card border-border hover:bg-muted/50'}`}>
+                <label key={r} className={`flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-lg border cursor-pointer transition-colors ${allowedRoles.includes(r) ? 'bg-primary text-primary-foreground border-primary' : 'bg-card border-border hover:bg-muted/50'}`}>
                   <Checkbox
                     checked={allowedRoles.includes(r)}
-                    disabled={r === 'Admin'}
-                    onCheckedChange={() => r !== 'Admin' && toggleRole(r)}
+                    onCheckedChange={() => toggleRole(r)}
                     className="data-[state=checked]:bg-transparent data-[state=checked]:border-current"
                   />
                   {r}
@@ -396,8 +403,8 @@ function CustomPageDialog({ initial, allRoles, onSave, onClose }: {
             </div>
             <div className="text-xs text-muted-foreground mt-1.5 space-y-0.5">
               <p>🌐 <strong>Public</strong> — everyone, including non-logged-in visitors</p>
-              <p>✅ You can select <strong>multiple roles</strong> — any matched role grants access.</p>
-              <p>Admin always has access regardless.</p>
+              <p>✅ Select <strong>multiple roles</strong> — any matched role grants access.</p>
+              {allowedRoles.length === 0 && <p className="text-amber-600 font-medium">⚠️ No roles selected — only Admins will be able to access this page.</p>}
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -613,8 +620,12 @@ function CustomPagesTab({ configs, customRoles, onRefresh }: {
                   </span>
                 </div>
                 {p.description && <p className="text-xs text-muted-foreground mt-0.5 truncate">{p.description}</p>}
-                <div className="flex gap-1 mt-1.5 flex-wrap">
-                  {p.allowedRoles.map(r => <span key={r} className="text-xs px-1.5 py-0.5 bg-primary/10 text-primary rounded">{r}</span>)}
+                <div className="flex gap-1 mt-1.5 flex-wrap items-center">
+                  <span className="text-xs px-1.5 py-0.5 bg-primary/10 text-primary rounded font-medium border border-primary/20">🔐 Admin</span>
+                  {p.allowedRoles.length === 0
+                    ? <span className="text-xs px-1.5 py-0.5 bg-amber-100 text-amber-700 rounded border border-amber-200">Admin only</span>
+                    : p.allowedRoles.map(r => <span key={r} className="text-xs px-1.5 py-0.5 bg-muted text-foreground rounded border border-border">{r}</span>)
+                  }
                 </div>
               </div>
               <div className="flex gap-1 shrink-0">
