@@ -371,7 +371,12 @@ export default function RegisterPage() {
         </div>
         <h1 className="text-2xl font-bold">{user ? 'Registration Submitted!' : 'Almost there — create your account!'}</h1>
         {user ? (
-          <p className="text-muted-foreground text-center">Thank you for registering with <strong>Bongo Buddies in Bengaluru</strong>. Your application is under review and you'll be notified once approved.</p>
+          <div className="w-full space-y-4">
+            <p className="text-muted-foreground text-center">
+              Thank you for registering with <strong>Bongo Buddies in Bengaluru</strong>. Your application is under review — you'll be notified once approved.
+            </p>
+            <p className="text-xs text-muted-foreground text-center">You can close this tab while you wait. Once approved you'll have full access to the community.</p>
+          </div>
         ) : (
           <div className="w-full space-y-4">
             <p className="text-muted-foreground text-center text-sm">
@@ -381,11 +386,13 @@ export default function RegisterPage() {
               <span className="text-muted-foreground">Email</span>
               <span className="font-semibold">{strValues['email']}</span>
             </div>
-            <Button className="w-full" size="lg" onClick={() => loginWithRedirect({ redirectUrl: '/' })}>Sign Up / Sign In to Activate</Button>
+            <Button className="w-full" size="lg" onClick={() => loginWithRedirect({ redirectUrl: '/register' })}>Sign Up / Sign In to Activate</Button>
             <p className="text-xs text-muted-foreground text-center">After verifying your email, your membership will be activated automatically.</p>
           </div>
         )}
-        <Button variant="outline" className="w-full" onClick={() => navigate('/')}>Back to Home</Button>
+        {!user && (
+          <Button variant="outline" className="w-full" onClick={() => navigate('/')}>Back to Home</Button>
+        )}
       </div>
     </div>
   );
