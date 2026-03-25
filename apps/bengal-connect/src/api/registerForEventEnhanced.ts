@@ -53,12 +53,6 @@ export default createEndpoint({
       const coupon = await DiscountCoupons.findOne({ filters: { couponCode: code } });
       if (!coupon) throw new ZiteError({ code: 'BAD_REQUEST', message: 'Invalid coupon code.' });
       if (coupon.status === 'Used') throw new ZiteError({ code: 'BAD_REQUEST', message: 'This coupon has already been used.' });
-      // Check if this email already used any coupon
-      const { records: usedByEmail } = await DiscountCoupons.findAll({
-        filters: { usedByEmail: context.user.email, status: 'Used' },
-        limit: 1,
-      });
-      if (usedByEmail.length > 0) throw new ZiteError({ code: 'BAD_REQUEST', message: 'You have already used a discount coupon for this event.' });
       validCoupon = coupon;
     }
 
