@@ -1,4 +1,4 @@
-import { useState, useMemo, useRef, useEffect, Fragment } from 'react';
+import React, { useState, useMemo, useRef, useEffect, Fragment } from 'react';
 import {
   useReactTable,
   getCoreRowModel,
@@ -36,8 +36,10 @@ interface AdminTableProps {
   rows: Record<string, unknown>[];
   columns: string[];
   labels: Record<string, string>;
-  onEdit: (row: Record<string, unknown>) => void;
-  onDelete: (id: string) => void;
+  onEdit?: (row: Record<string, unknown>) => void;
+  onDelete?: (id: string) => void;
+  readOnly?: boolean;
+  extraActions?: (row: Record<string, unknown>) => React.ReactNode;
 }
 
 const DATE_KEYS = new Set(['eventDate', 'uploadedAt', 'createdAt', 'registeredAt', 'joinedAt']);
@@ -87,10 +89,11 @@ function ExpandedDetail({
 
 const PAGE_SIZE_OPTIONS = ['10', '25', '50'];
 
-export default function AdminTable({ rows, columns, labels, onEdit, onDelete }: AdminTableProps) {
+export default function AdminTable({ rows, columns, labels, onEdit, onDelete, readOnly, extraActions }: AdminTableProps) {
   const onEditRef = useRef(onEdit);
   const onDeleteRef = useRef(onDelete);
-  useEffect(() => { onEditRef.current = onEdit; onDeleteRef.current = onDelete; });
+  const extraActionsRef = useRef(extraActions);
+  useEffect(() => { onEditRef.current = onEdit; onDeleteRef.current = onDelete; extraActionsRef.current = extraActions; });
 
   const [sorting, setSorting] = useState<SortingState>([]);
   const [globalFilter, setGlobalFilter] = useState('');
@@ -137,34 +140,39 @@ export default function AdminTable({ rows, columns, labels, onEdit, onDelete }: 
             >
               {row.getIsExpanded() ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
             </Button>
-            <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => onEditRef.current(r)}>
-              <Pencil size={13} />
-            </Button>
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive hover:text-destructive">
-                  <Trash2 size={13} />
-                </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Delete this record?</AlertDialogTitle>
-                  <AlertDialogDescription>This action cannot be undone.</AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
-                  <AlertDialogAction
-                    onClick={() => onDeleteRef.current(r.id as string)}
-                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                  >Delete</AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
+            {extraActionsRef.current?.(r)}
+            {!readOnly && onEditRef.current && (
+              <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => onEditRef.current!(r)}>
+                <Pencil size={13} />
+              </Button>
+            )}
+            {!readOnly && onDeleteRef.current && (
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive hover:text-destructive">
+                    <Trash2 size={13} />
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Delete this record?</AlertDialogTitle>
+                    <AlertDialogDescription>This action cannot be undone.</AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction
+                      onClick={() => onDeleteRef.current!(r.id as string)}
+                      className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                    >Delete</AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            )}
           </div>
         );
       },
     },
-  ], [columns, labels]);
+  ], [columns, labels, readOnly]);
 
   const table = useReactTable({
     data: rows,
