@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { createEndpoint, PageConfigs, Members } from 'zite-integrations-backend-sdk';
+import { createEndpoint, PageConfigs, Members, Users } from 'zite-integrations-backend-sdk';
 
 function parseRoles(raw?: string): string[] {
   try { return JSON.parse(raw ?? '[]') as string[]; } catch { return []; }
@@ -7,30 +7,36 @@ function parseRoles(raw?: string): string[] {
 
 export default createEndpoint({
   // NOT authenticated — must work for anonymous visitors too
-  inputSchema: z.object({}),
+  inputSchema: z.object({ email: z.string().optional() }),
   outputSchema: z.object({
     customPages: z.array(z.object({ slug: z.string(), pageName: z.string(), icon: z.string().optional() })),
     hiddenSlugs: z.array(z.string()),
   }),
-  execute: async ({ context }) => {
+  execute: async ({ input, context }) => {
     const { records: configs } = await PageConfigs.findAll({ filters: { active: true }, limit: 500 });
 
-    const user = context?.user;
-    const userRole = (user?.role ?? '').trim();
-    const isAdmin = userRole === 'Admin' || userRole === 'Super Admin';
+    const userEmail = input.email?.trim();
 
     // Build the user's role set
     const userRoles = new Set<string>(['Public']);
-    if (user) {
-      // Any logged-in user gets 'Member' access
-      userRoles.add('Member');
-      if (userRole) userRoles.add(userRole);
+    let isAdmin = false;
 
-      // Add custom roles from Members table
+    if (userEmail) {
+      userRoles.add('Member');
+
+      // Look up the member to get their roles
       try {
-        const member = await Members.findOne({ filters: { email: user.email } });
-        if (member?.customRole) {
-          member.customRole.split(',').map(s => s.trim()).filter(Boolean).forEach(r => userRoles.add(r));
+        const member = await Members.findOne({ filters: { email: userEmail } });
+        if (member) {
+          // Check user role from Users table
+          const { records: users } = await Users.findAll({ filters: { email: userEmail }, limit: 1 });
+          const userRole = (users[0]?.role ?? '').trim();
+          if (userRole) userRoles.add(userRole);
+          isAdmin = userRole === 'Admin' || userRole === 'Super Admin';
+
+          if (member.customRole) {
+            member.customRole.split(',').map((s: string) => s.trim()).filter(Boolean).forEach((r: string) => userRoles.add(r));
+          }
         }
       } catch {}
     }
