@@ -14,12 +14,12 @@ type EventOption = AdminGetEventRegistrationsOutputType['events'][0];
 
 const REG_COLUMNS = ['fullName', 'noOfPeople', 'food', 'youAreAccompaniedWithIfAny', 'status', 'registeredAt'];
 const REG_LABELS: Record<string, string> = {
-  fullName: 'Name',
-  noOfPeople: 'No of People',
-  food: 'Food',
-  youAreAccompaniedWithIfAny: 'Your Partner',
-  status: 'Status',
-  registeredAt: 'Registered At',
+  fullName: 'Name:',
+  noOfPeople: 'No of People:',
+  food: 'Food:',
+  youAreAccompaniedWithIfAny: 'Your Partner:',
+  status: 'Status:',
+  registeredAt: 'Registered At:',
   customResponses: 'Custom Responses',
 };
 
