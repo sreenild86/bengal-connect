@@ -10,12 +10,14 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from 'sonner';
 import {
   ClipboardList, Eye, CheckCircle2, Clock, RefreshCw,
-  Search, ImageIcon, ExternalLink, MessageSquare, Send, HandHeart,
+  Search, ImageIcon, ExternalLink, MessageSquare, Send, HandHeart, Megaphone,
 } from 'lucide-react';
 import { format } from 'date-fns';
+import VolunteerUpdatesPanel from '@/components/volunteer/VolunteerUpdatesPanel';
 
 type Submission = VolunteerGetSubmissionsOutputType['submissions'][0];
 type FormOption = VolunteerGetSubmissionsOutputType['forms'][0];
@@ -168,57 +170,28 @@ function SubmissionDetailDialog({ submission, open, onClose, onMarkReviewed, onN
   );
 }
 
-/* ─── Main Volunteer Page ─── */
-export default function VolunteerPage() {
-  const { user, isLoading, loginWithRedirect } = useAuth();
+/* ─── Submissions Tab Content ─── */
+function SubmissionsPanel() {
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [forms, setForms] = useState<FormOption[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [filterForm, setFilterForm] = useState('all');
   const [filterStatus, setFilterStatus] = useState<'all' | 'New' | 'Reviewed'>('all');
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<Submission | null>(null);
-  const [volunteerName, setVolunteerName] = useState('');
-
-  useEffect(() => {
-    if (!isLoading && !user) loginWithRedirect({ redirectUrl: window.location.href });
-  }, [isLoading, user, loginWithRedirect]);
 
   const load = async () => {
     setLoading(true);
-    setError('');
     try {
       const res = await volunteerGetSubmissions({ status: filterStatus });
       setSubmissions(res.submissions);
       setForms(res.forms);
-      setVolunteerName(res.volunteerName);
-    } catch (e: any) {
-      if (e?.message?.includes('Volunteer') || e?.message?.includes('FORBIDDEN')) {
-        setError('You need the "Volunteer" role to access this page.');
-      } else {
-        toast.error('Failed to load submissions');
-      }
-    } finally {
-      setLoading(false);
-    }
+    } catch {
+      toast.error('Failed to load submissions');
+    } finally { setLoading(false); }
   };
 
-  useEffect(() => { if (user) load(); }, [user, filterStatus]);
-
-  if (isLoading || !user) return null;
-
-  if (error) {
-    return (
-      <div className="container mx-auto px-4 py-20 text-center">
-        <div className="w-16 h-16 rounded-full bg-destructive/10 flex items-center justify-center mx-auto mb-4">
-          <HandHeart size={28} className="text-destructive" />
-        </div>
-        <h1 className="text-xl font-bold text-foreground">Access Restricted</h1>
-        <p className="text-muted-foreground mt-2">{error}</p>
-      </div>
-    );
-  }
+  useEffect(() => { load(); }, [filterStatus]);
 
   const handleMarkReviewed = async (id: string) => {
     try {
@@ -257,22 +230,9 @@ export default function VolunteerPage() {
   const newCount = submissions.filter(s => s.status === 'New').length;
 
   return (
-    <div className="container mx-auto px-4 py-6 max-w-5xl">
-      {/* Header */}
-      <div className="flex items-center gap-3 mb-6">
-        <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
-          <HandHeart size={20} className="text-primary" />
-        </div>
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Volunteer Dashboard</h1>
-          <p className="text-sm text-muted-foreground">
-            Welcome, {volunteerName}! Review form submissions and send notes to members.
-          </p>
-        </div>
-      </div>
-
+    <div className="space-y-4">
       {/* Stats */}
-      <div className="grid grid-cols-3 gap-3 mb-5">
+      <div className="grid grid-cols-3 gap-3">
         {[
           { label: 'Total', value: submissions.length, icon: '📋' },
           { label: 'New', value: newCount, icon: '🔔', highlight: newCount > 0 },
@@ -290,7 +250,7 @@ export default function VolunteerPage() {
       </div>
 
       {/* Filters */}
-      <div className="flex flex-wrap gap-2 items-center mb-4">
+      <div className="flex flex-wrap gap-2 items-center">
         <div className="relative flex-1 min-w-[160px]">
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <Input placeholder="Search by name, email…" className="pl-8 h-9 text-sm" value={search} onChange={e => setSearch(e.target.value)} />
@@ -370,6 +330,66 @@ export default function VolunteerPage() {
         onMarkReviewed={handleMarkReviewed}
         onNoteSent={handleNoteSent}
       />
+    </div>
+  );
+}
+
+/* ─── Main Volunteer Page ─── */
+export default function VolunteerPage() {
+  const { user, isLoading, loginWithRedirect } = useAuth();
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!isLoading && !user) loginWithRedirect({ redirectUrl: window.location.href });
+  }, [isLoading, user, loginWithRedirect]);
+
+  if (isLoading || !user) return null;
+
+  if (error) {
+    return (
+      <div className="container mx-auto px-4 py-20 text-center">
+        <div className="w-16 h-16 rounded-full bg-destructive/10 flex items-center justify-center mx-auto mb-4">
+          <HandHeart size={28} className="text-destructive" />
+        </div>
+        <h1 className="text-xl font-bold text-foreground">Access Restricted</h1>
+        <p className="text-muted-foreground mt-2">{error}</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="container mx-auto px-4 py-6 max-w-5xl">
+      {/* Header */}
+      <div className="flex items-center gap-3 mb-6">
+        <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+          <HandHeart size={20} className="text-primary" />
+        </div>
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Volunteer Dashboard</h1>
+          <p className="text-sm text-muted-foreground">
+            Review submissions, post updates, and coordinate with the team.
+          </p>
+        </div>
+      </div>
+
+      <Tabs defaultValue="updates" className="space-y-4">
+        <TabsList className="grid w-full grid-cols-2 max-w-md">
+          <TabsTrigger value="updates" className="gap-1.5">
+            <Megaphone size={14} /> Updates Board
+          </TabsTrigger>
+          <TabsTrigger value="submissions" className="gap-1.5">
+            <ClipboardList size={14} /> Submissions
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="updates">
+          <VolunteerUpdatesPanel />
+        </TabsContent>
+
+        <TabsContent value="submissions">
+          <SubmissionsPanel />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

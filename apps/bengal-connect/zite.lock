@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "generatedAt": "2026-07-15T06:17:35.081Z",
+  "generatedAt": "2026-07-15T09:53:25.721Z",
   "integrations": {
     "bengali-community": {
       "idMappings": {
@@ -37,7 +37,8 @@
           "TournamentParticipants": "tfznHYDdetk",
           "TournamentTeams": "thrQjWyb1Vv",
           "TournamentFixtures": "twR39FkPtpj",
-          "BudgetExpenses": "tgztUdgjzQL"
+          "BudgetExpenses": "tgztUdgjzQL",
+          "VolunteerUpdates": "txt4bnCGh9u"
         },
         "fields": {
           "Users": {
@@ -385,6 +386,17 @@
             "submittedBy": "fgVHXjiG6gL",
             "approvedBy": "f4wEvcoHwWB",
             "rejectionReason": "faUYaHsJjFF"
+          },
+          "VolunteerUpdates": {
+            "title": "fx3HraJuau6",
+            "content": "fjR8ogvJEaY",
+            "category": "f2WaNNNzUwE",
+            "relatedEventOrTournament": "f1J2JkUZMMM",
+            "postedByName": "f9qNZACUJ4o",
+            "postedByEmail": "ff6GrXfzTXa",
+            "priority": "f6j3DryV7As",
+            "createdAt": "fxgnZJJXNCx",
+            "updatedAt": "fqd6F18T5MA"
           }
         }
       }
