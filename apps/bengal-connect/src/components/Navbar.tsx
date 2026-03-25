@@ -22,7 +22,7 @@ export default function Navbar() {
       <div className="container mx-auto px-4 flex items-center justify-between h-16">
         <Link to="/" className="flex items-center gap-2">
           <span className="text-2xl">🌿</span>
-          <span className="font-bold text-lg text-primary">Bongo Buddies in Bengaluru</span>
+          <span className="font-bold text-lg text-primary">ಬೆಂಗಳೂರಿನಲ್ಲಿ ಬಾಂಗ್ ಬಡ್ಡೀಸ್</span>
         </Link>
 
         {/* Desktop nav */}
