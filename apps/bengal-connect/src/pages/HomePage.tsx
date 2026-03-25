@@ -4,6 +4,7 @@ import { getPublicEvents, getPublicAnnouncements, getHeroSlides, getMyProfile, g
 import type { GetPublicEventsOutputType, GetPublicAnnouncementsOutputType, GetHeroSlidesOutputType, GetBirthdayDataOutputType } from 'zite-endpoints-sdk';
 import HomeBirthdayBanner from '@/components/HomeBirthdayBanner';
 import LiveVideoSection from '@/components/LiveVideoSection';
+import LiveScoreboard from '@/components/LiveScoreboard';
 import YoutubeVideoSection from '@/components/YoutubeVideoSection';
 import { useAuth } from 'zite-auth-sdk';
 import { Button } from '@/components/ui/button';
@@ -151,6 +152,9 @@ export default function HomePage() {
 
       {/* Live Video Section */}
       <LiveVideoSection />
+
+      {/* Sports Scoreboard */}
+      <LiveScoreboard />
 
       {/* YouTube Community Videos */}
       <YoutubeVideoSection />
