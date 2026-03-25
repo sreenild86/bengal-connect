@@ -10,7 +10,11 @@ import {
   useReactTable, getCoreRowModel, getSortedRowModel, getFilteredRowModel,
   getPaginationRowModel, flexRender, type ColumnDef, type SortingState,
 } from '@tanstack/react-table';
-import { ClipboardList, CheckCircle2, Clock, Eye, RefreshCw, ChevronUp, ChevronDown, ChevronsUpDown, ChevronLeft, ChevronRight, FileText } from 'lucide-react';
+import {
+  ClipboardList, CheckCircle2, Clock, Eye, RefreshCw,
+  ChevronUp, ChevronDown, ChevronsUpDown, ChevronLeft, ChevronRight,
+  FileText, Pencil, ImageIcon, ExternalLink,
+} from 'lucide-react';
 import { format } from 'date-fns';
 
 type Submission = GetMySubmissionsOutputType['submissions'][0];
@@ -18,6 +22,67 @@ type Submission = GetMySubmissionsOutputType['submissions'][0];
 function parseResponses(raw?: string): Record<string, string> {
   if (!raw) return {};
   try { return JSON.parse(raw) as Record<string, string>; } catch { return {}; }
+}
+
+function parseImageUrls(value: string): string[] | null {
+  if (!value) return null;
+  try {
+    const parsed = JSON.parse(value);
+    if (Array.isArray(parsed) && parsed.length > 0) return parsed as string[];
+  } catch {}
+  try {
+    const url = new URL(value);
+    if (/\.(png|jpe?g|gif|webp|svg|bmp|avif)(\?.*)?$/i.test(url.pathname) ||
+        url.hostname.includes('zite.com') || url.hostname.includes('zite.so') ||
+        url.hostname.includes('uploads.')) {
+      return [value];
+    }
+  } catch {}
+  return null;
+}
+
+function ResponseValue({ value }: { value: string }) {
+  if (!value) return <span className="italic text-muted-foreground">—</span>;
+
+  const imageUrls = parseImageUrls(value);
+  if (imageUrls) {
+    return (
+      <div className="space-y-2 mt-1">
+        <div className={`grid gap-2 ${imageUrls.length === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>
+          {imageUrls.map((url, idx) => (
+            <div key={idx} className="relative group">
+              <img
+                src={url}
+                alt={`Screenshot ${idx + 1}`}
+                className="w-full rounded-lg border border-border shadow-sm object-contain max-h-56 bg-muted/30"
+                onError={e => { (e.currentTarget as HTMLImageElement).parentElement!.style.display = 'none'; }}
+              />
+              <a
+                href={url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-background/80 backdrop-blur-sm border border-border flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-primary hover:text-primary-foreground hover:border-primary"
+                title="Open full size"
+                onClick={e => e.stopPropagation()}
+              >
+                <ExternalLink size={11} />
+              </a>
+              {imageUrls.length > 1 && (
+                <span className="absolute bottom-1.5 left-1.5 text-xs bg-background/80 backdrop-blur-sm border border-border px-1.5 py-0.5 rounded-full text-muted-foreground">
+                  {idx + 1}/{imageUrls.length}
+                </span>
+              )}
+            </div>
+          ))}
+        </div>
+        {imageUrls.length > 1 && (
+          <p className="text-xs text-muted-foreground">{imageUrls.length} images uploaded</p>
+        )}
+      </div>
+    );
+  }
+
+  return <p className="text-sm text-foreground whitespace-pre-wrap break-words">{value}</p>;
 }
 
 function StatusBadge({ status }: { status: string }) {
@@ -31,15 +96,17 @@ function StatusBadge({ status }: { status: string }) {
   );
 }
 
-function SubmissionDetailDialog({ submission, open, onClose }: {
+function SubmissionDetailDialog({ submission, open, onClose, onEdit }: {
   submission: Submission | null;
   open: boolean;
   onClose: () => void;
+  onEdit: (s: Submission) => void;
 }) {
   if (!submission) return null;
   const responses = parseResponses(submission.responses);
   const entries = Object.entries(responses);
   const isReviewed = submission.status === 'Reviewed';
+  const canEdit = !isReviewed && !!submission.formId;
 
   return (
     <Dialog open={open} onOpenChange={o => !o && onClose()}>
@@ -51,11 +118,12 @@ function SubmissionDetailDialog({ submission, open, onClose }: {
           </DialogTitle>
         </DialogHeader>
 
+        {/* Status banner */}
         <div className={`rounded-lg px-4 py-3 flex items-center gap-3 ${isReviewed ? 'bg-green-50 border border-green-200' : 'bg-amber-50 border border-amber-200'}`}>
           {isReviewed
             ? <CheckCircle2 className="text-green-600 shrink-0" size={20} />
             : <Clock className="text-amber-600 shrink-0" size={20} />}
-          <div>
+          <div className="flex-1 min-w-0">
             <p className={`font-semibold text-sm ${isReviewed ? 'text-green-700' : 'text-amber-700'}`}>
               {isReviewed ? 'Reviewed by Admin' : 'Pending Review'}
             </p>
@@ -65,25 +133,38 @@ function SubmissionDetailDialog({ submission, open, onClose }: {
                 : 'Your submission is being reviewed by our team.'}
             </p>
           </div>
+          {canEdit && (
+            <Button
+              size="sm"
+              variant="outline"
+              className="shrink-0 gap-1.5 border-amber-300 text-amber-700 hover:bg-amber-100"
+              onClick={() => { onClose(); onEdit(submission); }}
+            >
+              <Pencil size={13} /> Edit
+            </Button>
+          )}
         </div>
 
         <p className="text-xs text-muted-foreground">
           Submitted: {submission.submittedAt ? format(new Date(submission.submittedAt), 'dd MMM yyyy, h:mm a') : 'Unknown'}
         </p>
 
+        {/* Response fields */}
         <div className="space-y-3">
           {entries.length === 0 ? (
             <p className="text-sm text-muted-foreground text-center py-4">No response data available.</p>
-          ) : entries.map(([key, value]) => (
-            <div key={key} className="rounded-lg border border-border bg-muted/30 px-4 py-3">
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">
-                {key.replace(/([A-Z])/g, ' $1').replace(/_/g, ' ').trim()}
-              </p>
-              <p className="text-sm text-foreground whitespace-pre-wrap break-words">
-                {value || <span className="italic text-muted-foreground">—</span>}
-              </p>
-            </div>
-          ))}
+          ) : entries.map(([key, value]) => {
+            const isImage = !!parseImageUrls(value);
+            return (
+              <div key={key} className="rounded-lg border border-border bg-muted/30 px-4 py-3">
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1 flex items-center gap-1.5">
+                  {isImage && <ImageIcon size={11} />}
+                  {key.replace(/([A-Z])/g, ' $1').replace(/_/g, ' ').trim()}
+                </p>
+                <ResponseValue value={value} />
+              </div>
+            );
+          })}
         </div>
 
         <Button variant="outline" onClick={onClose} className="w-full">Close</Button>
@@ -116,6 +197,14 @@ export default function MySubmissionsPage() {
 
   useEffect(() => { if (user) load(); }, [user]);
 
+  const handleEdit = (submission: Submission) => {
+    if (!submission.formId) return;
+    // Store current responses in sessionStorage for pre-fill
+    const responses = parseResponses(submission.responses);
+    sessionStorage.setItem(`submission_edit_${submission.id}`, JSON.stringify(responses));
+    navigate(`/forms/${submission.formId}?submissionId=${submission.id}`);
+  };
+
   const columns = useMemo<ColumnDef<Submission>[]>(() => [
     {
       accessorKey: 'formName',
@@ -125,14 +214,16 @@ export default function MySubmissionsPage() {
           Form {column.getIsSorted() === 'asc' ? <ChevronUp size={12} /> : column.getIsSorted() === 'desc' ? <ChevronDown size={12} /> : <ChevronsUpDown size={12} className="opacity-40" />}
         </button>
       ),
-      cell: ({ getValue }) => <span className="font-medium text-sm truncate max-w-[160px] block whitespace-pre-line">{String(getValue())}</span>,
+      cell: ({ getValue }) => <span className="font-medium text-sm truncate max-w-[160px] block">{String(getValue())}</span>,
     },
     {
       id: 'summary',
       header: 'Summary',
       accessorFn: (row) => {
         const entries = Object.entries(parseResponses(row.responses));
-        return entries.length > 0 ? entries[0][1] : '';
+        // Skip image-only fields for the summary preview
+        const textEntry = entries.find(([, v]) => !parseImageUrls(v));
+        return textEntry ? textEntry[1] : '';
       },
       cell: ({ getValue }) => {
         const v = String(getValue() ?? '');
@@ -166,27 +257,33 @@ export default function MySubmissionsPage() {
       },
     },
     {
-      accessorKey: 'reviewedAt',
-      header: 'Reviewed At',
-      cell: ({ getValue }) => {
-        const v = getValue() as string | undefined;
-        return <span className="text-sm text-muted-foreground">{v ? format(new Date(v), 'dd MMM yyyy') : '—'}</span>;
-      },
-    },
-    {
       id: 'actions',
       enableSorting: false,
       header: () => null,
-      cell: ({ row }) => (
-        <div className="flex justify-end">
-          <Button variant="ghost" size="icon" className="h-7 w-7" title="View details"
-            onClick={() => setSelected(row.original)}>
-            <Eye size={13} />
-          </Button>
-        </div>
-      ),
+      cell: ({ row }) => {
+        const sub = row.original;
+        const canEdit = sub.status !== 'Reviewed' && !!sub.formId;
+        return (
+          <div className="flex justify-end items-center gap-1">
+            {canEdit && (
+              <Button
+                variant="ghost" size="icon" className="h-7 w-7 text-amber-600 hover:text-amber-700 hover:bg-amber-50"
+                title="Edit submission"
+                onClick={e => { e.stopPropagation(); handleEdit(sub); }}
+              >
+                <Pencil size={13} />
+              </Button>
+            )}
+            <Button variant="ghost" size="icon" className="h-7 w-7" title="View details"
+              onClick={e => { e.stopPropagation(); setSelected(sub); }}>
+              <Eye size={13} />
+            </Button>
+          </div>
+        );
+      },
     },
-  ], []);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  ], [submissions]);
 
   const table = useReactTable({
     data: submissions,
@@ -217,7 +314,7 @@ export default function MySubmissionsPage() {
             <ClipboardList size={24} className="text-primary" />
             My Form Submissions
           </h1>
-          <p className="text-sm text-muted-foreground mt-1">Track the review status of your submitted forms</p>
+          <p className="text-sm text-muted-foreground mt-1">Track and manage your submitted forms</p>
         </div>
         <Button variant="outline" size="sm" onClick={load} disabled={loading}>
           <RefreshCw size={14} className={loading ? 'animate-spin mr-1.5' : 'mr-1.5'} />Refresh
@@ -242,12 +339,20 @@ export default function MySubmissionsPage() {
         ))}
       </div>
 
-      {/* Reviewed banner */}
+      {/* Info banners */}
+      {newCount > 0 && (
+        <div className="mb-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 flex items-center gap-3">
+          <Pencil className="text-amber-600 shrink-0" size={16} />
+          <p className="text-sm text-amber-700">
+            <span className="font-semibold">{newCount} pending submission{newCount > 1 ? 's' : ''}</span> can still be edited before review. Click <Pencil size={11} className="inline" /> to make changes.
+          </p>
+        </div>
+      )}
       {reviewedCount > 0 && (
         <div className="mb-4 rounded-xl border border-green-200 bg-green-50 px-4 py-3 flex items-center gap-3">
-          <CheckCircle2 className="text-green-600 shrink-0" size={18} />
+          <CheckCircle2 className="text-green-600 shrink-0" size={16} />
           <p className="text-sm text-green-700">
-            <span className="font-semibold">{reviewedCount} of your submission{reviewedCount > 1 ? 's have' : ' has'} been reviewed</span> by the admin team. Click any row to see details.
+            <span className="font-semibold">{reviewedCount} submission{reviewedCount > 1 ? 's have' : ' has'} been reviewed</span> by the admin team.
           </p>
         </div>
       )}
@@ -263,7 +368,6 @@ export default function MySubmissionsPage() {
         </div>
       ) : (
         <div className="space-y-3">
-          {/* Search */}
           <div className="flex gap-2">
             <Input
               placeholder="Search submissions…"
@@ -273,7 +377,6 @@ export default function MySubmissionsPage() {
             />
           </div>
 
-          {/* Table */}
           <div className="rounded-xl border border-border overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
@@ -282,7 +385,7 @@ export default function MySubmissionsPage() {
                     <tr key={hg.id}>
                       {hg.headers.map(h => (
                         <th key={h.id}
-                          className={`px-4 py-3 font-medium text-muted-foreground ${h.id === 'actions' ? 'text-right w-16' : 'text-left'}`}>
+                          className={`px-4 py-3 font-medium text-muted-foreground ${h.id === 'actions' ? 'text-right w-24' : 'text-left'}`}>
                           {flexRender(h.column.columnDef.header, h.getContext())}
                         </th>
                       ))}
@@ -313,7 +416,6 @@ export default function MySubmissionsPage() {
             </div>
           </div>
 
-          {/* Pagination */}
           <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
             <span>
               {totalFiltered === 0 ? 'No results'
@@ -334,7 +436,12 @@ export default function MySubmissionsPage() {
         </div>
       )}
 
-      <SubmissionDetailDialog submission={selected} open={!!selected} onClose={() => setSelected(null)} />
+      <SubmissionDetailDialog
+        submission={selected}
+        open={!!selected}
+        onClose={() => setSelected(null)}
+        onEdit={handleEdit}
+      />
     </div>
   );
 }

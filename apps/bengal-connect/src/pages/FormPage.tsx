@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
 import { useAuth } from 'zite-auth-sdk';
-import { getFormById, submitForm, getApprovedMemberNames } from 'zite-endpoints-sdk';
+import { getFormById, submitForm, updateMySubmission, getApprovedMemberNames } from 'zite-endpoints-sdk';
 import type { GetFormByIdOutputType } from 'zite-endpoints-sdk';
 import { uploadFile } from 'zite-file-upload-sdk';
 import { Button } from '@/components/ui/button';
@@ -381,6 +381,10 @@ function FieldInput({ field, value, onChange, memberNames }: {
 /* ── Main page ── */
 export default function FormPage() {
   const { formId } = useParams<{ formId: string }>();
+  const [searchParams] = useSearchParams();
+  const submissionId = searchParams.get('submissionId');
+  const isEditMode = !!submissionId;
+
   const { user, isLoading: authLoading, loginWithRedirect } = useAuth();
 
   const [loading, setLoading] = useState(true);
@@ -398,6 +402,19 @@ export default function FormPage() {
       .catch(() => toast.error('Failed to load form'))
       .finally(() => setLoading(false));
   }, [formId]);
+
+  // Pre-fill existing responses when editing
+  useEffect(() => {
+    if (!isEditMode) return;
+    // submissionId query param is present — responses come from MySubmissionsPage via sessionStorage
+    const stored = sessionStorage.getItem(`submission_edit_${submissionId}`);
+    if (stored) {
+      try {
+        const parsed = JSON.parse(stored) as Record<string, string>;
+        setValues(parsed);
+      } catch {}
+    }
+  }, [isEditMode, submissionId]);
 
   // Fetch on mount / formId change
   useEffect(() => {
@@ -435,11 +452,15 @@ export default function FormPage() {
 
     setSubmitting(true);
     try {
-      // Only submit values for visible fields; for file uploads include the URL
       const visibleResponses = Object.fromEntries(
         fields.filter(f => isFieldVisible(f, values)).map(f => [f.fieldKey, values[f.fieldKey] ?? ''])
       );
-      await submitForm({ formId, responses: visibleResponses, submitterEmail: user?.email });
+      if (isEditMode && submissionId) {
+        await updateMySubmission({ submissionId, responses: visibleResponses });
+        sessionStorage.removeItem(`submission_edit_${submissionId}`);
+      } else {
+        await submitForm({ formId, responses: visibleResponses, submitterEmail: user?.email });
+      }
       setSubmitted(true);
     } catch (e: unknown) {
       toast.error(e instanceof Error ? e.message : 'Submission failed. Please try again.');
@@ -504,8 +525,15 @@ export default function FormPage() {
       <div className="min-h-[80vh] flex items-center justify-center">
         <div className="text-center space-y-4 max-w-sm">
           <CheckCircle2 size={56} className="mx-auto text-green-500" />
-          <h2 className="text-2xl font-bold">Thank You!</h2>
-          <p className="text-muted-foreground">Your response to <strong>{form.formName}</strong> has been submitted successfully.</p>
+          <h2 className="text-2xl font-bold">{isEditMode ? 'Updated!' : 'Thank You!'}</h2>
+          <p className="text-muted-foreground">
+            {isEditMode
+              ? <>Your response to <strong>{form.formName}</strong> has been updated successfully.</>
+              : <>Your response to <strong>{form.formName}</strong> has been submitted successfully.</>}
+          </p>
+          {isEditMode && (
+            <Button variant="outline" onClick={() => window.history.back()}>Back to My Submissions</Button>
+          )}
         </div>
       </div>
     );
@@ -516,13 +544,18 @@ export default function FormPage() {
       <div className="max-w-lg mx-auto">
         <div className="mb-8">
           <div className="flex items-center gap-2 mb-2">
-            <h1 className="text-2xl font-bold">{form.formName}</h1>
+            <h1 className="text-2xl font-bold">{isEditMode ? `Edit: ${form.formName}` : form.formName}</h1>
             {form.visibility === 'Members Only' && (
               <Badge variant="secondary" className="flex items-center gap-1 text-xs">
                 <Lock size={11} />Members Only
               </Badge>
             )}
           </div>
+          {isEditMode && (
+            <p className="text-sm text-amber-600 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mb-2">
+              ✏️ You are editing a pending submission. Changes will replace your previous response.
+            </p>
+          )}
           {form.description && <p className="text-muted-foreground">{form.description}</p>}
         </div>
 
@@ -558,7 +591,9 @@ export default function FormPage() {
 
           {fields.length > 0 && (
             <Button type="submit" className="w-full mt-4" disabled={submitting}>
-              {submitting ? 'Submitting…' : (form.submitLabel || 'Submit')}
+              {submitting
+                ? (isEditMode ? 'Saving…' : 'Submitting…')
+                : isEditMode ? 'Save Changes' : (form.submitLabel || 'Submit')}
             </Button>
           )}
         </form>
