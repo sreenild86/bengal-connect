@@ -27,5 +27,11 @@
       "sso": false
     }
   },
+  "seoSettings": {
+    "title": "Bongo Buddies in Bengaluru",
+    "faviconUrl": "https://images.fillout.com/orgid-525266/flowpublicid-7leyc5rnts/widgetid-default/kPivPqHp4BjEaXBRQzLmTk/Bongo-Buddies-cultural-emblem.png",
+    "description": "🎉 Bongo Buddies - A space for Bengali adda – Let’s Meet & Vibe! 🎉",
+    "thumbnailUrl": "https://images.fillout.com/orgid-525266/flowpublicid-7leyc5rnts/widgetid-default/i6XjYYKVxQuRLexaZay2Ce/Bongo-Buddies-cultural-emblem.png"
+  },
   "id": "7leyc5rnts"
 }

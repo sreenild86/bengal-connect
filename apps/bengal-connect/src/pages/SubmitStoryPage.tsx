@@ -10,10 +10,9 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from 'sonner';
-import { PenLine, ImagePlus, X, Loader2, BookOpen, Clock, CheckCircle2, XCircle, ChevronRight } from 'lucide-react';
+import { PenLine, ImagePlus, X, Loader2, BookOpen, Clock, CheckCircle2, XCircle, EyeOff } from 'lucide-react';
 import { format } from 'date-fns';
 
 type MyStory = GetMyStoriesOutputType['stories'][0];
@@ -34,6 +33,7 @@ export default function SubmitStoryPage() {
   const [content, setContent] = useState('');
   const [category, setCategory] = useState('Personal');
   const [imageUrls, setImageUrls] = useState<string[]>([]);
+  const [anonymous, setAnonymous] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -91,13 +91,13 @@ export default function SubmitStoryPage() {
     setSubmitting(true);
     try {
       if (editingId) {
-        await updateMyStory({ id: editingId, title, content, category, imageUrls });
+        await updateMyStory({ id: editingId, title, content, category, imageUrls, anonymous });
         toast.success('Story updated! It\'s back in the review queue.');
       } else {
-        await submitStory({ title, content, category, imageUrls });
+        await submitStory({ title, content, category, imageUrls, anonymous });
         toast.success('Story submitted! Our team will review it shortly.');
       }
-      setTitle(''); setContent(''); setCategory('Personal'); setImageUrls([]); setEditingId(null);
+      setTitle(''); setContent(''); setCategory('Personal'); setImageUrls([]); setAnonymous(false); setEditingId(null);
       const r = await getMyStories({});
       setMyStories(r.stories);
     } catch (err: unknown) {
@@ -113,11 +113,12 @@ export default function SubmitStoryPage() {
     setContent(story.content);
     setCategory(story.category || 'Personal');
     setImageUrls(story.imageUrls);
+    setAnonymous(story.anonymous);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const cancelEdit = () => {
-    setEditingId(null); setTitle(''); setContent(''); setCategory('Personal'); setImageUrls([]);
+    setEditingId(null); setTitle(''); setContent(''); setCategory('Personal'); setImageUrls([]); setAnonymous(false);
   };
 
   return (
@@ -203,6 +204,36 @@ export default function SubmitStoryPage() {
               <input ref={fileRef} type="file" accept="image/*" multiple className="hidden" onChange={handleImageUpload} />
             </div>
 
+            {/* Anonymous toggle */}
+            <button
+              type="button"
+              onClick={() => setAnonymous(v => !v)}
+              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl border transition-all text-left ${
+                anonymous
+                  ? 'border-primary/50 bg-primary/5 text-primary'
+                  : 'border-border bg-background text-muted-foreground hover:border-primary/30 hover:text-foreground'
+              }`}
+            >
+              <div className={`flex-shrink-0 w-9 h-9 rounded-full flex items-center justify-center ${anonymous ? 'bg-primary/15' : 'bg-muted'}`}>
+                <EyeOff size={17} className={anonymous ? 'text-primary' : 'text-muted-foreground'} />
+              </div>
+              <div className="flex-1">
+                <p className="text-sm font-medium leading-tight">
+                  {anonymous ? 'Posting anonymously' : 'Post anonymously'}
+                </p>
+                <p className="text-xs mt-0.5 opacity-70">
+                  {anonymous
+                    ? 'Your name will be hidden from the public story page. Admin can still see who posted.'
+                    : 'Your name will appear publicly. Toggle to hide it.'}
+                </p>
+              </div>
+              <div className={`flex-shrink-0 w-5 h-5 rounded border-2 flex items-center justify-center transition-all ${
+                anonymous ? 'bg-primary border-primary' : 'border-border'
+              }`}>
+                {anonymous && <div className="w-2 h-2 bg-primary-foreground rounded-sm" />}
+              </div>
+            </button>
+
             <div className="flex gap-2 pt-1">
               <Button type="submit" disabled={submitting || uploading} className="flex-1">
                 {submitting ? <><Loader2 size={15} className="animate-spin mr-1.5" />Submitting…</> : editingId ? 'Update Story' : 'Submit for Review'}
@@ -234,6 +265,11 @@ export default function SubmitStoryPage() {
                         {statusCfg.icon}{statusCfg.label}
                       </span>
                       <span className="text-xs text-muted-foreground">{story.category}</span>
+                      {story.anonymous && (
+                        <span className="text-xs font-medium px-2 py-0.5 rounded-full border border-border bg-muted text-muted-foreground flex items-center gap-1">
+                          <EyeOff size={10} />Anonymous
+                        </span>
+                      )}
                       {story.submittedAt && (
                         <span className="text-xs text-muted-foreground">
                           {format(new Date(story.submittedAt), 'MMM d, yyyy')}

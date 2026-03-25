@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "generatedAt": "2026-05-01T13:57:06.126Z",
+  "generatedAt": "2026-05-05T16:59:53.391Z",
   "integrations": {
     "bengali-community": {
       "idMappings": {
@@ -154,7 +154,8 @@
             "category": "ftxbbAAW9zn",
             "status": "fuTkz8fQtUj",
             "submittedAt": "fd3KzcbuUGK",
-            "adminNote": "f4gZW63xqy7"
+            "adminNote": "f4gZW63xqy7",
+            "anonymous": "fk5K6YKJh3x"
           },
           "Reactions": {
             "reactionKey": "f6zGweyf4uf",

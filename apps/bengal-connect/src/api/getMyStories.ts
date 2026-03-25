@@ -10,6 +10,7 @@ const StorySchema = z.object({
   status: z.string(),
   submittedAt: z.string(),
   adminNote: z.string(),
+  anonymous: z.boolean(),
 });
 
 export default createEndpoint({
@@ -32,6 +33,7 @@ export default createEndpoint({
       status: r.status ?? 'Pending',
       submittedAt: r.submittedAt ?? '',
       adminNote: r.adminNote ?? '',
+      anonymous: r.anonymous ?? false,
     }));
 
     return { stories };

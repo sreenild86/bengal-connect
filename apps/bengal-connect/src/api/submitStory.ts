@@ -9,6 +9,7 @@ export default createEndpoint({
     content: z.string(),
     category: z.string().optional(),
     imageUrls: z.array(z.string()).optional(),
+    anonymous: z.boolean().optional(),
   }),
   outputSchema: z.object({ success: z.boolean(), id: z.string() }),
   execute: async ({ input, context }) => {
@@ -26,6 +27,7 @@ export default createEndpoint({
         authorName: [context.user.firstName, context.user.lastName].filter(Boolean).join(' ') || context.user.email,
         authorEmail: context.user.email,
         authorUserId: context.user.id,
+        anonymous: input.anonymous ?? false,
         status: 'Pending',
         submittedAt: new Date().toISOString(),
       },

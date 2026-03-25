@@ -15,10 +15,10 @@ type Story = AdminGetStoriesOutputType['stories'][0];
 
 const STATUS_FILTER_OPTIONS = ['All', 'Pending', 'Published', 'Rejected'];
 
-const COLUMNS = ['title', 'authorName', 'authorEmail', 'category', 'status', 'submittedAt'];
+const COLUMNS = ['title', 'authorDisplay', 'authorEmail', 'category', 'status', 'submittedAt'];
 const LABELS: Record<string, string> = {
   title: 'Title',
-  authorName: 'Author',
+  authorDisplay: 'Author',
   authorEmail: 'Email',
   category: 'Category',
   status: 'Status',
@@ -72,6 +72,8 @@ export default function StoriesAdminPanel() {
     ...s,
     submittedAt: s.submittedAt ? format(new Date(s.submittedAt), 'MMM d, yyyy') : '—',
     authorEmail: s.authorEmail ?? '—',
+    // Admin sees real name; anonymous flag shown as a label indicator
+    authorDisplay: s.anonymous ? `${s.authorName} 👁️ [Anon]` : s.authorName,
   })) as Record<string, unknown>[];
 
   return (
@@ -181,7 +183,15 @@ export default function StoriesAdminPanel() {
             <div className="p-5 space-y-4">
               <DialogHeader>
                 <DialogTitle>{previewStory.title}</DialogTitle>
-                <p className="text-sm text-muted-foreground">by {previewStory.authorName} · {previewStory.category}</p>
+                <p className="text-sm text-muted-foreground">
+                  by {previewStory.authorName}
+                  {previewStory.anonymous && (
+                    <span className="ml-2 text-xs px-1.5 py-0.5 rounded bg-muted border border-border font-medium text-muted-foreground">
+                      👁️ Anonymous post
+                    </span>
+                  )}
+                  {' '}· {previewStory.category}
+                </p>
               </DialogHeader>
               <div className="text-sm text-foreground/90 leading-relaxed whitespace-pre-wrap">{previewStory.content}</div>
 

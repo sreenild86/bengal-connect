@@ -34,7 +34,8 @@ export default createEndpoint({
       title: r.title ?? '',
       content: r.content ?? '',
       imageUrls: (() => { try { return JSON.parse(r.imageUrLs ?? '[]'); } catch { return []; } })(),
-      authorName: r.authorName ?? 'Community Member',
+      // If the user chose to post anonymously, hide their real name publicly
+      authorName: r.anonymous ? 'Anonymous' : (r.authorName ?? 'Community Member'),
       category: r.category ?? 'Other',
       submittedAt: r.submittedAt ?? '',
     }));

@@ -12,6 +12,7 @@ const StorySchema = z.object({
   status: z.string(),
   submittedAt: z.string(),
   adminNote: z.string(),
+  anonymous: z.boolean(),
 });
 
 export default createEndpoint({
@@ -32,12 +33,14 @@ export default createEndpoint({
       title: r.title ?? '',
       content: r.content ?? '',
       imageUrls: (() => { try { return JSON.parse(r.imageUrLs ?? '[]'); } catch { return []; } })(),
+      // Admin always sees the real author name
       authorName: r.authorName ?? '',
       authorEmail: r.authorEmail ?? '',
       category: r.category ?? 'Other',
       status: r.status ?? 'Pending',
       submittedAt: r.submittedAt ?? '',
       adminNote: r.adminNote ?? '',
+      anonymous: r.anonymous ?? false,
     }));
 
     return { stories };

@@ -10,6 +10,7 @@ export default createEndpoint({
     content: z.string(),
     category: z.string().optional(),
     imageUrls: z.array(z.string()).optional(),
+    anonymous: z.boolean().optional(),
   }),
   outputSchema: z.object({ success: z.boolean() }),
   execute: async ({ input, context }) => {
@@ -27,6 +28,7 @@ export default createEndpoint({
         imageUrLs: input.imageUrls && input.imageUrls.length > 0
           ? JSON.stringify(input.imageUrls)
           : undefined,
+        anonymous: input.anonymous ?? false,
         submittedAt: new Date().toISOString(),
       },
     });
