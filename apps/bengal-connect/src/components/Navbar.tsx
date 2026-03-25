@@ -44,10 +44,14 @@ export default function Navbar() {
   useEffect(() => {
     if (isLoading) return;
     if (user) {
-      getMyProfile({}).then((profile: GetMyProfileOutputType) => {
-        setMemberStatus(profile.status);
-        if (profile.fullName) setMemberFullName(profile.fullName);
-      }).catch(() => {});
+      // Delay 600ms so Navbar's getMyProfile doesn't collide with page-load requests
+      const t = setTimeout(() => {
+        getMyProfile({}).then((profile: GetMyProfileOutputType) => {
+          setMemberStatus(profile.status);
+          if (profile.fullName) setMemberFullName(profile.fullName);
+        }).catch(() => {});
+      }, 600);
+      return () => clearTimeout(t);
     } else {
       setMemberStatus(undefined);
       setMemberFullName(undefined);

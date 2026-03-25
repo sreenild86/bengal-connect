@@ -79,22 +79,27 @@ function BirthdayGate() {
     if (hasChecked.current) return;
     hasChecked.current = true;
 
-    const localNow = new Date();
-    const todayMM = String(localNow.getMonth() + 1).padStart(2, '0');
-    const todayDD = String(localNow.getDate()).padStart(2, '0');
-    const todayDate = `${todayMM}-${todayDD}`;
+    // Delay 1.5s so birthday check doesn't pile onto page-load requests
+    const t = setTimeout(() => {
+      const localNow = new Date();
+      const todayMM = String(localNow.getMonth() + 1).padStart(2, '0');
+      const todayDD = String(localNow.getDate()).padStart(2, '0');
+      const todayDate = `${todayMM}-${todayDD}`;
 
-    Promise.all([getBirthdayData({ todayDate }), getMyProfile({})])
-      .then(([bday, profile]) => {
-        if (!bday.enabled) return;
-        if (!profile.dateOfBirth || profile.status !== 'Approved') return;
-        const parts = profile.dateOfBirth.split('T')[0].split('-');
-        if (parts[1] === todayMM && parts[2]?.slice(0, 2) === todayDD) {
-          const firstName = user.firstName?.trim() || user.email.split('@')[0];
-          setOverlayData({ name: firstName, animStyle: bday.style, colorScheme: bday.colorScheme });
-        }
-      })
-      .catch(() => {});
+      Promise.all([getBirthdayData({ todayDate }), getMyProfile({})])
+        .then(([bday, profile]) => {
+          if (!bday.enabled) return;
+          if (!profile.dateOfBirth || profile.status !== 'Approved') return;
+          const parts = profile.dateOfBirth.split('T')[0].split('-');
+          if (parts[1] === todayMM && parts[2]?.slice(0, 2) === todayDD) {
+            const firstName = user.firstName?.trim() || user.email.split('@')[0];
+            setOverlayData({ name: firstName, animStyle: bday.style, colorScheme: bday.colorScheme });
+          }
+        })
+        .catch(() => {});
+    }, 1500);
+
+    return () => clearTimeout(t);
   }, [user, isLoading, isAdminRoute]);
 
   if (!overlayData) return null;
@@ -118,15 +123,20 @@ function AppContent() {
   const isApproved = user?.role === 'Member' || user?.role === 'Admin';
   const isOnRegisterPage = location.pathname === '/register';
 
-  // Fetch nav config whenever auth state changes
+  // Fetch nav config — deduplicated: only refetch when user identity actually changes
+  const lastNavFetchKey = useRef<string | undefined>(undefined);
   useEffect(() => {
     if (isLoading) return;
+    const key = user?.id ?? 'anonymous';
+    if (lastNavFetchKey.current === key) return;
+    lastNavFetchKey.current = key;
     getNavConfig({}).then(setNavConfig).catch(() => {});
   }, [isLoading, user]);
 
-  // Run chat cleanup once on app load — deletes messages & mentions older than 14 days
+  // Run chat cleanup once on app load — delayed 10s so it doesn't compete with critical requests
   useEffect(() => {
-    cleanupOldMessages({}).catch(() => {});
+    const t = setTimeout(() => cleanupOldMessages({}).catch(() => {}), 10000);
+    return () => clearTimeout(t);
   }, []);
 
   useEffect(() => {

@@ -272,10 +272,11 @@ export default function LiveVideoSection() {
   };
 
   useEffect(() => {
-    refresh();
-    // Poll every 8 s to detect live start/stop
-    const t = setInterval(refresh, 8000);
-    return () => clearInterval(t);
+    // Delay initial load by 700ms so it doesn't compete with critical page-load requests
+    const init = setTimeout(refresh, 700);
+    // Poll every 10s to detect live start/stop
+    const poll = setInterval(refresh, 10000);
+    return () => { clearTimeout(init); clearInterval(poll); };
   }, []);
 
   if (loading) return (

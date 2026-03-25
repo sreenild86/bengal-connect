@@ -32,30 +32,49 @@ export default function HomePage() {
   const [profileBannerDismissed, setProfileBannerDismissed] = useState(false);
   const [birthdayData, setBirthdayData] = useState<GetBirthdayDataOutputType | null>(null);
 
-  // Check profile completeness when user is signed in
+  // Check profile completeness — delayed to avoid competing with page-load requests
   useEffect(() => {
     if (authLoading || !user) return;
-    getMyProfile({}).then(p => {
-      if (!p.isProfileComplete) setProfileIncomplete(true);
-    }).catch(() => {});
+    const t = setTimeout(() => {
+      getMyProfile({}).then(p => {
+        if (!p.isProfileComplete) setProfileIncomplete(true);
+      }).catch(() => {});
+    }, 800);
+    return () => clearTimeout(t);
   }, [user, authLoading]);
+
   useEffect(() => {
+    // Fire telemetry immediately (fire-and-forget, low priority)
     trackTelemetry({
       eventType: 'page_view',
       page: '/',
       userAgent: navigator.userAgent,
       referrer: document.referrer,
     }).catch(() => {});
-    // Pass the user's local date as "MM-DD" to avoid UTC timezone mismatch on the server
+
+    // Stagger data fetches to stay under rate limits:
+    // t=0ms:   hero slides (visual, highest priority)
+    // t=200ms: events
+    // t=350ms: announcements
+    // t=500ms: birthday banner
+    getHeroSlides({}).then(s => setHeroSlides(s.slides)).catch(() => {});
+
+    const t1 = setTimeout(() => {
+      getPublicEvents({}).then(e => setEvents(e.events.slice(0, 3))).catch(() => {}).finally(() => setLoading(false));
+    }, 200);
+
+    const t2 = setTimeout(() => {
+      getPublicAnnouncements({}).then(a => setAnnouncements(a.announcements.slice(0, 4))).catch(() => {});
+    }, 350);
+
     const localNow = new Date();
     const localMM = String(localNow.getMonth() + 1).padStart(2, '0');
     const localDD = String(localNow.getDate()).padStart(2, '0');
-    getBirthdayData({ todayDate: `${localMM}-${localDD}` }).then(bd => setBirthdayData(bd)).catch(() => {});
-    Promise.all([getPublicEvents({}), getPublicAnnouncements({}), getHeroSlides({})]).then(([e, a, s]) => {
-      setEvents(e.events.slice(0, 3));
-      setAnnouncements(a.announcements.slice(0, 4));
-      setHeroSlides(s.slides);
-    }).finally(() => setLoading(false));
+    const t3 = setTimeout(() => {
+      getBirthdayData({ todayDate: `${localMM}-${localDD}` }).then(bd => setBirthdayData(bd)).catch(() => {});
+    }, 500);
+
+    return () => { clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); };
   }, []);
   useEffect(() => {
     if (heroSlides.length < 2) return;
