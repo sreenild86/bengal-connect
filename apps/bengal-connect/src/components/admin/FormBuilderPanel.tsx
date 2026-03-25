@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Plus, Pencil, Trash2, ChevronUp, ChevronDown, Eye, EyeOff, Lock, ClipboardList, Users, CalendarDays, Puzzle, Globe, LogIn, FileX } from 'lucide-react';
+import { Plus, Pencil, Trash2, ChevronUp, ChevronDown, Eye, EyeOff, Lock, ClipboardList, Users, CalendarDays, Puzzle, Globe, LogIn, FileX, Link2, Check } from 'lucide-react';
 import { toast } from 'sonner';
 
 type AppForm = AdminGetFormsOutputType['forms'][0];
@@ -85,6 +85,7 @@ export default function FormBuilderPanel() {
   const [editingForm, setEditingForm] = useState<Partial<AppForm> | null>(null);
   const [savingField, setSavingField] = useState(false);
   const [savingForm, setSavingForm] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   const selectedForm = forms.find(f => f.id === selectedFormId);
   const selectedVisibility = ((selectedForm as any)?.visibility ?? 'Public') as Visibility;
@@ -217,6 +218,16 @@ export default function FormBuilderPanel() {
 
   const visConfig = VISIBILITY_CONFIG[selectedVisibility];
 
+  const handleCopyLink = () => {
+    if (!selectedFormId) return;
+    const url = `${window.location.origin}/forms/${selectedFormId}`;
+    navigator.clipboard.writeText(url).then(() => {
+      setCopied(true);
+      toast.success('Form link copied to clipboard!');
+      setTimeout(() => setCopied(false), 2000);
+    }).catch(() => toast.error('Failed to copy link'));
+  };
+
   return (
     <div className="flex gap-6 min-h-[520px]">
       {/* Left: Forms List */}
@@ -273,6 +284,12 @@ export default function FormBuilderPanel() {
                 {selectedForm?.description && <p className="text-sm text-muted-foreground">{selectedForm.description}</p>}
               </div>
               <div className="flex gap-2">
+                {selectedVisibility !== 'Draft' && (
+                  <Button size="sm" variant="outline" onClick={handleCopyLink}>
+                    {copied ? <Check size={13} className="mr-1 text-green-600" /> : <Link2 size={13} className="mr-1" />}
+                    {copied ? 'Copied!' : 'Copy Link'}
+                  </Button>
+                )}
                 <Button size="sm" variant="outline" onClick={() => setEditingForm({ ...selectedForm })}>
                   <Pencil size={13} className="mr-1" />Edit
                 </Button>

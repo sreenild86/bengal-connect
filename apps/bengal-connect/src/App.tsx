@@ -15,6 +15,7 @@ import ProfilePage from '@/pages/ProfilePage';
 import StoriesPage from '@/pages/StoriesPage';
 import SubmitStoryPage from '@/pages/SubmitStoryPage';
 import MemberDirectoryPage from '@/pages/MemberDirectoryPage';
+import FormPage from '@/pages/FormPage';
 import PageBackground from '@/components/PageBackground';
 import BirthdayOverlay from '@/components/BirthdayOverlay';
 import { getBirthdayData, getMyProfile, verifyAndApproveMember } from 'zite-endpoints-sdk';
@@ -51,13 +52,14 @@ function RegistrationGate() {
         if (result.approved) {
           // Navigate to profile so the auth context picks up the new "Member" role
           window.location.href = '/profile';
-        } else if (!window.location.pathname.startsWith('/register')) {
+        } else if (!window.location.pathname.startsWith('/register') && !window.location.pathname.startsWith('/forms')) {
           // No valid registration found — send them to fill the form
           navigate('/register', { replace: true });
         }
       })
       .catch(() => {
-        if (!window.location.pathname.startsWith('/register')) {
+        const p = window.location.pathname;
+        if (!p.startsWith('/register') && !p.startsWith('/forms')) {
           navigate('/register', { replace: true });
         }
       });
@@ -140,6 +142,7 @@ function AppContent() {
             <Route path="/stories" element={<StoriesPage />} />
             <Route path="/stories/submit" element={<SubmitStoryPage />} />
             <Route path="/members" element={<MemberDirectoryPage />} />
+            <Route path="/forms/:formId" element={<FormPage />} />
           </Routes>
         </main>
         <footer className="border-t border-border py-6 text-center text-sm text-muted-foreground">
