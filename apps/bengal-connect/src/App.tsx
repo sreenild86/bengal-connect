@@ -55,7 +55,12 @@ function BirthdayGate() {
     const sessionKey = `bday_shown_${user.id}_${today}`;
     if (sessionStorage.getItem(sessionKey)) { setChecked(true); return; }
 
-    Promise.all([getBirthdayData({}), getMyProfile({})])
+    const localNow = new Date();
+    const localMM = String(localNow.getMonth() + 1).padStart(2, '0');
+    const localDD = String(localNow.getDate()).padStart(2, '0');
+    const todayDate = `${localMM}-${localDD}`;
+
+    Promise.all([getBirthdayData({ todayDate }), getMyProfile({})])
       .then(([bday, profile]) => {
         if (!bday.enabled) return;
         if (!profile.dateOfBirth) return;
@@ -84,7 +89,7 @@ function BirthdayGate() {
       })
       .catch(() => {})
       .finally(() => setChecked(true));
-  }, [user, isLoading, isAdminRoute]);
+  }, [user, isLoading, isAdminRoute, checked]);
 
   if (!overlayData) return null;
 
