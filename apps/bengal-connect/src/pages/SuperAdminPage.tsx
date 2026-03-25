@@ -512,11 +512,11 @@ export default function SuperAdminPage() {
 
       {/* Tabs — Admin Panel grid style */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        {/* Mobile: dropdown */}
-        <div className="md:hidden mb-4">
+        {/* Mobile: dropdown for small screens */}
+        <div className="sm:hidden mb-4">
           <Select value={activeTab} onValueChange={setActiveTab}>
             <SelectTrigger className="w-full">
-              <SelectValue />
+              <SelectValue>{TAB_OPTIONS.find(t => t.value === activeTab)?.label}</SelectValue>
             </SelectTrigger>
             <SelectContent>
               {TAB_OPTIONS.map(t => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}
@@ -524,11 +524,11 @@ export default function SuperAdminPage() {
           </Select>
         </div>
 
-        {/* Desktop: tab strip */}
-        <div className="hidden md:block mb-6 overflow-x-auto">
-          <TabsList className="inline-flex flex-wrap h-auto gap-1 p-1 w-full">
+        {/* Tab strip for sm+ screens */}
+        <div className="hidden sm:block mb-6 overflow-x-auto pb-1">
+          <TabsList className="inline-flex h-auto gap-1 p-1 min-w-max">
             {TAB_OPTIONS.map(t => (
-              <TabsTrigger key={t.value} value={t.value} className="text-xs whitespace-nowrap">{t.label}</TabsTrigger>
+              <TabsTrigger key={t.value} value={t.value} className="text-xs whitespace-nowrap px-3 py-1.5">{t.label}</TabsTrigger>
             ))}
           </TabsList>
         </div>
