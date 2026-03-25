@@ -9,6 +9,7 @@ import AnnouncementsPage from '@/pages/AnnouncementsPage';
 import AdminPage from '@/pages/AdminPage';
 import TelemetryPage from '@/pages/TelemetryPage';
 import RegisterPage from '@/pages/RegisterPage';
+import ProfilePage from '@/pages/ProfilePage';
 import PageBackground from '@/components/PageBackground';
 
 export default function App() {
@@ -27,6 +28,7 @@ export default function App() {
             <Route path="/admin" element={<AdminPage />} />
             <Route path="/admin/telemetry" element={<TelemetryPage />} />
             <Route path="/register" element={<RegisterPage />} />
+            <Route path="/profile" element={<ProfilePage />} />
           </Routes>
         </main>
         <footer className="border-t border-border py-6 text-center text-sm text-muted-foreground">

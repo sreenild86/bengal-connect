@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getPublicEvents, getPublicAnnouncements, getHeroSlides, trackTelemetry } from 'zite-endpoints-sdk';
+import { getPublicEvents, getPublicAnnouncements, getHeroSlides, trackTelemetry, getMyProfile } from 'zite-endpoints-sdk';
 import type { GetPublicEventsOutputType, GetPublicAnnouncementsOutputType, GetHeroSlidesOutputType } from 'zite-endpoints-sdk';
+import { useAuth } from 'zite-auth-sdk';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { CalendarDays, MapPin, Bell, ChevronRight, Users, ChevronLeft } from 'lucide-react';
+import { CalendarDays, MapPin, Bell, ChevronRight, Users, ChevronLeft, AlertCircle, X } from 'lucide-react';
 import { format } from 'date-fns';
 type Event = GetPublicEventsOutputType['events'][0];
 type Announcement = GetPublicAnnouncementsOutputType['announcements'][0];
@@ -16,11 +17,23 @@ const categoryColor: Record<string, string> = {
   General: 'bg-gray-100 text-gray-700 border-gray-200'
 };
 export default function HomePage() {
+  const { user, isLoading: authLoading } = useAuth();
   const [events, setEvents] = useState<Event[]>([]);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [heroSlides, setHeroSlides] = useState<Slide[]>([]);
   const [loading, setLoading] = useState(true);
   const [slide, setSlide] = useState(0);
+  const [profileIncomplete, setProfileIncomplete] = useState(false);
+  const [profileBannerDismissed, setProfileBannerDismissed] = useState(false);
+
+  // Check profile completeness when user is signed in
+  useEffect(() => {
+    if (authLoading || !user) return;
+    getMyProfile({}).then(p => {
+      if (!p.isProfileComplete) setProfileIncomplete(true);
+    }).catch(() => {});
+  }, [user, authLoading]);
+
   useEffect(() => {
     trackTelemetry({
       eventType: 'page_view',
@@ -41,6 +54,27 @@ export default function HomePage() {
   const next = () => setSlide(s => (s + 1) % heroSlides.length);
   const currentSlide = heroSlides[slide];
   return <div>
+      {/* Profile Incomplete Banner */}
+      {user && profileIncomplete && !profileBannerDismissed && (
+        <div className="bg-amber-50 border-b border-amber-200 px-4 py-3">
+          <div className="container mx-auto max-w-5xl flex items-center gap-3">
+            <AlertCircle size={18} className="text-amber-600 shrink-0" />
+            <p className="text-sm text-amber-800 flex-1">
+              <span className="font-semibold">Your profile is incomplete.</span>{' '}
+              Please add your phone number and hometown so the community can connect with you.
+            </p>
+            <Link to="/profile">
+              <Button size="sm" variant="outline" className="border-amber-400 text-amber-800 hover:bg-amber-100 shrink-0 text-xs">
+                Complete Profile
+              </Button>
+            </Link>
+            <button onClick={() => setProfileBannerDismissed(true)} className="text-amber-600 hover:text-amber-800 shrink-0">
+              <X size={16} />
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Hero Slideshow */}
       <section className="relative h-[90vh] min-h-[500px] overflow-hidden bg-muted">
         {heroSlides.length === 0 && loading && <div className="absolute inset-0 bg-gradient-to-br from-primary/20 to-muted animate-pulse" />}

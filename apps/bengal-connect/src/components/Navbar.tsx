@@ -63,6 +63,7 @@ export default function Navbar() {
                 <Button variant="outline" size="sm">{user.firstName ?? user.email}</Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
+                <DropdownMenuItem asChild><Link to="/profile">My Profile</Link></DropdownMenuItem>
                 {user.role === 'Admin' && <DropdownMenuItem asChild><Link to="/admin">Admin Panel</Link></DropdownMenuItem>}
                 {user.role === 'Admin' && <DropdownMenuItem asChild><Link to="/admin/telemetry">Telemetry</Link></DropdownMenuItem>}
                 <DropdownMenuItem onClick={() => logout()}>Sign Out</DropdownMenuItem>
@@ -82,6 +83,7 @@ export default function Navbar() {
           {navLinks.map(link => (
             <Link key={link.to} to={link.to} onClick={() => setOpen(false)} className="text-sm font-medium text-muted-foreground hover:text-primary">{link.label}</Link>
           ))}
+          {user && <Link to="/profile" onClick={() => setOpen(false)} className="text-sm font-medium text-muted-foreground hover:text-primary">My Profile</Link>}
           {user?.role === 'Admin' && <Link to="/admin" onClick={() => setOpen(false)} className="text-sm font-medium text-muted-foreground hover:text-primary">Admin</Link>}
           {!isLoading && !user && <Button size="sm" onClick={() => loginWithRedirect()}>Sign In</Button>}
           {user && <Button size="sm" variant="outline" onClick={() => logout()}>Sign Out</Button>}
