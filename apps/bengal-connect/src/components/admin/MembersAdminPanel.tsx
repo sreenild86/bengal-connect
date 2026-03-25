@@ -20,10 +20,10 @@ const statusConfig = {
   Rejected:  { color: 'bg-red-100 text-red-800 border-red-200', icon: XCircle },
 };
 
-const MEMBER_COLUMNS = ['fullName', 'status', 'phone', 'email', 'profession', 'hometown', 'registeredAt'];
+const MEMBER_COLUMNS = ['fullName', 'status', 'phone', 'email', 'profession', 'hometown', 'neighborhoodInBengaluru', 'registeredAt'];
 const MEMBER_LABELS: Record<string, string> = {
   fullName: 'Name', status: 'Status', phone: 'Phone', email: 'Email',
-  profession: 'Profession', hometown: 'Hometown', neighborhoodInBengaluru: 'Neighborhood',
+  profession: 'Profession', hometown: 'Hometown', neighborhoodInBengaluru: 'Place in Bengaluru',
   dateOfBirth: 'Date of Birth', aboutMe: 'About', interests: 'Interests', registeredAt: 'Registered',
 };
 
@@ -590,7 +590,7 @@ export default function MembersAdminPanel() {
               <DetailRow label="Email"        value={viewing.email} />
               <DetailRow label="Date of Birth" value={viewing.dateOfBirth ? format(new Date(viewing.dateOfBirth), 'MMMM d, yyyy') : undefined} />
               <DetailRow label="Hometown"     value={viewing.hometown} />
-              <DetailRow label="Neighborhood" value={viewing.neighborhoodInBengaluru} />
+              <DetailRow label="Place in Bengaluru" value={viewing.neighborhoodInBengaluru} />
               <DetailRow label="Profession"   value={viewing.profession} />
               {viewing.aboutMe && (
                 <div>
