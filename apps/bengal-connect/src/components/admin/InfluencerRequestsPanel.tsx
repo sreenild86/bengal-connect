@@ -7,7 +7,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { CheckCircle, XCircle, Instagram, ExternalLink, Trash2, RotateCcw } from 'lucide-react';
+import { CheckCircle, XCircle, Instagram, ExternalLink, Trash2, RotateCcw, RefreshCw } from 'lucide-react';
 
 type Request = AdminGetInfluencerRequestsOutputType['requests'][0];
 
@@ -56,19 +56,29 @@ export default function InfluencerRequestsPanel() {
     setConfirm(null);
   };
 
-  if (loading) return <Skeleton className="h-40 rounded-xl" />;
+  const refreshBtn = (
+    <Button size="sm" variant="outline" onClick={load} disabled={loading} className="gap-1.5">
+      <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> Refresh
+    </Button>
+  );
+
+  if (loading && requests.length === 0) return <><div className="flex justify-end mb-3">{refreshBtn}</div><Skeleton className="h-40 rounded-xl" /></>;
 
   if (requests.length === 0) {
     return (
-      <div className="text-center py-12 text-muted-foreground">
-        <Instagram size={36} className="mx-auto mb-3 opacity-30" />
-        <p className="text-sm">No influencer requests yet.</p>
+      <div>
+        <div className="flex justify-end mb-3">{refreshBtn}</div>
+        <div className="text-center py-12 text-muted-foreground">
+          <Instagram size={36} className="mx-auto mb-3 opacity-30" />
+          <p className="text-sm">No influencer requests yet.</p>
+        </div>
       </div>
     );
   }
 
   return (
     <>
+    <div className="flex justify-end mb-3">{refreshBtn}</div>
     <div className="space-y-3">
       {requests.map(req => (
         <div key={req.id} className="border border-border rounded-xl p-4 bg-card space-y-3">
