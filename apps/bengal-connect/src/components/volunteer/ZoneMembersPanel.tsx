@@ -5,10 +5,13 @@ import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
 import {
   Search, MapPin, Users, Droplets, Phone, RefreshCw, ChevronDown, ChevronRight,
 } from 'lucide-react';
+
+const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'];
 
 type Zone = VolunteerGetZoneMembersOutputType['zones'][0];
 type Member = Zone['members'][0];
@@ -27,11 +30,9 @@ function MemberRow({ m }: { m: Member }) {
           {m.neighborhood ? `📍 ${m.neighborhood}` : ''}
         </p>
       </div>
-      {m.bloodGroup && (
-        <Badge variant="outline" className="text-[10px] border-red-200 text-red-600 shrink-0 gap-1">
-          <Droplets size={10} /> {m.bloodGroup}
-        </Badge>
-      )}
+      <Badge variant="outline" className={`text-[10px] shrink-0 gap-1 ${m.bloodGroup ? 'border-destructive/30 text-destructive' : 'border-border text-muted-foreground'}`}>
+        <Droplets size={10} /> {m.bloodGroup || '—'}
+      </Badge>
       {m.phone && (
         <a
           href={`tel:${m.phone}`}
@@ -72,6 +73,7 @@ export default function ZoneMembersPanel() {
   const [data, setData] = useState<VolunteerGetZoneMembersOutputType | null>(null);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [bloodFilter, setBloodFilter] = useState('all');
 
   const load = () => {
     setLoading(true);
@@ -87,16 +89,21 @@ export default function ZoneMembersPanel() {
   const filteredZones: Zone[] = (data?.zones ?? [])
     .map(z => ({
       ...z,
-      members: z.members.filter(m =>
-        !q ||
-        m.fullName.toLowerCase().includes(q) ||
-        m.neighborhood.toLowerCase().includes(q) ||
-        m.hometown.toLowerCase().includes(q) ||
-        m.bloodGroup.toLowerCase().includes(q) ||
-        m.phone.includes(q)
-      ),
+      members: z.members.filter(m => {
+        if (bloodFilter !== 'all' && m.bloodGroup !== bloodFilter) return false;
+        if (!q) return true;
+        return (
+          m.fullName.toLowerCase().includes(q) ||
+          m.neighborhood.toLowerCase().includes(q) ||
+          m.hometown.toLowerCase().includes(q) ||
+          m.bloodGroup.toLowerCase().includes(q) ||
+          m.phone.includes(q)
+        );
+      }),
     }))
     .filter(z => z.members.length > 0);
+
+  const filteredMemberCount = filteredZones.reduce((sum, z) => sum + z.members.length, 0);
 
   return (
     <div className="space-y-4">
@@ -118,9 +125,9 @@ export default function ZoneMembersPanel() {
         </div>
       </div>
 
-      {/* Search + Refresh */}
-      <div className="flex gap-2">
-        <div className="relative flex-1">
+      {/* Search + Blood Group Filter + Refresh */}
+      <div className="flex flex-wrap gap-2">
+        <div className="relative flex-1 min-w-[160px]">
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <Input
             placeholder="Search by name, zone, blood group, phone…"
@@ -129,10 +136,31 @@ export default function ZoneMembersPanel() {
             onChange={e => setSearch(e.target.value)}
           />
         </div>
+        <Select value={bloodFilter} onValueChange={setBloodFilter}>
+          <SelectTrigger className="h-9 text-sm w-40">
+            <div className="flex items-center gap-1.5">
+              <Droplets size={13} className="text-destructive" />
+              <SelectValue placeholder="Blood Group" />
+            </div>
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Blood Groups</SelectItem>
+            {BLOOD_GROUPS.map(bg => <SelectItem key={bg} value={bg}>{bg}</SelectItem>)}
+          </SelectContent>
+        </Select>
         <Button size="sm" variant="outline" className="h-9" onClick={load}>
           <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
         </Button>
       </div>
+
+      {/* Active filter indicator */}
+      {(bloodFilter !== 'all' || q) && !loading && (
+        <p className="text-xs text-muted-foreground">
+          Showing <span className="font-semibold text-foreground">{filteredMemberCount}</span> member{filteredMemberCount !== 1 ? 's' : ''}
+          {bloodFilter !== 'all' && <> with blood group <Badge variant="outline" className="text-[10px] border-destructive/30 text-destructive mx-1 gap-0.5"><Droplets size={9} />{bloodFilter}</Badge></>}
+          {q && <> matching &ldquo;<span className="font-medium text-foreground">{search}</span>&rdquo;</>}
+        </p>
+      )}
 
       {/* Zone list */}
       {loading ? (
