@@ -1063,15 +1063,17 @@ function MemberDirectoryLayoutWrapper({ slug, page, fields, user, loginWithRedir
       {/* Header — hidden when chat is active to maximise chat height */}
       {activeTab !== 'chat' && (
         <div className="border-b border-border bg-card px-4 md:px-6 py-3 shrink-0" style={{ borderTop: `3px solid ${theme.patternColor}40` }}>
-          <div className="flex items-center gap-3 max-w-7xl mx-auto">
-            <div className="w-9 h-9 rounded-xl flex items-center justify-center text-lg shrink-0" style={{ background: theme.gradient }}>
+          <div className="flex items-start gap-3 max-w-7xl mx-auto">
+            <div className="w-9 h-9 rounded-xl flex items-center justify-center text-lg shrink-0 mt-0.5" style={{ background: theme.gradient }}>
               {page.icon ?? theme.emoji}
             </div>
             <div className="min-w-0 flex-1">
-              <h1 className="text-base md:text-lg font-bold leading-tight truncate">{page.pageName}</h1>
-              {page.description && <p className="text-xs text-muted-foreground truncate hidden sm:block">{page.description}</p>}
+              <div className="flex items-start gap-2 flex-wrap">
+                <h1 className="text-base md:text-lg font-bold leading-tight break-words min-w-0">{page.pageName}</h1>
+                {page.isPublic && <span className="text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 shrink-0 mt-0.5">🌐 Public</span>}
+              </div>
+              {page.description && <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">{page.description}</p>}
             </div>
-            {page.isPublic && <span className="text-xs px-2 py-1 rounded-full bg-primary/10 text-primary border border-primary/20 shrink-0">🌐 Public</span>}
           </div>
         </div>
       )}
@@ -1108,7 +1110,7 @@ function MemberDirectoryLayoutWrapper({ slug, page, fields, user, loginWithRedir
               <div className="w-6 h-6 rounded-lg flex items-center justify-center text-sm shrink-0" style={{ background: theme.gradient }}>
                 {page.icon ?? theme.emoji}
               </div>
-              <span className="text-sm font-semibold text-foreground truncate">{page.pageName}</span>
+              <span className="text-sm font-semibold text-foreground break-words line-clamp-2 leading-tight">{page.pageName}</span>
             </div>
             <div className="flex items-center gap-1">
               <button onClick={() => setActiveTab('members')} className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground bg-muted hover:bg-muted/80 px-2.5 py-1.5 rounded-md font-medium transition-colors">
