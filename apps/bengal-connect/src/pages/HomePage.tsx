@@ -68,15 +68,20 @@ export default function HomePage() {
       getPublicAnnouncements({}).then(a => setAnnouncements(a.announcements.slice(0, 4))).catch(() => {});
     }, 350);
 
+    return () => { clearTimeout(t1); clearTimeout(t2); };
+  }, []);
+
+  // Birthday data requires auth — only fetch when logged in
+  useEffect(() => {
+    if (authLoading || !user) return;
     const localNow = new Date();
     const localMM = String(localNow.getMonth() + 1).padStart(2, '0');
     const localDD = String(localNow.getDate()).padStart(2, '0');
-    const t3 = setTimeout(() => {
+    const t = setTimeout(() => {
       getBirthdayData({ todayDate: `${localMM}-${localDD}` }).then(bd => setBirthdayData(bd)).catch(() => {});
     }, 500);
-
-    return () => { clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); };
-  }, []);
+    return () => clearTimeout(t);
+  }, [user, authLoading]);
   useEffect(() => {
     if (heroSlides.length < 2) return;
     const timer = setInterval(() => setSlide(s => (s + 1) % heroSlides.length), 5000);
