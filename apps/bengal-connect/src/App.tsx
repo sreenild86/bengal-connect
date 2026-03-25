@@ -35,7 +35,7 @@ function RegistrationGate() {
   return null;
 }
 
-/** Birthday overlay — shown once per session for logged-in celebrants on non-admin routes */
+/** Birthday overlay — shown once per day per user for logged-in celebrants on non-admin routes */
 function BirthdayGate() {
   const { user, isLoading } = useAuth();
   const location = useLocation();
@@ -48,24 +48,37 @@ function BirthdayGate() {
 
   useEffect(() => {
     if (isLoading || !user || isAdminRoute || checked) return;
-    if ((user.role !== 'Member' && user.role !== 'Admin')) return;
+    if (user.role !== 'Member' && user.role !== 'Admin') return;
 
-    // Only show once per browser session
-    const sessionKey = `bday_shown_${user.id}_${new Date().toDateString()}`;
+    // Only show once per day per user (stored in sessionStorage)
+    const today = new Date().toDateString();
+    const sessionKey = `bday_shown_${user.id}_${today}`;
     if (sessionStorage.getItem(sessionKey)) { setChecked(true); return; }
 
     Promise.all([getBirthdayData({}), getMyProfile({})])
       .then(([bday, profile]) => {
-        if (!bday.enabled || !profile.dateOfBirth) return;
-        const dob = new Date(profile.dateOfBirth);
+        if (!bday.enabled) return;
+        if (!profile.dateOfBirth) return;
+
+        // Compare using local date strings to avoid UTC timezone issues
+        // dateOfBirth is stored as "YYYY-MM-DD"
+        const parts = profile.dateOfBirth.split('-');
+        const dobMM = parts[1]; // "MM"
+        const dobDD = parts[2]?.slice(0, 2); // "DD"
+
         const now = new Date();
-        const isBirthday =
-          dob.getUTCMonth() === now.getUTCMonth() &&
-          dob.getUTCDate() === now.getUTCDate();
+        const todayMM = String(now.getMonth() + 1).padStart(2, '0');
+        const todayDD = String(now.getDate()).padStart(2, '0');
+
+        const isBirthday = dobMM === todayMM && dobDD === todayDD;
+
         if (isBirthday) {
-          const firstName = [user.firstName, user.lastName].filter(Boolean).join(' ').split(' ')[0]
-            || user.email.split('@')[0];
+          const firstName =
+            (user.firstName?.trim() || '') ||
+            ([user.firstName, user.lastName].filter(Boolean).join(' ').split(' ')[0]) ||
+            user.email.split('@')[0];
           setOverlayData({ name: firstName, animStyle: bday.style, colorScheme: bday.colorScheme });
+          // Mark as shown so it doesn't appear again today
           sessionStorage.setItem(sessionKey, '1');
         }
       })

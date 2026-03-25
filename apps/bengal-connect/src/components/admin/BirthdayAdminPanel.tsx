@@ -39,7 +39,8 @@ export default function BirthdayAdminPanel() {
   useEffect(() => {
     Promise.all([getSiteSettings({}), getBirthdayData({})])
       .then(([{ settings }, bday]) => {
-        setEnabled(settings['birthday_enabled'] === 'true');
+        // Default is enabled — only explicitly 'false' disables it
+        setEnabled(settings['birthday_enabled'] !== 'false');
         setAnimStyle(settings['birthday_style'] || 'confetti');
         setColorScheme(settings['birthday_color_scheme'] || 'festive');
         setTodaysCelebrants(bday.celebrants);
@@ -52,7 +53,7 @@ export default function BirthdayAdminPanel() {
     setSaving(true);
     try {
       await Promise.all([
-        adminSaveSiteSettings({ settingKey: 'birthday_enabled', settingValue: enabled ? 'true' : 'false' }),
+        adminSaveSiteSettings({ settingKey: 'birthday_enabled', settingValue: enabled ? 'true' : 'false' }), // 'false' = explicit disable; absence = enabled
         adminSaveSiteSettings({ settingKey: 'birthday_style', settingValue: animStyle }),
         adminSaveSiteSettings({ settingKey: 'birthday_color_scheme', settingValue: colorScheme }),
       ]);

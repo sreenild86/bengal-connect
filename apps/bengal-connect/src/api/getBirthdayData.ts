@@ -18,29 +18,32 @@ export default createEndpoint({
       if (r.settingKey) settings[r.settingKey] = r.settingValue ?? '';
     }
 
-    const enabled = settings['birthday_enabled'] === 'true';
+    // Default to enabled unless explicitly disabled by admin
+    const enabled = settings['birthday_enabled'] !== 'false';
     const style = settings['birthday_style'] || 'confetti';
     const colorScheme = settings['birthday_color_scheme'] || 'festive';
 
-    if (!enabled) return { celebrants: [], enabled, style, colorScheme };
-
-    // Find today's birthdays among approved members
+    // Get all members with a dateOfBirth (any non-rejected status)
     const { records: members } = await Members.findAll({
-      filters: { status: 'Approved' },
+      filters: { status: { not: 'Rejected' } },
       limit: 2000,
     });
 
+    // Use local date strings to avoid UTC timezone issues
     const now = new Date();
-    const todayMonth = now.getUTCMonth() + 1;
-    const todayDay = now.getUTCDate();
+    // Current month and day as zero-padded strings, e.g. "04" and "16"
+    const todayMM = String(now.getMonth() + 1).padStart(2, '0');
+    const todayDD = String(now.getDate()).padStart(2, '0');
 
     const celebrants: string[] = [];
     for (const m of members) {
       if (!m.dateOfBirth) continue;
       try {
-        const d = new Date(m.dateOfBirth);
-        if (d.getUTCMonth() + 1 === todayMonth && d.getUTCDate() === todayDay) {
-          // Use first name only for privacy
+        // dateOfBirth is stored as "YYYY-MM-DD" — extract parts directly
+        const parts = m.dateOfBirth.split('-');
+        const dobMM = parts[1]; // "MM"
+        const dobDD = parts[2]?.slice(0, 2); // "DD" (guard against time component)
+        if (dobMM === todayMM && dobDD === todayDD) {
           const firstName = m.fullName?.split(' ')[0] ?? 'Member';
           celebrants.push(firstName);
         }
