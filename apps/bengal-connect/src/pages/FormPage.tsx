@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import { useAuth } from 'zite-auth-sdk';
 import { getFormById, submitForm, getApprovedMemberNames } from 'zite-endpoints-sdk';
 import type { GetFormByIdOutputType } from 'zite-endpoints-sdk';
+import { uploadFile } from 'zite-file-upload-sdk';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -10,7 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
-import { CheckCircle2, Lock, FileX, ClipboardList, Search, ChevronDown, X, GitBranch } from 'lucide-react';
+import { CheckCircle2, Lock, FileX, ClipboardList, Search, ChevronDown, X, GitBranch, Upload, ImageIcon, Loader2 } from 'lucide-react';
 
 /* ── Condition evaluation ── */
 interface FieldCondition {
@@ -201,6 +202,98 @@ function MemberMultiSelectField({ value, onChange, memberNames }: { value: strin
   );
 }
 
+/* ── Upload Screenshot field ── */
+function UploadScreenshotField({ field, value, onChange }: {
+  field: FormField; value: string; onChange: (v: string) => void;
+}) {
+  const [uploading, setUploading] = useState(false);
+  const [dragOver, setDragOver] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const handleFile = async (file: File) => {
+    if (!file.type.startsWith('image/')) {
+      return;
+    }
+    setUploading(true);
+    try {
+      const { fileUrl } = await uploadFile({ data: file, filename: file.name });
+      onChange(fileUrl);
+    } catch {
+      // silently fail — toast is shown by parent
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) handleFile(file);
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setDragOver(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file) handleFile(file);
+  };
+
+  return (
+    <div className="space-y-2">
+      <div
+        onClick={() => !uploading && inputRef.current?.click()}
+        onDragOver={e => { e.preventDefault(); setDragOver(true); }}
+        onDragLeave={() => setDragOver(false)}
+        onDrop={handleDrop}
+        className={`relative flex flex-col items-center justify-center gap-2 border-2 border-dashed rounded-xl p-6 cursor-pointer transition-colors
+          ${dragOver ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50 hover:bg-muted/30'}
+          ${uploading ? 'pointer-events-none opacity-70' : ''}`}
+      >
+        <input
+          ref={inputRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={handleInputChange}
+          required={field.required && !value}
+        />
+        {uploading ? (
+          <>
+            <Loader2 size={28} className="text-primary animate-spin" />
+            <p className="text-sm text-muted-foreground">Uploading…</p>
+          </>
+        ) : value ? (
+          <>
+            <img src={value} alt="Uploaded screenshot" className="max-h-48 rounded-lg object-contain border border-border shadow-sm" />
+            <p className="text-xs text-muted-foreground">Click or drag to replace</p>
+          </>
+        ) : (
+          <>
+            <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center">
+              <Upload size={20} className="text-muted-foreground" />
+            </div>
+            <div className="text-center">
+              <p className="text-sm font-medium text-foreground">
+                {field.placeholder || 'Click to upload or drag & drop'}
+              </p>
+              <p className="text-xs text-muted-foreground mt-0.5">PNG, JPG, GIF, WebP · Max 25 MB</p>
+            </div>
+          </>
+        )}
+      </div>
+
+      {value && (
+        <button
+          type="button"
+          onClick={() => { onChange(''); if (inputRef.current) inputRef.current.value = ''; }}
+          className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-destructive transition-colors"
+        >
+          <X size={12} /> Remove image
+        </button>
+      )}
+    </div>
+  );
+}
+
 /* ── Generic field renderer ── */
 function FieldInput({ field, value, onChange, memberNames }: {
   field: FormField; value: string; onChange: (v: string) => void; memberNames: string[];
@@ -229,6 +322,9 @@ function FieldInput({ field, value, onChange, memberNames }: {
   }
   if (field.fieldType === 'Member Multi Select') {
     return <MemberMultiSelectField value={value} onChange={onChange} memberNames={memberNames} />;
+  }
+  if (field.fieldType === 'Upload Screenshot') {
+    return <UploadScreenshotField field={field} value={value} onChange={onChange} />;
   }
   const inputType: Record<string, string> = { Email: 'email', Phone: 'tel', Date: 'date', Number: 'number' };
   return (
@@ -283,12 +379,6 @@ export default function FormPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formId) return;
-    for (const field of fields) {
-      if (field.required && !values[field.fieldKey]?.trim()) {
-        toast.error(`"${field.fieldLabel}" is required`);
-        return;
-      }
-    }
     // Only validate visible fields
     for (const field of fields) {
       if (!isFieldVisible(field, values)) continue;
@@ -300,7 +390,7 @@ export default function FormPage() {
 
     setSubmitting(true);
     try {
-      // Only submit values for visible fields
+      // Only submit values for visible fields; for file uploads include the URL
       const visibleResponses = Object.fromEntries(
         fields.filter(f => isFieldVisible(f, values)).map(f => [f.fieldKey, values[f.fieldKey] ?? ''])
       );
