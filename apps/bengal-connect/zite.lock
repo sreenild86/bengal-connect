@@ -1,23 +1,24 @@
 {
   "version": "1.0",
-  "generatedAt": "2026-04-16T07:18:23.230Z",
+  "generatedAt": "2026-04-16T07:27:09.528Z",
   "integrations": {
     "bengali-community": {
       "idMappings": {
         "base": "d3ca7bd98837dfd7",
         "tables": {
           "Users": "tdCDLo9YYiF",
+          "Members": "tneNHtDEbnL",
+          "FormFields": "tos7D8g4wXN",
           "Events": "tdLDfZ9w86m",
           "EventRegistrations": "ttiL2uABYuG",
+          "MediaFolders": "tbhSgrz1RoJ",
           "Media": "tjseP55tBqV",
           "Announcements": "tmTWqumrYtJ",
           "Telemetry": "t8nnCVxXKju",
           "HeroSlides": "t8Y4zijUTRY",
-          "MediaFolders": "tbhSgrz1RoJ",
-          "Members": "tneNHtDEbnL",
-          "FormFields": "tos7D8g4wXN",
           "Forms": "taAqE1kdhw7",
-          "SiteSettings": "twv62RZ3fUS"
+          "SiteSettings": "twv62RZ3fUS",
+          "Stories": "tjWcCTFzCEy"
         },
         "fields": {
           "Users": {
@@ -26,6 +27,33 @@
             "lastName": "f16z5oS5CaY",
             "role": "fm18YjvqF44",
             "joinedAt": "fxqgErLB4L5"
+          },
+          "Members": {
+            "fullName": "fdhHkVG8iAE",
+            "email": "fcbHweXtuKN",
+            "phone": "fakGjnfcuGw",
+            "dateOfBirth": "f4RLZ9THpoy",
+            "hometown": "foqMDtuNBNH",
+            "neighborhoodInBengaluru": "fa23zJw6iYy",
+            "profession": "fpHnsuHUmtC",
+            "aboutMe": "fmxERndwrDg",
+            "interests": "fxavrQLDw7a",
+            "profilePhoto": "fm9JyQ3957D",
+            "status": "fcqNkJhPKct",
+            "registeredAt": "f9UVymb4tRw",
+            "customResponses": "fdGBBMizzoF"
+          },
+          "FormFields": {
+            "fieldLabel": "fmFdftMZUKj",
+            "fieldKey": "fwQq9FkF7cd",
+            "fieldType": "f48mKEHEbZT",
+            "placeholder": "f2ZiANPcbPn",
+            "options": "faEoh71cX8i",
+            "required": "fkCZywVkUum",
+            "active": "ffapJaM6j85",
+            "isCore": "fw8Ttfv6ii5",
+            "sortOrder": "fk9JDFjzLQR",
+            "formId": "fizQH1jAELY"
           },
           "Events": {
             "eventTitle": "fxvPT3CmqWA",
@@ -48,6 +76,14 @@
             "registeredAt": "f7ixPmdA7Cu",
             "status": "fwS9YUQqENg",
             "customResponses": "f493DDhMVi3"
+          },
+          "MediaFolders": {
+            "folderName": "f3qv8uTF2vB",
+            "description": "f9qr6KAR4J9",
+            "event": "fbSNBaKUQPA",
+            "status": "f1D9HCjUoRC",
+            "createdAt": "fxxHR76WNd8",
+            "media": "f57RvNGXDGN"
           },
           "Media": {
             "title": "f1iudgr1f61",
@@ -83,41 +119,6 @@
             "sortOrder": "fsW6ufEja9P",
             "active": "ffBLPDPXTsK"
           },
-          "MediaFolders": {
-            "folderName": "f3qv8uTF2vB",
-            "description": "f9qr6KAR4J9",
-            "event": "fbSNBaKUQPA",
-            "status": "f1D9HCjUoRC",
-            "createdAt": "fxxHR76WNd8",
-            "media": "f57RvNGXDGN"
-          },
-          "Members": {
-            "fullName": "fdhHkVG8iAE",
-            "email": "fcbHweXtuKN",
-            "phone": "fakGjnfcuGw",
-            "dateOfBirth": "f4RLZ9THpoy",
-            "hometown": "foqMDtuNBNH",
-            "neighborhoodInBengaluru": "fa23zJw6iYy",
-            "profession": "fpHnsuHUmtC",
-            "aboutMe": "fmxERndwrDg",
-            "interests": "fxavrQLDw7a",
-            "profilePhoto": "fm9JyQ3957D",
-            "status": "fcqNkJhPKct",
-            "registeredAt": "f9UVymb4tRw",
-            "customResponses": "fdGBBMizzoF"
-          },
-          "FormFields": {
-            "fieldLabel": "fmFdftMZUKj",
-            "fieldKey": "fwQq9FkF7cd",
-            "fieldType": "f48mKEHEbZT",
-            "placeholder": "f2ZiANPcbPn",
-            "options": "faEoh71cX8i",
-            "required": "fkCZywVkUum",
-            "active": "ffapJaM6j85",
-            "isCore": "fw8Ttfv6ii5",
-            "sortOrder": "fk9JDFjzLQR",
-            "formId": "fizQH1jAELY"
-          },
           "Forms": {
             "formName": "fbSKBmWe8jM",
             "description": "fbrRRRdz4nA",
@@ -127,6 +128,18 @@
           "SiteSettings": {
             "settingKey": "f5dZpJFzhnY",
             "settingValue": "fo2Vkgpi6Ds"
+          },
+          "Stories": {
+            "title": "f23xYtQ7HFU",
+            "content": "f6gs4Jc4gdk",
+            "imageUrLs": "fhy194suGcL",
+            "authorName": "f3SCMZXT1mr",
+            "authorEmail": "fjmqLjTvrkJ",
+            "authorUserId": "f59i7kVY8QH",
+            "category": "ftxbbAAW9zn",
+            "status": "fuTkz8fQtUj",
+            "submittedAt": "fd3KzcbuUGK",
+            "adminNote": "f4gZW63xqy7"
           }
         }
       }

@@ -19,6 +19,9 @@ const navLinks = [{
 }, {
   to: '/announcements',
   label: 'Announcements'
+}, {
+  to: '/stories',
+  label: 'Stories'
 }];
 export default function Navbar() {
   const {

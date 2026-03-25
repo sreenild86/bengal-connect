@@ -12,6 +12,8 @@ import AdminPage from '@/pages/AdminPage';
 import TelemetryPage from '@/pages/TelemetryPage';
 import RegisterPage from '@/pages/RegisterPage';
 import ProfilePage from '@/pages/ProfilePage';
+import StoriesPage from '@/pages/StoriesPage';
+import SubmitStoryPage from '@/pages/SubmitStoryPage';
 import PageBackground from '@/components/PageBackground';
 
 /**
@@ -73,6 +75,8 @@ function AppContent() {
             <Route path="/admin/telemetry" element={<TelemetryPage />} />
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/stories" element={<StoriesPage />} />
+            <Route path="/stories/submit" element={<SubmitStoryPage />} />
           </Routes>
         </main>
         <footer className="border-t border-border py-6 text-center text-sm text-muted-foreground">

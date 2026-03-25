@@ -24,6 +24,7 @@ import MembersAdminPanel from '@/components/admin/MembersAdminPanel';
 import FormBuilderPanel from '@/components/admin/FormBuilderPanel';
 import BackgroundSettingsPanel from '@/components/admin/BackgroundSettingsPanel';
 import EventRegistrationsAdminPanel from '@/components/admin/EventRegistrationsAdminPanel';
+import StoriesAdminPanel from '@/components/admin/StoriesAdminPanel';
 
 type AdminData = AdminGetAllOutputType;
 type Slide = AdminGetSlidesOutputType['slides'][0];
@@ -38,6 +39,7 @@ const TAB_OPTIONS = [
   { value: 'members', label: '👥 Registered as Members' },
   { value: 'event-registrations', label: '🎟 Event Registrations' },
   { value: 'formbuilder', label: '📋 Form Builder' },
+  { value: 'stories', label: '📖 Stories' },
   { value: 'backgrounds', label: '🖼️ Backgrounds' },
 ];
 
@@ -235,6 +237,15 @@ export default function AdminPage() {
             <p className="text-sm text-muted-foreground">Add, remove, or reorder fields on the public member registration form.</p>
           </div>
           <FormBuilderPanel />
+        </TabsContent>
+
+        {/* Stories */}
+        <TabsContent value="stories">
+          <div className="mb-4">
+            <h2 className="text-lg font-semibold">Community Stories</h2>
+            <p className="text-sm text-muted-foreground">Review, approve, or reject member-submitted stories.</p>
+          </div>
+          <StoriesAdminPanel />
         </TabsContent>
 
         {/* Backgrounds */}
