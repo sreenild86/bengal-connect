@@ -35,21 +35,32 @@ export default createEndpoint({
     }
 
     const targets: Array<{ email: string; name: string; role: string; hasNda: boolean; ndaStatus?: string }> = [];
+    const currentEmail = context.user.email.toLowerCase();
 
     for (const u of usersRes.records) {
       const email = (u.email ?? '').toLowerCase();
       if (!email) continue;
+
+      // Skip the current Super Admin (the one dispatching)
+      if (email === currentEmail) continue;
+
       const userRole = u.role ?? 'Member';
       const member = memberByEmail.get(email);
-      const memberRoles = (member?.customRole ?? '').split(',').map(r => r.trim().toLowerCase());
-      const isVolunteer = memberRoles.includes('volunteer');
+      const customRoles = (member?.customRole ?? '').split(',').map(r => r.trim().toLowerCase()).filter(Boolean);
+      const isVolunteer = customRoles.includes('volunteer');
+      const isAdmin = userRole === 'Admin' || userRole === 'Super Admin';
 
-      // Only show Admins and Volunteers (not Super Admins, not plain Members)
-      if (userRole === 'Super Admin') continue;
-      if (userRole !== 'Admin' && !isVolunteer) continue;
+      // Include Admins, Super Admins (except self), and Volunteers
+      if (!isAdmin && !isVolunteer) continue;
 
       const ndaStatus = ndaByEmail.get(email);
-      const displayRole = userRole === 'Admin' ? 'Admin' : 'Volunteer';
+
+      // Build display role
+      const roleParts: string[] = [];
+      if (userRole === 'Super Admin') roleParts.push('Super Admin');
+      else if (userRole === 'Admin') roleParts.push('Admin');
+      if (isVolunteer) roleParts.push('Volunteer');
+      const displayRole = roleParts.join(', ') || 'Member';
 
       targets.push({
         email,
