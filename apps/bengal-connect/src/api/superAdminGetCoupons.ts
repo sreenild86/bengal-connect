@@ -48,8 +48,14 @@ export default createEndpoint({
       }),
     ]);
 
-    // Only members with custom roles assigned are eligible for coupon assignment
-    const membersWithRoles = allMembers.filter(m => m.customRole && m.customRole.trim().length > 0);
+    // Only members with these specific eligible roles
+    const ELIGIBLE_ROLES = ['Cricket Champions', 'Cricket Runners', 'Badminton Finalists', 'Event Performers'];
+    const safeMembers = allMembers ?? [];
+    const membersWithRoles = safeMembers.filter(m => {
+      if (!m.customRole) return false;
+      const roles = String(m.customRole).split(',').map(s => s.trim());
+      return roles.some(r => ELIGIBLE_ROLES.includes(r));
+    });
 
     return {
       coupons: coupons.map(c => ({
@@ -70,7 +76,7 @@ export default createEndpoint({
         name: m.fullName ?? '',
         email: m.email ?? '',
         phone: m.phone ?? '',
-        category: (m.customRole ?? '').split(',').map(s => s.trim()).filter(Boolean).join(', '),
+        category: String(m.customRole ?? '').split(',').map(s => s.trim()).filter(r => ELIGIBLE_ROLES.includes(r)).join(', '),
       })),
     };
   },
