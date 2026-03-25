@@ -2,11 +2,11 @@ import { z } from 'zod';
 import { createEndpoint, Members } from 'zite-integrations-backend-sdk';
 
 export default createEndpoint({
-  description: 'Get the current user\'s member profile, auto-creating one if it doesn\'t exist',
+  description: 'Get the current user\'s member profile. Returns null profile if not yet registered.',
   authenticated: true,
   inputSchema: z.object({}),
   outputSchema: z.object({
-    id: z.string(),
+    id: z.string().optional(),
     fullName: z.string().optional(),
     email: z.string().optional(),
     phone: z.string().optional(),
@@ -19,31 +19,26 @@ export default createEndpoint({
     profilePhotoUrl: z.string().optional(),
     status: z.string().optional(),
     isProfileComplete: z.boolean(),
+    hasRegistered: z.boolean(),
   }),
   execute: async ({ context }) => {
-    const { email, firstName, lastName } = context.user;
+    const { email } = context.user;
 
-    let member = await Members.findOne({ filters: { email } });
+    const member = await Members.findOne({ filters: { email } });
 
-    // Auto-create a member record if the user has signed up but has none
-    // Don't overwrite if they have a Verifying record (mid email-verification flow)
+    // User has not completed registration — return empty shell, never auto-create
     if (!member) {
-      const autoName = [firstName, lastName].filter(Boolean).join(' ') || email;
-      member = await Members.create({
-        record: {
-          fullName: autoName,
-          email,
-          status: 'Pending',
-          registeredAt: new Date().toISOString(),
-        },
-      });
+      return {
+        isProfileComplete: false,
+        hasRegistered: false,
+        email,
+      };
     }
 
     const profilePhotoUrl = Array.isArray(member.profilePhoto) && member.profilePhoto.length > 0
       ? member.profilePhoto[0].url
       : undefined;
 
-    // Profile is complete when key fields are filled in
     const isProfileComplete = !!(
       member.fullName &&
       member.phone &&
@@ -64,6 +59,7 @@ export default createEndpoint({
       profilePhotoUrl,
       status: member.status,
       isProfileComplete,
+      hasRegistered: true,
     };
   },
 });

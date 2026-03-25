@@ -32,7 +32,7 @@ export default function RegisterPage() {
 
   // Post-verification states
   const [verifying, setVerifying] = useState(false);
-  const [verifyResult, setVerifyResult] = useState<{ approved: boolean; alreadyApproved: boolean; message: string } | null>(null);
+  const [verifyResult, setVerifyResult] = useState<{ approved: boolean; alreadyApproved: boolean; message: string; needsRegistration?: boolean; missingField?: string } | null>(null);
 
   // Redirect signed-in users — UNLESS they're returning from email verification
   useEffect(() => {
@@ -162,7 +162,39 @@ export default function RegisterPage() {
       );
     }
 
-    // Verification failed / rejected / pending
+    // Verification failed — needs registration or missing required fields
+    if (verifyResult.needsRegistration) {
+      return (
+        <div className="min-h-[70vh] flex items-center justify-center px-4">
+          <div className="text-center max-w-md space-y-5">
+            <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-amber-100 mx-auto">
+              <AlertCircle size={32} className="text-amber-600" />
+            </div>
+            <h2 className="text-xl font-semibold">Registration Incomplete</h2>
+            {verifyResult.missingField ? (
+              <p className="text-muted-foreground text-sm">
+                The required field <strong className="text-foreground">"{verifyResult.missingField}"</strong> was not filled in.
+                Please go back and complete all required fields before verifying.
+              </p>
+            ) : (
+              <p className="text-muted-foreground text-sm">
+                You need to fill in the member registration form before your account can be activated.
+              </p>
+            )}
+            <div className="flex flex-col sm:flex-row gap-3 justify-center pt-1">
+              <Button asChild>
+                <Link to="/register">Complete Registration</Link>
+              </Button>
+              <Button asChild variant="outline">
+                <Link to="/">Go Home</Link>
+              </Button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // Verification rejected / pending admin review
     return (
       <div className="min-h-[70vh] flex items-center justify-center px-4">
         <div className="text-center max-w-sm space-y-4">

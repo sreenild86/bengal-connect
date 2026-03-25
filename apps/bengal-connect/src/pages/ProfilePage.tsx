@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from 'zite-auth-sdk';
 import { getMyProfile, saveMyProfile } from 'zite-endpoints-sdk';
 import type { GetMyProfileOutputType } from 'zite-endpoints-sdk';
@@ -22,6 +23,7 @@ type Profile = GetMyProfileOutputType;
 
 export default function ProfilePage() {
   const { user, isLoading: authLoading, loginWithRedirect } = useAuth();
+  const navigate = useNavigate();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -47,6 +49,11 @@ export default function ProfilePage() {
   useEffect(() => {
     if (!user) return;
     getMyProfile({}).then(p => {
+      // If the user never filled in the registration form, send them there
+      if (!p.hasRegistered) {
+        navigate('/register', { replace: true });
+        return;
+      }
       setProfile(p);
       setFullName(p.fullName ?? '');
       setPhone(p.phone ?? '');
