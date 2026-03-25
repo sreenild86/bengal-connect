@@ -5,6 +5,7 @@ const eventSchema = z.object({
   id: z.string(), eventTitle: z.string().optional(), description: z.string().optional(),
   location: z.string().optional(), eventDate: z.string().optional(), status: z.string().optional(),
   coverImageUrl: z.string().optional(), maxAttendees: z.number().optional(), createdAt: z.string().optional(),
+  registrationFormId: z.string().optional(), visibility: z.string().optional(),
 });
 const announcementSchema = z.object({
   id: z.string(), title: z.string().optional(), content: z.string().optional(),
@@ -34,7 +35,7 @@ export default createEndpoint({
       Media.findAll({}),
     ]);
     return {
-      events: eventsRes.records,
+      events: eventsRes.records.map(e => ({ ...e, visibility: (e as any).visibility ?? 'Public' })),
       announcements: announcementsRes.records,
       media: mediaRes.records,
     };

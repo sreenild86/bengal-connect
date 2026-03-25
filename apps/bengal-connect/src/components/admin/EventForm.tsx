@@ -10,6 +10,13 @@ import type { AdminSaveEventInputType, AdminGetAllOutputType, AdminGetFormsOutpu
 
 type EventRecord = AdminGetAllOutputType['events'][0];
 type AppForm = AdminGetFormsOutputType['forms'][0];
+type Visibility = 'Public' | 'Members Only' | 'Draft';
+
+const VISIBILITY_OPTIONS: { value: Visibility; emoji: string; label: string; description: string }[] = [
+  { value: 'Public', emoji: '🌐', label: 'Public', description: 'Anyone can see and register' },
+  { value: 'Members Only', emoji: '🔐', label: 'Members Only', description: 'Signed-in users only' },
+  { value: 'Draft', emoji: '📝', label: 'Draft', description: 'Hidden from everyone' },
+];
 
 interface Props {
   initial?: EventRecord;
@@ -18,7 +25,9 @@ interface Props {
 }
 
 export default function EventForm({ initial, onSave, onClose }: Props) {
-  const [form, setForm] = useState<AdminSaveEventInputType>({
+  const initialVisibility = ((initial as any)?.visibility ?? 'Public') as Visibility;
+
+  const [form, setForm] = useState<AdminSaveEventInputType & { visibility: Visibility }>({
     id: initial?.id,
     eventTitle: initial?.eventTitle ?? '',
     description: initial?.description ?? '',
@@ -28,6 +37,7 @@ export default function EventForm({ initial, onSave, onClose }: Props) {
     coverImageUrl: initial?.coverImageUrl ?? '',
     maxAttendees: initial?.maxAttendees,
     registrationFormId: (initial as EventRecord & { registrationFormId?: string })?.registrationFormId ?? '',
+    visibility: initialVisibility,
   });
   const [saving, setSaving] = useState(false);
   const [availableForms, setAvailableForms] = useState<AppForm[]>([]);
@@ -57,6 +67,7 @@ export default function EventForm({ initial, onSave, onClose }: Props) {
           <div><Label>Event Date & Time</Label><Input type="datetime-local" value={form.eventDate ?? ''} onChange={e => setForm(f => ({ ...f, eventDate: e.target.value }))} /></div>
           <div><Label>Cover Image URL</Label><Input placeholder="https://..." value={form.coverImageUrl ?? ''} onChange={e => setForm(f => ({ ...f, coverImageUrl: e.target.value }))} /></div>
           <div><Label>Max Attendees</Label><Input type="number" value={form.maxAttendees ?? ''} onChange={e => setForm(f => ({ ...f, maxAttendees: e.target.value ? Number(e.target.value) : undefined }))} /></div>
+
           <div>
             <Label>Status</Label>
             <Select value={form.status} onValueChange={v => setForm(f => ({ ...f, status: v as 'Draft' | 'Published' | 'Cancelled' }))}>
@@ -68,6 +79,32 @@ export default function EventForm({ initial, onSave, onClose }: Props) {
               </SelectContent>
             </Select>
           </div>
+
+          {/* Visibility Control */}
+          <div className="space-y-2">
+            <Label>Visibility</Label>
+            <div className="grid grid-cols-3 gap-2">
+              {VISIBILITY_OPTIONS.map(opt => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setForm(f => ({ ...f, visibility: opt.value }))}
+                  className={`flex flex-col items-center gap-1.5 p-3 rounded-lg border text-xs font-medium transition-all ${
+                    form.visibility === opt.value
+                      ? 'border-primary bg-primary/5 text-primary shadow-sm'
+                      : 'border-border text-muted-foreground hover:border-primary/50 hover:text-foreground'
+                  }`}
+                >
+                  <span className="text-lg">{opt.emoji}</span>
+                  <span>{opt.label}</span>
+                </button>
+              ))}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {VISIBILITY_OPTIONS.find(o => o.value === form.visibility)?.description}
+            </p>
+          </div>
+
           <div>
             <Label>Registration Form</Label>
             <Select
@@ -83,6 +120,7 @@ export default function EventForm({ initial, onSave, onClose }: Props) {
             </Select>
             <p className="text-xs text-muted-foreground mt-1">Link a custom form from the Form Builder, or leave as default.</p>
           </div>
+
           <div className="flex gap-2 pt-2">
             <Button type="submit" disabled={saving} className="flex-1">{saving ? 'Saving...' : 'Save Event'}</Button>
             <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>

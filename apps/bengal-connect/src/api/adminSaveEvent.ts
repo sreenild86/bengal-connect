@@ -14,11 +14,12 @@ export default createEndpoint({
     coverImageUrl: z.string().optional(),
     maxAttendees: z.number().optional(),
     registrationFormId: z.string().optional(),
+    visibility: z.enum(['Public', 'Members Only', 'Draft']).optional(),
   }),
   outputSchema: z.object({ success: z.boolean(), id: z.string() }),
   execute: async ({ input, context }) => {
     if (context.user.role !== 'Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
-    const record = {
+    const record: any = {
       eventTitle: input.eventTitle,
       description: input.description,
       location: input.location,
@@ -27,6 +28,7 @@ export default createEndpoint({
       coverImageUrl: input.coverImageUrl,
       maxAttendees: input.maxAttendees,
       registrationFormId: input.registrationFormId ?? '',
+      visibility: input.visibility ?? 'Public',
     };
     if (input.id) {
       await Events.update({ id: input.id, record });

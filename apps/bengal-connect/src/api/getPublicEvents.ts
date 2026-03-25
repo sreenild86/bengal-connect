@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { createEndpoint, Events } from 'zite-integrations-backend-sdk';
 
 export default createEndpoint({
-  description: 'Get published events',
+  description: 'Get published events (public and members-only)',
   inputSchema: z.object({}),
   outputSchema: z.object({
     events: z.array(z.object({
@@ -16,6 +16,7 @@ export default createEndpoint({
       maxAttendees: z.number().optional(),
       createdAt: z.string().optional(),
       registrationFormId: z.string().optional(),
+      visibility: z.string().optional(),
     })),
   }),
   execute: async () => {
@@ -32,6 +33,7 @@ export default createEndpoint({
         maxAttendees: e.maxAttendees,
         createdAt: e.createdAt,
         registrationFormId: e.registrationFormId,
+        visibility: (e as any).visibility ?? 'Public',
       })),
     };
   },
