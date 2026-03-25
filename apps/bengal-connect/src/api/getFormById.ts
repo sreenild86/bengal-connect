@@ -23,6 +23,7 @@ export default createEndpoint({
       required: z.boolean(),
       isCore: z.boolean(),
       sortOrder: z.number(),
+      condition: z.string().optional(),
     })),
   }),
   execute: async ({ input }) => {
@@ -45,6 +46,7 @@ export default createEndpoint({
         required: f.required ?? false,
         isCore: f.isCore ?? false,
         sortOrder: f.sortOrder ?? 0,
+        condition: f.condition,
       }));
 
     return {

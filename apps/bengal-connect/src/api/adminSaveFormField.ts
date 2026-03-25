@@ -16,6 +16,7 @@ export default createEndpoint({
     active: z.boolean().optional(),
     isCore: z.boolean().optional(),
     sortOrder: z.number().optional(),
+    condition: z.string().optional(),
   }),
   outputSchema: z.object({ success: z.boolean(), id: z.string() }),
   execute: async ({ input, context }) => {
@@ -31,6 +32,7 @@ export default createEndpoint({
       active: input.active ?? true,
       isCore: input.isCore ?? false,
       sortOrder: input.sortOrder ?? 99,
+      condition: input.condition ?? '',
     };
     if (input.id) {
       await FormFields.update({ id: input.id, record });

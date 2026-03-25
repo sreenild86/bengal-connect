@@ -11,12 +11,34 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Plus, Pencil, Trash2, ChevronUp, ChevronDown, Eye, EyeOff, Lock, ClipboardList, Users, CalendarDays, Puzzle, Globe, LogIn, FileX, Link2, Check } from 'lucide-react';
+import { Plus, Pencil, Trash2, ChevronUp, ChevronDown, Eye, EyeOff, Lock, ClipboardList, Users, CalendarDays, Puzzle, Globe, LogIn, FileX, Link2, Check, GitBranch, X } from 'lucide-react';
 import { toast } from 'sonner';
 
 type AppForm = AdminGetFormsOutputType['forms'][0];
 type FormField = AdminGetFormFieldsOutputType['fields'][0];
 type Visibility = 'Public' | 'Members Only' | 'Draft';
+
+interface FieldCondition {
+  fieldKey: string;
+  operator: 'equals' | 'not_equals' | 'contains' | 'is_filled' | 'is_empty';
+  value: string;
+}
+
+const OPERATORS: { value: FieldCondition['operator']; label: string; needsValue: boolean }[] = [
+  { value: 'equals',     label: 'is exactly',   needsValue: true  },
+  { value: 'not_equals', label: 'is not',        needsValue: true  },
+  { value: 'contains',   label: 'contains',      needsValue: true  },
+  { value: 'is_filled',  label: 'has any value', needsValue: false },
+  { value: 'is_empty',   label: 'is empty',      needsValue: false },
+];
+
+function parseCondition(raw?: string | null): FieldCondition | null {
+  if (!raw) return null;
+  try { return JSON.parse(raw) as FieldCondition; } catch { return null; }
+}
+function serializeCondition(c: FieldCondition | null): string {
+  return c ? JSON.stringify(c) : '';
+}
 
 const FIELD_TYPES = [
   { value: 'Short Text', label: '📝 Short Text' },
@@ -53,27 +75,110 @@ const formTypeIcon: Record<string, React.ReactNode> = {
 };
 
 const VISIBILITY_CONFIG: Record<Visibility, { icon: React.ReactNode; label: string; badgeClass: string; description: string }> = {
-  'Public': {
-    icon: <Globe size={14} />,
-    label: 'Public',
-    badgeClass: 'bg-green-100 text-green-700 border-green-200',
-    description: 'Anyone on the internet can see and submit this form',
-  },
-  'Members Only': {
-    icon: <LogIn size={14} />,
-    label: 'Members Only',
-    badgeClass: 'bg-blue-100 text-blue-700 border-blue-200',
-    description: 'Only logged-in members can see and submit this form',
-  },
-  'Draft': {
-    icon: <FileX size={14} />,
-    label: 'Draft',
-    badgeClass: 'bg-muted text-muted-foreground border-border',
-    description: 'Form is hidden from everyone — only visible to admins',
-  },
+  'Public':       { icon: <Globe size={14} />, label: 'Public',       badgeClass: 'bg-green-100 text-green-700 border-green-200', description: 'Anyone on the internet can see and submit this form' },
+  'Members Only': { icon: <LogIn size={14} />, label: 'Members Only', badgeClass: 'bg-blue-100 text-blue-700 border-blue-200',  description: 'Only logged-in members can see and submit this form' },
+  'Draft':        { icon: <FileX size={14} />, label: 'Draft',        badgeClass: 'bg-muted text-muted-foreground border-border', description: 'Form is hidden from everyone — only visible to admins' },
 };
 
-const BLANK_FIELD = { fieldLabel: '', fieldKey: '', fieldType: 'Short Text', placeholder: '', options: '', required: false, active: true, isCore: false, sortOrder: 99 };
+const BLANK_FIELD = { fieldLabel: '', fieldKey: '', fieldType: 'Short Text', placeholder: '', options: '', required: false, active: true, isCore: false, sortOrder: 99, condition: '' };
+
+/* ── Condition editor sub-component ── */
+function ConditionEditor({ condition, onChange, otherFields }: {
+  condition: FieldCondition | null;
+  onChange: (c: FieldCondition | null) => void;
+  otherFields: FormField[];
+}) {
+  const enabled = condition !== null;
+  const op = OPERATORS.find(o => o.value === condition?.operator) ?? OPERATORS[0];
+
+  const toggle = (on: boolean) => {
+    onChange(on ? { fieldKey: otherFields[0]?.fieldKey ?? '', operator: 'equals', value: '' } : null);
+  };
+
+  return (
+    <div className="rounded-xl border border-border overflow-hidden">
+      <div className="flex items-center justify-between px-4 py-3 bg-muted/30">
+        <div className="flex items-center gap-2">
+          <GitBranch size={14} className="text-muted-foreground" />
+          <div>
+            <p className="text-sm font-medium">Conditional display</p>
+            <p className="text-xs text-muted-foreground">Only show this field when a condition is met</p>
+          </div>
+        </div>
+        <Switch checked={enabled} onCheckedChange={toggle} disabled={otherFields.length === 0} />
+      </div>
+
+      {enabled && condition && (
+        <div className="p-4 space-y-3 border-t border-border bg-card">
+          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Show this field when…</p>
+
+          {/* Field picker */}
+          <div className="space-y-1">
+            <Label className="text-xs">Field</Label>
+            <Select value={condition.fieldKey} onValueChange={v => onChange({ ...condition, fieldKey: v })}>
+              <SelectTrigger className="h-8 text-sm"><SelectValue placeholder="Select a field…" /></SelectTrigger>
+              <SelectContent>
+                {otherFields.map(f => (
+                  <SelectItem key={f.id} value={f.fieldKey ?? f.id}>
+                    {f.fieldLabel ?? f.fieldKey}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Operator picker */}
+          <div className="space-y-1">
+            <Label className="text-xs">Condition</Label>
+            <Select value={condition.operator} onValueChange={v => onChange({ ...condition, operator: v as FieldCondition['operator'], value: '' })}>
+              <SelectTrigger className="h-8 text-sm"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {OPERATORS.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Value input (hidden for is_filled / is_empty) */}
+          {op.needsValue && (
+            <div className="space-y-1">
+              <Label className="text-xs">Value</Label>
+              {/* If the watched field has options, show a dropdown; otherwise free-text */}
+              {(() => {
+                const watched = otherFields.find(f => f.fieldKey === condition.fieldKey);
+                const opts = (watched?.options ?? '').split(',').map(o => o.trim()).filter(Boolean);
+                return opts.length > 0 ? (
+                  <Select value={condition.value} onValueChange={v => onChange({ ...condition, value: v })}>
+                    <SelectTrigger className="h-8 text-sm"><SelectValue placeholder="Select value…" /></SelectTrigger>
+                    <SelectContent>{opts.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent>
+                  </Select>
+                ) : (
+                  <Input className="h-8 text-sm" placeholder="Enter expected value…"
+                    value={condition.value} onChange={e => onChange({ ...condition, value: e.target.value })} />
+                );
+              })()}
+            </div>
+          )}
+
+          {/* Summary pill */}
+          <div className="pt-1 flex items-center gap-1.5 flex-wrap">
+            <span className="text-xs text-muted-foreground">Preview:</span>
+            <span className="inline-flex items-center gap-1 text-xs bg-primary/10 text-primary px-2.5 py-1 rounded-full font-medium">
+              <GitBranch size={11} />
+              {otherFields.find(f => f.fieldKey === condition.fieldKey)?.fieldLabel ?? condition.fieldKey}
+              {' '}{op.label}{op.needsValue && condition.value ? ` "${condition.value}"` : ''}
+            </span>
+          </div>
+        </div>
+      )}
+
+      {otherFields.length === 0 && (
+        <p className="px-4 py-2 text-xs text-muted-foreground border-t border-border">
+          Add at least one other field first to enable conditional display.
+        </p>
+      )}
+    </div>
+  );
+}
 
 export default function FormBuilderPanel() {
   const [forms, setForms] = useState<AppForm[]>([]);
@@ -89,6 +194,10 @@ export default function FormBuilderPanel() {
 
   const selectedForm = forms.find(f => f.id === selectedFormId);
   const selectedVisibility = ((selectedForm as any)?.visibility ?? 'Public') as Visibility;
+
+  // Fields other than the one currently being edited (for condition picker)
+  const otherFields = fields.filter(f => f.id !== editingField?.id && !!f.fieldKey);
+  const editingCondition = parseCondition((editingField as any)?.condition);
 
   const loadForms = async () => {
     setLoadingForms(true);
@@ -112,19 +221,10 @@ export default function FormBuilderPanel() {
   useEffect(() => { loadForms(); }, []);
   useEffect(() => { if (selectedFormId) loadFields(selectedFormId); }, [selectedFormId]);
 
-  // Quick visibility change without opening the full edit dialog
   const handleQuickVisibility = async (visibility: Visibility) => {
     if (!selectedForm) return;
     try {
-      await adminSaveForm({
-        id: selectedForm.id,
-        formName: selectedForm.formName!,
-        description: selectedForm.description,
-        formType: (selectedForm.formType ?? 'Custom') as any,
-        active: selectedForm.active ?? true,
-        submitLabel: (selectedForm as any).submitLabel ?? '',
-        visibility,
-      });
+      await adminSaveForm({ id: selectedForm.id, formName: selectedForm.formName!, description: selectedForm.description, formType: (selectedForm.formType ?? 'Custom') as any, active: selectedForm.active ?? true, submitLabel: (selectedForm as any).submitLabel ?? '', visibility });
       toast.success(`Visibility set to "${visibility}"`);
       await loadForms();
     } catch { toast.error('Failed to update visibility'); }
@@ -134,15 +234,7 @@ export default function FormBuilderPanel() {
     if (!editingForm?.formName?.trim()) { toast.error('Form name is required'); return; }
     setSavingForm(true);
     try {
-      await adminSaveForm({
-        id: editingForm.id,
-        formName: editingForm.formName!,
-        description: editingForm.description,
-        formType: (editingForm.formType ?? 'Custom') as any,
-        active: editingForm.active ?? true,
-        submitLabel: (editingForm as any).submitLabel ?? '',
-        visibility: ((editingForm as any).visibility ?? 'Public') as Visibility,
-      });
+      await adminSaveForm({ id: editingForm.id, formName: editingForm.formName!, description: editingForm.description, formType: (editingForm.formType ?? 'Custom') as any, active: editingForm.active ?? true, submitLabel: (editingForm as any).submitLabel ?? '', visibility: ((editingForm as any).visibility ?? 'Public') as Visibility });
       toast.success(editingForm.id ? 'Form updated!' : 'Form created!');
       setEditingForm(null);
       await loadForms();
@@ -151,17 +243,13 @@ export default function FormBuilderPanel() {
   };
 
   const handleDeleteForm = async (id: string) => {
-    try {
-      await adminDeleteForm({ id });
-      toast.success('Form deleted');
-      setSelectedFormId(null);
-      await loadForms();
-    } catch (e: unknown) { toast.error(e instanceof Error ? e.message : 'Delete failed'); }
+    try { await adminDeleteForm({ id }); toast.success('Form deleted'); setSelectedFormId(null); await loadForms(); }
+    catch (e: unknown) { toast.error(e instanceof Error ? e.message : 'Delete failed'); }
   };
 
   const toggleActive = async (field: FormField) => {
     try {
-      await adminSaveFormField({ ...field, formId: field.formId ?? selectedFormId!, fieldLabel: field.fieldLabel ?? '', fieldKey: field.fieldKey ?? '', fieldType: field.fieldType ?? 'Short Text', active: !field.active });
+      await adminSaveFormField({ ...field, formId: field.formId ?? selectedFormId!, fieldLabel: field.fieldLabel ?? '', fieldKey: field.fieldKey ?? '', fieldType: field.fieldType ?? 'Short Text', active: !field.active, condition: (field as any).condition ?? '' });
       setFields(prev => prev.map(f => f.id === field.id ? { ...f, active: !f.active } : f));
     } catch { toast.error('Failed to update field'); }
   };
@@ -173,7 +261,7 @@ export default function FormBuilderPanel() {
     [newFields[index], newFields[target]] = [newFields[target], newFields[index]];
     const updated = newFields.map((f, i) => ({ ...f, sortOrder: i + 1 }));
     setFields(updated);
-    await Promise.all(updated.map(f => adminSaveFormField({ ...f, formId: f.formId ?? selectedFormId!, fieldLabel: f.fieldLabel ?? '', fieldKey: f.fieldKey ?? '', fieldType: f.fieldType ?? 'Short Text' })));
+    await Promise.all(updated.map(f => adminSaveFormField({ ...f, formId: f.formId ?? selectedFormId!, fieldLabel: f.fieldLabel ?? '', fieldKey: f.fieldKey ?? '', fieldType: f.fieldType ?? 'Short Text', condition: (f as any).condition ?? '' })));
   };
 
   const handleSaveField = async () => {
@@ -194,6 +282,7 @@ export default function FormBuilderPanel() {
         active: editingField.active ?? true,
         isCore: editingField.isCore ?? false,
         sortOrder: editingField.sortOrder ?? fields.length + 1,
+        condition: (editingField as any).condition ?? '',
       });
       toast.success(editingField.id ? 'Field updated!' : 'Field added!');
       setEditingField(null);
@@ -203,11 +292,8 @@ export default function FormBuilderPanel() {
   };
 
   const handleDeleteField = async (id: string) => {
-    try {
-      await adminDeleteFormField({ id });
-      setFields(prev => prev.filter(f => f.id !== id));
-      toast.success('Field deleted');
-    } catch (e: unknown) { toast.error(e instanceof Error ? e.message : 'Delete failed'); }
+    try { await adminDeleteFormField({ id }); setFields(prev => prev.filter(f => f.id !== id)); toast.success('Field deleted'); }
+    catch (e: unknown) { toast.error(e instanceof Error ? e.message : 'Delete failed'); }
   };
 
   const autoKey = (label: string) =>
@@ -238,7 +324,6 @@ export default function FormBuilderPanel() {
             <Plus size={13} className="mr-1" />New
           </Button>
         </div>
-
         {loadingForms ? (
           <div className="space-y-2">{Array(3).fill(0).map((_, i) => <Skeleton key={i} className="h-16 rounded-xl" />)}</div>
         ) : (
@@ -329,15 +414,8 @@ export default function FormBuilderPanel() {
               </div>
               <div className="grid grid-cols-3 gap-2">
                 {(Object.entries(VISIBILITY_CONFIG) as [Visibility, typeof VISIBILITY_CONFIG[Visibility]][]).map(([key, cfg]) => (
-                  <button
-                    key={key}
-                    onClick={() => handleQuickVisibility(key)}
-                    className={`flex flex-col items-center gap-1.5 p-3 rounded-lg border text-xs font-medium transition-all ${
-                      selectedVisibility === key
-                        ? 'border-primary bg-primary/5 text-primary shadow-sm'
-                        : 'border-border text-muted-foreground hover:border-primary/50 hover:text-foreground'
-                    }`}
-                  >
+                  <button key={key} onClick={() => handleQuickVisibility(key)}
+                    className={`flex flex-col items-center gap-1.5 p-3 rounded-lg border text-xs font-medium transition-all ${selectedVisibility === key ? 'border-primary bg-primary/5 text-primary shadow-sm' : 'border-border text-muted-foreground hover:border-primary/50 hover:text-foreground'}`}>
                     <span className="text-base">{key === 'Public' ? '🌐' : key === 'Members Only' ? '🔐' : '📝'}</span>
                     <span>{cfg.label}</span>
                   </button>
@@ -357,51 +435,59 @@ export default function FormBuilderPanel() {
               </div>
             ) : (
               <div className="space-y-2">
-                {fields.map((field, index) => (
-                  <div key={field.id}
-                    className={`flex items-center gap-3 border rounded-xl px-4 py-3 transition-all ${field.active ? 'bg-card border-border' : 'bg-muted/30 border-dashed opacity-60'}`}>
-                    <div className="flex flex-col gap-0.5 text-muted-foreground/40">
-                      <ChevronUp size={14} className="cursor-pointer hover:text-foreground" onClick={() => moveField(index, -1)} />
-                      <ChevronDown size={14} className="cursor-pointer hover:text-foreground" onClick={() => moveField(index, 1)} />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-medium text-sm">{field.fieldLabel ?? '—'}</span>
-                        <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${typeColor[field.fieldType ?? ''] ?? 'bg-muted text-muted-foreground'}`}>{field.fieldType}</span>
-                        {field.required && <Badge variant="outline" className="text-xs">Required</Badge>}
-                        {field.isCore && <span className="flex items-center gap-1 text-xs text-muted-foreground"><Lock size={11} />Core</span>}
+                {fields.map((field, index) => {
+                  const hasCondition = !!parseCondition((field as any).condition);
+                  return (
+                    <div key={field.id}
+                      className={`flex items-center gap-3 border rounded-xl px-4 py-3 transition-all ${field.active ? 'bg-card border-border' : 'bg-muted/30 border-dashed opacity-60'}`}>
+                      <div className="flex flex-col gap-0.5 text-muted-foreground/40">
+                        <ChevronUp size={14} className="cursor-pointer hover:text-foreground" onClick={() => moveField(index, -1)} />
+                        <ChevronDown size={14} className="cursor-pointer hover:text-foreground" onClick={() => moveField(index, 1)} />
                       </div>
-                      <p className="text-xs text-muted-foreground mt-0.5">
-                        key: <code className="bg-muted px-1 rounded">{field.fieldKey}</code>
-                        {field.placeholder && <span className="ml-2">· {field.placeholder}</span>}
-                      </p>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-medium text-sm">{field.fieldLabel ?? '—'}</span>
+                          <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${typeColor[field.fieldType ?? ''] ?? 'bg-muted text-muted-foreground'}`}>{field.fieldType}</span>
+                          {field.required && <Badge variant="outline" className="text-xs">Required</Badge>}
+                          {field.isCore && <span className="flex items-center gap-1 text-xs text-muted-foreground"><Lock size={11} />Core</span>}
+                          {hasCondition && (
+                            <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary font-medium">
+                              <GitBranch size={11} />Conditional
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-muted-foreground mt-0.5">
+                          key: <code className="bg-muted px-1 rounded">{field.fieldKey}</code>
+                          {field.placeholder && <span className="ml-2">· {field.placeholder}</span>}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        {field.active ? <Eye size={13} className="text-primary" /> : <EyeOff size={13} className="text-muted-foreground" />}
+                        <Switch checked={!!field.active} onCheckedChange={() => toggleActive(field)} />
+                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setEditingField({ ...field })}>
+                          <Pencil size={14} />
+                        </Button>
+                        {!field.isCore && (
+                          <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                              <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive"><Trash2 size={14} /></Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>Delete "{field.fieldLabel}"?</AlertDialogTitle>
+                                <AlertDialogDescription>This field will be permanently removed from this form.</AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                <AlertDialogAction className="bg-destructive text-destructive-foreground" onClick={() => handleDeleteField(field.id)}>Delete</AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
+                        )}
+                      </div>
                     </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      {field.active ? <Eye size={13} className="text-primary" /> : <EyeOff size={13} className="text-muted-foreground" />}
-                      <Switch checked={!!field.active} onCheckedChange={() => toggleActive(field)} />
-                      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setEditingField({ ...field })}>
-                        <Pencil size={14} />
-                      </Button>
-                      {!field.isCore && (
-                        <AlertDialog>
-                          <AlertDialogTrigger asChild>
-                            <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive"><Trash2 size={14} /></Button>
-                          </AlertDialogTrigger>
-                          <AlertDialogContent>
-                            <AlertDialogHeader>
-                              <AlertDialogTitle>Delete "{field.fieldLabel}"?</AlertDialogTitle>
-                              <AlertDialogDescription>This field will be permanently removed from this form.</AlertDialogDescription>
-                            </AlertDialogHeader>
-                            <AlertDialogFooter>
-                              <AlertDialogCancel>Cancel</AlertDialogCancel>
-                              <AlertDialogAction className="bg-destructive text-destructive-foreground" onClick={() => handleDeleteField(field.id)}>Delete</AlertDialogAction>
-                            </AlertDialogFooter>
-                          </AlertDialogContent>
-                        </AlertDialog>
-                      )}
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </>
@@ -434,25 +520,15 @@ export default function FormBuilderPanel() {
                 {(Object.entries(VISIBILITY_CONFIG) as [Visibility, typeof VISIBILITY_CONFIG[Visibility]][]).map(([key, cfg]) => {
                   const currentVis = ((editingForm as any)?.visibility ?? 'Public') as Visibility;
                   return (
-                    <button
-                      key={key}
-                      type="button"
-                      onClick={() => setEditingForm(f => ({ ...f, visibility: key } as any))}
-                      className={`flex flex-col items-center gap-1 p-2.5 rounded-lg border text-xs font-medium transition-all ${
-                        currentVis === key
-                          ? 'border-primary bg-primary/5 text-primary'
-                          : 'border-border text-muted-foreground hover:border-primary/50'
-                      }`}
-                    >
+                    <button key={key} type="button" onClick={() => setEditingForm(f => ({ ...f, visibility: key } as any))}
+                      className={`flex flex-col items-center gap-1 p-2.5 rounded-lg border text-xs font-medium transition-all ${currentVis === key ? 'border-primary bg-primary/5 text-primary' : 'border-border text-muted-foreground hover:border-primary/50'}`}>
                       <span>{key === 'Public' ? '🌐' : key === 'Members Only' ? '🔐' : '📝'}</span>
                       <span>{cfg.label}</span>
                     </button>
                   );
                 })}
               </div>
-              <p className="text-xs text-muted-foreground">
-                {VISIBILITY_CONFIG[((editingForm as any)?.visibility ?? 'Public') as Visibility].description}
-              </p>
+              <p className="text-xs text-muted-foreground">{VISIBILITY_CONFIG[((editingForm as any)?.visibility ?? 'Public') as Visibility].description}</p>
             </div>
             <div className="space-y-1.5">
               <Label>Description</Label>
@@ -460,11 +536,7 @@ export default function FormBuilderPanel() {
             </div>
             <div className="space-y-1.5">
               <Label>Submit Button Label</Label>
-              <Input
-                placeholder="e.g. Submit Registration, Join Now"
-                value={(editingForm as any)?.submitLabel ?? ''}
-                onChange={e => setEditingForm(f => ({ ...f, submitLabel: e.target.value } as any))}
-              />
+              <Input placeholder="e.g. Submit Registration, Join Now" value={(editingForm as any)?.submitLabel ?? ''} onChange={e => setEditingForm(f => ({ ...f, submitLabel: e.target.value } as any))} />
               <p className="text-xs text-muted-foreground">Leave blank to use the default label.</p>
             </div>
           </div>
@@ -477,7 +549,7 @@ export default function FormBuilderPanel() {
 
       {/* Edit Field Dialog */}
       <Dialog open={!!editingField} onOpenChange={open => !open && setEditingField(null)}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
           <DialogHeader><DialogTitle>{editingField?.id ? 'Edit Field' : 'Add New Field'}</DialogTitle></DialogHeader>
           <div className="space-y-4 py-1">
             <div className="space-y-1.5">
@@ -523,6 +595,13 @@ export default function FormBuilderPanel() {
               </div>
               <Switch checked={!!editingField?.required} onCheckedChange={v => setEditingField(f => ({ ...f, required: v }))} />
             </div>
+
+            {/* Condition editor */}
+            <ConditionEditor
+              condition={editingCondition}
+              otherFields={otherFields}
+              onChange={c => setEditingField(f => ({ ...f, condition: serializeCondition(c) } as any))}
+            />
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setEditingField(null)}>Cancel</Button>

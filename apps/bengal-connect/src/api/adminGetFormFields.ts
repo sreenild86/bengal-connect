@@ -13,6 +13,7 @@ const fieldSchema = z.object({
   isCore: z.boolean().optional(),
   sortOrder: z.number().optional(),
   formId: z.string().optional(),
+  condition: z.string().optional(),
 });
 
 export default createEndpoint({
@@ -38,6 +39,7 @@ export default createEndpoint({
           isCore: f.isCore,
           sortOrder: f.sortOrder,
           formId: f.formId,
+          condition: f.condition,
         })),
     };
   },

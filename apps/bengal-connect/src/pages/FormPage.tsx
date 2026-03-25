@@ -10,7 +10,34 @@ import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
-import { CheckCircle2, Lock, FileX, ClipboardList, Search, ChevronDown, X } from 'lucide-react';
+import { CheckCircle2, Lock, FileX, ClipboardList, Search, ChevronDown, X, GitBranch } from 'lucide-react';
+
+/* ── Condition evaluation ── */
+interface FieldCondition {
+  fieldKey: string;
+  operator: 'equals' | 'not_equals' | 'contains' | 'is_filled' | 'is_empty';
+  value: string;
+}
+
+function evaluateCondition(condition: FieldCondition, values: Record<string, string>): boolean {
+  const fieldValue = (values[condition.fieldKey] ?? '').trim();
+  switch (condition.operator) {
+    case 'equals':     return fieldValue === condition.value;
+    case 'not_equals': return fieldValue !== condition.value;
+    case 'contains':   return fieldValue.toLowerCase().includes(condition.value.toLowerCase());
+    case 'is_filled':  return fieldValue !== '';
+    case 'is_empty':   return fieldValue === '';
+    default:           return true;
+  }
+}
+
+function isFieldVisible(field: FormField, values: Record<string, string>): boolean {
+  if (!field.condition) return true;
+  try {
+    const cond = JSON.parse(field.condition) as FieldCondition;
+    return evaluateCondition(cond, values);
+  } catch { return true; }
+}
 import { toast } from 'sonner';
 
 type FormData = NonNullable<GetFormByIdOutputType['form']>;
@@ -248,9 +275,22 @@ export default function FormPage() {
         return;
       }
     }
+    // Only validate visible fields
+    for (const field of fields) {
+      if (!isFieldVisible(field, values)) continue;
+      if (field.required && !values[field.fieldKey]?.trim()) {
+        toast.error(`"${field.fieldLabel}" is required`);
+        return;
+      }
+    }
+
     setSubmitting(true);
     try {
-      await submitForm({ formId, responses: values, submitterEmail: user?.email });
+      // Only submit values for visible fields
+      const visibleResponses = Object.fromEntries(
+        fields.filter(f => isFieldVisible(f, values)).map(f => [f.fieldKey, values[f.fieldKey] ?? ''])
+      );
+      await submitForm({ formId, responses: visibleResponses, submitterEmail: user?.email });
       setSubmitted(true);
     } catch (e: unknown) {
       toast.error(e instanceof Error ? e.message : 'Submission failed. Please try again.');
@@ -338,20 +378,30 @@ export default function FormPage() {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-5">
-          {fields.map(field => (
-            <div key={field.id} className="space-y-1.5">
-              <Label className="text-sm font-medium">
-                {field.fieldLabel}
-                {field.required && <span className="text-destructive ml-1">*</span>}
-              </Label>
-              <FieldInput
-                field={field}
-                value={values[field.fieldKey] ?? ''}
-                onChange={v => setValues(prev => ({ ...prev, [field.fieldKey]: v }))}
-                memberNames={memberNames}
-              />
-            </div>
-          ))}
+          {fields.map(field => {
+            const visible = isFieldVisible(field, values);
+            if (!visible) return null;
+            const hasCondition = !!field.condition;
+            return (
+              <div key={field.id} className="space-y-1.5">
+                <Label className="text-sm font-medium flex items-center gap-1.5">
+                  {field.fieldLabel}
+                  {field.required && <span className="text-destructive">*</span>}
+                  {hasCondition && (
+                    <span className="inline-flex items-center gap-0.5 text-xs text-muted-foreground/60 font-normal">
+                      <GitBranch size={11} />
+                    </span>
+                  )}
+                </Label>
+                <FieldInput
+                  field={field}
+                  value={values[field.fieldKey] ?? ''}
+                  onChange={v => setValues(prev => ({ ...prev, [field.fieldKey]: v }))}
+                  memberNames={memberNames}
+                />
+              </div>
+            );
+          })}
 
           {fields.length === 0 && (
             <p className="text-muted-foreground text-center py-8">This form has no fields configured yet.</p>
