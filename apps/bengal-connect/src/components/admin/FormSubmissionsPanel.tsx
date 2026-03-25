@@ -84,12 +84,12 @@ function ResponseValue({ value }: { value: string }) {
   );
 }
 
-const COLUMNS = ['formName', 'submittedByName', 'submittedByEmail', 'submittedAt', 'status'];
+const COLUMNS = ['submittedByName', 'submittedByEmail', 'submittedAt', 'formName', 'status'];
 const LABELS: Record<string, string> = {
-  formName: 'Form',
   submittedByName: 'Member Name',
   submittedByEmail: 'Email',
   submittedAt: 'Submitted At',
+  formName: 'Form',
   status: 'Status',
 };
 
