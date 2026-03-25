@@ -257,7 +257,7 @@ function RegistrationDialog({ tournament: t, onClose, onSuccess }: {
   };
 
   const paymentQrUrl = 'https://images.fillout.com/orgid-525266/flowpublicid-7leyc5rnts/widgetid-default/8ekNjWBRjaWSQBdVQmtuR3/pasted-image-1783619019671-qfxdeshv.jpeg';
-  const fee = t.sportName.toLowerCase() === 'badminton' ? 400 : 500;
+  const fee = t.sportName.toLowerCase().includes('badminton') ? 400 : 500;
 
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
