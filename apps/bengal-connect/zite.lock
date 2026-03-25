@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "generatedAt": "2026-04-29T05:39:51.239Z",
+  "generatedAt": "2026-04-29T06:18:25.435Z",
   "integrations": {
     "bengali-community": {
       "idMappings": {
@@ -21,7 +21,10 @@
           "Stories": "tjWcCTFzCEy",
           "Reactions": "trhM7ZRSKu5",
           "Comments": "t76e4JuZjRG",
-          "FormSubmissions": "t9aexXpksQE"
+          "FormSubmissions": "t9aexXpksQE",
+          "CustomRoles": "t6z2Qr4YqJK",
+          "PageConfigs": "trYNvC7SKEV",
+          "PageFields": "tgPKr2YU7Vr"
         },
         "fields": {
           "Users": {
@@ -45,7 +48,8 @@
             "status": "fcqNkJhPKct",
             "registeredAt": "f9UVymb4tRw",
             "customResponses": "fdGBBMizzoF",
-            "whatsAppMember": "foM3gGbL5Kx"
+            "whatsAppMember": "foM3gGbL5Kx",
+            "customRole": "f7ddmPfiQFi"
           },
           "Forms": {
             "formName": "fbSKBmWe8jM",
@@ -177,6 +181,31 @@
             "reviewedAt": "f8u2pXtHp8D",
             "adminNote": "f53gMFa3GCM",
             "noteUpdatedAt": "fksNxeZFeaU"
+          },
+          "CustomRoles": {
+            "roleName": "f8SSyLvVz12",
+            "description": "faKcdBGVDJZ",
+            "color": "fqWMThqNtXd"
+          },
+          "PageConfigs": {
+            "pageName": "fuMc7dzCysq",
+            "slug": "f97651mXC5m",
+            "description": "f5J8eim8Ywc",
+            "allowedRoles": "ftbtoggbFqn",
+            "isCustomPage": "f3SkUCTc7Z9",
+            "active": "fonQfEf7Mmd",
+            "icon": "fnwreWckxRZ",
+            "sortOrder": "fvfdYeXzZqR"
+          },
+          "PageFields": {
+            "fieldLabel": "faEB5e7k7x4",
+            "pageId": "fsF59yTVYpC",
+            "fieldType": "fwHKrwGZGjK",
+            "fieldKey": "fw5AkSWhjDL",
+            "placeholder": "f5eBWfhVVYG",
+            "options": "fj4F1qaXYGt",
+            "required": "f9hj98qbENQ",
+            "sortOrder": "fj7UKNPcAaH"
           }
         }
       }

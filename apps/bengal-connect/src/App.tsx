@@ -17,6 +17,7 @@ import SubmitStoryPage from '@/pages/SubmitStoryPage';
 import MemberDirectoryPage from '@/pages/MemberDirectoryPage';
 import FormPage from '@/pages/FormPage';
 import MySubmissionsPage from '@/pages/MySubmissionsPage';
+import CustomPageView from '@/pages/CustomPageView';
 import PageBackground from '@/components/PageBackground';
 import BirthdayOverlay from '@/components/BirthdayOverlay';
 import { getBirthdayData, getMyProfile, verifyAndApproveMember } from 'zite-endpoints-sdk';
@@ -204,6 +205,7 @@ function AppContent() {
             <Route path="/members" element={<MemberDirectoryPage />} />
             <Route path="/forms/:formId" element={<FormPage />} />
             <Route path="/my-submissions" element={<MySubmissionsPage />} />
+            <Route path="/pages/:slug" element={<CustomPageView />} />
           </Routes>
         </main>
         <footer className="border-t border-border py-6 text-center text-sm text-muted-foreground">

@@ -4,20 +4,22 @@ import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Menu, X } from 'lucide-react';
 import { useState, useEffect, useMemo } from 'react';
-import { getMyProfile, GetMyProfileOutputType } from 'zite-endpoints-sdk';
+import { getMyProfile, getNavConfig, GetMyProfileOutputType, GetNavConfigOutputType } from 'zite-endpoints-sdk';
 import NotificationBell from '@/components/NotificationBell';
 
-const HOME_LINK = { to: '/', label: 'Home' };
-const REGISTER_LINK = { to: '/register', label: 'BBB Registration' };
-const MEMBERS_LINK  = { to: '/members', label: 'Members' };
-const BASE_LINKS = [
-  { to: '/stories', label: 'Stories' },
-  { to: '/media', label: 'Gallery' },
-  { to: '/events', label: 'Events' },
-  { to: '/announcements', label: 'Announcements' },
+type NavConfig = GetNavConfigOutputType;
+
+const ALL_BASE_LINKS = [
+  { slug: 'home', to: '/', label: 'Home' },
+  { slug: 'register', to: '/register', label: 'BBB Registration' },
+  { slug: 'members', to: '/members', label: 'Members' },
+  { slug: 'stories', to: '/stories', label: 'Stories' },
+  { slug: 'media', to: '/media', label: 'Gallery' },
+  { slug: 'events', to: '/events', label: 'Events' },
+  { slug: 'announcements', to: '/announcements', label: 'Announcements' },
 ];
 
-const ADMIN_LINKS   = [
+const ADMIN_LINKS = [
   { to: '/admin', label: 'Admin' },
   { to: '/admin/telemetry', label: 'Telemetry' },
 ];
@@ -28,16 +30,24 @@ export default function Navbar() {
   const [open, setOpen] = useState(false);
   const [memberStatus, setMemberStatus] = useState<string | undefined>(undefined);
   const [memberFullName, setMemberFullName] = useState<string | undefined>(undefined);
+  const [navConfig, setNavConfig] = useState<NavConfig | null>(null);
 
   useEffect(() => {
     if (user) {
-      getMyProfile({}).then((profile: GetMyProfileOutputType) => {
+      Promise.all([getMyProfile({}), getNavConfig({})]).then(([profile, nav]) => {
         setMemberStatus(profile.status);
         if (profile.fullName) setMemberFullName(profile.fullName);
-      }).catch(() => {});
+        setNavConfig(nav);
+      }).catch(() => {
+        getMyProfile({}).then((profile: GetMyProfileOutputType) => {
+          setMemberStatus(profile.status);
+          if (profile.fullName) setMemberFullName(profile.fullName);
+        }).catch(() => {});
+      });
     } else {
       setMemberStatus(undefined);
       setMemberFullName(undefined);
+      setNavConfig(null);
     }
   }, [user]);
 
@@ -48,19 +58,36 @@ export default function Navbar() {
     ? memberFullName.trim().split(/\s+/)[0]
     : (user?.firstName || user?.email);
 
-  // Build nav links based on auth state & role
+  const hiddenSlugs = navConfig?.hiddenSlugs ?? [];
+  const customPageLinks = (navConfig?.customPages ?? []).map(p => ({
+    to: `/pages/${p.slug}`,
+    label: `${p.icon ? p.icon + ' ' : ''}${p.pageName}`,
+  }));
+
   const navLinks = useMemo(() => {
     if (isAdmin) {
-      // Admin sees everything
-      return [HOME_LINK, REGISTER_LINK, MEMBERS_LINK, ...BASE_LINKS];
+      return [
+        { to: '/', label: 'Home' },
+        { to: '/register', label: 'BBB Registration' },
+        { to: '/members', label: 'Members' },
+        { to: '/stories', label: 'Stories' },
+        { to: '/media', label: 'Gallery' },
+        { to: '/events', label: 'Events' },
+        { to: '/announcements', label: 'Announcements' },
+        ...customPageLinks,
+      ];
     }
     if (user) {
-      // Logged-in non-admin: Members instead of Registration
-      return [HOME_LINK, MEMBERS_LINK, ...BASE_LINKS];
+      const base = ALL_BASE_LINKS
+        .filter(l => l.slug !== 'register')
+        .filter(l => !hiddenSlugs.includes(l.slug));
+      return [...base.map(l => ({ to: l.to, label: l.label })), ...customPageLinks];
     }
-    // Not logged in: Registration, no Members
-    return [HOME_LINK, REGISTER_LINK, ...BASE_LINKS];
-  }, [isAdmin, user]);
+    return ALL_BASE_LINKS
+      .filter(l => l.slug !== 'members')
+      .filter(l => !hiddenSlugs.includes(l.slug))
+      .map(l => ({ to: l.to, label: l.label }));
+  }, [isAdmin, user, hiddenSlugs, customPageLinks]);
 
   return (
     <header className="sticky top-0 z-50 bg-background/90 backdrop-blur border-b border-border shadow-sm">

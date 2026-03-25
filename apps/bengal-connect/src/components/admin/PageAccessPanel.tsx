@@ -1,0 +1,482 @@
+import { useEffect, useState, useCallback } from 'react';
+import {
+  adminGetPageConfigs, adminSavePageConfig, adminDeletePageConfig,
+  adminGetPageFields, adminSavePageField, adminDeletePageField, adminGetRoles,
+} from 'zite-endpoints-sdk';
+import type { AdminGetPageConfigsOutputType, AdminGetPageFieldsOutputType } from 'zite-endpoints-sdk';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Switch } from '@/components/ui/switch';
+import { toast } from 'sonner';
+import { Plus, Pencil, Trash2, Eye, Settings, FileText, LayoutGrid, GripVertical } from 'lucide-react';
+
+type PageConfig = AdminGetPageConfigsOutputType['configs'][0];
+type PageField = AdminGetPageFieldsOutputType['fields'][0];
+
+const BUILTIN_PAGES = [
+  { name: 'Home', slug: 'home', path: '/', icon: '🏠' },
+  { name: 'BBB Registration', slug: 'register', path: '/register', icon: '📝' },
+  { name: 'Members Directory', slug: 'members', path: '/members', icon: '👥' },
+  { name: 'Stories', slug: 'stories', path: '/stories', icon: '📖' },
+  { name: 'Gallery', slug: 'media', path: '/media', icon: '🖼️' },
+  { name: 'Events', slug: 'events', path: '/events', icon: '📅' },
+  { name: 'Announcements', slug: 'announcements', path: '/announcements', icon: '📢' },
+  { name: 'My Submissions', slug: 'my-submissions', path: '/my-submissions', icon: '📋' },
+  { name: 'My Profile', slug: 'profile', path: '/profile', icon: '👤' },
+];
+
+const FIELD_TYPES = [
+  { value: 'short_text', label: 'Short Text' },
+  { value: 'long_text', label: 'Long Text' },
+  { value: 'number', label: 'Number' },
+  { value: 'checkbox', label: 'Checkbox' },
+  { value: 'dropdown', label: 'Dropdown' },
+  { value: 'date', label: 'Date' },
+  { value: 'email', label: 'Email' },
+  { value: 'phone', label: 'Phone' },
+];
+
+// ─── Field Form Dialog ────────────────────────────────────────────────────────
+
+function FieldFormDialog({ pageId, initial, nextOrder, onSave, onClose }: {
+  pageId: string; initial?: PageField; nextOrder: number;
+  onSave: () => void; onClose: () => void;
+}) {
+  const [label, setLabel] = useState(initial?.fieldLabel ?? '');
+  const [type, setType] = useState(initial?.fieldType ?? 'short_text');
+  const [placeholder, setPlaceholder] = useState(initial?.placeholder ?? '');
+  const [options, setOptions] = useState((initial?.options ?? []).join('\n'));
+  const [required, setRequired] = useState(initial?.required ?? false);
+  const [saving, setSaving] = useState(false);
+
+  const toKey = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+
+  const handle = async () => {
+    if (!label.trim()) { toast.error('Field label is required'); return; }
+    setSaving(true);
+    try {
+      await adminSavePageField({
+        id: initial?.id,
+        pageId,
+        fieldLabel: label.trim(),
+        fieldKey: initial?.fieldKey || toKey(label.trim()),
+        fieldType: type,
+        placeholder: placeholder.trim() || undefined,
+        options: type === 'dropdown' ? options.split('\n').map(o => o.trim()).filter(Boolean) : [],
+        required,
+        sortOrder: initial?.sortOrder ?? nextOrder,
+      });
+      toast.success(initial ? 'Field updated' : 'Field added');
+      onSave();
+      onClose();
+    } catch { toast.error('Failed to save field'); }
+    finally { setSaving(false); }
+  };
+
+  return (
+    <Dialog open onOpenChange={o => !o && onClose()}>
+      <DialogContent className="max-w-sm">
+        <DialogHeader><DialogTitle>{initial ? 'Edit Field' : 'Add Field'}</DialogTitle></DialogHeader>
+        <div className="space-y-3 pt-1">
+          <div>
+            <label className="text-xs font-medium mb-1 block text-muted-foreground uppercase tracking-wide">Field Label *</label>
+            <Input placeholder="e.g. Full Name, Availability" value={label} onChange={e => setLabel(e.target.value)} />
+          </div>
+          <div>
+            <label className="text-xs font-medium mb-1 block text-muted-foreground uppercase tracking-wide">Field Type</label>
+            <Select value={type} onValueChange={setType}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>{FIELD_TYPES.map(t => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}</SelectContent>
+            </Select>
+          </div>
+          {type !== 'checkbox' && type !== 'dropdown' && (
+            <div>
+              <label className="text-xs font-medium mb-1 block text-muted-foreground uppercase tracking-wide">Placeholder</label>
+              <Input placeholder="e.g. Enter your answer…" value={placeholder} onChange={e => setPlaceholder(e.target.value)} />
+            </div>
+          )}
+          {type === 'dropdown' && (
+            <div>
+              <label className="text-xs font-medium mb-1 block text-muted-foreground uppercase tracking-wide">Options (one per line)</label>
+              <Textarea placeholder={"Option 1\nOption 2\nOption 3"} value={options} onChange={e => setOptions(e.target.value)} rows={4} className="resize-none text-sm" />
+            </div>
+          )}
+          <div className="flex items-center gap-2">
+            <Checkbox id="req" checked={required} onCheckedChange={v => setRequired(!!v)} />
+            <label htmlFor="req" className="text-sm cursor-pointer">Required field</label>
+          </div>
+          <div className="flex gap-2 pt-1">
+            <Button className="flex-1" onClick={handle} disabled={saving}>{saving ? 'Saving…' : (initial ? 'Update' : 'Add Field')}</Button>
+            <Button variant="outline" onClick={onClose}>Cancel</Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// ─── Field Manager Dialog ─────────────────────────────────────────────────────
+
+function FieldManagerDialog({ page, onClose }: { page: PageConfig; onClose: () => void }) {
+  const [fields, setFields] = useState<PageField[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [editingField, setEditingField] = useState<PageField | null | 'new'>(null);
+  const [deletingField, setDeletingField] = useState<PageField | null>(null);
+
+  const loadFields = useCallback(async () => {
+    setLoading(true);
+    try { const d = await adminGetPageFields({ pageId: page.id }); setFields(d.fields); }
+    catch { toast.error('Failed to load fields'); }
+    finally { setLoading(false); }
+  }, [page.id]);
+
+  useEffect(() => { loadFields(); }, [loadFields]);
+
+  const handleDeleteField = async () => {
+    if (!deletingField) return;
+    try { await adminDeletePageField({ id: deletingField.id }); toast.success('Field deleted'); loadFields(); }
+    catch { toast.error('Failed to delete'); }
+    setDeletingField(null);
+  };
+
+  return (
+    <Dialog open onOpenChange={o => !o && onClose()}>
+      <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <span>{page.icon}</span> Fields — {page.pageName}
+          </DialogTitle>
+        </DialogHeader>
+        <p className="text-xs text-muted-foreground">These fields appear as a form on the custom page at <code className="bg-muted px-1 rounded">/pages/{page.slug}</code></p>
+        <div className="space-y-2">
+          {loading ? <Skeleton className="h-20 rounded-xl" /> : fields.length === 0 ? (
+            <div className="text-center py-8 border border-dashed border-border rounded-xl text-muted-foreground text-sm">No fields yet. Add fields to build your custom form.</div>
+          ) : fields.map(f => (
+            <div key={f.id} className="flex items-center gap-3 p-3 rounded-lg border border-border bg-card">
+              <GripVertical size={14} className="text-muted-foreground/40 shrink-0" />
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-medium">{f.fieldLabel}</span>
+                  {f.required && <span className="text-xs text-destructive">*required</span>}
+                </div>
+                <span className="text-xs text-muted-foreground">{FIELD_TYPES.find(t => t.value === f.fieldType)?.label ?? f.fieldType}</span>
+              </div>
+              <div className="flex gap-1 shrink-0">
+                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setEditingField(f)}><Pencil size={12} /></Button>
+                <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => setDeletingField(f)}><Trash2 size={12} /></Button>
+              </div>
+            </div>
+          ))}
+        </div>
+        <Button size="sm" variant="outline" className="w-full gap-1.5" onClick={() => setEditingField('new')}>
+          <Plus size={13} /> Add Field
+        </Button>
+        {editingField !== null && (
+          <FieldFormDialog
+            pageId={page.id}
+            initial={editingField === 'new' ? undefined : editingField}
+            nextOrder={fields.length}
+            onSave={loadFields}
+            onClose={() => setEditingField(null)}
+          />
+        )}
+        <AlertDialog open={!!deletingField} onOpenChange={o => !o && setDeletingField(null)}>
+          <AlertDialogContent>
+            <AlertDialogHeader><AlertDialogTitle>Delete field "{deletingField?.fieldLabel}"?</AlertDialogTitle><AlertDialogDescription>This cannot be undone.</AlertDialogDescription></AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction onClick={handleDeleteField} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">Delete</AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// ─── Custom Page Form Dialog ──────────────────────────────────────────────────
+
+function CustomPageDialog({ initial, allRoles, onSave, onClose }: {
+  initial?: PageConfig; allRoles: string[];
+  onSave: () => void; onClose: () => void;
+}) {
+  const [pageName, setPageName] = useState(initial?.pageName ?? '');
+  const [slug, setSlug] = useState(initial?.slug ?? '');
+  const [description, setDescription] = useState(initial?.description ?? '');
+  const [icon, setIcon] = useState(initial?.icon ?? '📄');
+  const [allowedRoles, setAllowedRoles] = useState<string[]>(initial?.allowedRoles ?? ['Member']);
+  const [active, setActive] = useState(initial?.active ?? true);
+  const [saving, setSaving] = useState(false);
+
+  const toSlug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+  const toggleRole = (r: string) => setAllowedRoles(prev => prev.includes(r) ? prev.filter(x => x !== r) : [...prev, r]);
+
+  const handle = async () => {
+    if (!pageName.trim()) { toast.error('Page name is required'); return; }
+    if (!slug.trim()) { toast.error('URL slug is required'); return; }
+    setSaving(true);
+    try {
+      await adminSavePageConfig({ id: initial?.id, pageName: pageName.trim(), slug: slug.trim(), description: description.trim() || undefined, icon, allowedRoles, isCustomPage: true, active, sortOrder: initial?.sortOrder });
+      toast.success(initial ? 'Page updated!' : 'Custom page created!');
+      onSave();
+      onClose();
+    } catch { toast.error('Failed to save page'); }
+    finally { setSaving(false); }
+  };
+
+  const roles = ['Admin', 'Member', ...allRoles.filter(r => r !== 'Admin' && r !== 'Member')];
+
+  return (
+    <Dialog open onOpenChange={o => !o && onClose()}>
+      <DialogContent className="max-w-sm">
+        <DialogHeader><DialogTitle>{initial ? 'Edit Custom Page' : 'Create Custom Page'}</DialogTitle></DialogHeader>
+        <div className="space-y-3 pt-1">
+          <div className="flex gap-2">
+            <div className="w-20">
+              <label className="text-xs font-medium mb-1 block text-muted-foreground uppercase tracking-wide">Icon</label>
+              <Input value={icon} onChange={e => setIcon(e.target.value)} className="text-xl text-center" maxLength={2} />
+            </div>
+            <div className="flex-1">
+              <label className="text-xs font-medium mb-1 block text-muted-foreground uppercase tracking-wide">Page Name *</label>
+              <Input placeholder="e.g. Volunteer Hub" value={pageName} onChange={e => { setPageName(e.target.value); if (!initial) setSlug(toSlug(e.target.value)); }} />
+            </div>
+          </div>
+          <div>
+            <label className="text-xs font-medium mb-1 block text-muted-foreground uppercase tracking-wide">URL Slug *</label>
+            <div className="flex items-center gap-1">
+              <span className="text-xs text-muted-foreground whitespace-nowrap">/pages/</span>
+              <Input placeholder="volunteer-hub" value={slug} onChange={e => setSlug(toSlug(e.target.value))} className="text-sm" />
+            </div>
+          </div>
+          <div>
+            <label className="text-xs font-medium mb-1 block text-muted-foreground uppercase tracking-wide">Description</label>
+            <Textarea placeholder="What is this page for?" value={description} onChange={e => setDescription(e.target.value)} rows={2} className="resize-none text-sm" />
+          </div>
+          <div>
+            <label className="text-xs font-medium mb-2 block text-muted-foreground uppercase tracking-wide">Who can access?</label>
+            <div className="flex flex-wrap gap-2">
+              {roles.map(r => (
+                <label key={r} className={`flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-lg border cursor-pointer transition-colors ${r === 'Admin' ? 'opacity-60 cursor-not-allowed bg-muted border-border' : allowedRoles.includes(r) ? 'bg-primary text-primary-foreground border-primary' : 'bg-card border-border hover:bg-muted/50'}`}>
+                  <Checkbox
+                    checked={allowedRoles.includes(r)}
+                    disabled={r === 'Admin'}
+                    onCheckedChange={() => r !== 'Admin' && toggleRole(r)}
+                    className="data-[state=checked]:bg-transparent data-[state=checked]:border-current"
+                  />
+                  {r}
+                </label>
+              ))}
+            </div>
+            <p className="text-xs text-muted-foreground mt-1.5">Admin always has access.</p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Switch checked={active} onCheckedChange={setActive} />
+            <label className="text-sm">Active (visible to members)</label>
+          </div>
+          <div className="flex gap-2 pt-1">
+            <Button className="flex-1" onClick={handle} disabled={saving}>{saving ? 'Saving…' : (initial ? 'Update Page' : 'Create Page')}</Button>
+            <Button variant="outline" onClick={onClose}>Cancel</Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// ─── Page Visibility Tab ──────────────────────────────────────────────────────
+
+function PageVisibilityTab({ configs, customRoles, onRefresh }: {
+  configs: PageConfig[]; customRoles: string[]; onRefresh: () => void;
+}) {
+  const roles = ['Member', ...customRoles];
+  const [localRoles, setLocalRoles] = useState<Record<string, string[]>>({});
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    const m: Record<string, string[]> = {};
+    for (const page of BUILTIN_PAGES) {
+      const cfg = configs.find(c => c.slug === page.slug && !c.isCustomPage);
+      m[page.slug] = cfg?.allowedRoles ?? ['Admin', 'Member'];
+    }
+    setLocalRoles(m);
+  }, [configs]);
+
+  const toggle = (slug: string, role: string) => {
+    setLocalRoles(prev => {
+      const cur = prev[slug] ?? ['Admin', 'Member'];
+      return { ...prev, [slug]: cur.includes(role) ? cur.filter(r => r !== role) : [...cur, role] };
+    });
+  };
+
+  const saveAll = async () => {
+    setSaving(true);
+    try {
+      await Promise.all(BUILTIN_PAGES.map(page => {
+        const existing = configs.find(c => c.slug === page.slug && !c.isCustomPage);
+        const allowed = Array.from(new Set(['Admin', ...(localRoles[page.slug] ?? ['Member'])]));
+        return adminSavePageConfig({ id: existing?.id, pageName: page.name, slug: page.slug, allowedRoles: allowed, isCustomPage: false, active: true, icon: page.icon });
+      }));
+      toast.success('Page visibility saved!');
+      onRefresh();
+    } catch { toast.error('Failed to save'); }
+    finally { setSaving(false); }
+  };
+
+  return (
+    <div>
+      <p className="text-sm text-muted-foreground mb-4">Control which member roles can see each page. Admin always has access.</p>
+      <div className="rounded-xl border border-border overflow-hidden mb-4">
+        <table className="w-full text-sm">
+          <thead className="bg-muted/40">
+            <tr>
+              <th className="px-4 py-3 text-left font-medium text-muted-foreground">Page</th>
+              {roles.map(r => <th key={r} className="px-3 py-3 text-center font-medium text-muted-foreground min-w-[90px]">{r}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {BUILTIN_PAGES.map((page, i) => (
+              <tr key={page.slug} className={`border-t border-border ${i % 2 !== 0 ? 'bg-muted/10' : ''}`}>
+                <td className="px-4 py-3">
+                  <div className="flex items-center gap-2">
+                    <span>{page.icon}</span>
+                    <div>
+                      <p className="font-medium">{page.name}</p>
+                      <p className="text-xs text-muted-foreground">{page.path}</p>
+                    </div>
+                  </div>
+                </td>
+                {roles.map(r => (
+                  <td key={r} className="px-3 py-3 text-center">
+                    <Checkbox
+                      checked={(localRoles[page.slug] ?? ['Member']).includes(r)}
+                      onCheckedChange={() => toggle(page.slug, r)}
+                    />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <Button onClick={saveAll} disabled={saving}>{saving ? 'Saving…' : 'Save Visibility Settings'}</Button>
+    </div>
+  );
+}
+
+// ─── Custom Pages Tab ─────────────────────────────────────────────────────────
+
+function CustomPagesTab({ configs, customRoles, onRefresh }: {
+  configs: PageConfig[]; customRoles: string[]; onRefresh: () => void;
+}) {
+  const customPages = configs.filter(c => c.isCustomPage);
+  const [editing, setEditing] = useState<PageConfig | null | 'new'>(null);
+  const [managingFields, setManagingFields] = useState<PageConfig | null>(null);
+  const [deleting, setDeleting] = useState<PageConfig | null>(null);
+
+  const handleDelete = async () => {
+    if (!deleting) return;
+    try { await adminDeletePageConfig({ id: deleting.id }); toast.success('Page deleted'); onRefresh(); }
+    catch { toast.error('Failed to delete'); }
+    setDeleting(null);
+  };
+
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-4">
+        <p className="text-sm text-muted-foreground">{customPages.length} custom page{customPages.length !== 1 ? 's' : ''}</p>
+        <Button size="sm" onClick={() => setEditing('new')}><Plus size={14} className="mr-1.5" />Create Custom Page</Button>
+      </div>
+      {customPages.length === 0 ? (
+        <div className="text-center py-12 border border-dashed border-border rounded-xl text-muted-foreground">
+          <FileText size={36} className="mx-auto mb-3 opacity-30" />
+          <p className="font-medium">No custom pages yet</p>
+          <p className="text-sm mt-1">Create role-specific pages with custom form fields</p>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {customPages.map(p => (
+            <div key={p.id} className="flex items-center gap-4 p-4 rounded-xl border border-border bg-card">
+              <span className="text-2xl shrink-0">{p.icon ?? '📄'}</span>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <p className="font-semibold">{p.pageName}</p>
+                  <span className="text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded-full font-mono">/pages/{p.slug}</span>
+                  <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${p.active ? 'bg-green-100 text-green-700 border border-green-200' : 'bg-muted text-muted-foreground border border-border'}`}>
+                    {p.active ? 'Active' : 'Inactive'}
+                  </span>
+                </div>
+                {p.description && <p className="text-xs text-muted-foreground mt-0.5 truncate">{p.description}</p>}
+                <div className="flex gap-1 mt-1.5 flex-wrap">
+                  {p.allowedRoles.map(r => <span key={r} className="text-xs px-1.5 py-0.5 bg-primary/10 text-primary rounded">{r}</span>)}
+                </div>
+              </div>
+              <div className="flex gap-1 shrink-0">
+                <Button variant="ghost" size="icon" className="h-8 w-8" title="Manage fields" onClick={() => setManagingFields(p)}><Settings size={14} /></Button>
+                <Button variant="ghost" size="icon" className="h-8 w-8" title="Edit page" onClick={() => setEditing(p)}><Pencil size={14} /></Button>
+                <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" title="Delete" onClick={() => setDeleting(p)}><Trash2 size={14} /></Button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+      {editing !== null && (
+        <CustomPageDialog initial={editing === 'new' ? undefined : editing} allRoles={customRoles} onSave={onRefresh} onClose={() => setEditing(null)} />
+      )}
+      {managingFields && <FieldManagerDialog page={managingFields} onClose={() => setManagingFields(null)} />}
+      <AlertDialog open={!!deleting} onOpenChange={o => !o && setDeleting(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader><AlertDialogTitle>Delete page "{deleting?.pageName}"?</AlertDialogTitle><AlertDialogDescription>The page and all its fields will be permanently deleted.</AlertDialogDescription></AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">Delete</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}
+
+// ─── Main Component ───────────────────────────────────────────────────────────
+
+export default function PageAccessPanel() {
+  const [configs, setConfigs] = useState<PageConfig[]>([]);
+  const [customRoles, setCustomRoles] = useState<string[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const load = async () => {
+    setLoading(true);
+    try {
+      const [pageData, rolesData] = await Promise.all([adminGetPageConfigs({}), adminGetRoles({})]);
+      setConfigs(pageData.configs);
+      setCustomRoles(rolesData.roles.map(r => r.name));
+    } catch { toast.error('Failed to load page configs'); }
+    finally { setLoading(false); }
+  };
+
+  useEffect(() => { load(); }, []);
+
+  if (loading) return <div className="space-y-3">{[...Array(5)].map((_, i) => <Skeleton key={i} className="h-14 rounded-xl" />)}</div>;
+
+  return (
+    <Tabs defaultValue="visibility">
+      <TabsList className="mb-4">
+        <TabsTrigger value="visibility" className="gap-1.5"><Eye size={14} />Page Visibility</TabsTrigger>
+        <TabsTrigger value="custom" className="gap-1.5"><LayoutGrid size={14} />Custom Pages</TabsTrigger>
+      </TabsList>
+      <TabsContent value="visibility">
+        <PageVisibilityTab configs={configs} customRoles={customRoles} onRefresh={load} />
+      </TabsContent>
+      <TabsContent value="custom">
+        <CustomPagesTab configs={configs} customRoles={customRoles} onRefresh={load} />
+      </TabsContent>
+    </Tabs>
+  );
+}

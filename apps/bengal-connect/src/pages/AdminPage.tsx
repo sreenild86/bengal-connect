@@ -30,6 +30,8 @@ import LiveStreamPanel from '@/components/admin/LiveStreamPanel';
 import FormSubmissionsPanel from '@/components/admin/FormSubmissionsPanel';
 import WhatsAppGroupPanel from '@/components/admin/WhatsAppGroupPanel';
 import ChatSummaryPanel from '@/components/admin/ChatSummaryPanel';
+import RoleManagementPanel from '@/components/admin/RoleManagementPanel';
+import PageAccessPanel from '@/components/admin/PageAccessPanel';
 
 type AdminData = AdminGetAllOutputType;
 type Slide = AdminGetSlidesOutputType['slides'][0];
@@ -51,6 +53,8 @@ const TAB_OPTIONS = [
   { value: 'whatsapp', label: '💬 WhatsApp Group' },
   { value: 'ai-chat', label: '🤖 AI Chat Summary' },
   { value: 'live', label: '🔴 Live' },
+  { value: 'roles', label: '🎭 Roles' },
+  { value: 'pages', label: '📄 Page Access' },
 ];
 
 export default function AdminPage() {
@@ -301,6 +305,24 @@ export default function AdminPage() {
             <p className="text-sm text-muted-foreground mt-1">Upload a WhatsApp group chat export (.txt) and get an AI-generated summary for any time period.</p>
           </div>
           <ChatSummaryPanel />
+        </TabsContent>
+
+        {/* Roles */}
+        <TabsContent value="roles">
+          <div className="mb-4">
+            <h2 className="text-lg font-semibold">Role Management</h2>
+            <p className="text-sm text-muted-foreground">Create custom roles (e.g. Volunteer, Drama Member) and assign them to approved members.</p>
+          </div>
+          <RoleManagementPanel />
+        </TabsContent>
+
+        {/* Page Access Control */}
+        <TabsContent value="pages">
+          <div className="mb-4">
+            <h2 className="text-lg font-semibold">Page Access Control</h2>
+            <p className="text-sm text-muted-foreground">Control which roles can view each page, and create new custom pages with role-based access and form fields.</p>
+          </div>
+          <PageAccessPanel />
         </TabsContent>
 
         {/* Live Streaming */}
