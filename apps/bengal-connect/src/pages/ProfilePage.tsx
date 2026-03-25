@@ -167,11 +167,11 @@ export default function ProfilePage() {
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="phone">Phone Number <span className="text-destructive">*</span></Label>
-                  <Input id="phone" type="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="+91 98765 43210" />
+                  <Input disabled={true} id="phone" type="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="+91 98765 43210" />
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="dob">Date of Birth</Label>
-                  <Input id="dob" type="date" value={dateOfBirth} onChange={e => setDateOfBirth(e.target.value)} />
+                  <Input disabled={true} id="dob" type="date" value={dateOfBirth} onChange={e => setDateOfBirth(e.target.value)} />
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="profession">Profession</Label>
