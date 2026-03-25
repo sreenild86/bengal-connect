@@ -138,9 +138,19 @@ function CheckInScanner({ checkedInLog, setCheckedInLog }: { checkedInLog: Check
     finally { setProcessing(false); }
   };
 
-  const resetState = () => { setResult(null); setError(null); };
-  const resetScanner = () => { resetState(); setScanning(true); setScanKey(k => k + 1); };
-  const resetPhone = () => { resetState(); setPhoneNumber(''); };
+  const resetState = () => {
+    setResult(null);
+    setError(null);
+  };
+  const resetScanner = () => {
+    resetState();
+    setScanning(true);
+    setScanKey(k => k + 1);
+  };
+  const resetPhone = () => {
+    resetState();
+    setPhoneNumber('');
+  };
 
   return (
     <div className="space-y-6">
@@ -272,8 +282,7 @@ function CheckInScanner({ checkedInLog, setCheckedInLog }: { checkedInLog: Check
                     )}
                   </div>
                   {entry.companionNames && (
-                    <p className="text-xs text-muted-foreground mt-0.5">👥 {entry.companionNames.split('
-').filter(n => n.trim()).join(', ')}</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">👥 {entry.companionNames.split('\n').filter(n => n.trim()).join(', ')}</p>
                   )}
                   {entry.alreadyCheckedIn && (
                     <span className="text-xs text-amber-600 font-medium mt-1 block">⚠ Was already checked in</span>
@@ -313,8 +322,7 @@ function CheckInResult({ result, onNext }: { result: EraCheckInParticipantOutput
           <div className="pt-1">
             <span className="text-muted-foreground text-xs">Companions</span>
             <div className="mt-0.5 space-y-0.5">
-              {result.companionNames.split('
-').filter((n: string) => n.trim()).map((name: string, i: number) => (
+              {result.companionNames.split('\n').filter((n: string) => n.trim()).map((name: string, i: number) => (
                 <div key={i} className="flex items-center gap-1.5 text-xs font-medium text-foreground">
                   <span className="w-4 h-4 rounded-full bg-primary/10 text-primary flex items-center justify-center text-[10px] font-bold">{i + 1}</span>
                   {name.trim()}
