@@ -19,12 +19,12 @@ const statusConfig = {
   Rejected: { color: 'bg-red-100 text-red-800 border-red-200', icon: XCircle },
 };
 
-const MEMBER_COLUMNS = ['fullName', 'status', 'email', 'phone', 'profession', 'hometown', 'registeredAt'];
+const MEMBER_COLUMNS = ['fullName', 'status', 'phone', 'email', 'profession', 'hometown', 'registeredAt'];
 const MEMBER_LABELS: Record<string, string> = {
   fullName: 'Name',
   status: 'Status',
-  email: 'Email',
   phone: 'Phone',
+  email: 'Email',
   profession: 'Profession',
   hometown: 'Hometown',
   neighborhoodInBengaluru: 'Neighborhood',
@@ -65,14 +65,14 @@ export default function MembersAdminPanel() {
 
   const exportToExcel = () => {
     if (members.length === 0) { toast.error('No members to export.'); return; }
-    const headers = ['Full Name', 'Status', 'Email', 'Phone', 'Date of Birth', 'Hometown', 'Neighborhood in Bengaluru', 'Profession', 'About Me', 'Interests', 'Registered At'];
+    const headers = ['Full Name', 'Status', 'Phone', 'Email', 'Date of Birth', 'Hometown', 'Neighborhood in Bengaluru', 'Profession', 'About Me', 'Interests', 'Registered At'];
     const escape = (val?: string) => {
       if (!val) return '';
       const str = String(val).replace(/"/g, '""');
       return str.includes(',') || str.includes('\n') || str.includes('"') ? `"${str}"` : str;
     };
     const rows = members.map(m => [
-      escape(m.fullName), escape(m.status), escape(m.email), escape(m.phone),
+      escape(m.fullName), escape(m.status), escape(m.phone), escape(m.email),
       escape(m.dateOfBirth ? format(new Date(m.dateOfBirth), 'yyyy-MM-dd') : undefined),
       escape(m.hometown), escape(m.neighborhoodInBengaluru), escape(m.profession),
       escape(m.aboutMe), escape(m.interests?.join('; ')),
@@ -173,8 +173,8 @@ export default function MembersAdminPanel() {
                   </div>
                 );
               })()}
-              <DetailRow label="Email" value={viewing.email} />
               <DetailRow label="Phone" value={viewing.phone} />
+              <DetailRow label="Email" value={viewing.email} />
               <DetailRow label="Date of Birth" value={viewing.dateOfBirth ? format(new Date(viewing.dateOfBirth), 'MMMM d, yyyy') : undefined} />
               <DetailRow label="Hometown" value={viewing.hometown} />
               <DetailRow label="Neighborhood" value={viewing.neighborhoodInBengaluru} />
