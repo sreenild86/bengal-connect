@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -8,11 +8,25 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import type { AdminSaveMediaInputType } from 'zite-endpoints-sdk';
 import type { AdminGetAllMediaOutputType } from 'zite-endpoints-sdk';
 import { uploadFile } from 'zite-file-upload-sdk';
-import { UploadCloud, Loader2 } from 'lucide-react';
+import { UploadCloud, Loader2, ShieldAlert } from 'lucide-react';
 import { toast } from 'sonner';
 
 type MediaRecord = AdminGetAllMediaOutputType['media'][0];
 type FolderRecord = AdminGetAllMediaOutputType['folders'][0];
+
+// Explicit allowlist — SVG excluded (embeds JS), executables excluded
+const ALLOWED_IMAGE_EXT = new Set(['jpg', 'jpeg', 'png', 'gif', 'webp', 'heic', 'heif', 'avif']);
+const ALLOWED_VIDEO_EXT = new Set(['mp4', 'webm', 'mov', 'avi', 'mkv', 'm4v']);
+const ALLOWED_EXT = new Set([...ALLOWED_IMAGE_EXT, ...ALLOWED_VIDEO_EXT]);
+
+const ACCEPT =
+  'image/jpeg,image/png,image/gif,image/webp,image/heic,image/heif,image/avif,' +
+  'video/mp4,video/webm,video/quicktime,video/x-msvideo,video/x-matroska,' +
+  '.jpg,.jpeg,.png,.gif,.webp,.heic,.heif,.avif,.mp4,.webm,.mov,.avi,.mkv,.m4v';
+
+function getExt(filename: string): string {
+  return (filename.split('.').pop() ?? '').toLowerCase();
+}
 
 interface Props {
   initial?: MediaRecord;
@@ -33,14 +47,29 @@ export default function MediaForm({ initial, folders, onSave, onClose }: Props) 
   });
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [typeError, setTypeError] = useState<string | null>(null);
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+
+    // Validate extension before uploading
+    const ext = getExt(file.name);
+    if (!ALLOWED_EXT.has(ext)) {
+      setTypeError(`.${ext || 'unknown'} files are not allowed. Allowed images: jpg, png, gif, webp, heic, heif, avif. Allowed videos: mp4, webm, mov, avi, mkv, m4v.`);
+      e.target.value = '';
+      return;
+    }
+    setTypeError(null);
+
     setUploading(true);
     try {
       const { fileUrl } = await uploadFile({ data: file, filename: file.name });
-      setForm(f => ({ ...f, mediaUrl: fileUrl, mediaType: file.type.startsWith('video') ? 'Video' : 'Image' }));
+      setForm(f => ({
+        ...f,
+        mediaUrl: fileUrl,
+        mediaType: ALLOWED_VIDEO_EXT.has(ext) ? 'Video' : 'Image',
+      }));
       toast.success('File uploaded!');
     } catch { toast.error('Upload failed. Max size is 25MB.'); }
     finally { setUploading(false); }
@@ -49,6 +78,14 @@ export default function MediaForm({ initial, folders, onSave, onClose }: Props) 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.mediaUrl) { toast.error('Please upload a file or enter a URL.'); return; }
+
+    // Validate URL extension on manual URL entry too
+    const ext = getExt(form.mediaUrl.split('?')[0]);
+    if (!ALLOWED_EXT.has(ext)) {
+      toast.error(`.${ext || 'unknown'} files are not allowed.`);
+      return;
+    }
+
     setSaving(true);
     try {
       await onSave({
@@ -97,10 +134,23 @@ export default function MediaForm({ initial, folders, onSave, onClose }: Props) 
           <div>
             <Label>Upload File</Label>
             <label className="mt-1 flex flex-col items-center justify-center border-2 border-dashed border-border rounded-lg p-6 cursor-pointer hover:bg-muted/40 transition-colors">
-              {uploading ? <Loader2 size={24} className="animate-spin text-muted-foreground" /> : <UploadCloud size={24} className="text-muted-foreground mb-1" />}
-              <span className="text-sm text-muted-foreground">{uploading ? 'Uploading…' : 'Click to upload (max 25MB)'}</span>
-              <input type="file" className="hidden" accept="image/*,video/*" onChange={handleFileChange} disabled={uploading} />
+              {uploading
+                ? <Loader2 size={24} className="animate-spin text-muted-foreground" />
+                : <UploadCloud size={24} className="text-muted-foreground mb-1" />}
+              <span className="text-sm text-muted-foreground text-center">
+                {uploading ? 'Uploading…' : 'Click to upload (max 25MB)'}
+              </span>
+              <span className="text-xs text-muted-foreground/70 mt-1 text-center">
+                jpg, png, gif, webp, heic, avif · mp4, webm, mov, avi, mkv
+              </span>
+              <input type="file" className="hidden" accept={ACCEPT} onChange={handleFileChange} disabled={uploading} />
             </label>
+            {typeError && (
+              <div className="mt-2 flex items-start gap-2 rounded-md bg-destructive/10 border border-destructive/30 px-3 py-2 text-xs text-destructive">
+                <ShieldAlert size={13} className="mt-0.5 shrink-0" />
+                <span>{typeError}</span>
+              </div>
+            )}
           </div>
 
           {form.mediaUrl && (

@@ -7,9 +7,24 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { uploadFile } from 'zite-file-upload-sdk';
 import { memberSaveMedia, adminSaveMedia } from 'zite-endpoints-sdk';
 import { toast } from 'sonner';
-import { Upload, Play, X, CheckCircle2, Loader2, AlertCircle, AlertTriangle } from 'lucide-react';
+import { Upload, Play, X, CheckCircle2, Loader2, AlertCircle, AlertTriangle, ShieldAlert } from 'lucide-react';
 
 const MAX_FILE_SIZE = 25 * 1024 * 1024; // 25 MB
+
+// Explicit allowlist — SVG excluded (embeds JS), executables excluded
+const ALLOWED_IMAGE_EXT = new Set(['jpg', 'jpeg', 'png', 'gif', 'webp', 'heic', 'heif', 'avif']);
+const ALLOWED_VIDEO_EXT = new Set(['mp4', 'webm', 'mov', 'avi', 'mkv', 'm4v']);
+const ALLOWED_EXT = new Set([...ALLOWED_IMAGE_EXT, ...ALLOWED_VIDEO_EXT]);
+
+// The accept string for the file picker — only these MIME types / extensions are shown
+const ACCEPT =
+  'image/jpeg,image/png,image/gif,image/webp,image/heic,image/heif,image/avif,' +
+  'video/mp4,video/webm,video/quicktime,video/x-msvideo,video/x-matroska,video/mp4,' +
+  '.jpg,.jpeg,.png,.gif,.webp,.heic,.heif,.avif,.mp4,.webm,.mov,.avi,.mkv,.m4v';
+
+function getExt(filename: string): string {
+  return (filename.split('.').pop() ?? '').toLowerCase();
+}
 
 interface Folder { id: string; folderName?: string; }
 
@@ -29,6 +44,7 @@ interface FileEntry {
   mediaType: 'Image' | 'Video';
   status: 'pending' | 'uploading' | 'done' | 'error';
   sizeError: boolean;
+  typeError: boolean; // disallowed extension
 }
 
 function formatSize(bytes: number) {
@@ -45,16 +61,21 @@ export default function MemberUploadModal({ folders, defaultFolderId, isAdmin, o
 
   const addFiles = (incoming: FileList | File[]) => {
     const arr = Array.from(incoming);
-    const entries: FileEntry[] = arr.map(f => ({
-      id: `${f.name}-${f.size}-${Date.now()}-${Math.random()}`,
-      file: f,
-      // Only create preview for images — avoid loading large video files into memory
-      preview: f.type.startsWith('image/') ? URL.createObjectURL(f) : null,
-      title: f.name.replace(/\.[^.]+$/, '').replace(/[_-]/g, ' '),
-      mediaType: f.type.startsWith('video/') ? 'Video' : 'Image',
-      status: 'pending',
-      sizeError: f.size > MAX_FILE_SIZE,
-    }));
+    const entries: FileEntry[] = arr.map(f => {
+      const ext = getExt(f.name);
+      const typeError = !ALLOWED_EXT.has(ext);
+      const isVideo = ALLOWED_VIDEO_EXT.has(ext) || f.type.startsWith('video/');
+      return {
+        id: `${f.name}-${f.size}-${Date.now()}-${Math.random()}`,
+        file: f,
+        preview: !typeError && f.type.startsWith('image/') ? URL.createObjectURL(f) : null,
+        title: f.name.replace(/\.[^.]+$/, '').replace(/[_-]/g, ' '),
+        mediaType: isVideo ? 'Video' : 'Image',
+        status: 'pending',
+        sizeError: f.size > MAX_FILE_SIZE,
+        typeError,
+      };
+    });
     setFiles(prev => [...prev, ...entries]);
   };
 
@@ -63,8 +84,8 @@ export default function MemberUploadModal({ folders, defaultFolderId, isAdmin, o
   const updateTitle = (id: string, title: string) =>
     setFiles(prev => prev.map(f => f.id === id ? { ...f, title } : f));
 
-  const validFiles = files.filter(f => !f.sizeError);
-  const hasInvalidFiles = files.some(f => f.sizeError);
+  const validFiles = files.filter(f => !f.sizeError && !f.typeError);
+  const hasInvalidFiles = files.some(f => f.sizeError || f.typeError);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -124,28 +145,46 @@ export default function MemberUploadModal({ folders, defaultFolderId, isAdmin, o
             <Upload size={24} className="text-muted-foreground" />
             <div>
               <p className="text-sm font-medium">Tap to select or drop files</p>
-              <p className="text-xs text-muted-foreground mt-0.5">Images & videos · max 25 MB per file</p>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                Images (jpg, png, gif, webp, heic, avif) · Videos (mp4, webm, mov, avi, mkv) · max 25 MB
+              </p>
             </div>
-            <input ref={inputRef} type="file" accept="image/*,video/*" multiple className="hidden"
-              onChange={e => { if (e.target.files) addFiles(e.target.files); e.target.value = ''; }} />
+            <input
+              ref={inputRef}
+              type="file"
+              accept={ACCEPT}
+              multiple
+              className="hidden"
+              onChange={e => { if (e.target.files) addFiles(e.target.files); e.target.value = ''; }}
+            />
           </div>
 
-          {/* Size limit notice for videos */}
-          <div className="flex items-start gap-2 rounded-lg bg-muted/50 border border-border px-3 py-2.5 text-xs text-muted-foreground shrink-0">
-            <AlertTriangle size={13} className="mt-0.5 shrink-0 text-amber-500" />
-            <span>
-              <strong className="text-foreground">Video size limit: 25 MB.</strong>{' '}
-              For longer videos, compress them first using a tool like{' '}
-              <a href="https://www.handbrake.fr" target="_blank" rel="noopener noreferrer"
-                className="underline hover:text-foreground" onClick={e => e.stopPropagation()}>
-                HandBrake
-              </a>{' '}
-              or{' '}
-              <a href="https://www.freeconvert.com/video-compressor" target="_blank" rel="noopener noreferrer"
-                className="underline hover:text-foreground" onClick={e => e.stopPropagation()}>
-                FreeConvert
-              </a>.
-            </span>
+          {/* Notices */}
+          <div className="flex flex-col gap-2 shrink-0">
+            <div className="flex items-start gap-2 rounded-lg bg-muted/50 border border-border px-3 py-2.5 text-xs text-muted-foreground">
+              <AlertTriangle size={13} className="mt-0.5 shrink-0 text-amber-500" />
+              <span>
+                <strong className="text-foreground">Video size limit: 25 MB.</strong>{' '}
+                For longer videos, compress first using{' '}
+                <a href="https://www.handbrake.fr" target="_blank" rel="noopener noreferrer"
+                  className="underline hover:text-foreground" onClick={e => e.stopPropagation()}>
+                  HandBrake
+                </a>{' '}
+                or{' '}
+                <a href="https://www.freeconvert.com/video-compressor" target="_blank" rel="noopener noreferrer"
+                  className="underline hover:text-foreground" onClick={e => e.stopPropagation()}>
+                  FreeConvert
+                </a>.
+              </span>
+            </div>
+            <div className="flex items-start gap-2 rounded-lg bg-muted/50 border border-border px-3 py-2.5 text-xs text-muted-foreground">
+              <ShieldAlert size={13} className="mt-0.5 shrink-0 text-primary/70" />
+              <span>
+                <strong className="text-foreground">Allowed types only:</strong>{' '}
+                Images: jpg, png, gif, webp, heic, heif, avif · Videos: mp4, webm, mov, avi, mkv, m4v.
+                Other file types (svg, exe, html, etc.) are blocked for security.
+              </span>
+            </div>
           </div>
 
           {/* File list */}
@@ -154,13 +193,17 @@ export default function MemberUploadModal({ folders, defaultFolderId, isAdmin, o
               {files.map(entry => (
                 <div key={entry.id}
                   className={`flex items-center gap-3 border rounded-lg p-2 ${
-                    entry.sizeError
+                    entry.typeError
                       ? 'border-destructive/40 bg-destructive/5'
-                      : 'border-border bg-muted/30'
+                      : entry.sizeError
+                        ? 'border-amber-400/40 bg-amber-50/10'
+                        : 'border-border bg-muted/30'
                   }`}>
                   {/* Thumbnail */}
                   <div className="shrink-0 w-12 h-12 rounded-md overflow-hidden bg-muted flex items-center justify-center border border-border">
-                    {entry.preview ? (
+                    {entry.typeError ? (
+                      <ShieldAlert size={16} className="text-destructive" />
+                    ) : entry.preview ? (
                       <img src={entry.preview} alt="" className="w-full h-full object-cover" />
                     ) : (
                       <Play size={16} className="text-muted-foreground" />
@@ -169,10 +212,17 @@ export default function MemberUploadModal({ folders, defaultFolderId, isAdmin, o
 
                   {/* Info */}
                   <div className="flex-1 min-w-0">
-                    {entry.sizeError ? (
+                    {entry.typeError ? (
                       <>
                         <p className="text-xs font-medium text-destructive truncate">{entry.file.name}</p>
                         <p className="text-xs text-destructive/80 mt-0.5">
+                          .{getExt(entry.file.name) || '?'} files are not allowed
+                        </p>
+                      </>
+                    ) : entry.sizeError ? (
+                      <>
+                        <p className="text-xs font-medium text-amber-600 truncate">{entry.file.name}</p>
+                        <p className="text-xs text-amber-600/80 mt-0.5">
                           {formatSize(entry.file.size)} — exceeds 25 MB limit
                         </p>
                       </>
@@ -194,7 +244,7 @@ export default function MemberUploadModal({ folders, defaultFolderId, isAdmin, o
 
                   {/* Status / remove */}
                   <div className="shrink-0">
-                    {(entry.status === 'pending' || entry.sizeError) && (
+                    {(entry.status === 'pending' || entry.sizeError || entry.typeError) && (
                       <button type="button" onClick={() => removeFile(entry.id)}
                         className="p-1 rounded-full text-muted-foreground hover:text-foreground">
                         <X size={14} />
@@ -235,7 +285,7 @@ export default function MemberUploadModal({ folders, defaultFolderId, isAdmin, o
 
           {hasInvalidFiles && validFiles.length === 0 && (
             <p className="text-xs text-destructive text-center shrink-0">
-              All selected files exceed the 25 MB limit. Please remove them or compress your videos first.
+              No valid files to upload. Remove the flagged files or choose allowed file types.
             </p>
           )}
 
