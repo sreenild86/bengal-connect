@@ -36,7 +36,7 @@ export default function App() {
           <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
             <Link to="https://chat.whatsapp.com/DnYncXCuudVCAqbPXXW83i?mode=gi_t" className="font-bold flex items-center gap-1">
               <img
-                src="https://uploads.zite.com/orgid-525266/zite-uploads/7leyc5rnts/R70axAleAmKXkYBT24rLKU2fF54VqdsK_WhatsApp_logo_on_transparent_background.png"
+                src="https://uploads.zite.com/orgid-525266/zite-uploads/7leyc5rnts/f4LVaBHzBHq2iYpxpMsNiREylF3p6gtH_whatsapp-logo-whatsapp-icon-whatsapp-transparent-free-png.webp"
                 alt="WhatsApp"
                 className="w-24 h-24 object-contain"
               />
