@@ -15,7 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from 'sonner';
-import { Plus, Pencil, Trash2, Users, Swords, Medal, Settings, CheckCircle2, XCircle, Trophy, ChevronLeft, Image, ExternalLink, Download, Search } from 'lucide-react';
+import { Plus, Pencil, Trash2, Users, Swords, Medal, Settings, CheckCircle2, XCircle, Trophy, ChevronLeft, Image, ExternalLink, Download, Search, RefreshCw } from 'lucide-react';
 
 type Sport = GetSportsOutputType['sports'][0];
 type Tournament = GetTournamentsOutputType['tournaments'][0];
@@ -322,6 +322,9 @@ function ParticipantsTab({ participants, tournamentId, isAdmin, onRefresh }: { p
           className="flex h-8 w-full rounded-md border border-input bg-transparent pl-8 pr-3 py-1 text-xs shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
         />
       </div>
+      <Button size="sm" variant="outline" className="h-8 gap-1.5 text-xs" onClick={onRefresh}>
+        <RefreshCw size={13} /> Refresh
+      </Button>
       <Button size="sm" variant="outline" className="h-8 gap-1.5 text-xs" onClick={handleExport} disabled={exporting || participants.length === 0}>
         <Download size={13} /> {exporting ? 'Exporting…' : 'Export CSV'}
       </Button>
