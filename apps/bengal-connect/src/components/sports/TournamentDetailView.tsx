@@ -104,43 +104,75 @@ export default function TournamentDetailView({ tournamentId, isLoggedIn }: { tou
             <EmptyState icon={<Medal size={36} />} text="No teams created yet" />
           ) : (
             <div className="rounded-xl border border-border overflow-hidden bg-card">
-              <table className="w-full text-sm">
-                <thead className="bg-muted/60">
-                  <tr>
-                    <th className="px-4 py-3 text-left font-semibold text-xs uppercase tracking-wide text-foreground">#</th>
-                    <th className="px-4 py-3 text-left font-semibold text-xs uppercase tracking-wide text-foreground">Team</th>
-                    <th className="px-4 py-3 text-left font-semibold text-xs uppercase tracking-wide text-foreground">Captain</th>
-                    <th className="px-4 py-3 text-center font-semibold text-xs uppercase tracking-wide text-foreground">W</th>
-                    <th className="px-4 py-3 text-center font-semibold text-xs uppercase tracking-wide text-foreground">D</th>
-                    <th className="px-4 py-3 text-center font-semibold text-xs uppercase tracking-wide text-foreground">L</th>
-                    <th className="px-4 py-3 text-center font-semibold text-xs uppercase tracking-wide text-foreground">Goals</th>
-                    <th className="px-4 py-3 text-center font-semibold text-xs uppercase tracking-wide text-foreground">Pts</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {teams.map((tm, i) => {
-                    const gd = tm.goalsFor - tm.goalsAgainst;
-                    return (
-                    <tr key={tm.id} className={`border-t border-border ${i === 0 ? 'bg-primary/5' : ''}`}>
-                      <td className="px-4 py-3 font-medium">{i + 1}</td>
-                      <td className="px-4 py-3">
-                        <p className="font-semibold">{tm.teamName}</p>
-                        {tm.playerNames && <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">{tm.playerNames}</p>}
-                      </td>
-                      <td className="px-4 py-3 text-muted-foreground">{tm.captain || '—'}</td>
-                      <td className="px-4 py-3 text-center font-medium text-green-600">{tm.wins}</td>
-                      <td className="px-4 py-3 text-center font-medium text-muted-foreground">{tm.draws}</td>
-                      <td className="px-4 py-3 text-center font-medium text-red-500">{tm.losses}</td>
-                      <td className="px-4 py-3 text-center tabular-nums">
-                        <span>{tm.goalsFor}-{tm.goalsAgainst}</span>
-                        <span className={`ml-1 font-semibold ${gd > 0 ? 'text-green-600' : gd < 0 ? 'text-red-500' : 'text-muted-foreground'}`}>= {gd > 0 ? `+${gd}` : gd}</span>
-                      </td>
-                      <td className="px-4 py-3 text-center font-bold text-primary">{tm.points}</td>
+              {/* Desktop table */}
+              <div className="hidden sm:block">
+                <table className="w-full text-sm">
+                  <thead className="bg-muted/60">
+                    <tr>
+                      <th className="px-4 py-3 text-left font-semibold text-xs uppercase tracking-wide text-foreground">#</th>
+                      <th className="px-4 py-3 text-left font-semibold text-xs uppercase tracking-wide text-foreground">Team</th>
+                      <th className="px-4 py-3 text-left font-semibold text-xs uppercase tracking-wide text-foreground">Captain</th>
+                      <th className="px-4 py-3 text-center font-semibold text-xs uppercase tracking-wide text-foreground">W</th>
+                      <th className="px-4 py-3 text-center font-semibold text-xs uppercase tracking-wide text-foreground">D</th>
+                      <th className="px-4 py-3 text-center font-semibold text-xs uppercase tracking-wide text-foreground">L</th>
+                      <th className="px-4 py-3 text-center font-semibold text-xs uppercase tracking-wide text-foreground">Goals</th>
+                      <th className="px-4 py-3 text-center font-semibold text-xs uppercase tracking-wide text-foreground">Pts</th>
                     </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {teams.map((tm, i) => {
+                      const gd = tm.goalsFor - tm.goalsAgainst;
+                      return (
+                      <tr key={tm.id} className={`border-t border-border ${i === 0 ? 'bg-primary/5' : ''}`}>
+                        <td className="px-4 py-3 font-medium">{i + 1}</td>
+                        <td className="px-4 py-3">
+                          <p className="font-semibold">{tm.teamName}</p>
+                          {tm.playerNames && <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">{tm.playerNames}</p>}
+                        </td>
+                        <td className="px-4 py-3 text-muted-foreground">{tm.captain || '—'}</td>
+                        <td className="px-4 py-3 text-center font-medium text-green-600">{tm.wins}</td>
+                        <td className="px-4 py-3 text-center font-medium text-muted-foreground">{tm.draws}</td>
+                        <td className="px-4 py-3 text-center font-medium text-red-500">{tm.losses}</td>
+                        <td className="px-4 py-3 text-center tabular-nums">
+                          <span>{tm.goalsFor}-{tm.goalsAgainst}</span>
+                          <span className={`ml-1 font-semibold ${gd > 0 ? 'text-green-600' : gd < 0 ? 'text-red-500' : 'text-muted-foreground'}`}>= {gd > 0 ? `+${gd}` : gd}</span>
+                        </td>
+                        <td className="px-4 py-3 text-center font-bold text-primary">{tm.points}</td>
+                      </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+              {/* Mobile card list */}
+              <div className="sm:hidden divide-y divide-border">
+                {teams.map((tm, i) => {
+                  const gd = tm.goalsFor - tm.goalsAgainst;
+                  return (
+                    <div key={tm.id} className={`px-3 py-3 ${i === 0 ? 'bg-primary/5' : ''}`}>
+                      <div className="flex items-center justify-between mb-1">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="text-xs font-medium text-muted-foreground shrink-0">{i + 1}.</span>
+                          <p className="font-semibold text-foreground text-sm truncate">{tm.teamName}</p>
+                        </div>
+                        <span className="font-black text-primary text-xl tabular-nums shrink-0 ml-2">{tm.points}<span className="text-[10px] font-semibold text-muted-foreground ml-0.5">pts</span></span>
+                      </div>
+                      {tm.captain && <p className="text-[10px] text-muted-foreground mb-1 ml-5">C: {tm.captain}</p>}
+                      {tm.playerNames && <p className="text-[10px] text-muted-foreground mb-1.5 ml-5 line-clamp-1">{tm.playerNames}</p>}
+                      <div className="flex items-center gap-3 ml-5 text-xs tabular-nums">
+                        <span className="text-green-600 font-semibold">W {tm.wins}</span>
+                        <span className="text-muted-foreground font-semibold">D {tm.draws}</span>
+                        <span className="text-destructive font-semibold">L {tm.losses}</span>
+                        <span className="text-muted-foreground">·</span>
+                        <span>
+                          {tm.goalsFor}-{tm.goalsAgainst}
+                          <span className={`ml-1 font-semibold ${gd > 0 ? 'text-green-600' : gd < 0 ? 'text-destructive' : 'text-muted-foreground'}`}>({gd > 0 ? `+${gd}` : gd})</span>
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           )}
         </TabsContent>

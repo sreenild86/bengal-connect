@@ -236,7 +236,8 @@ function PointsTableSection({ teams }: { teams: Team[] }) {
 function GroupTable({ teams }: { teams: Team[] }) {
   return (
     <div className="rounded-xl border border-border overflow-hidden bg-card">
-      <div className="overflow-x-auto">
+      {/* Desktop table */}
+      <div className="hidden sm:block">
         <table className="w-full text-sm">
           <thead className="bg-muted/60">
             <tr>
@@ -272,6 +273,34 @@ function GroupTable({ teams }: { teams: Team[] }) {
             })}
           </tbody>
         </table>
+      </div>
+      {/* Mobile card list */}
+      <div className="sm:hidden divide-y divide-border">
+        {teams.map((tm, i) => {
+          const gd = tm.goalsFor - tm.goalsAgainst;
+          return (
+            <div key={tm.id} className={`px-3 py-3 ${i === 0 ? 'bg-primary/5' : ''}`}>
+              <div className="flex items-center justify-between mb-1.5">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="text-xs font-medium text-muted-foreground shrink-0">{i + 1}.</span>
+                  <p className="font-semibold text-foreground text-sm truncate">{tm.teamName}</p>
+                </div>
+                <span className="font-black text-primary text-xl tabular-nums shrink-0 ml-2">{tm.points}<span className="text-[10px] font-semibold text-muted-foreground ml-0.5">pts</span></span>
+              </div>
+              {tm.captain && <p className="text-[10px] text-muted-foreground mb-1.5 ml-5">C: {tm.captain}</p>}
+              <div className="flex items-center gap-3 ml-5 text-xs tabular-nums">
+                <span className="text-green-600 font-semibold">W {tm.wins}</span>
+                <span className="text-muted-foreground font-semibold">D {tm.draws}</span>
+                <span className="text-destructive font-semibold">L {tm.losses}</span>
+                <span className="text-muted-foreground">·</span>
+                <span>
+                  {tm.goalsFor}-{tm.goalsAgainst}
+                  <span className={`ml-1 font-semibold ${gd > 0 ? 'text-green-600' : gd < 0 ? 'text-destructive' : 'text-muted-foreground'}`}>({gd > 0 ? `+${gd}` : gd})</span>
+                </span>
+              </div>
+            </div>
+          );
+        })}
       </div>
     </div>
   );
