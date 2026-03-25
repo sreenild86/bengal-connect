@@ -28,9 +28,7 @@ export default function RegisterPage() {
   const [loading, setLoading] = useState(false);
   const [values, setValues] = useState<Record<string, string>>({});
   const [multiValues, setMultiValues] = useState<Record<string, string[]>>({});
-
-  // Post-submit: waiting for user to click magic link
-  const [awaitingVerification, setAwaitingVerification] = useState(false);
+  const [redirecting, setRedirecting] = useState(false);
 
   // Post-verification states
   const [verifying, setVerifying] = useState(false);
@@ -95,7 +93,11 @@ export default function RegisterPage() {
         customFields: Object.keys(customFields).length > 0 ? customFields : undefined,
       });
 
-        setAwaitingVerification(true);
+      // Registration saved — immediately redirect to Zite auth to send the magic link
+      setRedirecting(true);
+      loginWithRedirect({
+        redirectUrl: `${window.location.origin}/register?action=verify`,
+      });
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : 'Registration failed. Please try again.');
       setLoading(false);
@@ -175,52 +177,18 @@ export default function RegisterPage() {
     );
   }
 
-  // ── Post-submit: prompt user to verify via sign-in ──────────────────────
-  if (awaitingVerification) {
+  // ── Redirecting to auth for magic link ──────────────────────────────────
+  if (redirecting) {
     return (
       <div className="min-h-[70vh] flex items-center justify-center px-4">
-        <div className="text-center max-w-md space-y-5">
-          <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-primary/10 mx-auto">
-            <Mail size={36} className="text-primary" />
-          </div>
-          <h2 className="text-2xl font-bold">One last step — verify your email</h2>
-          <p className="text-muted-foreground">
-            Your registration details have been saved. To complete sign-up and get instantly approved,{' '}
-            you need to verify your email address:
+        <div className="text-center max-w-sm space-y-4">
+          <Loader2 size={48} className="animate-spin text-primary mx-auto" />
+          <h2 className="text-xl font-semibold">Registration saved!</h2>
+          <p className="text-muted-foreground text-sm">
+            Sending a magic link to{' '}
+            <span className="font-semibold text-foreground">{values['email']}</span>…
           </p>
-
-          <div className="bg-muted/60 border border-border rounded-xl p-4 text-sm text-left space-y-2">
-            <p className="flex items-start gap-2">
-              <span className="font-bold text-primary shrink-0">1.</span>
-              Click the button below — you'll be taken to the sign-in page.
-            </p>
-            <p className="flex items-start gap-2">
-              <span className="font-bold text-primary shrink-0">2.</span>
-              Enter your email:{' '}
-              <span className="font-semibold text-foreground break-all">{values['email']}</span>
-            </p>
-            <p className="flex items-start gap-2">
-              <span className="font-bold text-primary shrink-0">3.</span>
-              Click the magic link sent to your inbox — your membership will be instantly approved!
-            </p>
-          </div>
-
-          <Button
-            size="lg"
-            className="w-full"
-            onClick={() =>
-              loginWithRedirect({
-                redirectUrl: `${window.location.origin}/register?action=verify`,
-              })
-            }
-          >
-            <Mail size={16} className="mr-2" />
-            Verify Email & Activate Membership
-          </Button>
-
-          <p className="text-xs text-muted-foreground">
-            📬 After clicking the magic link, check your spam folder if you don't see it within a minute.
-          </p>
+          <p className="text-xs text-muted-foreground">You'll be redirected shortly. Check your inbox and click the link to activate your membership.</p>
         </div>
       </div>
     );
@@ -240,7 +208,7 @@ export default function RegisterPage() {
       {/* Email verification notice */}
       <div className="flex items-start gap-3 bg-primary/5 border border-primary/20 rounded-xl px-4 py-3 mb-6 text-sm text-muted-foreground">
         <ShieldCheck size={16} className="text-primary mt-0.5 shrink-0" />
-        <span>Your email will be verified via a magic link after you submit. Upon verification, your membership is <strong className="text-foreground">instantly approved</strong>.</span>
+        <span>After submitting, a <strong className="text-foreground">magic link</strong> will be sent to your email. Click it to instantly activate your membership — no extra steps needed.</span>
       </div>
 
       <Card>
@@ -264,9 +232,9 @@ export default function RegisterPage() {
               <div className="pt-2">
                 <Button type="submit" className="w-full" size="lg" disabled={loading}>
                   {loading ? (
-                    <span className="flex items-center gap-2"><Loader2 size={16} className="animate-spin" /> Saving & sending verification…</span>
+                    <span className="flex items-center gap-2"><Loader2 size={16} className="animate-spin" /> Saving your details…</span>
                   ) : (
-                    'Register & Verify Email 🌿'
+                    'Register — Get Magic Link 🌿'
                   )}
                 </Button>
               </div>
