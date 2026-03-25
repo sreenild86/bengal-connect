@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { uploadFile } from 'zite-file-upload-sdk';
 import { memberSaveMedia, adminSaveMedia } from 'zite-endpoints-sdk';
 import { toast } from 'sonner';
-import { Upload, Play, X, Image as ImageIcon } from 'lucide-react';
+import { Upload, Play, X, Image as ImageIcon, CheckCircle2, Loader2, AlertCircle } from 'lucide-react';
 
 interface Folder { id: string; folderName?: string; }
 
@@ -19,133 +19,182 @@ interface Props {
   onSaved: () => void;
 }
 
+interface FileEntry {
+  id: string;
+  file: File;
+  preview: string | null;
+  title: string;
+  mediaType: 'Image' | 'Video';
+  status: 'pending' | 'uploading' | 'done' | 'error';
+}
+
 export default function MemberUploadModal({ folders, defaultFolderId, isAdmin, onClose, onSaved }: Props) {
-  const [file, setFile] = useState<File | null>(null);
-  const [preview, setPreview] = useState<string | null>(null);
-  const [title, setTitle] = useState('');
+  const [files, setFiles] = useState<FileEntry[]>([]);
   const [caption, setCaption] = useState('');
   const [folderId, setFolderId] = useState(defaultFolderId ?? 'none');
   const [uploading, setUploading] = useState(false);
-  const [progressMsg, setProgressMsg] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const onFileChange = (f: File) => {
-    setFile(f);
-    const base = f.name.replace(/\.[^.]+$/, '').replace(/[_-]/g, ' ');
-    setTitle(base);
-    if (f.type.startsWith('image/')) setPreview(URL.createObjectURL(f));
+  const addFiles = (incoming: FileList | File[]) => {
+    const arr = Array.from(incoming);
+    const entries: FileEntry[] = arr.map(f => ({
+      id: `${f.name}-${f.size}-${Date.now()}-${Math.random()}`,
+      file: f,
+      preview: f.type.startsWith('image/') ? URL.createObjectURL(f) : null,
+      title: f.name.replace(/\.[^.]+$/, '').replace(/[_-]/g, ' '),
+      mediaType: f.type.startsWith('video/') ? 'Video' : 'Image',
+      status: 'pending',
+    }));
+    setFiles(prev => [...prev, ...entries]);
   };
 
-  const clearFile = () => { setFile(null); setPreview(null); setTitle(''); };
+  const removeFile = (id: string) => setFiles(prev => prev.filter(f => f.id !== id));
 
-  const mediaType = file?.type.startsWith('video/') ? 'Video' : 'Image';
+  const updateTitle = (id: string, title: string) =>
+    setFiles(prev => prev.map(f => f.id === id ? { ...f, title } : f));
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!file || !title.trim()) return;
+    if (files.length === 0) return;
     setUploading(true);
-    try {
-      setProgressMsg('Uploading file…');
-      const { fileUrl } = await uploadFile({ data: file, filename: file.name });
-      setProgressMsg('Saving…');
-      const payload = {
-        title: title.trim(),
-        caption: caption.trim() || undefined,
-        mediaType: mediaType as 'Image' | 'Video',
-        mediaUrl: fileUrl,
-        folderId: folderId === 'none' ? undefined : folderId,
-      };
-      if (isAdmin) {
-        await adminSaveMedia({ ...payload, status: 'Published' });
-      } else {
-        await memberSaveMedia(payload);
+
+    let successCount = 0;
+    for (const entry of files) {
+      setFiles(prev => prev.map(f => f.id === entry.id ? { ...f, status: 'uploading' } : f));
+      try {
+        const { fileUrl } = await uploadFile({ data: entry.file, filename: entry.file.name });
+        const payload = {
+          title: entry.title.trim() || entry.file.name,
+          caption: caption.trim() || undefined,
+          mediaType: entry.mediaType,
+          mediaUrl: fileUrl,
+          folderId: folderId === 'none' ? undefined : folderId,
+        };
+        if (isAdmin) {
+          await adminSaveMedia({ ...payload, status: 'Published' });
+        } else {
+          await memberSaveMedia(payload);
+        }
+        setFiles(prev => prev.map(f => f.id === entry.id ? { ...f, status: 'done' } : f));
+        successCount++;
+      } catch {
+        setFiles(prev => prev.map(f => f.id === entry.id ? { ...f, status: 'error' } : f));
       }
-      toast.success('Uploaded successfully! 🎉');
+    }
+
+    setUploading(false);
+    if (successCount > 0) {
+      toast.success(`${successCount} file${successCount > 1 ? 's' : ''} uploaded successfully! 🎉`);
       onSaved();
-    } catch {
-      toast.error('Upload failed. Please try again.');
-    } finally {
-      setUploading(false);
-      setProgressMsg('');
+    } else {
+      toast.error('All uploads failed. Please try again.');
     }
   };
 
+  const allDone = files.length > 0 && files.every(f => f.status === 'done');
+
   return (
-    <Dialog open onOpenChange={onClose}>
-      <DialogContent className="max-w-md w-full mx-4">
+    <Dialog open onOpenChange={uploading ? undefined : onClose}>
+      <DialogContent className="max-w-lg w-full mx-4 max-h-[90vh] flex flex-col">
         <DialogHeader>
-          <DialogTitle>Upload Photo / Video</DialogTitle>
+          <DialogTitle>Upload Photos / Videos</DialogTitle>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-4 mt-1">
-          {/* Drop zone / preview */}
-          {!file ? (
-            <div
-              onDrop={e => { e.preventDefault(); const f = e.dataTransfer.files?.[0]; if (f) onFileChange(f); }}
-              onDragOver={e => e.preventDefault()}
-              onClick={() => inputRef.current?.click()}
-              className="border-2 border-dashed border-border rounded-xl p-8 flex flex-col items-center gap-3 cursor-pointer hover:border-primary/60 hover:bg-primary/5 transition-colors text-center"
-            >
-              <Upload size={28} className="text-muted-foreground" />
-              <div>
-                <p className="text-sm font-medium">Tap to select or drop a file</p>
-                <p className="text-xs text-muted-foreground mt-1">Images & videos up to 25MB</p>
-              </div>
-              <input ref={inputRef} type="file" accept="image/*,video/*" className="hidden"
-                onChange={e => { const f = e.target.files?.[0]; if (f) onFileChange(f); }} />
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4 mt-1 min-h-0">
+          {/* Drop zone */}
+          <div
+            onDrop={e => { e.preventDefault(); if (e.dataTransfer.files) addFiles(e.dataTransfer.files); }}
+            onDragOver={e => e.preventDefault()}
+            onClick={() => inputRef.current?.click()}
+            className="border-2 border-dashed border-border rounded-xl p-6 flex flex-col items-center gap-2 cursor-pointer hover:border-primary/60 hover:bg-primary/5 transition-colors text-center shrink-0"
+          >
+            <Upload size={24} className="text-muted-foreground" />
+            <div>
+              <p className="text-sm font-medium">Tap to select or drop files</p>
+              <p className="text-xs text-muted-foreground mt-0.5">Multiple images & videos supported · up to 25MB each</p>
             </div>
-          ) : (
-            <div className="relative rounded-xl overflow-hidden border border-border bg-muted">
-              {preview ? (
-                <img src={preview} alt="" className="w-full h-44 object-cover" />
-              ) : (
-                <div className="w-full h-44 flex flex-col items-center justify-center gap-2 text-muted-foreground">
-                  <Play size={28} />
-                  <p className="text-xs px-4 text-center truncate max-w-full">{file.name}</p>
+            <input ref={inputRef} type="file" accept="image/*,video/*" multiple className="hidden"
+              onChange={e => { if (e.target.files) addFiles(e.target.files); e.target.value = ''; }} />
+          </div>
+
+          {/* File list */}
+          {files.length > 0 && (
+            <div className="flex flex-col gap-2 overflow-y-auto max-h-60 pr-1">
+              {files.map(entry => (
+                <div key={entry.id} className="flex items-center gap-3 border border-border rounded-lg p-2 bg-muted/30">
+                  {/* Thumbnail */}
+                  <div className="shrink-0 w-12 h-12 rounded-md overflow-hidden bg-muted flex items-center justify-center border border-border">
+                    {entry.preview ? (
+                      <img src={entry.preview} alt="" className="w-full h-full object-cover" />
+                    ) : (
+                      <Play size={16} className="text-muted-foreground" />
+                    )}
+                  </div>
+
+                  {/* Title input */}
+                  <div className="flex-1 min-w-0">
+                    <Input
+                      value={entry.title}
+                      onChange={e => updateTitle(entry.id, e.target.value)}
+                      placeholder="Title…"
+                      className="h-8 text-sm"
+                      disabled={entry.status === 'uploading' || entry.status === 'done'}
+                    />
+                    <p className="text-xs text-muted-foreground mt-0.5 truncate">{entry.file.name}</p>
+                  </div>
+
+                  {/* Status / remove */}
+                  <div className="shrink-0">
+                    {entry.status === 'pending' && (
+                      <button type="button" onClick={() => removeFile(entry.id)}
+                        className="p-1 rounded-full text-muted-foreground hover:text-foreground">
+                        <X size={14} />
+                      </button>
+                    )}
+                    {entry.status === 'uploading' && <Loader2 size={16} className="animate-spin text-primary" />}
+                    {entry.status === 'done' && <CheckCircle2 size={16} className="text-green-500" />}
+                    {entry.status === 'error' && <AlertCircle size={16} className="text-destructive" />}
+                  </div>
                 </div>
-              )}
-              <button type="button" onClick={clearFile}
-                className="absolute top-2 right-2 bg-background/90 rounded-full p-1.5 text-muted-foreground hover:text-foreground border border-border shadow-sm">
-                <X size={14} />
-              </button>
-              <div className="absolute bottom-2 left-2 bg-background/80 backdrop-blur-sm rounded-full px-2 py-0.5 text-xs flex items-center gap-1 border border-border">
-                {mediaType === 'Image' ? <ImageIcon size={10} /> : <Play size={10} />}
-                {mediaType}
-              </div>
+              ))}
             </div>
           )}
 
-          {/* Folder picker */}
-          <div>
-            <Label>Folder</Label>
-            <Select value={folderId} onValueChange={setFolderId}>
-              <SelectTrigger>
-                <SelectValue placeholder="Choose a folder…" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="none">📂 No folder (general)</SelectItem>
-                {folders.map(f => (
-                  <SelectItem key={f.id} value={f.id}>📁 {f.folderName ?? 'Untitled'}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+          {/* Shared fields */}
+          <div className="grid grid-cols-1 gap-3 shrink-0">
+            <div>
+              <Label>Folder</Label>
+              <Select value={folderId} onValueChange={setFolderId} disabled={uploading}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Choose a folder…" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">📂 No folder (general)</SelectItem>
+                  {folders.map(f => (
+                    <SelectItem key={f.id} value={f.id}>📁 {f.folderName ?? 'Untitled'}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div>
+              <Label>Caption <span className="text-muted-foreground text-xs font-normal">(optional · applies to all)</span></Label>
+              <Input value={caption} onChange={e => setCaption(e.target.value)}
+                placeholder="Add a short description…" disabled={uploading} />
+            </div>
           </div>
 
-          <div>
-            <Label>Title *</Label>
-            <Input required value={title} onChange={e => setTitle(e.target.value)} placeholder="Give it a name…" />
-          </div>
-
-          <div>
-            <Label>Caption <span className="text-muted-foreground text-xs font-normal">(optional)</span></Label>
-            <Input value={caption} onChange={e => setCaption(e.target.value)} placeholder="Add a short description…" />
-          </div>
-
-          <div className="flex gap-2 pt-1">
-            <Button type="submit" disabled={!file || !title.trim() || uploading} className="flex-1">
-              {uploading ? (progressMsg || 'Uploading…') : 'Upload'}
+          <div className="flex gap-2 shrink-0">
+            <Button type="submit" disabled={files.length === 0 || uploading || allDone} className="flex-1">
+              {uploading
+                ? <><Loader2 size={14} className="animate-spin mr-2" />Uploading…</>
+                : allDone
+                  ? 'Done'
+                  : `Upload ${files.length > 0 ? `${files.length} file${files.length > 1 ? 's' : ''}` : ''}`}
             </Button>
-            <Button type="button" variant="outline" onClick={onClose} disabled={uploading}>Cancel</Button>
+            <Button type="button" variant="outline" onClick={onClose} disabled={uploading}>
+              {allDone ? 'Close' : 'Cancel'}
+            </Button>
           </div>
         </form>
       </DialogContent>
