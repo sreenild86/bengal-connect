@@ -23,11 +23,6 @@ function validateIndianPhone(v: string) {
   return INDIAN_PHONE_REGEX.test(v.replace(/[\s\-().]/g, ''));
 }
 
-// Section groupings — any core field NOT listed here goes to Additional Info
-const BASIC_INFO_KEYS  = ['fullName', 'email', 'phone', 'dateOfBirth', 'profession'];
-const LOCATION_KEYS    = ['hometown', 'neighborhoodInBengaluru'];
-const ABOUT_KEYS       = ['aboutMe', 'interests'];
-
 /* ─── Condition evaluation ─── */
 interface FieldCondition {
   fieldKey: string;
@@ -40,7 +35,7 @@ function evaluateCondition(
   strValues: Record<string, string>,
   arrValues: Record<string, string[]>,
 ): boolean {
-  if (!condition) return true; // No condition → always show
+  if (!condition) return true;
   const watchedStr = strValues[condition.fieldKey] ?? '';
   const watchedArr = arrValues[condition.fieldKey] ?? [];
   const watchedVal = watchedArr.length > 0 ? watchedArr.join(', ') : watchedStr;
@@ -211,45 +206,11 @@ function FieldRenderer({
   );
 }
 
-/* ─── Section card ─── */
-function SectionCard({ title, description, fields, strValues, arrValues, onStr, onArr, members, isEmailLocked, phoneError, onPhoneChange }: {
-  title: string; description?: string;
-  fields: FormField[]; strValues: Record<string, string>; arrValues: Record<string, string[]>;
-  onStr: (key: string, v: string) => void; onArr: (key: string, v: string[]) => void;
-  members: ApprovedMember[]; isEmailLocked: boolean;
-  phoneError: string; onPhoneChange: (v: string) => void;
-}) {
-  // Filter out fields whose conditions are not met
-  const visibleFields = fields.filter(f => isFieldVisible(f, strValues, arrValues));
-  if (!visibleFields.length) return null;
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">{title}</CardTitle>
-        {description && <CardDescription>{description}</CardDescription>}
-      </CardHeader>
-      <CardContent className="space-y-5">
-        {visibleFields.map(field => {
-          const key = field.fieldKey ?? field.id;
-          return (
-            <FieldRenderer key={field.id} field={field}
-              strValue={strValues[key] ?? ''} arrValue={arrValues[key] ?? []}
-              onStr={v => onStr(key, v)} onArr={v => onArr(key, v)}
-              members={members} isEmailLocked={isEmailLocked}
-              phoneError={key === 'phone' ? phoneError : ''}
-              onPhoneChange={key === 'phone' ? onPhoneChange : undefined} />
-          );
-        })}
-      </CardContent>
-    </Card>
-  );
-}
-
 function RegisterSkeleton() {
   return (
     <div className="container mx-auto px-4 py-10 max-w-2xl space-y-4">
       <Skeleton className="h-8 w-52" /><Skeleton className="h-4 w-80" />
-      <Skeleton className="h-64 rounded-xl" /><Skeleton className="h-40 rounded-xl" /><Skeleton className="h-40 rounded-xl" />
+      <Skeleton className="h-96 rounded-xl" />
     </div>
   );
 }
@@ -315,15 +276,10 @@ export default function RegisterPage() {
     }).catch(() => {});
   }, [user, navigate, setStr, setArr]);
 
-  // Partition fields into sections by fieldKey, preserving sortOrder within each
-  const sorted = [...allFields].sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99));
-  const basicFields    = sorted.filter(f => f.fieldKey && BASIC_INFO_KEYS.includes(f.fieldKey));
-  const locationFields = sorted.filter(f => f.fieldKey && LOCATION_KEYS.includes(f.fieldKey));
-  const aboutFields    = sorted.filter(f => f.fieldKey && ABOUT_KEYS.includes(f.fieldKey));
-  const extraFields    = sorted.filter(f =>
-    !f.isCore ||
-    (f.fieldKey && !BASIC_INFO_KEYS.includes(f.fieldKey) && !LOCATION_KEYS.includes(f.fieldKey) && !ABOUT_KEYS.includes(f.fieldKey))
-  );
+  // All fields sorted by sortOrder — renders in order so dependent fields always follow their triggers
+  const sortedFields = [...allFields].sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99));
+
+  const CORE_KEYS = ['fullName', 'email', 'phone', 'dateOfBirth', 'profession', 'hometown', 'neighborhoodInBengaluru', 'aboutMe', 'interests'];
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -333,7 +289,7 @@ export default function RegisterPage() {
 
     for (const field of allFields) {
       if (!field.required) continue;
-      if (!isFieldVisible(field, strValues, arrValues)) continue; // skip hidden conditional fields
+      if (!isFieldVisible(field, strValues, arrValues)) continue;
       const key = field.fieldKey ?? '';
       const isMulti = field.fieldType === 'Multi Select' || field.fieldType === 'Member Multi Select';
       if (isMulti ? !(arrValues[key] ?? []).length : !(strValues[key] ?? '').trim()) {
@@ -344,7 +300,7 @@ export default function RegisterPage() {
     const customFields: Record<string, string> = {};
     for (const field of allFields) {
       if (field.isCore) continue;
-      if (!isFieldVisible(field, strValues, arrValues)) continue; // skip hidden conditional fields
+      if (!isFieldVisible(field, strValues, arrValues)) continue;
       const key = field.fieldKey ?? '';
       const isMulti = field.fieldType === 'Multi Select' || field.fieldType === 'Member Multi Select';
       const val = isMulti ? (arrValues[key] ?? []).join(', ') : (strValues[key] ?? '');
@@ -461,8 +417,6 @@ export default function RegisterPage() {
     </div>
   );
 
-  const sectionProps = { strValues, arrValues, onStr: setStr, onArr: setArr, members: approvedMembers, isEmailLocked: !!user, phoneError, onPhoneChange: handlePhoneChange };
-
   return (
     <div className="container mx-auto px-4 py-10 max-w-2xl">
       <div className="mb-8">
@@ -473,10 +427,39 @@ export default function RegisterPage() {
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">
-        <SectionCard title="Basic Information" description="Fields marked with * are required." fields={basicFields} {...sectionProps} />
-        <SectionCard title="Location" fields={locationFields} {...sectionProps} />
-        <SectionCard title="About You" fields={aboutFields} {...sectionProps} />
-        {extraFields.length > 0 && <SectionCard title="Additional Information" fields={extraFields} {...sectionProps} />}
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Registration Form</CardTitle>
+            <CardDescription>Fields marked with <span className="text-destructive">*</span> are required.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            {sortedFields.map(field => {
+              if (!isFieldVisible(field, strValues, arrValues)) return null;
+              const key = field.fieldKey ?? field.id;
+              const isConditional = !!(field as any).condition;
+              return (
+                <div
+                  key={field.id}
+                  className={isConditional
+                    ? 'pl-4 border-l-2 border-primary/30 bg-muted/20 rounded-r-lg py-3 pr-3 -ml-1'
+                    : ''}
+                >
+                  <FieldRenderer
+                    field={field}
+                    strValue={strValues[key] ?? ''}
+                    arrValue={arrValues[key] ?? []}
+                    onStr={v => setStr(key, v)}
+                    onArr={v => setArr(key, v)}
+                    members={approvedMembers}
+                    isEmailLocked={!!user}
+                    phoneError={key === 'phone' ? phoneError : ''}
+                    onPhoneChange={key === 'phone' ? handlePhoneChange : undefined}
+                  />
+                </div>
+              );
+            })}
+          </CardContent>
+        </Card>
 
         <Button type="submit" className="w-full" size="lg" disabled={submitting || !!phoneError}>
           {submitting ? 'Submitting…' : submitLabel}
