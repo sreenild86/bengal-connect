@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useAuth } from 'zite-auth-sdk';
 import { getFormById, submitForm, getApprovedMemberNames } from 'zite-endpoints-sdk';
@@ -7,131 +7,210 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
-import { CheckCircle2, Lock, FileX, ClipboardList } from 'lucide-react';
+import { CheckCircle2, Lock, FileX, ClipboardList, Search, ChevronDown, X } from 'lucide-react';
 import { toast } from 'sonner';
 
 type FormData = NonNullable<GetFormByIdOutputType['form']>;
 type FormField = GetFormByIdOutputType['fields'][0];
 
-function FieldInput({
-  field,
-  value,
-  onChange,
-  memberNames,
-}: {
-  field: FormField;
-  value: string;
-  onChange: (v: string) => void;
-  memberNames: string[];
+/* ── Searchable single-select dropdown ── */
+function DropdownSelectField({ field, value, onChange }: { field: FormField; value: string; onChange: (v: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState('');
+  const ref = useRef<HTMLDivElement>(null);
+  const options = (field.options ?? '').split(',').map(o => o.trim()).filter(Boolean);
+  const filtered = options.filter(o => o.toLowerCase().includes(search.toLowerCase()));
+
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, []);
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen(o => !o)}
+        className="w-full flex items-center justify-between px-3 py-2 border border-border rounded-md bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+      >
+        <span className={value ? 'text-foreground' : 'text-muted-foreground'}>
+          {value || (field.placeholder || 'Select an option')}
+        </span>
+        <div className="flex items-center gap-1">
+          {value && (
+            <X size={13} className="text-muted-foreground hover:text-foreground"
+              onClick={e => { e.stopPropagation(); onChange(''); setSearch(''); }} />
+          )}
+          <ChevronDown size={14} className="text-muted-foreground" />
+        </div>
+      </button>
+
+      {open && (
+        <div className="absolute z-50 mt-1 w-full bg-popover border border-border rounded-md shadow-md overflow-hidden">
+          <div className="p-2 border-b border-border">
+            <div className="relative">
+              <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                autoFocus
+                className="pl-7 h-8 text-sm"
+                placeholder="Search options…"
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+              />
+            </div>
+          </div>
+          <div className="max-h-48 overflow-y-auto">
+            {filtered.length === 0
+              ? <p className="text-xs text-muted-foreground text-center py-3">No results</p>
+              : filtered.map(opt => (
+                <button
+                  key={opt} type="button"
+                  onClick={() => { onChange(opt); setOpen(false); setSearch(''); }}
+                  className={`w-full text-left px-3 py-2 text-sm hover:bg-muted transition-colors ${value === opt ? 'bg-primary/10 text-primary font-medium' : ''}`}
+                >
+                  {opt}
+                </button>
+              ))
+            }
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ── Searchable multi-select (checkbox list) ── */
+function MultiSelectField({ field, value, onChange }: { field: FormField; value: string; onChange: (v: string) => void }) {
+  const [search, setSearch] = useState('');
+  const options = (field.options ?? '').split(',').map(o => o.trim()).filter(Boolean);
+  const filtered = options.filter(o => o.toLowerCase().includes(search.toLowerCase()));
+  const selected = value ? value.split(',').map(v => v.trim()).filter(Boolean) : [];
+  const toggle = (opt: string) => {
+    const next = selected.includes(opt) ? selected.filter(s => s !== opt) : [...selected, opt];
+    onChange(next.join(', '));
+  };
+  return (
+    <div className="border border-border rounded-md overflow-hidden">
+      <div className="p-2 border-b border-border bg-muted/30">
+        <div className="relative">
+          <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+          <Input className="pl-7 h-8 text-sm bg-background" placeholder="Search options…"
+            value={search} onChange={e => setSearch(e.target.value)} />
+        </div>
+      </div>
+      <div className="max-h-48 overflow-y-auto p-2 space-y-1">
+        {filtered.length === 0
+          ? <p className="text-xs text-muted-foreground text-center py-2">No results</p>
+          : filtered.map(opt => (
+            <label key={opt} className="flex items-center gap-2 cursor-pointer p-1.5 rounded hover:bg-muted">
+              <Checkbox checked={selected.includes(opt)} onCheckedChange={() => toggle(opt)} />
+              <span className="text-sm">{opt}</span>
+            </label>
+          ))
+        }
+      </div>
+      {selected.length > 0 && (
+        <div className="px-3 py-2 border-t border-border bg-muted/20 flex flex-wrap gap-1">
+          {selected.map(s => (
+            <span key={s} className="inline-flex items-center gap-1 text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full">
+              {s}
+              <X size={11} className="cursor-pointer" onClick={() => toggle(s)} />
+            </span>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ── Searchable member multi-select ── */
+function MemberMultiSelectField({ value, onChange, memberNames }: { value: string; onChange: (v: string) => void; memberNames: string[] }) {
+  const [search, setSearch] = useState('');
+  const filtered = memberNames.filter(n => n.toLowerCase().includes(search.toLowerCase()));
+  const selected = value ? value.split(',').map(v => v.trim()).filter(Boolean) : [];
+  const toggle = (name: string) => {
+    const next = selected.includes(name) ? selected.filter(s => s !== name) : [...selected, name];
+    onChange(next.join(', '));
+  };
+  return (
+    <div className="border border-border rounded-md overflow-hidden">
+      <div className="p-2 border-b border-border bg-muted/30">
+        <div className="relative">
+          <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+          <Input className="pl-7 h-8 text-sm bg-background" placeholder="Search members…"
+            value={search} onChange={e => setSearch(e.target.value)} />
+        </div>
+      </div>
+      <div className="max-h-48 overflow-y-auto p-2 space-y-1">
+        {memberNames.length === 0
+          ? <p className="text-xs text-muted-foreground text-center py-2">Loading members…</p>
+          : filtered.length === 0
+            ? <p className="text-xs text-muted-foreground text-center py-2">No members found</p>
+            : filtered.map(name => (
+              <label key={name} className="flex items-center gap-2 cursor-pointer p-1.5 rounded hover:bg-muted">
+                <Checkbox checked={selected.includes(name)} onCheckedChange={() => toggle(name)} />
+                <span className="text-sm">{name}</span>
+              </label>
+            ))
+        }
+      </div>
+      {selected.length > 0 && (
+        <div className="px-3 py-2 border-t border-border bg-muted/20 flex flex-wrap gap-1">
+          {selected.map(s => (
+            <span key={s} className="inline-flex items-center gap-1 text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full">
+              {s}
+              <X size={11} className="cursor-pointer" onClick={() => toggle(s)} />
+            </span>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ── Generic field renderer ── */
+function FieldInput({ field, value, onChange, memberNames }: {
+  field: FormField; value: string; onChange: (v: string) => void; memberNames: string[];
 }) {
-  const commonClass = 'w-full';
-
   if (field.fieldType === 'Long Text') {
-    return (
-      <Textarea
-        className={commonClass}
-        placeholder={field.placeholder ?? ''}
-        value={value}
-        onChange={e => onChange(e.target.value)}
-        rows={4}
-        required={field.required}
-      />
-    );
+    return <Textarea placeholder={field.placeholder ?? ''} value={value} onChange={e => onChange(e.target.value)} rows={4} required={field.required} />;
   }
-
   if (field.fieldType === 'Dropdown Select') {
-    const options = (field.options ?? '').split(',').map(o => o.trim()).filter(Boolean);
-    return (
-      <Select value={value} onValueChange={onChange}>
-        <SelectTrigger className={commonClass}>
-          <SelectValue placeholder={field.placeholder || 'Select an option'} />
-        </SelectTrigger>
-        <SelectContent>
-          {options.map(opt => <SelectItem key={opt} value={opt}>{opt}</SelectItem>)}
-        </SelectContent>
-      </Select>
-    );
+    return <DropdownSelectField field={field} value={value} onChange={onChange} />;
   }
-
+  if (field.fieldType === 'Multi Select') {
+    return <MultiSelectField field={field} value={value} onChange={onChange} />;
+  }
   if (field.fieldType === 'Radio Select') {
     const options = (field.options ?? '').split(',').map(o => o.trim()).filter(Boolean);
     return (
       <div className="flex flex-col gap-2">
         {options.map(opt => (
           <label key={opt} className="flex items-center gap-2 cursor-pointer">
-            <input
-              type="radio"
-              name={field.fieldKey}
-              value={opt}
-              checked={value === opt}
-              onChange={() => onChange(opt)}
-              className="accent-primary"
-            />
+            <input type="radio" name={field.fieldKey} value={opt} checked={value === opt} onChange={() => onChange(opt)} className="accent-primary" />
             <span className="text-sm">{opt}</span>
           </label>
         ))}
       </div>
     );
   }
-
-  if (field.fieldType === 'Multi Select') {
-    const options = (field.options ?? '').split(',').map(o => o.trim()).filter(Boolean);
-    const selected = value ? value.split(',').map(v => v.trim()) : [];
-    const toggle = (opt: string) => {
-      const next = selected.includes(opt) ? selected.filter(s => s !== opt) : [...selected, opt];
-      onChange(next.join(', '));
-    };
-    return (
-      <div className="flex flex-col gap-2">
-        {options.map(opt => (
-          <label key={opt} className="flex items-center gap-2 cursor-pointer">
-            <Checkbox checked={selected.includes(opt)} onCheckedChange={() => toggle(opt)} />
-            <span className="text-sm">{opt}</span>
-          </label>
-        ))}
-      </div>
-    );
-  }
-
   if (field.fieldType === 'Member Multi Select') {
-    const selected = value ? value.split(',').map(v => v.trim()) : [];
-    const toggle = (name: string) => {
-      const next = selected.includes(name) ? selected.filter(s => s !== name) : [...selected, name];
-      onChange(next.join(', '));
-    };
-    return (
-      <div className="max-h-48 overflow-y-auto border rounded-lg p-2 space-y-1">
-        {memberNames.length === 0 && <p className="text-xs text-muted-foreground p-2">Loading members…</p>}
-        {memberNames.map(name => (
-          <label key={name} className="flex items-center gap-2 cursor-pointer p-1 rounded hover:bg-muted">
-            <Checkbox checked={selected.includes(name)} onCheckedChange={() => toggle(name)} />
-            <span className="text-sm">{name}</span>
-          </label>
-        ))}
-      </div>
-    );
+    return <MemberMultiSelectField value={value} onChange={onChange} memberNames={memberNames} />;
   }
-
-  const inputType: Record<string, string> = {
-    Email: 'email', Phone: 'tel', Date: 'date', Number: 'number',
-  };
-
+  const inputType: Record<string, string> = { Email: 'email', Phone: 'tel', Date: 'date', Number: 'number' };
   return (
-    <Input
-      className={commonClass}
-      type={inputType[field.fieldType] ?? 'text'}
-      placeholder={field.placeholder ?? ''}
-      value={value}
-      onChange={e => onChange(e.target.value)}
-      required={field.required}
-    />
+    <Input type={inputType[field.fieldType] ?? 'text'} placeholder={field.placeholder ?? ''} value={value}
+      onChange={e => onChange(e.target.value)} required={field.required} />
   );
 }
 
+/* ── Main page ── */
 export default function FormPage() {
   const { formId } = useParams<{ formId: string }>();
   const { user, isLoading: authLoading, loginWithRedirect } = useAuth();
@@ -147,15 +226,11 @@ export default function FormPage() {
   useEffect(() => {
     if (!formId) return;
     getFormById({ formId })
-      .then(res => {
-        setForm(res.form);
-        setFields(res.fields);
-      })
+      .then(res => { setForm(res.form); setFields(res.fields); })
       .catch(() => toast.error('Failed to load form'))
       .finally(() => setLoading(false));
   }, [formId]);
 
-  // Load member names if needed
   useEffect(() => {
     if (fields.some(f => f.fieldType === 'Member Multi Select')) {
       getApprovedMemberNames({})
@@ -167,22 +242,15 @@ export default function FormPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formId) return;
-
-    // Validate required fields
     for (const field of fields) {
       if (field.required && !values[field.fieldKey]?.trim()) {
         toast.error(`"${field.fieldLabel}" is required`);
         return;
       }
     }
-
     setSubmitting(true);
     try {
-      await submitForm({
-        formId,
-        responses: values,
-        submitterEmail: user?.email,
-      });
+      await submitForm({ formId, responses: values, submitterEmail: user?.email });
       setSubmitted(true);
     } catch (e: unknown) {
       toast.error(e instanceof Error ? e.message : 'Submission failed. Please try again.');
@@ -191,7 +259,6 @@ export default function FormPage() {
     }
   };
 
-  // Loading state
   if (authLoading || loading) {
     return (
       <div className="min-h-[80vh] flex items-center justify-center">
@@ -206,7 +273,6 @@ export default function FormPage() {
     );
   }
 
-  // Form not found
   if (!form) {
     return (
       <div className="min-h-[80vh] flex items-center justify-center">
@@ -219,7 +285,6 @@ export default function FormPage() {
     );
   }
 
-  // Draft — not available
   if (form.visibility === 'Draft') {
     return (
       <div className="min-h-[80vh] flex items-center justify-center">
@@ -232,7 +297,6 @@ export default function FormPage() {
     );
   }
 
-  // Members Only — require login
   if (form.visibility === 'Members Only' && !user) {
     return (
       <div className="min-h-[80vh] flex items-center justify-center">
@@ -240,15 +304,12 @@ export default function FormPage() {
           <Lock size={48} className="mx-auto text-muted-foreground/40" />
           <h2 className="text-xl font-semibold">Members Only</h2>
           <p className="text-muted-foreground">You need to sign in to access this form.</p>
-          <Button onClick={() => loginWithRedirect({ redirectUrl: window.location.href })}>
-            Sign In to Continue
-          </Button>
+          <Button onClick={() => loginWithRedirect({ redirectUrl: window.location.href })}>Sign In to Continue</Button>
         </div>
       </div>
     );
   }
 
-  // Success state
   if (submitted) {
     return (
       <div className="min-h-[80vh] flex items-center justify-center">
@@ -273,9 +334,7 @@ export default function FormPage() {
               </Badge>
             )}
           </div>
-          {form.description && (
-            <p className="text-muted-foreground">{form.description}</p>
-          )}
+          {form.description && <p className="text-muted-foreground">{form.description}</p>}
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-5">
