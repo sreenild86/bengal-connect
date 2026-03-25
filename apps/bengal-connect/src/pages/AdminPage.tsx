@@ -35,8 +35,8 @@ const TAB_OPTIONS = [
   { value: 'events', label: '📅 Events' },
   { value: 'announcements', label: '📣 Announcements' },
   { value: 'media', label: '🎞 Media' },
-  { value: 'members', label: '👥 Members' },
-  { value: 'event-registrations', label: '🎟 Registrations' },
+  { value: 'members', label: '👥 Registered as Members' },
+  { value: 'event-registrations', label: '🎟 Event Registrations' },
   { value: 'formbuilder', label: '📋 Form Builder' },
   { value: 'backgrounds', label: '🖼️ Backgrounds' },
 ];
