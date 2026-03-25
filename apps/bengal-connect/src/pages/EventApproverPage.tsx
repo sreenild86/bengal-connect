@@ -3,20 +3,22 @@ import { useAuth } from 'zite-auth-sdk';
 import {
   eraGetEventRegistrations, eraUpdateRegistrationStatus,
   eraDeleteEventParticipant, eraExportEventRegistrations,
+  eraCheckInParticipant,
 } from 'zite-endpoints-sdk';
-import type { EraGetEventRegistrationsOutputType } from 'zite-endpoints-sdk';
+import type { EraGetEventRegistrationsOutputType, EraCheckInParticipantOutputType } from 'zite-endpoints-sdk';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { toast } from 'sonner';
-import { CalendarDays, CheckCircle2, XCircle, Trash2, Download, Search, Users, Settings, Image, ExternalLink } from 'lucide-react';
+import { CalendarDays, CheckCircle2, XCircle, Trash2, Download, Search, Users, Settings, Image, ExternalLink, ScanLine, ClipboardList, AlertTriangle, RotateCcw } from 'lucide-react';
 
 type Reg = EraGetEventRegistrationsOutputType['registrations'][0];
 type Evt = EraGetEventRegistrationsOutputType['events'][0];
 
 export default function EventApproverPage() {
   const { user, isLoading, loginWithRedirect } = useAuth();
+  const [activeTab, setActiveTab] = useState<'registrations' | 'checkin'>('registrations');
 
   useEffect(() => {
     if (!isLoading && !user) loginWithRedirect({ redirectUrl: window.location.href });
@@ -34,11 +36,247 @@ export default function EventApproverPage() {
         <h1 className="text-2xl font-bold text-foreground">Event Registration Management</h1>
         <p className="text-muted-foreground text-sm mt-1">Review, approve, and manage event registrations</p>
       </div>
-      <RegistrationManager isAdmin={isAdmin} />
+
+      {/* Tabs */}
+      <div className="flex gap-1 mb-6 border-b border-border">
+        <TabButton active={activeTab === 'registrations'} onClick={() => setActiveTab('registrations')} icon={<ClipboardList size={15} />} label="Registrations" />
+        <TabButton active={activeTab === 'checkin'} onClick={() => setActiveTab('checkin')} icon={<ScanLine size={15} />} label="QR Check-in" />
+      </div>
+
+      {activeTab === 'registrations' && <RegistrationManager isAdmin={isAdmin} />}
+      {activeTab === 'checkin' && <CheckInScanner />}
     </div>
   );
 }
 
+function TabButton({ active, onClick, icon, label }: { active: boolean; onClick: () => void; icon: React.ReactNode; label: string }) {
+  return (
+    <button
+      onClick={onClick}
+      className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors -mb-px ${
+        active
+          ? 'border-primary text-primary'
+          : 'border-transparent text-muted-foreground hover:text-foreground hover:border-border'
+      }`}
+    >
+      {icon} {label}
+    </button>
+  );
+}
+
+// ── Check-In Scanner Tab ──────────────────────────────────────────
+function CheckInScanner() {
+  const [scanning, setScanning] = useState(false);
+  const [processing, setProcessing] = useState(false);
+  const [scanKey, setScanKey] = useState(0);
+  const [result, setResult] = useState<EraCheckInParticipantOutputType['registration'] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [checkedInLog, setCheckedInLog] = useState<Array<{ name: string; entryPassId: string; event: string; time: string; alreadyCheckedIn: boolean }>>([]);
+
+  const parseQrData = (raw: string): { entryPassId: string } | null => {
+    // QR format: "Name: ...\nPhone: ...\nEvent: ...\nFood: ...\nPeople: ...\nEntry Pass: EVT-XXXX"
+    const lines = raw.split('\n');
+    for (const line of lines) {
+      const match = line.match(/Entry Pass:\s*(.+)/i);
+      if (match) return { entryPassId: match[1].trim() };
+    }
+    // If the whole string looks like an entry pass ID
+    if (raw.startsWith('EVT-')) return { entryPassId: raw.trim() };
+    return null;
+  };
+
+  const handleScan = async (value: string) => {
+    setProcessing(true);
+    setError(null);
+    setResult(null);
+
+    const parsed = parseQrData(value);
+    if (!parsed) {
+      setError('Invalid QR code. Could not find an Entry Pass ID.');
+      setProcessing(false);
+      return;
+    }
+
+    try {
+      const res = await eraCheckInParticipant({ entryPassId: parsed.entryPassId });
+      setResult(res.registration);
+      setCheckedInLog(prev => [{
+        name: res.registration.fullName,
+        entryPassId: res.registration.entryPassId,
+        event: res.registration.eventTitle,
+        time: new Date().toLocaleTimeString(),
+        alreadyCheckedIn: res.registration.alreadyCheckedIn,
+      }, ...prev]);
+    } catch (e: any) {
+      setError(e.message || 'Check-in failed');
+    } finally {
+      setProcessing(false);
+      setScanning(false);
+    }
+  };
+
+  const resetScanner = () => {
+    setResult(null);
+    setError(null);
+    setScanning(true);
+    setScanKey(k => k + 1);
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Scanner area */}
+      <div className="grid md:grid-cols-2 gap-6">
+        <div className="space-y-4">
+          <div className="rounded-xl border border-border bg-card p-5">
+            <h3 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
+              <ScanLine size={16} className="text-primary" /> Scan QR Code
+            </h3>
+
+            {!scanning && !result && !error && (
+              <div className="flex flex-col items-center py-10 gap-4">
+                <div className="w-20 h-20 rounded-2xl bg-primary/10 flex items-center justify-center">
+                  <ScanLine size={36} className="text-primary" />
+                </div>
+                <p className="text-sm text-muted-foreground text-center max-w-xs">
+                  Scan the member's event QR code to check them in
+                </p>
+                <Button onClick={() => { setScanning(true); setScanKey(k => k + 1); }} className="gap-2">
+                  <ScanLine size={15} /> Start Scanning
+                </Button>
+              </div>
+            )}
+
+            {scanning && !processing && (
+              <div className="space-y-3">
+                <div className="relative rounded-lg overflow-hidden border border-border">
+                  <ScannerLoader scanKey={scanKey} onScan={handleScan} />
+                  {/* Scanner overlay frame */}
+                  <div className="absolute inset-0 pointer-events-none">
+                    <div className="absolute inset-8 border-2 border-primary/50 rounded-xl" />
+                    <div className="absolute top-8 left-8 w-6 h-6 border-t-3 border-l-3 border-primary rounded-tl-lg" />
+                    <div className="absolute top-8 right-8 w-6 h-6 border-t-3 border-r-3 border-primary rounded-tr-lg" />
+                    <div className="absolute bottom-8 left-8 w-6 h-6 border-b-3 border-l-3 border-primary rounded-bl-lg" />
+                    <div className="absolute bottom-8 right-8 w-6 h-6 border-b-3 border-r-3 border-primary rounded-br-lg" />
+                  </div>
+                </div>
+                <p className="text-xs text-muted-foreground text-center">Point camera at the member's event QR code</p>
+                <Button variant="outline" size="sm" className="w-full" onClick={() => setScanning(false)}>Cancel</Button>
+              </div>
+            )}
+
+            {processing && (
+              <div className="flex flex-col items-center py-10 gap-3">
+                <div className="w-12 h-12 rounded-full border-4 border-primary/30 border-t-primary animate-spin" />
+                <p className="text-sm text-muted-foreground">Checking in…</p>
+              </div>
+            )}
+
+            {/* Success Result */}
+            {result && !error && (
+              <div className={`rounded-xl border-2 p-5 space-y-3 ${result.alreadyCheckedIn ? 'border-amber-300 bg-amber-50' : 'border-green-300 bg-green-50'}`}>
+                <div className="flex items-center gap-2">
+                  {result.alreadyCheckedIn ? (
+                    <AlertTriangle size={20} className="text-amber-600" />
+                  ) : (
+                    <CheckCircle2 size={20} className="text-green-600" />
+                  )}
+                  <span className="font-bold text-sm">
+                    {result.alreadyCheckedIn ? 'Already Checked In' : 'Checked In Successfully!'}
+                  </span>
+                </div>
+                <div className="space-y-1.5 text-sm">
+                  <InfoRow label="Name" value={result.fullName} />
+                  <InfoRow label="Event" value={result.eventTitle} />
+                  <InfoRow label="Phone" value={result.phone || '—'} />
+                  <InfoRow label="Food" value={result.foodPreference ? `${result.foodPreference === 'Veg' ? '🥬' : '🍖'} ${result.foodPreference}` : '—'} />
+                  <InfoRow label="People" value={String(result.numberOfPeople)} />
+                  <InfoRow label="Entry Pass" value={result.entryPassId} />
+                </div>
+                <Button onClick={resetScanner} className="w-full gap-2 mt-2">
+                  <RotateCcw size={14} /> Scan Next
+                </Button>
+              </div>
+            )}
+
+            {/* Error */}
+            {error && (
+              <div className="rounded-xl border-2 border-destructive/30 bg-destructive/5 p-5 space-y-3">
+                <div className="flex items-center gap-2">
+                  <XCircle size={20} className="text-destructive" />
+                  <span className="font-bold text-sm text-destructive">Check-in Failed</span>
+                </div>
+                <p className="text-sm text-muted-foreground">{error}</p>
+                <Button onClick={resetScanner} variant="outline" className="w-full gap-2">
+                  <RotateCcw size={14} /> Try Again
+                </Button>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Check-in Log */}
+        <div className="rounded-xl border border-border bg-card p-5">
+          <h3 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
+            <CheckCircle2 size={16} className="text-primary" /> Check-in Log
+            {checkedInLog.length > 0 && (
+              <span className="ml-auto text-xs font-normal bg-primary/10 text-primary px-2 py-0.5 rounded-full">
+                {checkedInLog.filter(l => !l.alreadyCheckedIn).length} checked in
+              </span>
+            )}
+          </h3>
+          {checkedInLog.length === 0 ? (
+            <div className="text-center py-12 text-muted-foreground">
+              <Users size={32} className="mx-auto mb-2 opacity-30" />
+              <p className="text-sm">No check-ins yet this session.</p>
+              <p className="text-xs mt-1">Scanned members will appear here.</p>
+            </div>
+          ) : (
+            <div className="space-y-2 max-h-[400px] overflow-y-auto">
+              {checkedInLog.map((entry, i) => (
+                <div key={i} className={`rounded-lg border p-3 text-sm ${entry.alreadyCheckedIn ? 'border-amber-200 bg-amber-50/50' : 'border-green-200 bg-green-50/50'}`}>
+                  <div className="flex items-center justify-between">
+                    <span className="font-medium text-foreground">{entry.name}</span>
+                    <span className="text-xs text-muted-foreground">{entry.time}</span>
+                  </div>
+                  <div className="flex items-center gap-2 mt-0.5">
+                    <span className="text-xs text-muted-foreground">{entry.event}</span>
+                    <span className="text-xs font-mono text-muted-foreground">· {entry.entryPassId}</span>
+                  </div>
+                  {entry.alreadyCheckedIn && (
+                    <span className="text-xs text-amber-600 font-medium mt-1 block">⚠ Was already checked in</span>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Lazy-load the scanner to avoid loading webcam/barcode-detector on the registrations tab
+function ScannerLoader({ scanKey, onScan }: { scanKey: number; onScan: (value: string, format: string) => void }) {
+  const [Scanner, setScanner] = useState<React.ComponentType<{ onScan: (v: string, f: string) => void; confirmations?: number }> | null>(null);
+
+  useEffect(() => {
+    import('@/components/BarcodeScanner').then(m => setScanner(() => m.default));
+  }, []);
+
+  if (!Scanner) return <div className="aspect-video bg-muted animate-pulse rounded-lg" />;
+  return <Scanner key={scanKey} onScan={onScan} confirmations={2} />;
+}
+
+function InfoRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex justify-between">
+      <span className="text-muted-foreground">{label}</span>
+      <span className="font-medium text-foreground">{value}</span>
+    </div>
+  );
+}
+
+// ── Registration Manager Tab ──────────────────────────────────────
 function RegistrationManager({ isAdmin }: { isAdmin: boolean }) {
   const [events, setEvents] = useState<Evt[]>([]);
   const [registrations, setRegistrations] = useState<Reg[]>([]);
@@ -63,7 +301,6 @@ function RegistrationManager({ isAdmin }: { isAdmin: boolean }) {
         if (res.events.length > 0) {
           const lastEvent = res.events[res.events.length - 1];
           setSelectedEventId(lastEvent.id);
-          // Re-fetch filtered for that event
           const filtered = await eraGetEventRegistrations({ eventId: lastEvent.id });
           setRegistrations(filtered.registrations);
         }
@@ -116,14 +353,16 @@ function RegistrationManager({ isAdmin }: { isAdmin: boolean }) {
 
   const pendingCount = registrations.filter(r => r.status === 'Pending').length;
   const approvedCount = registrations.filter(r => r.status === 'Approved').length;
+  const checkedInCount = registrations.filter(r => r.status === 'Checked In').length;
 
   return (
     <>
       {/* Stats */}
-      <div className="grid grid-cols-3 gap-3 mb-5">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
         <StatCard icon={<Users size={16} className="text-primary" />} label="Total" value={registrations.length} />
         <StatCard icon={<CheckCircle2 size={16} className="text-green-600" />} label="Approved" value={approvedCount} />
         <StatCard icon={<CalendarDays size={16} className="text-amber-600" />} label="Pending" value={pendingCount} />
+        <StatCard icon={<ScanLine size={16} className="text-emerald-600" />} label="Checked In" value={checkedInCount} />
       </div>
 
       {/* Toolbar */}
@@ -252,6 +491,7 @@ function StatusBadge({ status }: { status: string }) {
   const c: Record<string, string> = {
     'Pending': 'bg-amber-100 text-amber-700', 'Approved': 'bg-green-100 text-green-700',
     'Rejected': 'bg-red-100 text-red-600', 'Confirmed': 'bg-blue-100 text-blue-700',
+    'Checked In': 'bg-emerald-100 text-emerald-700',
   };
   return <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${c[status] ?? 'bg-muted text-muted-foreground'}`}>{status}</span>;
 }

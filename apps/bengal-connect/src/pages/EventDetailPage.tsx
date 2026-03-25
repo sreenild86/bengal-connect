@@ -188,6 +188,7 @@ function MyRegistrationCard({ reg, onShowQr }: { reg: MyReg; onShowQr: () => voi
     Approved: { bg: 'bg-green-50 border-green-200', icon: <CheckCircle2 size={16} className="text-green-600" />, text: 'Your registration has been approved!' },
     Pending: { bg: 'bg-amber-50 border-amber-200', icon: <Clock size={16} className="text-amber-600" />, text: 'Your registration is pending approval.' },
     Rejected: { bg: 'bg-red-50 border-red-200', icon: <XCircle size={16} className="text-red-500" />, text: 'Your registration was rejected.' },
+    'Checked In': { bg: 'bg-emerald-50 border-emerald-200', icon: <CheckCircle2 size={16} className="text-emerald-600" />, text: 'You have been checked in! Enjoy the event! 🎉' },
   };
   const cfg = statusConfig[reg.status] ?? statusConfig['Pending'];
 
@@ -195,7 +196,7 @@ function MyRegistrationCard({ reg, onShowQr }: { reg: MyReg; onShowQr: () => voi
     <div className={`rounded-xl border p-4 ${cfg.bg}`}>
       <div className="flex items-center gap-2 mb-2">{cfg.icon}<span className="font-semibold text-sm">{cfg.text}</span></div>
       {reg.entryPassId && <p className="text-xs text-muted-foreground font-mono">Entry Pass: {reg.entryPassId}</p>}
-      {reg.status === 'Approved' && (
+      {(reg.status === 'Approved' || reg.status === 'Checked In') && (
         <Button variant="outline" size="sm" className="mt-3 gap-1.5 text-xs" onClick={onShowQr}>
           <QrCode size={13} /> View Event Pass QR
         </Button>
