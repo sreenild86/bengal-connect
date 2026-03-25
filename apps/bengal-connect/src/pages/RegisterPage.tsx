@@ -85,7 +85,7 @@ export default function RegisterPage() {
               <img
                 src="https://uploads.zite.com/orgid-525266/zite-uploads/7leyc5rnts/ooRDwAutxrkpdpQEqNJF117p7PFlcawV_WA_Logo.jpeg"
                 alt="Join Bongo Buddies Group"
-                className="h-11 w-11 rounded-full object-cover"
+                className="h-11 w-11 object-cover"
               />
               Join our Bongo Buddies Whatsapp Group!
             </Link>
