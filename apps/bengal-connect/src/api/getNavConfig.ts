@@ -15,7 +15,7 @@ export default createEndpoint({
     const { records: configs } = await PageConfigs.findAll({ filters: { active: true }, limit: 500 });
 
     // Non-logged-in user: show only Public pages, hide non-public built-in pages that have a config
-    if (!context.user) {
+    if (!context?.user) {
       const hiddenSlugs: string[] = [];
       const customPages: Array<{ slug: string; pageName: string; icon?: string }> = [];
       for (const config of configs) {
@@ -31,8 +31,8 @@ export default createEndpoint({
     }
 
     // Logged-in user
-    const member = await Members.findOne({ filters: { email: context.user.email } });
-    const userRoles = [context.user.role ?? 'Member', 'Public']; // Public is always accessible to logged-in users too
+    const member = await Members.findOne({ filters: { email: context!.user.email } });
+    const userRoles = [context!.user.role ?? 'Member', 'Public']; // Public is always accessible to logged-in users too
     if (member?.customRole) userRoles.push(member.customRole);
 
     const hiddenSlugs: string[] = [];
@@ -40,7 +40,7 @@ export default createEndpoint({
 
     for (const config of configs) {
       const allowedRoles = parseRoles(config.allowedRoles);
-      const hasAccess = context.user.role === 'Admin' || allowedRoles.length === 0 || allowedRoles.some(r => userRoles.includes(r));
+      const hasAccess = context!.user.role === 'Admin' || allowedRoles.length === 0 || allowedRoles.some(r => userRoles.includes(r));
 
       if (config.isCustomPage) {
         if (hasAccess && config.slug) customPages.push({ slug: config.slug, pageName: config.pageName ?? '', icon: config.icon, sortOrder: config.sortOrder });
