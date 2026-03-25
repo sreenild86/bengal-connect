@@ -97,30 +97,6 @@ export default function HomePage() {
         )}
       </section>
 
-      {/* Gallery Strip */}
-      {heroSlides.length > 0 && (
-        <section className="py-10 bg-muted/30">
-          <div className="container mx-auto px-4 max-w-5xl">
-            <h2 className="text-xl font-bold text-center mb-6">🎨 A Slice of Bengal</h2>
-            <div className={`grid gap-2 ${heroSlides.length >= 5 ? 'grid-cols-5' : `grid-cols-${heroSlides.length}`}`}>
-              {heroSlides.map((img, i) => (
-                <button key={img.id} onClick={() => setSlide(i)} className="relative group overflow-hidden rounded-xl aspect-square shadow focus:outline-none">
-                  <img
-                    src={img.imageUrl}
-                    alt={img.label}
-                    className={`w-full h-full object-cover transition-transform duration-500 group-hover:scale-110 ${i === slide ? 'ring-2 ring-amber-400' : ''}`}
-                    onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-2">
-                    <span className="text-white text-xs font-semibold">{img.label}</span>
-                  </div>
-                </button>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
-
       {/* Announcements */}
       <section className="container mx-auto px-4 py-12 max-w-5xl">
         <div className="flex items-center justify-between mb-6">
