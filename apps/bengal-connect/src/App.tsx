@@ -252,7 +252,8 @@ function AppContent() {
             <Route path="/pages/:slug" element={<CustomPageView />} />
           </Routes>
         </main>
-        <footer className="border-t border-border py-6 text-center text-sm text-muted-foreground">
+        {/* Hide footer on full-height pages (member directory, custom pages) so it doesn't sit above the mobile keyboard */}
+        {!location.pathname.startsWith('/members') && !location.pathname.startsWith('/pages/') && <footer className="border-t border-border py-6 text-center text-sm text-muted-foreground">
           <p>© {new Date().getFullYear()} BBB Community · Built with ❤️ for the culture</p>
           <div className="flex sm:flex-row justify-center items-center">
             <Link to="https://www.instagram.com/bongo_buddies_in_bengaluru?igsh=MXF2YnhrdjNxMng0Mg==" className="font-bold flex items-center gap-1">
@@ -263,7 +264,7 @@ function AppContent() {
               />
             </Link>
           </div>
-        </footer>
+        </footer>}
         <Toaster />
       </div>
     </NavConfigContext.Provider>
