@@ -34,12 +34,12 @@ export default createEndpoint({
     if (input.sportId) filters.sport = input.sportId;
     if (input.year) filters.year = input.year;
     if (input.month) filters.month = input.month;
-    // Public view: only non-draft tournaments unless includeAll
     if (!input.includeAll) filters.status = { not: 'Draft' };
 
     const [{ records }, { records: sports }, { records: teams }, { records: fixtures }, { records: participants }] = await Promise.all([
       Tournaments.findAll({ filters, limit: 500 }),
-      Sports.findAll({ limit: 100 }),
+      Sports.findAll({ limit: 100, fields: ['sportName', 'emoji'] }),
+      // Only fetch the tournament link field for counting — not full records
       TournamentTeams.findAll({ limit: 2000, fields: ['tournament'] }),
       TournamentFixtures.findAll({ limit: 2000, fields: ['tournament'] }),
       TournamentParticipants.findAll({ limit: 2000, fields: ['tournament'] }),

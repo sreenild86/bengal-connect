@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from 'zite-auth-sdk';
-import { getTournaments, getSports } from 'zite-endpoints-sdk';
+import { getSports } from 'zite-endpoints-sdk';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Trophy, Settings, Medal, BookOpen, CheckCircle2, BarChart3 } from 'lucide-react';
+import { Settings, Medal, BookOpen, BarChart3, Trophy } from 'lucide-react';
 import SportsManagerPanel from '@/components/sports/SportsManagerPanel';
 import TournamentsManagerPanel from '@/components/sports/TournamentsManagerPanel';
 import SportsRulesPanel from '@/components/sports/SportsRulesPanel';
@@ -24,7 +24,7 @@ const TABS: { id: TabId; label: string; icon: React.ReactNode; adminOnly?: boole
 export default function SportsOrganiserPage() {
   const { user, isLoading, loginWithRedirect } = useAuth();
   const [activeTab, setActiveTab] = useState<TabId>('tournaments');
-  const [stats, setStats] = useState({ totalTournaments: 0, activeTournaments: 0, totalSports: 0 });
+  const [stats, setStats] = useState({ totalSports: 0 });
 
   useEffect(() => {
     if (!isLoading && !user) loginWithRedirect({ redirectUrl: window.location.href });
@@ -32,12 +32,9 @@ export default function SportsOrganiserPage() {
 
   useEffect(() => {
     if (!user) return;
-    Promise.all([
-      getTournaments({ includeAll: true }),
-      getSports({}),
-    ]).then(([t, s]) => {
-      const active = t.tournaments.filter(x => x.status === 'Registration Open' || x.status === 'In Progress').length;
-      setStats({ totalTournaments: t.tournaments.length, activeTournaments: active, totalSports: s.sports.length });
+    // Only fetch lightweight sports count; tournament list is loaded by the TournamentsManagerPanel
+    getSports({}).then(s => {
+      setStats(prev => ({ ...prev, totalSports: s.sports.length }));
     }).catch(() => {});
   }, [user]);
 
@@ -62,10 +59,8 @@ export default function SportsOrganiserPage() {
       </div>
 
       {/* Quick Stats */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-6">
-        <StatCard icon={<Trophy size={18} className="text-primary" />} label="Tournaments" value={stats.totalTournaments} bg="bg-primary/10" />
-        <StatCard icon={<CheckCircle2 size={18} className="text-green-600" />} label="Active" value={stats.activeTournaments} bg="bg-green-100" />
-        <StatCard icon={<Medal size={18} className="text-accent-foreground" />} label="Sports" value={stats.totalSports} bg="bg-accent/20" />
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
+        <StatCard icon={<Medal size={18} className="text-primary" />} label="Sports" value={stats.totalSports} bg="bg-primary/10" />
       </div>
 
       {/* Tab Selector Dropdown */}
