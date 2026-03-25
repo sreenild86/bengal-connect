@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from 'zite-auth-sdk';
 import { getFormFields, registerMember } from 'zite-endpoints-sdk';
 import type { GetFormFieldsOutputType } from 'zite-endpoints-sdk';
 import { Button } from '@/components/ui/button';
@@ -10,7 +11,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { CheckCircle2, Users } from 'lucide-react';
+import { CheckCircle2, Users, UserCheck } from 'lucide-react';
 import { toast } from 'sonner';
 
 type FormField = GetFormFieldsOutputType['fields'][0];
@@ -19,12 +20,19 @@ type FormField = GetFormFieldsOutputType['fields'][0];
 const CORE_KEYS = new Set(['fullName', 'email', 'phone', 'dateOfBirth', 'hometown', 'neighborhoodInBengaluru', 'profession', 'aboutMe', 'interests']);
 
 export default function RegisterPage() {
+  const { user, isLoading: authLoading } = useAuth();
+  const navigate = useNavigate();
   const [fields, setFields] = useState<FormField[]>([]);
   const [loadingFields, setLoadingFields] = useState(true);
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [values, setValues] = useState<Record<string, string>>({});
   const [multiValues, setMultiValues] = useState<Record<string, string[]>>({});
+
+  // Redirect signed-in users to their profile instead
+  useEffect(() => {
+    if (!authLoading && user) navigate('/profile', { replace: true });
+  }, [authLoading, user, navigate]);
 
   useEffect(() => {
     getFormFields({ formType: 'Member Registration' })
@@ -71,6 +79,21 @@ export default function RegisterPage() {
       toast.error(err instanceof Error ? err.message : 'Registration failed. Please try again.');
     } finally { setLoading(false); }
   };
+
+  // While checking auth or if user is signed in, show a redirect screen
+  if (authLoading || user) {
+    return (
+      <div className="min-h-[70vh] flex items-center justify-center px-4">
+        <div className="text-center max-w-sm space-y-4">
+          <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary/10 mb-2">
+            <UserCheck size={28} className="text-primary" />
+          </div>
+          <h2 className="text-xl font-semibold">Already signed in</h2>
+          <p className="text-muted-foreground text-sm">Redirecting you to your profile…</p>
+        </div>
+      </div>
+    );
+  }
 
   if (submitted) {
     return (
