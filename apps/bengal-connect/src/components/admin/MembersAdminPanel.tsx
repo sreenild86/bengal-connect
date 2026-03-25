@@ -493,7 +493,7 @@ export default function MembersAdminPanel() {
             <span className="mx-2 text-border">|</span>
             <div className="flex items-center gap-1.5 shrink-0">
               <div className="w-2 h-2 rounded-full bg-destructive"></div>
-              <span>Day 9</span>
+              <span>Day 32</span>
             </div>
             <span>→ Member &amp; User records deleted</span>
           </div>
