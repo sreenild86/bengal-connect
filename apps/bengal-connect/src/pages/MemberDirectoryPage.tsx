@@ -9,7 +9,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import {
   MapPin, Briefcase, Search, Users, Building2, Heart,
-  CalendarDays, UserCircle2, ChevronRight, ArrowLeft,
+  CalendarDays, UserCircle2, ChevronRight, ArrowLeft, Ticket,
 } from 'lucide-react';
 import { useDebouncedCallback } from 'use-debounce';
 
@@ -158,6 +158,22 @@ function MemberProfile({ member, onBack }: { member: FullMember; onBack?: () => 
             </div>
           </div>
         )}
+
+        {/* Event registrations count */}
+        <div className="px-4 py-3.5 rounded-xl border border-border bg-card flex items-center gap-4">
+          <div className="flex items-center justify-center w-10 h-10 rounded-full bg-primary/10 shrink-0">
+            <Ticket size={18} className="text-primary" />
+          </div>
+          <div>
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-0.5">Events Registered</p>
+            <p className="text-2xl font-bold text-foreground leading-none">
+              {member.eventCount}
+              <span className="text-sm font-normal text-muted-foreground ml-1.5">
+                {member.eventCount === 1 ? 'event' : 'events'}
+              </span>
+            </p>
+          </div>
+        </div>
 
         {/* Joined */}
         {member.registeredAt && (

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { createEndpoint, Members, ZiteError } from 'zite-integrations-backend-sdk';
+import { createEndpoint, Members, EventRegistrations, ZiteError } from 'zite-integrations-backend-sdk';
 
 export default createEndpoint({
   authenticated: true,
@@ -16,12 +16,24 @@ export default createEndpoint({
       aboutMe: z.string(),
       interests: z.array(z.string()),
       registeredAt: z.string().optional(),
+      eventCount: z.number(),
     }),
   }),
   execute: async ({ input }) => {
     const m = await Members.findOne({ id: input.memberId });
     if (!m || m.status !== 'Approved') {
       throw new ZiteError({ code: 'NOT_FOUND', message: 'Member not found' });
+    }
+
+    // Count event registrations by this member's email
+    let eventCount = 0;
+    if (m.email) {
+      const { records } = await EventRegistrations.findAll({
+        filters: { email: m.email },
+        limit: 2000,
+        fields: ['id'],
+      });
+      eventCount = records.length;
     }
 
     return {
@@ -35,6 +47,7 @@ export default createEndpoint({
         aboutMe: m.aboutMe ?? '',
         interests: m.interests ?? [],
         registeredAt: m.registeredAt,
+        eventCount,
       },
     };
   },
