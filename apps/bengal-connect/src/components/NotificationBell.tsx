@@ -6,7 +6,7 @@ import { Bell, ThumbsUp, ThumbsDown, MessageCircle, Cake, ImageIcon, BookOpen, A
 
 type Notifs = GetMyNotificationsOutputType;
 
-const POLL_INTERVAL_MS = 2 * 60 * 1000;
+const POLL_INTERVAL_MS = 15 * 1000; // 15 seconds for near real-time updates
 const LS_KEY = 'bbb_notif_acknowledged_total';
 
 function todayMMDD(): string {
