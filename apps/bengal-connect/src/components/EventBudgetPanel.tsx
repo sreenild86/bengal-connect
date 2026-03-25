@@ -14,7 +14,7 @@ import { Plus, Pencil, Trash2, IndianRupee, TrendingUp, TrendingDown, Wallet, Se
 type Item = AdminGetBudgetExpensesOutputType['items'][0];
 type Evt = { id: string; eventTitle: string };
 
-export default function EventBudgetPanel({ isAdmin }: { isAdmin: boolean }) {
+export default function EventBudgetPanel({ isAdmin, readOnly = false }: { isAdmin: boolean; readOnly?: boolean }) {
   const [events, setEvents] = useState<Evt[]>([]);
   const [selectedEvent, setSelectedEvent] = useState('');
   const [loadingEvents, setLoadingEvents] = useState(true);
@@ -40,7 +40,7 @@ export default function EventBudgetPanel({ isAdmin }: { isAdmin: boolean }) {
 
   return (
     <div className="space-y-5">
-      {!isAdmin && (
+      {!isAdmin && !readOnly && (
         <div className="rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-sm text-primary flex items-center gap-2">
           <ShieldCheck size={16} />
           You can add budget entries. They will be sent to Admin for approval before they take effect.
@@ -62,12 +62,12 @@ export default function EventBudgetPanel({ isAdmin }: { isAdmin: boolean }) {
         </Select>
       </div>
 
-      {selectedEvent && <EventBudgetTable key={selectedEvent} eventName={selectedEvent} isAdmin={isAdmin} />}
+      {selectedEvent && <EventBudgetTable key={selectedEvent} eventName={selectedEvent} isAdmin={isAdmin} readOnly={readOnly} />}
     </div>
   );
 }
 
-function EventBudgetTable({ eventName, isAdmin }: { eventName: string; isAdmin: boolean }) {
+function EventBudgetTable({ eventName, isAdmin, readOnly = false }: { eventName: string; isAdmin: boolean; readOnly?: boolean }) {
   const [items, setItems] = useState<Item[]>([]);
   const [summary, setSummary] = useState({ totalBudget: 0, totalExpenses: 0, balance: 0 });
   const [loading, setLoading] = useState(true);
@@ -141,9 +141,11 @@ function EventBudgetTable({ eventName, isAdmin }: { eventName: string; isAdmin: 
           <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search…" className="pl-8 h-9 text-sm" />
         </div>
         <div className="flex-1" />
-        <Button size="sm" className="gap-1.5" onClick={() => { setEditing(null); setFormOpen(true); }}>
-          <Plus size={14} /> Add Entry
-        </Button>
+        {!readOnly && (
+          <Button size="sm" className="gap-1.5" onClick={() => { setEditing(null); setFormOpen(true); }}>
+            <Plus size={14} /> Add Entry
+          </Button>
+        )}
       </div>
 
       {loading ? (
@@ -165,7 +167,7 @@ function EventBudgetTable({ eventName, isAdmin }: { eventName: string; isAdmin: 
                 <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide">Amount</th>
                 <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide">Approval</th>
                 <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide">Status</th>
-                <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide">Actions</th>
+                {!readOnly && <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide">Actions</th>}
               </tr>
             </thead>
             <tbody>
@@ -194,6 +196,7 @@ function EventBudgetTable({ eventName, isAdmin }: { eventName: string; isAdmin: 
                       )}
                     </td>
                     <td className="px-4 py-3"><StatusBadge status={item.status} /></td>
+                    {!readOnly && (
                     <td className="px-4 py-3 text-right">
                       <div className="flex gap-1 justify-end flex-wrap">
                         {isAdmin && item.approvalStatus === 'Pending Approval' && (
@@ -210,6 +213,7 @@ function EventBudgetTable({ eventName, isAdmin }: { eventName: string; isAdmin: 
                         {canDelete && <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-destructive" onClick={() => setDeleting(item)}><Trash2 size={13} /></Button>}
                       </div>
                     </td>
+                    )}
                   </tr>
                 );
               })}

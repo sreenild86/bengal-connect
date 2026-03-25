@@ -53,7 +53,7 @@ export default function EventApproverPage() {
       <div className={activeTab === 'checkin' ? '' : 'hidden'}>
         <CheckInScanner checkedInLog={checkedInLog} setCheckedInLog={setCheckedInLog} />
       </div>
-      {activeTab === 'budget' && <EventBudgetPanel isAdmin={isAdmin} />}
+      {activeTab === 'budget' && <EventBudgetPanel isAdmin={isAdmin} readOnly={!isAdmin} />}
     </div>
   );
 }
