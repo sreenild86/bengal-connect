@@ -26,12 +26,14 @@ export default createEndpoint({
       throw new ZiteError({ code: 'FORBIDDEN', message: 'Super Admin only' });
     }
 
-    // Get all custom role definitions
+    // Only these roles are eligible for the Member Lists
+    const ELIGIBLE_ROLES = ['Cricket Champions', 'Cricket Runners', 'Badminton Finalists', 'Event Performers'];
+
+    // Get all custom role definitions, filtered to eligible ones
     const { records: roleDefs } = await CustomRoles.findAll({ limit: 200 });
-    const availableRoles = roleDefs.map(r => ({
-      name: r.roleName ?? '',
-      color: r.color ?? 'gray',
-    })).filter(r => r.name);
+    const availableRoles = roleDefs
+      .map(r => ({ name: r.roleName ?? '', color: r.color ?? 'gray' }))
+      .filter(r => ELIGIBLE_ROLES.includes(r.name));
 
     // Get members who have customRole set
     // If filtering by a specific role, use contains filter
@@ -41,9 +43,13 @@ export default createEndpoint({
       fields: ['fullName', 'email', 'phone', 'customRole', 'profilePhoto'],
     });
 
-    // Filter to only members who have at least one custom role
+    // Filter to only members who have at least one eligible role
     const safeMembers = allMembers ?? [];
-    let membersWithRoles = safeMembers.filter(m => m.customRole && String(m.customRole).trim().length > 0);
+    let membersWithRoles = safeMembers.filter(m => {
+      if (!m.customRole) return false;
+      const roles = String(m.customRole).split(',').map(s => s.trim());
+      return roles.some(r => ELIGIBLE_ROLES.includes(r));
+    });
 
     // Apply role filter client-side
     if (input.roleFilter && input.roleFilter !== 'all') {
@@ -59,7 +65,7 @@ export default createEndpoint({
         name: m.fullName ?? '',
         email: m.email ?? '',
         phone: m.phone ?? '',
-        roles: String(m.customRole ?? '').split(',').map(s => s.trim()).filter(Boolean),
+        roles: String(m.customRole ?? '').split(',').map(s => s.trim()).filter(r => ELIGIBLE_ROLES.includes(r)),
         profilePhoto: Array.isArray(m.profilePhoto) ? (m.profilePhoto[0]?.url ?? '') : '',
       })),
       availableRoles,
