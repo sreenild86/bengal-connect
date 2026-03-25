@@ -18,7 +18,7 @@ type Snapshot = {
   todayBirthdayCount: number;
 };
 
-const POLL_INTERVAL_MS = 15 * 1000;
+const POLL_INTERVAL_MS = 5 * 1000;
 
 function snapshotKey(email: string) { return `bbb_notif_snap_${email}`; }
 
@@ -157,7 +157,10 @@ export default function NotificationBell() {
   const hasBirthdays = newBirthdays.length > 0;
   const isEmpty     = unread === 0;
 
-  function goTo(path: string) { setOpen(false); navigate(path); }
+  function goTo(path: string) {
+    setOpen(false);
+    setTimeout(() => navigate(path), 50);
+  }
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
