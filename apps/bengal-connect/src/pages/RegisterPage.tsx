@@ -83,7 +83,7 @@ export default function RegisterPage() {
           <Button asChild>
             <Link to="https://chat.whatsapp.com/DnYncXCuudVCAqbPXXW83i?mode=gi_t" className="flex items-center gap-2">
               Join our Bongo Buddies<img
-                src="https://uploads.zite.com/orgid-525266/zite-uploads/7leyc5rnts/yjN6Ru3ENyTbTuyOObFeMqm3JQUhnFVk_whatsapp_icon_transparent.png"
+                src="https://uploads.zite.com/orgid-525266/zite-uploads/7leyc5rnts/R70axAleAmKXkYBT24rLKU2fF54VqdsK_WhatsApp_logo_on_transparent_background.png"
                 alt="Join Bongo Buddies Group"
                 className="w-full h-full object-cover"
               />
