@@ -18,7 +18,7 @@ const TABS: { id: TabId; label: string; icon: React.ReactNode; adminOnly?: boole
   { id: 'scoreboard', label: 'Detailed Scoreboard', icon: <BarChart3 size={14} /> },
   { id: 'rules', label: 'Sport Rules', icon: <BookOpen size={14} /> },
   { id: 'sports', label: 'Manage Sports', icon: <Medal size={14} />, adminOnly: true },
-  { id: 'budget', label: 'Budget & Expenses', icon: <IndianRupee size={14} />, adminOnly: true },
+  { id: 'budget', label: 'Budget & Expenses', icon: <IndianRupee size={14} /> },
 ];
 
 export default function SportsOrganiserPage() {
@@ -98,7 +98,7 @@ export default function SportsOrganiserPage() {
       {activeTab === 'scoreboard' && <DetailedScoreboardPanel />}
       {activeTab === 'rules' && <SportsRulesPanel isAdmin={isAdmin} />}
       {activeTab === 'sports' && isAdmin && <SportsManagerPanel />}
-      {activeTab === 'budget' && isAdmin && <SportsBudgetPanel isAdmin={isAdmin} />}
+      {activeTab === 'budget' && <SportsBudgetPanel isAdmin={isAdmin} />}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "generatedAt": "2026-07-09T15:48:09.008Z",
+  "generatedAt": "2026-07-09T15:56:45.262Z",
   "integrations": {
     "bengali-community": {
       "idMappings": {
@@ -380,7 +380,11 @@
             "referenceName": "fpaZMvwaYqT",
             "date": "fw7viKSanrr",
             "status": "fsLnLfu2L6F",
-            "createdAt": "fvFkjfBXhnC"
+            "createdAt": "fvFkjfBXhnC",
+            "approvalStatus": "fg6x5BsRcpM",
+            "submittedBy": "fgVHXjiG6gL",
+            "approvedBy": "f4wEvcoHwWB",
+            "rejectionReason": "faUYaHsJjFF"
           }
         }
       }

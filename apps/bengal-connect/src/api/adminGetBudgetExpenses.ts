@@ -3,7 +3,7 @@ import { createEndpoint, BudgetExpenses, ZiteError } from 'zite-integrations-bac
 
 export default createEndpoint({
   authenticated: true,
-  description: 'Get budget and expense records, optionally filtered by relatedTo',
+  description: 'Get budget and expense records, optionally filtered by relatedTo and referenceName',
   inputSchema: z.object({
     relatedTo: z.enum(['event', 'sports', 'general', 'all']).optional(),
     referenceName: z.string().optional(),
@@ -20,6 +20,10 @@ export default createEndpoint({
       referenceName: z.string(),
       date: z.string(),
       status: z.string(),
+      approvalStatus: z.string(),
+      submittedBy: z.string(),
+      approvedBy: z.string(),
+      rejectionReason: z.string(),
       createdAt: z.string(),
     })),
     summary: z.object({
@@ -50,14 +54,19 @@ export default createEndpoint({
       referenceName: r.referenceName || '',
       date: r.date || '',
       status: r.status || '',
+      approvalStatus: r.approvalStatus || 'Approved',
+      submittedBy: r.submittedBy || '',
+      approvedBy: r.approvedBy || '',
+      rejectionReason: r.rejectionReason || '',
       createdAt: r.createdAt || '',
     }));
 
-    // Sort by date desc
     items.sort((a, b) => (b.date || b.createdAt).localeCompare(a.date || a.createdAt));
 
-    const totalBudget = items.filter(i => i.type === 'Budget').reduce((s, i) => s + i.amount, 0);
-    const totalExpenses = items.filter(i => i.type === 'Expense').reduce((s, i) => s + i.amount, 0);
+    // Only count approved items in summary
+    const approved = items.filter(i => i.approvalStatus === 'Approved');
+    const totalBudget = approved.filter(i => i.type === 'Budget').reduce((s, i) => s + i.amount, 0);
+    const totalExpenses = approved.filter(i => i.type === 'Expense').reduce((s, i) => s + i.amount, 0);
 
     return { items, summary: { totalBudget, totalExpenses, balance: totalBudget - totalExpenses } };
   },

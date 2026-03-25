@@ -3,7 +3,7 @@ import { createEndpoint, BudgetExpenses, ZiteError } from 'zite-integrations-bac
 
 export default createEndpoint({
   authenticated: true,
-  description: 'Create or update a budget/expense record (admin only)',
+  description: 'Create or update a budget/expense record. Organisers submit entries as Pending Approval; Admins can create pre-approved entries.',
   inputSchema: z.object({
     id: z.string().optional(),
     title: z.string().min(1),
@@ -16,11 +16,11 @@ export default createEndpoint({
     date: z.string().optional(),
     status: z.string().optional(),
   }),
-  outputSchema: z.object({ success: z.boolean(), id: z.string() }),
+  outputSchema: z.object({ success: z.boolean(), id: z.string(), approvalStatus: z.string() }),
   execute: async ({ input, context }) => {
-    if (context.user.role !== 'Admin' && context.user.role !== 'Super Admin') {
-      throw new ZiteError({ code: 'FORBIDDEN', message: 'Only admins can manage budget' });
-    }
+    const isAdmin = context.user.role === 'Admin' || context.user.role === 'Super Admin';
+    const submitterName = [context.user.firstName, context.user.lastName].filter(Boolean).join(' ') || context.user.email;
+
     const record: any = {
       title: input.title,
       description: input.description || '',
@@ -32,11 +32,37 @@ export default createEndpoint({
       date: input.date || '',
       status: input.status || 'Planned',
     };
+
     if (input.id) {
+      // Editing — non-admins can only edit their own pending entries
+      if (!isAdmin) {
+        const existing = await BudgetExpenses.findOne({ id: input.id });
+        if (!existing) throw new ZiteError({ code: 'NOT_FOUND', message: 'Entry not found' });
+        if (existing.submittedBy !== submitterName && existing.submittedBy !== context.user.email) {
+          throw new ZiteError({ code: 'FORBIDDEN', message: 'You can only edit your own entries' });
+        }
+        if (existing.approvalStatus === 'Approved') {
+          throw new ZiteError({ code: 'FORBIDDEN', message: 'Cannot edit an approved entry. Contact admin.' });
+        }
+        // Reset to pending on re-edit
+        record.approvalStatus = 'Pending Approval';
+        record.approvedBy = '';
+        record.rejectionReason = '';
+      }
       await BudgetExpenses.update({ id: input.id, record });
-      return { success: true, id: input.id };
+      return { success: true, id: input.id, approvalStatus: isAdmin ? (record.approvalStatus || 'Approved') : 'Pending Approval' };
     }
+
+    // Creating new entry
+    record.submittedBy = submitterName;
+    if (isAdmin) {
+      record.approvalStatus = 'Approved';
+      record.approvedBy = submitterName;
+    } else {
+      record.approvalStatus = 'Pending Approval';
+    }
+
     const created = await BudgetExpenses.create({ record });
-    return { success: true, id: created.id };
+    return { success: true, id: created.id, approvalStatus: record.approvalStatus };
   },
 });

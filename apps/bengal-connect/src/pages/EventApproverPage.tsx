@@ -44,7 +44,7 @@ export default function EventApproverPage() {
       <div className="flex gap-1 mb-6 border-b border-border">
         <TabButton active={activeTab === 'registrations'} onClick={() => setActiveTab('registrations')} icon={<ClipboardList size={15} />} label="Registrations" />
         <TabButton active={activeTab === 'checkin'} onClick={() => setActiveTab('checkin')} icon={<ScanLine size={15} />} label="QR Check-in" />
-        {isAdmin && <TabButton active={activeTab === 'budget'} onClick={() => setActiveTab('budget')} icon={<IndianRupee size={15} />} label="Budget & Expenses" />}
+        <TabButton active={activeTab === 'budget'} onClick={() => setActiveTab('budget')} icon={<IndianRupee size={15} />} label="Budget & Expenses" />
       </div>
 
       <div className={activeTab === 'registrations' ? '' : 'hidden'}>
@@ -53,7 +53,7 @@ export default function EventApproverPage() {
       <div className={activeTab === 'checkin' ? '' : 'hidden'}>
         <CheckInScanner checkedInLog={checkedInLog} setCheckedInLog={setCheckedInLog} />
       </div>
-      {activeTab === 'budget' && isAdmin && <EventBudgetPanel isAdmin={isAdmin} />}
+      {activeTab === 'budget' && <EventBudgetPanel isAdmin={isAdmin} />}
     </div>
   );
 }
