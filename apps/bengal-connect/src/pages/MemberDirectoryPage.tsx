@@ -10,13 +10,14 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import {
   MapPin, Briefcase, Search, Users, Building2, Heart,
-  CalendarDays, UserCircle2, ChevronRight, ArrowLeft, Ticket,
+  CalendarDays, UserCircle2, ChevronRight, ArrowLeft, Ticket, Filter, X,
 } from 'lucide-react';
 import { RoleTag, AdminTag } from '@/components/RoleTag';
 import { useDebouncedCallback } from 'use-debounce';
 
 type ListMember = GetMemberDirectoryOutputType['members'][0];
 type FullMember = GetMemberProfileOutputType['member'];
+type AvailableRole = GetMemberDirectoryOutputType['availableRoles'][0];
 
 function initials(name: string) {
   return name.split(' ').map(n => n[0]).filter(Boolean).join('').slice(0, 2).toUpperCase();
@@ -199,10 +200,54 @@ function MemberProfile({ member, onBack }: { member: FullMember; onBack?: () => 
   );
 }
 
+/* ── Role filter pills (admin only) ── */
+const COLOR_HEX: Record<string, string> = {
+  red:'#ef4444', orange:'#f97316', yellow:'#eab308', green:'#22c55e',
+  teal:'#14b8a6', blue:'#3b82f6', purple:'#a855f7', pink:'#ec4899', gray:'#6b7280',
+};
+
+function RoleFilterPills({ roles, active, onChange }: {
+  roles: AvailableRole[];
+  active: string;
+  onChange: (role: string) => void;
+}) {
+  if (roles.length === 0) return null;
+  return (
+    <div className="flex flex-wrap gap-1.5 px-3 pb-2.5">
+      <button
+        onClick={() => onChange('')}
+        className={`inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-full border transition-colors ${
+          active === '' ? 'bg-primary text-primary-foreground border-primary' : 'border-border text-muted-foreground hover:border-foreground/40'
+        }`}
+      >
+        All
+      </button>
+      {roles.map(r => {
+        const hex = COLOR_HEX[r.color] ?? COLOR_HEX.gray;
+        const isActive = active === r.name;
+        return (
+          <button
+            key={r.name}
+            onClick={() => onChange(isActive ? '' : r.name)}
+            className={`inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full border transition-colors ${
+              isActive ? 'bg-card border-border shadow-sm' : 'border-dashed border-border text-muted-foreground hover:border-foreground/40'
+            }`}
+            style={isActive ? { color: hex, borderColor: `${hex}55` } : {}}
+          >
+            <span className="rounded-full shrink-0" style={{ width: 6, height: 6, backgroundColor: hex, opacity: isActive ? 1 : 0.5 }} />
+            {r.name}
+            {isActive && <X size={10} className="ml-0.5" />}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 /* ── Member list panel ── */
 function MemberList({
   members, loading, loadingMore, total, search, selectedId,
-  onSearch, onSelect, listRef, onScroll,
+  onSearch, onSelect, listRef, onScroll, isAdmin, availableRoles, roleFilter, onRoleFilter,
 }: {
   members: ListMember[];
   loading: boolean;
@@ -214,10 +259,14 @@ function MemberList({
   onSelect: (m: ListMember) => void;
   listRef: React.RefObject<HTMLDivElement>;
   onScroll: () => void;
+  isAdmin: boolean;
+  availableRoles: AvailableRole[];
+  roleFilter: string;
+  onRoleFilter: (role: string) => void;
 }) {
   return (
     <div className="flex flex-col min-h-0 h-full">
-      <div className="p-3 border-b border-border shrink-0">
+      <div className="p-3 pb-2 border-b border-border shrink-0 space-y-2">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input
@@ -227,6 +276,15 @@ function MemberList({
             className="pl-9 h-9 text-sm"
           />
         </div>
+        {isAdmin && availableRoles.length > 0 && (
+          <div>
+            <div className="flex items-center gap-1.5 px-0.5 mb-1.5">
+              <Filter size={11} className="text-muted-foreground" />
+              <span className="text-[11px] font-medium text-muted-foreground uppercase tracking-wide">Filter by role</span>
+            </div>
+            <RoleFilterPills roles={availableRoles} active={roleFilter} onChange={onRoleFilter} />
+          </div>
+        )}
       </div>
 
       <div ref={listRef} className="flex-1 overflow-y-auto p-2" onScroll={onScroll}>
@@ -280,12 +338,15 @@ export default function MemberDirectoryPage() {
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [search, setSearch] = useState('');
+  const [roleFilter, setRoleFilter] = useState('');
+  const [availableRoles, setAvailableRoles] = useState<AvailableRole[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [profile, setProfile] = useState<FullMember | null>(null);
   const [loadingProfile, setLoadingProfile] = useState(false);
   const [mobileView, setMobileView] = useState<'list' | 'profile'>('list');
   const offsetRef = useRef(0);
   const searchRef = useRef('');
+  const roleFilterRef = useRef('');
   const listRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -301,16 +362,16 @@ export default function MemberDirectoryPage() {
       .finally(() => setStatusLoading(false));
   }, [user]);
 
-  const fetchPage = useCallback(async (q: string, offset: number, replace: boolean) => {
+  const fetchPage = useCallback(async (q: string, rf: string, offset: number, replace: boolean) => {
     if (!user) return;
     if (replace) setLoading(true); else setLoadingMore(true);
     try {
-      const res = await getMemberDirectory({ search: q, offset });
-      // Server already returns caller first + rest alphabetically
+      const res = await getMemberDirectory({ search: q, offset, roleFilter: rf || undefined });
       setMembers(prev => replace ? res.members : [...prev, ...res.members]);
       setHasMore(res.hasMore);
       setTotal(res.total);
       offsetRef.current = offset + res.members.length;
+      if (replace) setAvailableRoles(res.availableRoles);
     } catch {
       if (replace) setMembers([]);
     } finally {
@@ -324,7 +385,7 @@ export default function MemberDirectoryPage() {
   }, []);
 
   useEffect(() => {
-    if (user) { offsetRef.current = 0; fetchPage('', 0, true); }
+    if (user) { offsetRef.current = 0; fetchPage('', '', 0, true); }
   }, [user, fetchPage]);
 
   const debouncedSearch = useDebouncedCallback((q: string) => {
@@ -332,7 +393,7 @@ export default function MemberDirectoryPage() {
     setSelectedId(null);
     setProfile(null);
     setMobileView('list');
-    fetchPage(q, 0, true);
+    fetchPage(q, roleFilterRef.current, 0, true);
   }, 350);
 
   const handleSearch = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -340,6 +401,16 @@ export default function MemberDirectoryPage() {
     setSearch(q);
     searchRef.current = q;
     debouncedSearch(q);
+  };
+
+  const handleRoleFilter = (role: string) => {
+    setRoleFilter(role);
+    roleFilterRef.current = role;
+    offsetRef.current = 0;
+    setSelectedId(null);
+    setProfile(null);
+    setMobileView('list');
+    fetchPage(searchRef.current, role, 0, true);
   };
 
   const handleSelectMember = async (member: ListMember) => {
@@ -362,7 +433,7 @@ export default function MemberDirectoryPage() {
     const el = listRef.current;
     if (!el || loadingMore || !hasMore) return;
     if (el.scrollTop + el.clientHeight >= el.scrollHeight - 80) {
-      fetchPage(searchRef.current, offsetRef.current, false);
+      fetchPage(searchRef.current, roleFilterRef.current, offsetRef.current, false);
     }
   };
 
@@ -405,12 +476,18 @@ export default function MemberDirectoryPage() {
     );
   }
 
+  const isAdmin = user?.role === 'Admin';
+
   const listProps = {
     members, loading, loadingMore, total, search, selectedId,
     onSearch: handleSearch,
     onSelect: handleSelectMember,
     listRef,
     onScroll: handleListScroll,
+    isAdmin,
+    availableRoles,
+    roleFilter,
+    onRoleFilter: handleRoleFilter,
   };
 
   const profilePanel = loadingProfile

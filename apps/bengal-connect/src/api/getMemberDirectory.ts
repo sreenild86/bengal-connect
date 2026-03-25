@@ -20,16 +20,20 @@ export default createEndpoint({
   inputSchema: z.object({
     search: z.string().optional(),
     offset: z.number().optional(),
+    roleFilter: z.string().optional(), // role name to filter by (admin only)
   }),
   outputSchema: z.object({
     members: z.array(memberSchema),
     hasMore: z.boolean(),
     total: z.number(),
+    availableRoles: z.array(z.object({ name: z.string(), color: z.string() })),
   }),
   execute: async ({ input, context }) => {
     const search = input.search?.toLowerCase().trim() ?? '';
     const offset = input.offset ?? 0;
+    const roleFilter = input.roleFilter?.trim() ?? '';
     const callerEmail = context.user.email;
+    const isAdmin = context.user.role === 'Admin';
 
     const [rolesResult, adminUsersResult] = await Promise.all([
       CustomRoles.findAll({ limit: 200 }),
@@ -38,6 +42,7 @@ export default createEndpoint({
 
     const validRoleMap = new Map(rolesResult.records.map(r => [r.roleName ?? '', r.color ?? 'blue']));
     const adminEmails = new Set(adminUsersResult.records.map(u => (u.email ?? '').toLowerCase()));
+    const availableRoles = rolesResult.records.map(r => ({ name: r.roleName ?? '', color: r.color ?? 'blue' }));
 
     const toMember = (m: { id: string; fullName?: string; hometown?: string; profession?: string; profilePhoto?: { url: string }[] | null; email?: string; customRole?: string }) => {
       const roleNames = m.customRole ? m.customRole.split(',').map(s => s.trim()).filter(Boolean) : [];
@@ -56,42 +61,39 @@ export default createEndpoint({
       };
     };
 
-    if (search) {
-      const { records } = await Members.findAll({
-        filters: { status: 'Approved' },
-        limit: 2000,
-        fields: ['fullName', 'hometown', 'profession', 'profilePhoto', 'email', 'customRole'],
-      });
-
-      const filtered = records.filter(m =>
-        (m.fullName ?? '').toLowerCase().includes(search) ||
-        (m.hometown ?? '').toLowerCase().includes(search) ||
-        (m.profession ?? '').toLowerCase().includes(search)
-      );
-
-      const sorted = sortWithSelfFirst(filtered, callerEmail);
-      const page = sorted.slice(offset, offset + PAGE_SIZE);
-
-      return {
-        members: page.map(toMember),
-        hasMore: offset + PAGE_SIZE < sorted.length,
-        total: sorted.length,
-      };
-    }
-
     const { records: allRecords } = await Members.findAll({
       filters: { status: 'Approved' },
       limit: 2000,
       fields: ['fullName', 'hometown', 'profession', 'profilePhoto', 'email', 'customRole'],
     });
 
-    const sorted = sortWithSelfFirst(allRecords, callerEmail);
+    let filtered = allRecords;
+
+    // Text search
+    if (search) {
+      filtered = filtered.filter(m =>
+        (m.fullName ?? '').toLowerCase().includes(search) ||
+        (m.hometown ?? '').toLowerCase().includes(search) ||
+        (m.profession ?? '').toLowerCase().includes(search)
+      );
+    }
+
+    // Role filter — only respected for admins
+    if (roleFilter && isAdmin) {
+      filtered = filtered.filter(m => {
+        const roles = m.customRole ? m.customRole.split(',').map(s => s.trim()).filter(Boolean) : [];
+        return roles.includes(roleFilter);
+      });
+    }
+
+    const sorted = sortWithSelfFirst(filtered, callerEmail);
     const page = sorted.slice(offset, offset + PAGE_SIZE);
 
     return {
       members: page.map(toMember),
       hasMore: offset + PAGE_SIZE < sorted.length,
       total: sorted.length,
+      availableRoles,
     };
   },
 });
