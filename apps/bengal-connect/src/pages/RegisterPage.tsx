@@ -153,7 +153,16 @@ export default function RegisterPage() {
         customFields: Object.keys(customFields).length > 0 ? customFields : undefined,
       });
 
-      // Registration saved — send magic link
+      // If the user is already authenticated (e.g. they clicked a magic link earlier
+      // and were redirected here to complete registration), skip sending another magic
+      // link and go straight to the verification step.
+      if (user) {
+        setVerifyResult(null); // reset so the verify effect re-runs
+        navigate('/register?action=verify', { replace: true });
+        return;
+      }
+
+      // Not yet authenticated — send magic link to verify email
       setRedirecting(true);
       loginWithRedirect({
         redirectUrl: `${window.location.origin}/register?action=verify`,
@@ -269,7 +278,7 @@ export default function RegisterPage() {
     );
   }
 
-  // ── Redirecting to auth for magic link ────────────────────────────────────
+  // ── Redirecting to auth for magic link (only for unauthenticated users) ──
   if (redirecting) {
     return (
       <div className="min-h-[70vh] flex items-center justify-center px-4">
@@ -281,6 +290,19 @@ export default function RegisterPage() {
             <span className="font-semibold text-foreground">{values['email']}</span>…
           </p>
           <p className="text-xs text-muted-foreground">Check your inbox and click the link to activate your membership.</p>
+        </div>
+      </div>
+    );
+  }
+
+  // ── Activating membership (authenticated user just saved registration) ────
+  if (loading && user) {
+    return (
+      <div className="min-h-[70vh] flex items-center justify-center px-4">
+        <div className="text-center max-w-sm space-y-4">
+          <Loader2 size={48} className="animate-spin text-primary mx-auto" />
+          <h2 className="text-xl font-semibold">Saving your details…</h2>
+          <p className="text-muted-foreground text-sm">Activating your membership.</p>
         </div>
       </div>
     );
