@@ -13,7 +13,7 @@ export default createEndpoint({
       fullName: z.string(),
       neighborhood: z.string(),
       bloodGroup: z.string(),
-      phone: z.string(),
+
     })),
   }),
   execute: async ({ input, context }) => {
@@ -40,7 +40,7 @@ export default createEndpoint({
         filters: { status: 'Approved' },
         limit: 2000,
         offset,
-        fields: ['id', 'fullName', 'neighborhoodInBengaluru', 'bloodGroup', 'phone'],
+        fields: ['id', 'fullName', 'neighborhoodInBengaluru', 'bloodGroup'],
       });
       allMembers.push(...batch.records);
       hasMore = batch.hasMore;
@@ -55,7 +55,7 @@ export default createEndpoint({
         fullName: m.fullName ?? '',
         neighborhood: (m.neighborhoodInBengaluru as string) ?? '',
         bloodGroup: (m.bloodGroup as string) ?? '',
-        phone: (m.phone as string) ?? '',
+
       }));
 
     return { members };

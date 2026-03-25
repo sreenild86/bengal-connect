@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { volunteerGetZones, volunteerGetZoneMembers, volunteerTrackPhoneView } from 'zite-endpoints-sdk';
+import { volunteerGetZones, volunteerGetZoneMembers, volunteerGetMemberPhone, volunteerTrackPhoneView } from 'zite-endpoints-sdk';
 import type { VolunteerGetZonesOutputType, VolunteerGetZoneMembersOutputType } from 'zite-endpoints-sdk';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
 import {
-  Search, MapPin, Users, Droplets, Phone, RefreshCw, ArrowLeft, Eye,
+  Search, MapPin, Users, Droplets, Phone, RefreshCw, ArrowLeft, Eye, Loader2,
 } from 'lucide-react';
 
 const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'];
@@ -17,12 +17,23 @@ type ZoneInfo = VolunteerGetZonesOutputType['zones'][0];
 type Member = VolunteerGetZoneMembersOutputType['members'][0];
 
 function MemberRow({ m, zone }: { m: Member; zone: string }) {
-  const [showPhone, setShowPhone] = useState(false);
+  const [phone, setPhone] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
 
-  const handlePhoneClick = () => {
-    if (showPhone || !m.phone) return;
-    setShowPhone(true);
-    volunteerTrackPhoneView({ memberName: m.fullName, memberPhone: m.phone, zone }).catch(() => {});
+  const handlePhoneClick = async () => {
+    if (phone !== null || loading) return;
+    setLoading(true);
+    try {
+      const res = await volunteerGetMemberPhone({ memberId: m.id });
+      setPhone(res.phone || '—');
+      if (res.phone) {
+        volunteerTrackPhoneView({ memberName: m.fullName, memberPhone: res.phone, zone }).catch(() => {});
+      }
+    } catch {
+      toast.error('Failed to fetch phone number');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -39,24 +50,24 @@ function MemberRow({ m, zone }: { m: Member; zone: string }) {
       <Badge variant="outline" className={`text-[10px] shrink-0 gap-1 ${m.bloodGroup ? 'border-destructive/30 text-destructive' : 'border-border text-muted-foreground'}`}>
         <Droplets size={10} /> {m.bloodGroup || '—'}
       </Badge>
-      {m.phone ? (
-        showPhone ? (
-          <a
-            href={`tel:${m.phone}`}
-            className="text-xs text-primary flex items-center gap-1 shrink-0 font-medium"
-          >
-            <Phone size={12} /> {m.phone}
-          </a>
-        ) : (
-          <button
-            onClick={handlePhoneClick}
-            className="text-xs text-muted-foreground hover:text-primary flex items-center gap-1 shrink-0 transition-colors"
-            title="Tap to reveal phone number"
-          >
-            <Eye size={12} /> Show
-          </button>
-        )
-      ) : null}
+      {phone !== null ? (
+        <a
+          href={`tel:${phone}`}
+          className="text-xs text-primary flex items-center gap-1 shrink-0 font-medium"
+        >
+          <Phone size={12} /> {phone}
+        </a>
+      ) : (
+        <button
+          onClick={handlePhoneClick}
+          disabled={loading}
+          className="text-xs text-muted-foreground hover:text-primary flex items-center gap-1 shrink-0 transition-colors disabled:opacity-50"
+          title="Tap to reveal phone number"
+        >
+          {loading ? <Loader2 size={12} className="animate-spin" /> : <Eye size={12} />}
+          {loading ? '…' : 'Show'}
+        </button>
+      )}
     </div>
   );
 }

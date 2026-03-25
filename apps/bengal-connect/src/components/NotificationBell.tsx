@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from 'zite-auth-sdk';
 import { getMyNotifications, GetMyNotificationsOutputType } from 'zite-endpoints-sdk';
@@ -18,7 +18,7 @@ type Snapshot = {
   todayBirthdayCount: number;
 };
 
-const POLL_INTERVAL_MS = 5 * 1000;
+// No polling — fetch once on mount and refresh when bell is opened
 
 function snapshotKey(email: string) { return `bbb_notif_snap_${email}`; }
 
@@ -96,7 +96,7 @@ export default function NotificationBell() {
   const [notifs, setNotifs] = useState<Notifs | null>(null);
   const [open, setOpen] = useState(false);
   const [snap, setSnap] = useState<Snapshot>(loadSnapshot(''));
-  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
 
   // Load snapshot when user is known
   useEffect(() => {
@@ -111,13 +111,16 @@ export default function NotificationBell() {
     } catch { /* silent */ }
   };
 
-  // Start polling only after user confirmed logged in
+  // Fetch once on mount
   useEffect(() => {
     if (isLoading || !user?.email) return;
     fetchNotifs();
-    timerRef.current = setInterval(fetchNotifs, POLL_INTERVAL_MS);
-    return () => { if (timerRef.current) clearInterval(timerRef.current); };
   }, [isLoading, user?.email]);
+
+  // Refresh when bell is opened
+  useEffect(() => {
+    if (open && user?.email) fetchNotifs();
+  }, [open]);
 
   // When bell CLOSES: save current counts as snapshot so next open shows only new activity
   useEffect(() => {
