@@ -27,31 +27,21 @@ export default createEndpoint({
     // ERA sees only non-rejected; admins see all
     if (!isAdmin) filters.status = { not: 'Rejected' };
 
-    // ERA sees only Published & upcoming events; admins see all
-    const eventFilters: Record<string, unknown> = {};
-    if (!isAdmin) {
-      eventFilters.status = 'Published';
-    }
+    // ERA page only shows Published events for everyone (including admins)
+    const eventFilters: Record<string, unknown> = { status: 'Published' };
 
     const [{ records: allEvents }, { records: regs }] = await Promise.all([
       Events.findAll({ filters: eventFilters, limit: 500 }),
       EventRegistrations.findAll({ filters, limit: 2000 }),
     ]);
 
-    // For non-admins, also filter out completed (past) events
-    const now = new Date();
-    const events = isAdmin
-      ? allEvents
-      : allEvents.filter(e => {
-          if (!e.eventDate) return true; // no date set, show it
-          return new Date(e.eventDate) >= now;
-        });
+    const events = allEvents;
 
     const evtMap = new Map(events.map(e => [e.id, e.eventTitle ?? '—']));
 
-    // For non-admins, only return registrations belonging to visible events
+    // Only return registrations belonging to published events
     const visibleEventIds = new Set(events.map(e => e.id));
-    const visibleRegs = isAdmin ? regs : regs.filter(r => {
+    const visibleRegs = regs.filter(r => {
       const eid = Array.isArray(r.event) ? r.event[0] : (r.event ?? '');
       return eid && visibleEventIds.has(eid);
     });
