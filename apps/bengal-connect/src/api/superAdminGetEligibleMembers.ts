@@ -35,19 +35,23 @@ export default createEndpoint({
 
     // Get members who have customRole set
     // If filtering by a specific role, use contains filter
-    const filters: any = { status: 'Approved' };
-    if (input.roleFilter && input.roleFilter !== 'all') {
-      filters.customRole = { contains: input.roleFilter };
-    }
-
     const { records: allMembers } = await Members.findAll({
-      filters,
+      filters: { status: 'Approved' },
       limit: 2000,
       fields: ['fullName', 'email', 'phone', 'customRole', 'profilePhoto'],
     });
 
     // Filter to only members who have at least one custom role
-    const membersWithRoles = allMembers.filter(m => m.customRole && m.customRole.trim().length > 0);
+    const safeMembers = allMembers ?? [];
+    let membersWithRoles = safeMembers.filter(m => m.customRole && String(m.customRole).trim().length > 0);
+
+    // Apply role filter client-side
+    if (input.roleFilter && input.roleFilter !== 'all') {
+      membersWithRoles = membersWithRoles.filter(m => {
+        const roles = String(m.customRole ?? '').split(',').map(s => s.trim());
+        return roles.includes(input.roleFilter!);
+      });
+    }
 
     return {
       members: membersWithRoles.map(m => ({
@@ -55,8 +59,8 @@ export default createEndpoint({
         name: m.fullName ?? '',
         email: m.email ?? '',
         phone: m.phone ?? '',
-        roles: (m.customRole ?? '').split(',').map(s => s.trim()).filter(Boolean),
-        profilePhoto: m.profilePhoto?.[0]?.url ?? '',
+        roles: String(m.customRole ?? '').split(',').map(s => s.trim()).filter(Boolean),
+        profilePhoto: Array.isArray(m.profilePhoto) ? (m.profilePhoto[0]?.url ?? '') : '',
       })),
       availableRoles,
     };
