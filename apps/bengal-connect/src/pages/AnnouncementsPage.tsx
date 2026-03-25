@@ -19,7 +19,7 @@ export default function AnnouncementsPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    trackTelemetry({ eventType: 'page_view', page: '/announcements' }).catch(() => {});
+    trackTelemetry({ eventType: 'page_view', page: '/announcements', userAgent: navigator.userAgent, referrer: document.referrer }).catch(() => {});
     getPublicAnnouncements({}).then(r => setAnnouncements(r.announcements)).finally(() => setLoading(false));
   }, []);
 

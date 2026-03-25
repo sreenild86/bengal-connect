@@ -42,7 +42,9 @@ export default function HomePage() {
   useEffect(() => {
     trackTelemetry({
       eventType: 'page_view',
-      page: '/'
+      page: '/',
+      userAgent: navigator.userAgent,
+      referrer: document.referrer,
     }).catch(() => {});
     // Pass the user's local date as "MM-DD" to avoid UTC timezone mismatch on the server
     const localNow = new Date();

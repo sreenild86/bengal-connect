@@ -418,7 +418,7 @@ export default function FormPage() {
 
   // Fetch on mount / formId change
   useEffect(() => {
-    if (formId) trackTelemetry({ eventType: 'page_view', page: `/forms/${formId}` }).catch(() => {});
+    if (formId) trackTelemetry({ eventType: 'page_view', page: `/forms/${formId}`, userAgent: navigator.userAgent, referrer: document.referrer }).catch(() => {});
     fetchForm();
   }, [fetchForm]);
 

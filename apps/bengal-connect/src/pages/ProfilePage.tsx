@@ -66,7 +66,7 @@ export default function ProfilePage() {
   }, [authLoading, user, loginWithRedirect]);
 
   useEffect(() => {
-    trackTelemetry({ eventType: 'page_view', page: '/profile' }).catch(() => {});
+    trackTelemetry({ eventType: 'page_view', page: '/profile', userAgent: navigator.userAgent, referrer: document.referrer }).catch(() => {});
   }, []);
 
   // Load profile once auth is resolved

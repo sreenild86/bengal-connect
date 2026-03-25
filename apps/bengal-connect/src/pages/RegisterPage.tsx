@@ -243,7 +243,7 @@ export default function RegisterPage() {
   }, [setStr]);
 
   useEffect(() => {
-    trackTelemetry({ eventType: 'page_view', page: '/register' }).catch(() => {});
+    trackTelemetry({ eventType: 'page_view', page: '/register', userAgent: navigator.userAgent, referrer: document.referrer }).catch(() => {});
   }, []);
 
   useEffect(() => {

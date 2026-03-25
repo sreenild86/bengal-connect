@@ -280,7 +280,7 @@ export default function MediaPage() {
   }, [authLoading, isAdmin]);
 
   useEffect(() => {
-    trackTelemetry({ eventType: 'page_view', page: '/media' }).catch(() => {});
+    trackTelemetry({ eventType: 'page_view', page: '/media', userAgent: navigator.userAgent, referrer: document.referrer }).catch(() => {});
     loadMedia('all', 0, true);
   }, [loadMedia]);
 

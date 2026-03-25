@@ -307,7 +307,7 @@ export default function MemberDirectoryPage() {
   }, [user]);
 
   useEffect(() => {
-    trackTelemetry({ eventType: 'page_view', page: '/members' }).catch(() => {});
+    trackTelemetry({ eventType: 'page_view', page: '/members', userAgent: navigator.userAgent, referrer: document.referrer }).catch(() => {});
   }, []);
 
   useEffect(() => {

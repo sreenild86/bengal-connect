@@ -40,7 +40,7 @@ export default function EventDetailPage() {
   const [registered, setRegistered] = useState(false);
 
   const fetchEventData = useCallback(() => {
-    trackTelemetry({ eventType: 'page_view', page: `/events/${id}` }).catch(() => {});
+    trackTelemetry({ eventType: 'page_view', page: `/events/${id}`, userAgent: navigator.userAgent, referrer: document.referrer }).catch(() => {});
     getPublicEvents({}).then(async r => {
       const found = r.events.find(e => e.id === id) ?? null;
       setEvent(found);

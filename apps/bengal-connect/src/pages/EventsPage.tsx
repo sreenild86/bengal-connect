@@ -20,7 +20,7 @@ export default function EventsPage() {
   const [search, setSearch] = useState('');
 
   useEffect(() => {
-    trackTelemetry({ eventType: 'page_view', page: '/events' }).catch(() => {});
+    trackTelemetry({ eventType: 'page_view', page: '/events', userAgent: navigator.userAgent, referrer: document.referrer }).catch(() => {});
     getPublicEvents({}).then(r => setEvents(r.events)).finally(() => setLoading(false));
   }, []);
 

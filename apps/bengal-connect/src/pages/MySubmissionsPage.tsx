@@ -209,7 +209,7 @@ export default function MySubmissionsPage() {
   };
 
   useEffect(() => {
-    trackTelemetry({ eventType: 'page_view', page: '/my-submissions' }).catch(() => {});
+    trackTelemetry({ eventType: 'page_view', page: '/my-submissions', userAgent: navigator.userAgent, referrer: document.referrer }).catch(() => {});
   }, []);
 
   useEffect(() => { if (user) load(); }, [user]);
