@@ -26,7 +26,7 @@ export default function App() {
           </Routes>
         </main>
         <footer className="border-t border-border py-6 text-center text-sm text-muted-foreground">
-          <p>© {new Date().getFullYear()} Bengali Community · Built with ❤️ for the culture</p>
+          <p>© {new Date().getFullYear()} BBB Community · Built with ❤️ for the culture</p>
         </footer>
         <Toaster />
       </div>
