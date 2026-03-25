@@ -185,11 +185,12 @@ function AssignTab({ members, roles, onRefresh }: { members: Member[]; roles: Ro
   const filtered = members.filter(m => {
     if (!search.trim()) return true;
     const q = search.toLowerCase();
+    const digits = q.replace(/\D/g, '');
     return (
       m.fullName.toLowerCase().includes(q) ||
       m.email.toLowerCase().includes(q) ||
-      (m.phone ?? '').replace(/\D/g, '').includes(q.replace(/\D/g, '')) ||
-      (m.phone ?? '').toLowerCase().includes(q)
+      (m.phone ?? '').toLowerCase().includes(q) ||
+      (digits.length > 0 && (m.phone ?? '').replace(/\D/g, '').includes(digits))
     );
   });
 
