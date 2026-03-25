@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { createEndpoint, TournamentTeams, Members, ZiteError } from 'zite-integrations-backend-sdk';
+import { createEndpoint, TournamentTeams, TournamentParticipants, Members, ZiteError } from 'zite-integrations-backend-sdk';
 
 export default createEndpoint({
   authenticated: true,
@@ -31,11 +31,32 @@ export default createEndpoint({
       points: input.points ?? 0,
     };
 
+    let teamId: string;
     if (input.id) {
       await TournamentTeams.update({ id: input.id, record });
-      return { success: true, id: input.id };
+      teamId = input.id;
+    } else {
+      const r = await TournamentTeams.create({ record });
+      teamId = r.id;
     }
-    const r = await TournamentTeams.create({ record });
-    return { success: true, id: r.id };
+
+    // Auto-assign team name to matching participants
+    if (input.playerNames) {
+      const playerList = input.playerNames.split(',').map(n => n.trim().toLowerCase()).filter(Boolean);
+      if (playerList.length > 0) {
+        const { records: participants } = await TournamentParticipants.findAll({
+          filters: { tournament: input.tournamentId, status: 'Approved' },
+          limit: 500,
+        });
+        for (const p of participants) {
+          const pName = (p.memberName ?? '').trim().toLowerCase();
+          if (pName && playerList.includes(pName)) {
+            await TournamentParticipants.update({ id: p.id, record: { assignedTeam: input.teamName } });
+          }
+        }
+      }
+    }
+
+    return { success: true, id: teamId };
   },
 });

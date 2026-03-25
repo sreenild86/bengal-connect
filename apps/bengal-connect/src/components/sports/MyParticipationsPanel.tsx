@@ -79,7 +79,7 @@ export default function MyParticipationsPanel({ onViewTournament }: { onViewTour
 }
 
 function PlayerQrCard({ participation: p }: { participation: Participation }) {
-  const qrData = `Name: ${p.memberName}\nPosition: ${p.playingPosition || 'N/A'}\nPhone: ${p.phone || 'N/A'}\nTournament: ${p.tournamentName}\nEntry Pass: ${p.entryPassId}`;
+  const qrData = `Name: ${p.memberName}\nTeam: ${p.assignedTeam || 'N/A'}\nPosition: ${p.playingPosition || 'N/A'}\nPhone: ${p.phone || 'N/A'}\nTournament: ${p.tournamentName}\nEntry Pass: ${p.entryPassId}`;
   const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(qrData)}`;
 
   return (
@@ -89,7 +89,8 @@ function PlayerQrCard({ participation: p }: { participation: Participation }) {
       </div>
       <div className="text-center space-y-1">
         <p className="font-bold text-foreground">{p.memberName}</p>
-        {p.playingPosition && <p className="text-sm text-primary font-medium">{p.playingPosition}</p>}
+        {p.assignedTeam && <p className="text-sm font-semibold text-primary">🏆 {p.assignedTeam}</p>}
+        {p.playingPosition && <p className="text-sm text-muted-foreground font-medium">{p.playingPosition}</p>}
         {p.phone && <p className="text-xs text-muted-foreground">{p.phone}</p>}
         <p className="text-xs text-muted-foreground font-mono">{p.entryPassId}</p>
       </div>
