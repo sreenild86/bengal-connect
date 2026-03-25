@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { createEndpoint, Stories, Media, Reactions, Comments, Members, FormSubmissions, ChatMentions } from 'zite-integrations-backend-sdk';
+import { createEndpoint, Stories, Media, Reactions, Comments, Members, FormSubmissions, ChatMentions, ContactRequests } from 'zite-integrations-backend-sdk';
 import { paginateAll } from '../lib/dbHelpers';
 
 export default createEndpoint({
@@ -20,6 +20,7 @@ export default createEndpoint({
     adminNotes: z.number(),
     chatMentions: z.number(),
     latestMentionSlug: z.string(),
+    contactRequestUpdates: z.number(),
     total: z.number(),
   }),
   execute: async ({ input, context }) => {
@@ -30,10 +31,11 @@ export default createEndpoint({
 
     const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
 
-    const [storiesResult, mediaResult, mentionsResult] = await Promise.all([
+    const [storiesResult, mediaResult, mentionsResult, contactRequestsResult] = await Promise.all([
       Stories.findAll({ filters: { authorUserId: userId }, limit: 200 }),
       Media.findAll({ filters: { uploadedBy: uploadedByKey }, limit: 200 }),
       ChatMentions.findAll({ filters: { mentionedUserEmail: email }, limit: 200 }),
+      ContactRequests.findAll({ filters: { requesterEmail: email, status: { in: ['Approved', 'Rejected'] } }, limit: 100 }),
     ]);
 
     const storyIds = storiesResult.records.map(s => s.id);
@@ -113,10 +115,15 @@ export default createEndpoint({
       } catch {}
     }
 
+    // Contact requests that were recently approved/rejected (within 7 days)
+    const contactRequestUpdates = contactRequestsResult.records.filter(r =>
+      r.requestedAt && r.requestedAt > sevenDaysAgo
+    ).length;
+
     const total =
       storyLikes + storyDislikes + storyComments +
       mediaLikes + mediaDislikes + mediaComments +
-      todayBirthdays.length + reviewedSubmissions + adminNotes + chatMentions;
+      todayBirthdays.length + reviewedSubmissions + adminNotes + chatMentions + contactRequestUpdates;
 
     return {
       storyLikes, storyDislikes, storyComments,
@@ -126,6 +133,7 @@ export default createEndpoint({
       adminNotes,
       chatMentions,
       latestMentionSlug,
+      contactRequestUpdates,
       total,
     };
   },

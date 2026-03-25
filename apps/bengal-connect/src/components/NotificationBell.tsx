@@ -15,7 +15,7 @@ type Snapshot = {
   storyLikes: number; storyDislikes: number; storyComments: number;
   mediaLikes: number; mediaDislikes: number; mediaComments: number;
   reviewedSubmissions: number; adminNotes: number; chatMentions: number;
-  todayBirthdayCount: number;
+  todayBirthdayCount: number; contactRequestUpdates: number;
 };
 
 // No polling — fetch once on mount and refresh when bell is opened
@@ -27,7 +27,7 @@ function loadSnapshot(email: string): Snapshot {
     const raw = localStorage.getItem(snapshotKey(email));
     if (raw) return JSON.parse(raw) as Snapshot;
   } catch { /* ignore */ }
-  return { storyLikes: 0, storyDislikes: 0, storyComments: 0, mediaLikes: 0, mediaDislikes: 0, mediaComments: 0, reviewedSubmissions: 0, adminNotes: 0, chatMentions: 0, todayBirthdayCount: 0 };
+  return { storyLikes: 0, storyDislikes: 0, storyComments: 0, mediaLikes: 0, mediaDislikes: 0, mediaComments: 0, reviewedSubmissions: 0, adminNotes: 0, chatMentions: 0, todayBirthdayCount: 0, contactRequestUpdates: 0 };
 }
 
 function saveSnapshot(email: string, n: Notifs) {
@@ -35,7 +35,7 @@ function saveSnapshot(email: string, n: Notifs) {
     storyLikes: n.storyLikes, storyDislikes: n.storyDislikes, storyComments: n.storyComments,
     mediaLikes: n.mediaLikes, mediaDislikes: n.mediaDislikes, mediaComments: n.mediaComments,
     reviewedSubmissions: n.reviewedSubmissions, adminNotes: n.adminNotes, chatMentions: n.chatMentions,
-    todayBirthdayCount: n.todayBirthdays.length,
+    todayBirthdayCount: n.todayBirthdays.length, contactRequestUpdates: n.contactRequestUpdates,
   };
   localStorage.setItem(snapshotKey(email), JSON.stringify(snap));
 }
@@ -131,6 +131,7 @@ export default function NotificationBell() {
         mediaLikes: notifs.mediaLikes, mediaDislikes: notifs.mediaDislikes, mediaComments: notifs.mediaComments,
         reviewedSubmissions: notifs.reviewedSubmissions, adminNotes: notifs.adminNotes,
         chatMentions: notifs.chatMentions, todayBirthdayCount: notifs.todayBirthdays.length,
+        contactRequestUpdates: notifs.contactRequestUpdates,
       });
     }
   }, [open]);
@@ -145,18 +146,20 @@ export default function NotificationBell() {
   const newReviewed        = notifs ? delta(notifs.reviewedSubmissions, snap.reviewedSubmissions) : 0;
   const newAdminNotes      = notifs ? delta(notifs.adminNotes,          snap.adminNotes) : 0;
   const newChatMentions    = notifs ? delta(notifs.chatMentions,        snap.chatMentions) : 0;
+  const newContactRequests = notifs ? delta(notifs.contactRequestUpdates, snap.contactRequestUpdates) : 0;
   const newBirthdays       = notifs ? notifs.todayBirthdays.slice(snap.todayBirthdayCount) : [];
 
   const unread =
     newStoryLikes + newStoryDislikes + newStoryComments +
     newMediaLikes + newMediaDislikes + newMediaComments +
-    newReviewed + newAdminNotes + newChatMentions + newBirthdays.length;
+    newReviewed + newAdminNotes + newChatMentions + newContactRequests + newBirthdays.length;
 
   const hasStory    = newStoryLikes + newStoryDislikes + newStoryComments > 0;
   const hasMedia    = newMediaLikes + newMediaDislikes + newMediaComments > 0;
   const hasMentions = newChatMentions > 0;
   const hasReviewed = newReviewed > 0;
   const hasNotes    = newAdminNotes > 0;
+  const hasContactReqs = newContactRequests > 0;
   const hasBirthdays = newBirthdays.length > 0;
   const isEmpty     = unread === 0;
 
@@ -234,6 +237,22 @@ export default function NotificationBell() {
               </button>
             );
           })()}
+
+          {/* Contact Request Updates */}
+          {hasContactReqs && (
+            <div className="w-full text-left rounded-xl border border-primary/20 bg-primary/5 p-3">
+              <div className="flex items-center gap-2 mb-1.5">
+                <ClipboardCheck size={15} className="text-primary" />
+                <span className="text-xs font-semibold text-primary uppercase tracking-wide">
+                  Contact Request{newContactRequests > 1 ? 's' : ''} Updated
+                </span>
+              </div>
+              <p className="text-sm text-foreground font-medium">
+                {newContactRequests} contact request{newContactRequests > 1 ? 's have' : ' has'} been reviewed by admin
+              </p>
+              <p className="text-xs text-muted-foreground mt-0.5">Open the chatbot → "My Contact Requests" to see details</p>
+            </div>
+          )}
 
           {/* Admin Notes */}
           {hasNotes && (

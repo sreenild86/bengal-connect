@@ -1,12 +1,13 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { useAuth } from 'zite-auth-sdk';
-import { MessageCircle, X, Send, Bot, Sparkles, Search, ArrowLeft, UserRoundSearch, CheckCircle2, ScrollText } from 'lucide-react';
-import { publicChat, chatSearchProfession, requestContactPermission } from 'zite-endpoints-sdk';
-import type { ChatSearchProfessionOutputType } from 'zite-endpoints-sdk';
+import { MessageCircle, X, Send, Bot, Sparkles, Search, ArrowLeft, UserRoundSearch, CheckCircle2, ScrollText, ClipboardList, Clock, XCircle } from 'lucide-react';
+import { publicChat, chatSearchProfession, requestContactPermission, getMyContactRequests } from 'zite-endpoints-sdk';
+import type { ChatSearchProfessionOutputType, GetMyContactRequestsOutputType } from 'zite-endpoints-sdk';
 import { toast } from 'sonner';
 
 type Message = { role: 'user' | 'assistant'; content: string };
 type SearchResult = ChatSearchProfessionOutputType['members'][0];
+type ContactRequest = GetMyContactRequestsOutputType['requests'][0];
 
 const WELCOME_MSG = "স্বাগতম! 🙏 I'm BBB Bot — your guide to Bongo Buddies in Bengaluru. Ask me about registration, events, meetups, or how to join our community!";
 const MEMBER_WELCOME = "স্বাগতম! 🙏 I'm BBB Bot. As a member, you can also use **🔍 Find Professionals** above to search for doctors, lawyers, and other professionals in the community!";
@@ -49,13 +50,30 @@ export default function PublicChatbot() {
   const [submittingRequest, setSubmittingRequest] = useState(false);
   const [sentRequests, setSentRequests] = useState<Set<string>>(new Set());
 
+  // My Requests panel state
+  const [showMyRequests, setShowMyRequests] = useState(false);
+  const [myRequests, setMyRequests] = useState<ContactRequest[]>([]);
+  const [loadingRequests, setLoadingRequests] = useState(false);
+
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
   }, [messages, streaming]);
 
   useEffect(() => {
-    if (open && !showSearch && inputRef.current) setTimeout(() => inputRef.current?.focus(), 200);
-  }, [open, showSearch]);
+    if (open && !showSearch && !showMyRequests && inputRef.current) setTimeout(() => inputRef.current?.focus(), 200);
+  }, [open, showSearch, showMyRequests]);
+
+  const loadMyRequests = useCallback(async () => {
+    setLoadingRequests(true);
+    try {
+      const res = await getMyContactRequests({});
+      setMyRequests(res.requests);
+    } catch {
+      toast.error('Failed to load your requests');
+    } finally {
+      setLoadingRequests(false);
+    }
+  }, []);
 
   const sendMessage = useCallback(async (text: string) => {
     const trimmed = text.trim();
@@ -154,8 +172,8 @@ export default function PublicChatbot() {
           {/* Header */}
           <div className="bg-primary text-primary-foreground px-4 py-3 flex items-center justify-between shrink-0">
             <div className="flex items-center gap-2.5">
-              {showSearch ? (
-                <button onClick={() => setShowSearch(false)} className="p-1 rounded-full hover:bg-primary-foreground/20 transition-colors">
+              {(showSearch || showMyRequests) ? (
+                <button onClick={() => { setShowSearch(false); setShowMyRequests(false); }} className="p-1 rounded-full hover:bg-primary-foreground/20 transition-colors">
                   <ArrowLeft size={18} />
                 </button>
               ) : (
@@ -164,8 +182,8 @@ export default function PublicChatbot() {
                 </div>
               )}
               <div>
-                <p className="font-semibold text-sm leading-tight">{showSearch ? 'Find Professionals' : 'BBB Bot'}</p>
-                <p className="text-[11px] opacity-80">{showSearch ? 'Search by profession' : 'Ask about BBB community'}</p>
+                <p className="font-semibold text-sm leading-tight">{showMyRequests ? 'My Requests' : showSearch ? 'Find Professionals' : 'BBB Bot'}</p>
+                <p className="text-[11px] opacity-80">{showMyRequests ? 'Track your contact requests' : showSearch ? 'Search by profession' : 'Ask about BBB community'}</p>
               </div>
             </div>
             <button onClick={() => setOpen(false)} className="p-1.5 rounded-full hover:bg-primary-foreground/20 transition-colors">
@@ -174,7 +192,7 @@ export default function PublicChatbot() {
           </div>
 
           {/* Quick links bar */}
-          {!showSearch && (
+          {!showSearch && !showMyRequests && (
             <div className="mx-3 mt-2.5 flex items-center gap-2 flex-wrap">
               <a
                 href="/community-rules"
@@ -188,19 +206,30 @@ export default function PublicChatbot() {
             </div>
           )}
 
-          {/* Member search button bar */}
-          {canSearch && !showSearch && (
-            <button
-              onClick={() => { setShowSearch(true); setSearchResults([]); setHasSearched(false); setSearchQuery(''); setRequestingId(null); }}
-              className="mx-3 mt-2.5 flex items-center gap-2 px-3 py-2 rounded-xl border border-primary/20 bg-primary/5 hover:bg-primary/10 transition-colors text-sm text-primary font-medium"
-            >
-              <UserRoundSearch size={16} />
-              🔍 Find Professionals (Doctors, Lawyers, etc.)
-            </button>
+          {/* Member action buttons */}
+          {canSearch && !showSearch && !showMyRequests && (
+            <div className="mx-3 mt-2.5 flex flex-col gap-2">
+              <button
+                onClick={() => { setShowSearch(true); setSearchResults([]); setHasSearched(false); setSearchQuery(''); setRequestingId(null); }}
+                className="flex items-center gap-2 px-3 py-2 rounded-xl border border-primary/20 bg-primary/5 hover:bg-primary/10 transition-colors text-sm text-primary font-medium"
+              >
+                <UserRoundSearch size={16} />
+                🔍 Find Professionals (Doctors, Lawyers, etc.)
+              </button>
+              <button
+                onClick={() => { setShowMyRequests(true); loadMyRequests(); }}
+                className="flex items-center gap-2 px-3 py-2 rounded-xl border border-border bg-muted/30 hover:bg-muted/60 transition-colors text-sm text-foreground font-medium"
+              >
+                <ClipboardList size={16} className="text-muted-foreground" />
+                📋 My Contact Requests
+              </button>
+            </div>
           )}
 
-          {/* ─── SEARCH PANEL ─── */}
-          {showSearch ? (
+          {/* ─── MY REQUESTS PANEL ─── */}
+          {showMyRequests ? (
+            <MyRequestsPanel requests={myRequests} loading={loadingRequests} />
+          ) : showSearch ? (
             <div className="flex-1 flex flex-col overflow-hidden">
               {/* Search input */}
               <div className="px-3 pt-3 pb-2 shrink-0">
@@ -379,6 +408,97 @@ export default function PublicChatbot() {
         </div>
       )}
     </>
+  );
+}
+
+function MyRequestsPanel({ requests, loading }: { requests: ContactRequest[]; loading: boolean }) {
+  if (loading) {
+    return (
+      <div className="flex-1 flex items-center justify-center">
+        <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  if (requests.length === 0) {
+    return (
+      <div className="flex-1 flex items-center justify-center px-6">
+        <div className="text-center text-muted-foreground">
+          <p className="text-3xl mb-3">📭</p>
+          <p className="text-sm font-medium">No contact requests yet</p>
+          <p className="text-xs mt-1.5 leading-relaxed">
+            Use "Find Professionals" to search for members and request to connect. Your requests and their status will appear here.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex-1 overflow-y-auto px-3 py-3 space-y-2.5">
+      {requests.map(req => {
+        const isPending = req.status === 'Pending';
+        const isApproved = req.status === 'Approved';
+        const isRejected = req.status === 'Rejected';
+
+        return (
+          <div key={req.id} className="border border-border rounded-xl overflow-hidden bg-background">
+            <div className="px-3.5 py-3">
+              {/* Header: name + status badge */}
+              <div className="flex items-start justify-between gap-2 mb-1.5">
+                <p className="text-sm font-semibold text-foreground truncate">{req.targetMemberName}</p>
+                <span className={`shrink-0 inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
+                  isApproved ? 'bg-green-50 text-green-700 border-green-200' :
+                  isRejected ? 'bg-red-50 text-red-700 border-red-200' :
+                  'bg-yellow-50 text-yellow-700 border-yellow-200'
+                }`}>
+                  {isApproved ? <CheckCircle2 size={11} /> : isRejected ? <XCircle size={11} /> : <Clock size={11} />}
+                  {req.status}
+                </span>
+              </div>
+
+              {/* Your reason */}
+              <div className="bg-muted/40 rounded-lg px-2.5 py-2 mb-2">
+                <p className="text-[10px] text-muted-foreground font-medium mb-0.5">Your reason</p>
+                <p className="text-xs text-foreground leading-relaxed">{req.reason}</p>
+              </div>
+
+              {/* Admin response */}
+              {req.adminNotes && (
+                <div className={`rounded-lg px-2.5 py-2 mb-2 ${isApproved ? 'bg-green-50 border border-green-100' : isRejected ? 'bg-red-50 border border-red-100' : 'bg-primary/5 border border-primary/10'}`}>
+                  <p className={`text-[10px] font-semibold mb-0.5 ${isApproved ? 'text-green-700' : isRejected ? 'text-red-700' : 'text-primary'}`}>
+                    Admin Response
+                  </p>
+                  <p className="text-xs text-foreground leading-relaxed">{req.adminNotes}</p>
+                </div>
+              )}
+
+              {/* Status message when no admin notes */}
+              {!req.adminNotes && !isPending && (
+                <div className={`rounded-lg px-2.5 py-2 mb-2 ${isApproved ? 'bg-green-50 border border-green-100' : 'bg-red-50 border border-red-100'}`}>
+                  <p className={`text-xs font-medium ${isApproved ? 'text-green-700' : 'text-red-700'}`}>
+                    {isApproved
+                      ? '✅ Approved! The admin will facilitate the connection.'
+                      : '❌ This request was not approved.'}
+                  </p>
+                </div>
+              )}
+
+              {isPending && (
+                <p className="text-[10px] text-yellow-600 font-medium">⏳ Waiting for admin review...</p>
+              )}
+
+              {/* Timestamp */}
+              {req.requestedAt && (
+                <p className="text-[10px] text-muted-foreground mt-1.5">
+                  {new Date(req.requestedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}
+                </p>
+              )}
+            </div>
+          </div>
+        );
+      })}
+    </div>
   );
 }
 
