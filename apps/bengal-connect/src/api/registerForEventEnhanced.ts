@@ -8,6 +8,7 @@ export default createEndpoint({
     paymentScreenshotUrl: z.string(),
     foodPreference: z.enum(['Veg', 'Non-Veg']),
     numberOfPeople: z.number().int().min(1).max(20),
+    companionNames: z.string().optional(),
   }),
   outputSchema: z.object({ success: z.boolean(), entryPassId: z.string() }),
   execute: async ({ input, context }) => {
@@ -57,6 +58,7 @@ export default createEndpoint({
         entryPassId,
         foodPreference: input.foodPreference,
         numberOfPeople: input.numberOfPeople,
+        companionNames: input.companionNames ?? '',
         paymentScreenshot: [{ url: input.paymentScreenshotUrl }],
       },
     });

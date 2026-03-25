@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "generatedAt": "2026-07-07T11:11:35.087Z",
+  "generatedAt": "2026-07-07T11:15:57.950Z",
   "integrations": {
     "bengali-community": {
       "idMappings": {
@@ -111,7 +111,8 @@
             "paymentScreenshot": "ft79HmFm2kD",
             "foodPreference": "f3SKAuqrsdT",
             "numberOfPeople": "fu9VfqHXvot",
-            "entryPassId": "f3223Ec77bc"
+            "entryPassId": "f3223Ec77bc",
+            "companionNames": "fj6RzVYPnP4"
           },
           "MediaFolders": {
             "folderName": "f3qv8uTF2vB",

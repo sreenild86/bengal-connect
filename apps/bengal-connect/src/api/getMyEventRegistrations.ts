@@ -11,6 +11,7 @@ export default createEndpoint({
       status: z.string(), entryPassId: z.string(),
       fullName: z.string(), phone: z.string(),
       foodPreference: z.string(), numberOfPeople: z.number(),
+      companionNames: z.string(),
       registeredAt: z.string(),
     })),
   }),
@@ -37,6 +38,7 @@ export default createEndpoint({
           fullName: r.fullName ?? '', phone: r.phone ?? '',
           foodPreference: (r as any).foodPreference ?? '',
           numberOfPeople: (r as any).numberOfPeople ?? 1,
+          companionNames: (r as any).companionNames ?? '',
           registeredAt: r.registeredAt ?? '',
         };
       }),

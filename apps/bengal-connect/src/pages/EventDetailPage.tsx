@@ -207,7 +207,8 @@ function MyRegistrationCard({ reg, onShowQr }: { reg: MyReg; onShowQr: () => voi
 
 // ── Event QR Card ─────────────────────────────────────────────────
 function EventQrCard({ reg }: { reg: MyReg }) {
-  const qrData = `Name: ${reg.fullName}\nPhone: ${reg.phone || 'N/A'}\nEvent: ${reg.eventTitle}\nFood: ${reg.foodPreference || 'N/A'}\nPeople: ${reg.numberOfPeople}\nEntry Pass: ${reg.entryPassId}`;
+  const companionLine = reg.companionNames ? `\nCompanions: ${reg.companionNames.replace(/\n/g, ', ')}` : '';
+  const qrData = `Name: ${reg.fullName}\nPhone: ${reg.phone || 'N/A'}\nEvent: ${reg.eventTitle}\nFood: ${reg.foodPreference || 'N/A'}\nPeople: ${reg.numberOfPeople}${companionLine}\nEntry Pass: ${reg.entryPassId}`;
   const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(qrData)}`;
 
   return (
@@ -219,6 +220,11 @@ function EventQrCard({ reg }: { reg: MyReg }) {
         <p className="font-bold text-foreground">{reg.fullName}</p>
         <p className="text-sm text-primary font-medium">{reg.eventTitle}</p>
         {reg.foodPreference && <p className="text-xs text-muted-foreground">{reg.foodPreference === 'Veg' ? '🥬' : '🍖'} {reg.foodPreference} · {reg.numberOfPeople} {reg.numberOfPeople > 1 ? 'people' : 'person'}</p>}
+        {reg.companionNames && (
+          <p className="text-xs text-muted-foreground">
+            👥 {reg.companionNames.split('\n').filter(n => n.trim()).join(', ')}
+          </p>
+        )}
         <p className="text-xs text-muted-foreground font-mono">{reg.entryPassId}</p>
       </div>
     </div>
@@ -233,6 +239,7 @@ function EnhancedRegistrationForm({ eventId, event, onSuccess }: {
   const { user, loginWithRedirect } = useAuth();
   const [foodPreference, setFoodPreference] = useState<string>('');
   const [numberOfPeople, setNumberOfPeople] = useState(1);
+  const [companionNames, setCompanionNames] = useState('');
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState('');
   const [uploading, setUploading] = useState(false);
@@ -288,16 +295,24 @@ function EnhancedRegistrationForm({ eventId, event, onSuccess }: {
 
   const handleSubmit = async () => {
     if (!foodPreference) { toast.error('Please select food preference'); return; }
+    if (numberOfPeople > 1) {
+      const names = companionNames.split('\n').filter(n => n.trim());
+      if (names.length < numberOfPeople - 1) {
+        toast.error(`Please enter names of all ${numberOfPeople - 1} accompanying ${numberOfPeople - 1 === 1 ? 'person' : 'people'}`);
+        return;
+      }
+    }
     if (!file) { toast.error('Please upload payment screenshot'); return; }
     setUploading(true);
     try {
       const { fileUrl } = await uploadFile({ data: file, filename: file.name });
-      const res = await registerForEventEnhanced({ eventId, paymentScreenshotUrl: fileUrl, foodPreference: foodPreference as 'Veg' | 'Non-Veg', numberOfPeople });
+      const res = await registerForEventEnhanced({ eventId, paymentScreenshotUrl: fileUrl, foodPreference: foodPreference as 'Veg' | 'Non-Veg', numberOfPeople, companionNames: companionNames.trim() || undefined });
       setSuccessInfo({ entryPassId: res.entryPassId });
       onSuccess({
         id: '', eventId, eventTitle: event.eventTitle ?? '', eventDate: event.eventDate ?? '',
         eventLocation: event.location ?? '', status: 'Pending', entryPassId: res.entryPassId,
-        fullName: user.firstName ?? '', phone: '', foodPreference, numberOfPeople, registeredAt: new Date().toISOString(),
+        fullName: user.firstName ?? '', phone: '', foodPreference, numberOfPeople,
+        companionNames: companionNames.trim(), registeredAt: new Date().toISOString(),
       });
     } catch (e: any) { toast.error(e.message || 'Registration failed'); }
     finally { setUploading(false); }
@@ -347,6 +362,25 @@ function EnhancedRegistrationForm({ eventId, event, onSuccess }: {
           <Button variant="outline" size="sm" onClick={() => setNumberOfPeople(p => Math.min(20, p + 1))} disabled={numberOfPeople >= 20}>+</Button>
         </div>
       </div>
+
+      {/* Companion Names */}
+      {numberOfPeople > 1 && (
+        <div>
+          <label className="text-xs font-semibold text-foreground mb-1.5 block">
+            Names of Accompanying People *
+          </label>
+          <Textarea
+            placeholder={`Enter names of ${numberOfPeople - 1} accompanying ${numberOfPeople - 1 === 1 ? 'person' : 'people'} (one per line)`}
+            value={companionNames}
+            onChange={e => setCompanionNames(e.target.value)}
+            rows={Math.min(numberOfPeople - 1, 5)}
+            className="text-sm"
+          />
+          <p className="text-xs text-muted-foreground mt-1">
+            {companionNames.split('\n').filter(n => n.trim()).length} of {numberOfPeople - 1} names entered
+          </p>
+        </div>
+      )}
 
       {/* Payment Screenshot */}
       <div>

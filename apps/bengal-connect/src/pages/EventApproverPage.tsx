@@ -71,7 +71,7 @@ function CheckInScanner() {
   const [scanKey, setScanKey] = useState(0);
   const [result, setResult] = useState<EraCheckInParticipantOutputType['registration'] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [checkedInLog, setCheckedInLog] = useState<Array<{ name: string; entryPassId: string; event: string; time: string; alreadyCheckedIn: boolean; numberOfPeople: number }>>([]);
+  const [checkedInLog, setCheckedInLog] = useState<Array<{ name: string; entryPassId: string; event: string; time: string; alreadyCheckedIn: boolean; numberOfPeople: number; companionNames: string }>>([]);
 
   const parseQrData = (raw: string): { entryPassId: string } | null => {
     // QR format: "Name: ...\nPhone: ...\nEvent: ...\nFood: ...\nPeople: ...\nEntry Pass: EVT-XXXX"
@@ -107,6 +107,7 @@ function CheckInScanner() {
         time: new Date().toLocaleTimeString(),
         alreadyCheckedIn: res.registration.alreadyCheckedIn,
         numberOfPeople: res.registration.numberOfPeople,
+        companionNames: res.registration.companionNames,
       }, ...prev]);
     } catch (e: any) {
       setError(e.message || 'Check-in failed');
@@ -191,6 +192,19 @@ function CheckInScanner() {
                   <InfoRow label="Phone" value={result.phone || '—'} />
                   <InfoRow label="Food" value={result.foodPreference ? `${result.foodPreference === 'Veg' ? '🥬' : '🍖'} ${result.foodPreference}` : '—'} />
                   <InfoRow label="People" value={String(result.numberOfPeople)} />
+                  {result.companionNames && (
+                    <div className="pt-1">
+                      <span className="text-muted-foreground text-xs">Companions</span>
+                      <div className="mt-0.5 space-y-0.5">
+                        {result.companionNames.split('\n').filter((n: string) => n.trim()).map((name: string, i: number) => (
+                          <div key={i} className="flex items-center gap-1.5 text-xs font-medium text-foreground">
+                            <span className="w-4 h-4 rounded-full bg-primary/10 text-primary flex items-center justify-center text-[10px] font-bold">{i + 1}</span>
+                            {name.trim()}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                   <InfoRow label="Entry Pass" value={result.entryPassId} />
                 </div>
                 <Button onClick={resetScanner} className="w-full gap-2 mt-2">
@@ -248,6 +262,9 @@ function CheckInScanner() {
                       </span>
                     )}
                   </div>
+                  {entry.companionNames && (
+                    <p className="text-xs text-muted-foreground mt-0.5">👥 {entry.companionNames.split('\n').filter(n => n.trim()).join(', ')}</p>
+                  )}
                   {entry.alreadyCheckedIn && (
                     <span className="text-xs text-amber-600 font-medium mt-1 block">⚠ Was already checked in</span>
                   )}
