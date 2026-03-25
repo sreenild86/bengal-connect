@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "generatedAt": "2026-08-03T18:55:07.502Z",
+  "generatedAt": "2026-08-04T07:29:06.329Z",
   "integrations": {
     "bengali-community": {
       "idMappings": {
@@ -104,7 +104,8 @@
             "mediaFolders": "fkTNFKFTAEe",
             "registrationFormId": "fp5tQSbYPYf",
             "visibility": "fm1P2tNLMCp",
-            "allowedRoles": "ffY5DvYbdRj"
+            "allowedRoles": "ffY5DvYbdRj",
+            "soldOut": "faKMVABN6Xi"
           },
           "EventRegistrations": {
             "fullName": "fp4MLGiwNwb",

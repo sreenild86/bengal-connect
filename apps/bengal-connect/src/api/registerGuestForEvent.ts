@@ -18,6 +18,11 @@ export default createEndpoint({
     if (!event) throw new ZiteError({ code: 'NOT_FOUND', message: 'Event not found.' });
     if (event.status !== 'Published' && event.status !== 'Upcoming') throw new ZiteError({ code: 'BAD_REQUEST', message: 'Event is not open for registration.' });
 
+    // Block guest registration for sold-out events
+    if ((event as any).soldOut) {
+      throw new ZiteError({ code: 'BAD_REQUEST', message: 'This event is sold out.' });
+    }
+
     // Check if phone already registered for this event
     const { records: existing } = await EventRegistrations.findAll({
       filters: { phone: input.phone, event: input.eventId },

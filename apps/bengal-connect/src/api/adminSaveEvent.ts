@@ -35,6 +35,7 @@ export default createEndpoint({
     registrationFormId: z.string().optional(),
     visibility: z.enum(['Public', 'Members Only', 'Draft']).optional(),
     allowedRoles: z.string().optional(),
+    soldOut: z.boolean().optional(),
   }),
   outputSchema: z.object({ success: z.boolean(), id: z.string() }),
   execute: async ({ input, context }) => {
@@ -55,6 +56,7 @@ export default createEndpoint({
       registrationFormId: input.registrationFormId ?? '',
       visibility: input.visibility ?? 'Public',
       allowedRoles: input.allowedRoles?.trim() ?? '',
+      soldOut: input.soldOut ?? false,
     };
     if (input.id) {
       await Events.update({ id: input.id, record });

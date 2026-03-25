@@ -102,11 +102,15 @@ export default function EventsPage() {
                     <div className="flex items-start justify-between gap-2">
                       <h3 className="font-semibold text-foreground text-base leading-tight">{event.eventTitle}</h3>
                       <div className="flex gap-1 shrink-0">
-                        {event.status === 'Upcoming' && (
+                        {(event as any).displayStatus === 'Sold Out' ? (
+                          <Badge className="text-[10px] bg-red-100 text-red-700 border border-red-200 hover:bg-red-100">
+                            🔴 Sold Out
+                          </Badge>
+                        ) : ((event as any).displayStatus === 'Upcoming' || event.status === 'Upcoming') ? (
                           <Badge className="text-[10px] bg-orange-100 text-orange-700 border border-orange-200 hover:bg-orange-100">
                             🟡 Upcoming
                           </Badge>
-                        )}
+                        ) : null}
                         {vis === 'Members Only' && (
                           <Badge variant="secondary" className="text-xs flex items-center gap-1">
                             <Lock size={10} />Members

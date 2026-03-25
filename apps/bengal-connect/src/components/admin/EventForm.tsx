@@ -7,6 +7,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { adminGetForms } from 'zite-endpoints-sdk';
 import type { AdminSaveEventInputType, AdminGetAllOutputType, AdminGetFormsOutputType } from 'zite-endpoints-sdk';
+import { Switch } from '@/components/ui/switch';
 
 type EventRecord = AdminGetAllOutputType['events'][0];
 type AppForm = AdminGetFormsOutputType['forms'][0];
@@ -27,7 +28,7 @@ interface Props {
 export default function EventForm({ initial, onSave, onClose }: Props) {
   const initialVisibility = ((initial as any)?.visibility ?? 'Public') as Visibility;
 
-  const [form, setForm] = useState<AdminSaveEventInputType & { visibility: Visibility; allowedRoles: string }>({
+  const [form, setForm] = useState<AdminSaveEventInputType & { visibility: Visibility; allowedRoles: string; soldOut: boolean }>({
     id: initial?.id,
     eventTitle: initial?.eventTitle ?? '',
     description: initial?.description ?? '',
@@ -39,6 +40,7 @@ export default function EventForm({ initial, onSave, onClose }: Props) {
     registrationFormId: (initial as EventRecord & { registrationFormId?: string })?.registrationFormId ?? '',
     visibility: initialVisibility,
     allowedRoles: (initial as any)?.allowedRoles ?? '',
+    soldOut: (initial as any)?.soldOut ?? false,
   });
   const [saving, setSaving] = useState(false);
   const [availableForms, setAvailableForms] = useState<AppForm[]>([]);
@@ -56,7 +58,8 @@ export default function EventForm({ initial, onSave, onClose }: Props) {
         eventDate: form.eventDate ? new Date(form.eventDate).toISOString() : undefined,
         coverImageUrl: form.coverImageUrl?.trim() || undefined,
         maxAttendees: form.maxAttendees ?? undefined,
-        allowedRoles: form.status === 'Upcoming' ? form.allowedRoles : '',
+        allowedRoles: (form.status === 'Upcoming' || form.soldOut) ? form.allowedRoles : '',
+        soldOut: form.soldOut,
       });
     } finally { setSaving(false); }
   };
@@ -88,14 +91,29 @@ export default function EventForm({ initial, onSave, onClose }: Props) {
             </Select>
           </div>
 
-          {/* Allowed Roles for Upcoming events */}
-          {form.status === 'Upcoming' && (
+          {/* Allowed Roles for Upcoming events or Sold Out */}
+          {(form.status === 'Upcoming' || form.soldOut) && (
             <div>
               <Label>Allowed Roles (comma-separated)</Label>
               <Input placeholder="e.g. Event Performers, Sports Person" value={form.allowedRoles} onChange={e => setForm(f => ({ ...f, allowedRoles: e.target.value }))} />
-              <p className="text-xs text-muted-foreground mt-1">Only members with these roles will see this event. Leave empty to hide from all members.</p>
+              <p className="text-xs text-muted-foreground mt-1">
+                {form.soldOut
+                  ? 'Members with these roles who haven\'t registered yet can still see and register for the event.'
+                  : 'Only members with these roles will see this event. Leave empty to hide from all members.'}
+              </p>
             </div>
           )}
+
+          {/* Sold Out Toggle */}
+          <div className="flex items-center justify-between rounded-lg border border-border p-3">
+            <div>
+              <Label className="text-sm font-semibold">Sold Out</Label>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                Mark this event as sold out. Eligible role members who haven't registered can still see and register.
+              </p>
+            </div>
+            <Switch checked={form.soldOut} onCheckedChange={v => setForm(f => ({ ...f, soldOut: v }))} />
+          </div>
 
           {/* Visibility Control */}
           <div className="space-y-2">

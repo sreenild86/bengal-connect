@@ -141,8 +141,23 @@ export default function EventDetailPage() {
       {/* Phone Lookup for QR */}
       {!myReg && <PhoneLookupQr eventId={id!} event={event} />}
 
+      {/* Sold Out Banner */}
+      {(event as any).displayStatus === 'Sold Out' && !registered && (
+        <Card className="mb-6">
+          <CardContent className="p-6 text-center space-y-3">
+            <div className="w-16 h-16 rounded-full bg-red-100 flex items-center justify-center mx-auto">
+              <XCircle size={32} className="text-red-500" />
+            </div>
+            <h3 className="text-lg font-bold text-red-700">Sold Out</h3>
+            <p className="text-sm text-muted-foreground">
+              This event has reached its capacity. Registration is no longer available.
+            </p>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Registration Form */}
-      {!registered && (
+      {!registered && (event as any).displayStatus !== 'Sold Out' && (
         <Card>
           <CardHeader><CardTitle className="text-lg">Register for this Event</CardTitle></CardHeader>
           <CardContent>

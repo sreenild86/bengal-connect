@@ -35,6 +35,16 @@ export default createEndpoint({
       }
     }
 
+    // Sold-out check: only eligible role members (who haven't already registered) can register
+    if ((event as any).soldOut) {
+      const allowedRoles = ((event as any).allowedRoles ?? '').split(',').map((s: string) => s.trim()).filter(Boolean);
+      const memberRoles = (member.customRole ?? '').split(',').map((s: string) => s.trim()).filter(Boolean);
+      const hasEligibleRole = allowedRoles.length > 0 && memberRoles.some(r => allowedRoles.includes(r));
+      if (!hasEligibleRole) {
+        throw new ZiteError({ code: 'BAD_REQUEST', message: 'This event is sold out.' });
+      }
+    }
+
     // Check existing (allow re-registration if rejected)
     const { records: existing } = await EventRegistrations.findAll({
       filters: { email: context.user.email, event: input.eventId },

@@ -214,7 +214,15 @@ export default function HomePage() {
                   <Card className="h-full hover:shadow-md transition-shadow overflow-hidden">
                     {event.coverImageUrl && <img src={event.coverImageUrl} alt={event.eventTitle} className="w-full h-36 object-cover" />}
                     <CardContent className="p-4 space-y-2">
-                      <h3 className="font-semibold text-foreground">{event.eventTitle}</h3>
+                      <div className="flex items-start justify-between gap-1">
+                        <h3 className="font-semibold text-foreground">{event.eventTitle}</h3>
+                        {(event as any).displayStatus === 'Sold Out' && (
+                          <span className="text-[10px] bg-red-100 text-red-700 border border-red-200 px-1.5 py-0.5 rounded-full font-medium shrink-0">Sold Out</span>
+                        )}
+                        {(event as any).displayStatus === 'Upcoming' && (
+                          <span className="text-[10px] bg-orange-100 text-orange-700 border border-orange-200 px-1.5 py-0.5 rounded-full font-medium shrink-0">Upcoming</span>
+                        )}
+                      </div>
                       {event.location && <p className="text-xs text-muted-foreground flex items-center gap-1"><MapPin size={11} />{event.location}</p>}
                       {event.eventDate && <p className="text-xs text-muted-foreground flex items-center gap-1"><CalendarDays size={11} />{format(new Date(event.eventDate), 'MMM d, yyyy')}</p>}
                     </CardContent>
