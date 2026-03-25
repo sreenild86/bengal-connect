@@ -201,26 +201,52 @@ function MediaUploadField({ value, onChange, placeholder }: { value: string; onC
 }
 
 // ── Screenshots Upload Field ──────────────────────────────────────────────────
-function ScreenshotsUploadField({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder?: string | null }) {
+function ScreenshotsUploadField({ value, onChange, placeholder, onUploadingChange }: {
+  value: string; onChange: (v: string) => void; placeholder?: string | null;
+  onUploadingChange?: (uploading: boolean) => void;
+}) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
+  const [uploadingCount, setUploadingCount] = useState(0);
 
-  let urls: string[] = [];
-  if (value) { try { urls = JSON.parse(value); } catch {} }
+  // Parse URLs from JSON value
+  const urls: string[] = (() => {
+    if (!value) return [];
+    try {
+      const parsed = JSON.parse(value);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch { return []; }
+  })();
+
+  const setUploadState = (state: boolean, count = 0) => {
+    setUploading(state);
+    setUploadingCount(count);
+    onUploadingChange?.(state);
+  };
 
   const handleFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? []);
     if (!files.length) return;
-    if (urls.length + files.length > 10) { toast.error('Max 10 screenshots allowed'); return; }
+    // Capture current urls at the time of the event
+    const currentUrls: string[] = (() => {
+      if (!value) return [];
+      try { const p = JSON.parse(value); return Array.isArray(p) ? p : []; } catch { return []; }
+    })();
+    if (currentUrls.length + files.length > 10) { toast.error('Max 10 screenshots allowed'); return; }
     const oversized = files.find(f => f.size / 1024 / 1024 > 10);
     if (oversized) { toast.error(`${oversized.name} exceeds 10 MB`); return; }
-    setUploading(true);
+    setUploadState(true, files.length);
     try {
-      const uploaded = await Promise.all(files.map(f => uploadFile({ data: f, filename: f.name }).then(r => r.fileUrl)));
-      onChange(JSON.stringify([...urls, ...uploaded]));
+      const uploaded = await Promise.all(
+        files.map(f => uploadFile({ data: f, filename: f.name }).then(r => r.fileUrl))
+      );
+      onChange(JSON.stringify([...currentUrls, ...uploaded]));
       toast.success(`${uploaded.length} screenshot${uploaded.length > 1 ? 's' : ''} uploaded!`);
     } catch { toast.error('Upload failed. Please try again.'); }
-    finally { setUploading(false); if (inputRef.current) inputRef.current.value = ''; }
+    finally {
+      setUploadState(false);
+      if (inputRef.current) inputRef.current.value = '';
+    }
   };
 
   const remove = (idx: number) => {
@@ -231,28 +257,48 @@ function ScreenshotsUploadField({ value, onChange, placeholder }: { value: strin
   return (
     <div className="space-y-2">
       <input ref={inputRef} type="file" className="hidden" accept="image/*" multiple onChange={handleFiles} />
+
+      {/* Thumbnail grid */}
       {urls.length > 0 && (
         <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
           {urls.map((url, i) => (
-            <div key={i} className="relative group rounded-lg overflow-hidden border border-border aspect-square bg-muted">
+            <div key={`${url}-${i}`} className="relative rounded-lg overflow-hidden border border-border aspect-square bg-muted">
               <img src={url} alt={`Screenshot ${i + 1}`} className="w-full h-full object-cover" />
-              <button type="button" onClick={() => remove(i)}
-                className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                <X size={16} className="text-white" />
+              {/* Always-visible remove button — works on mobile too */}
+              <button
+                type="button"
+                onClick={(e) => { e.stopPropagation(); remove(i); }}
+                className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/70 hover:bg-black/90 flex items-center justify-center text-white transition-colors shadow"
+                title="Remove screenshot"
+              >
+                <X size={10} />
               </button>
             </div>
           ))}
         </div>
       )}
+
+      {/* Upload button */}
       {urls.length < 10 && (
-        <button type="button" onClick={() => inputRef.current?.click()} disabled={uploading}
-          className="w-full border-2 border-dashed border-border hover:border-primary/50 rounded-xl p-5 flex flex-col items-center gap-2 text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50">
+        <button
+          type="button"
+          onClick={() => inputRef.current?.click()}
+          disabled={uploading}
+          className="w-full border-2 border-dashed border-border hover:border-primary/50 rounded-xl p-5 flex flex-col items-center gap-2 text-muted-foreground hover:text-foreground transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+        >
           {uploading ? (
-            <><div className="w-7 h-7 rounded-full border-2 border-primary border-t-transparent animate-spin" /><span className="text-sm">Uploading…</span></>
+            <>
+              <div className="w-7 h-7 rounded-full border-2 border-primary border-t-transparent animate-spin" />
+              <span className="text-sm">Uploading {uploadingCount > 1 ? `${uploadingCount} images` : 'image'}…</span>
+            </>
           ) : (
-            <><ImageIcon size={26} className="text-primary/50" />
-            <span className="text-sm font-medium">{placeholder ?? (urls.length > 0 ? 'Add more screenshots' : 'Click to upload screenshots')}</span>
-            <span className="text-xs">PNG, JPG, GIF, WebP · Max 10 MB each · Up to 10 images</span></>
+            <>
+              <ImageIcon size={26} className="text-primary/50" />
+              <span className="text-sm font-medium">
+                {placeholder ?? (urls.length > 0 ? 'Add more screenshots' : 'Click to upload screenshots')}
+              </span>
+              <span className="text-xs">PNG, JPG, GIF, WebP · Max 10 MB each · Up to 10 images</span>
+            </>
           )}
         </button>
       )}
@@ -261,7 +307,10 @@ function ScreenshotsUploadField({ value, onChange, placeholder }: { value: strin
 }
 
 // ── Field Renderer ────────────────────────────────────────────────────────────
-function FieldRenderer({ field, value, onChange }: { field: Field; value: string; onChange: (v: string) => void }) {
+function FieldRenderer({ field, value, onChange, onUploadingChange }: {
+  field: Field; value: string; onChange: (v: string) => void;
+  onUploadingChange?: (uploading: boolean) => void;
+}) {
   switch (field.fieldType) {
     case 'long_text': return <Textarea className="w-full" placeholder={field.placeholder} value={value} onChange={e => onChange(e.target.value)} rows={4} />;
     case 'number': return <Input type="number" className="w-full" placeholder={field.placeholder} value={value} onChange={e => onChange(e.target.value)} />;
@@ -282,7 +331,7 @@ function FieldRenderer({ field, value, onChange }: { field: Field; value: string
     );
     case 'upload_audio_video':
     case 'Upload Audio/Video': return <MediaUploadField value={value} onChange={onChange} placeholder={field.placeholder} />;
-    case 'upload_screenshots': return <ScreenshotsUploadField value={value} onChange={onChange} placeholder={field.placeholder} />;
+    case 'upload_screenshots': return <ScreenshotsUploadField value={value} onChange={onChange} placeholder={field.placeholder} onUploadingChange={onUploadingChange} />;
     case 'link': return (
       <div className="relative">
         <Link2 size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
@@ -620,6 +669,8 @@ function MemberContentPanel({ slug, member, pageId, fields, currentUserEmail, on
   const [showForm, setShowForm] = useState(false);
   const [responses, setResponses] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
+  const [uploadingFields, setUploadingFields] = useState<Record<string, boolean>>({});
+  const isAnyUploading = Object.values(uploadingFields).some(Boolean);
 
   // Edit state
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -652,7 +703,15 @@ function MemberContentPanel({ slug, member, pageId, fields, currentUserEmail, on
     setResponses(init);
   }, [member.id, slug]);
 
+  const resetForm = () => {
+    const init: Record<string, string> = {};
+    fields.forEach(f => { init[f.fieldKey] = f.fieldType === 'checkbox' ? 'false' : ''; });
+    setResponses(init);
+    setUploadingFields({});
+  };
+
   const handleSubmit = async () => {
+    if (isAnyUploading) { toast.error('Please wait for uploads to finish before submitting.'); return; }
     const UPLOAD_TYPES = ['Upload Audio/Video', 'upload_audio_video', 'upload_screenshots'];
     const missing = fields.filter(f => f.required && f.fieldType !== 'checkbox' && !UPLOAD_TYPES.includes(f.fieldType) && !responses[f.fieldKey]?.trim());
     const missingUploads = fields.filter(f => f.required && UPLOAD_TYPES.includes(f.fieldType) && !responses[f.fieldKey]);
@@ -662,6 +721,7 @@ function MemberContentPanel({ slug, member, pageId, fields, currentUserEmail, on
     try {
       await submitCustomPageForm({ pageId, pageName: member.fullName, responses });
       toast.success('Submitted!');
+      resetForm();
       setShowForm(false);
       onSubmitted();
       await reload();
@@ -808,12 +868,19 @@ function MemberContentPanel({ slug, member, pageId, fields, currentUserEmail, on
                         {field.fieldType !== 'checkbox' && (
                           <label className="block text-xs font-semibold mb-1.5">{field.fieldLabel}{field.required && <span className="text-destructive ml-1">*</span>}</label>
                         )}
-                        <FieldRenderer field={field} value={responses[field.fieldKey] ?? ''} onChange={v => setResponses(p => ({ ...p, [field.fieldKey]: v }))} />
+                        <FieldRenderer
+                          field={field}
+                          value={responses[field.fieldKey] ?? ''}
+                          onChange={v => setResponses(p => ({ ...p, [field.fieldKey]: v }))}
+                          onUploadingChange={u => setUploadingFields(p => ({ ...p, [field.fieldKey]: u }))}
+                        />
                       </div>
                     ))}
                     <div className="flex gap-2">
-                      <Button className="flex-1" onClick={handleSubmit} disabled={submitting}>{submitting ? 'Submitting…' : 'Submit'}</Button>
-                      <Button variant="outline" onClick={() => setShowForm(false)}>Cancel</Button>
+                      <Button className="flex-1" onClick={handleSubmit} disabled={submitting || isAnyUploading}>
+                        {isAnyUploading ? 'Uploading…' : submitting ? 'Submitting…' : 'Submit'}
+                      </Button>
+                      <Button variant="outline" onClick={() => { setShowForm(false); resetForm(); }} disabled={submitting}>Cancel</Button>
                     </div>
                   </div>
                 )}
