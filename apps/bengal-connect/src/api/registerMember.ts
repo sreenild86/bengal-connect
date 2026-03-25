@@ -1,0 +1,40 @@
+import { z } from 'zod';
+import { createEndpoint, Members } from 'zite-integrations-backend-sdk';
+
+export default createEndpoint({
+  description: 'Submit a new member registration',
+  inputSchema: z.object({
+    fullName: z.string(),
+    email: z.string(),
+    phone: z.string().optional(),
+    dateOfBirth: z.string().optional(),
+    hometown: z.string().optional(),
+    neighborhoodInBengaluru: z.string().optional(),
+    profession: z.string().optional(),
+    aboutMe: z.string().optional(),
+    interests: z.array(z.string()).optional(),
+  }),
+  outputSchema: z.object({ success: z.boolean(), id: z.string() }),
+  execute: async ({ input }) => {
+    const existing = await Members.findOne({ filters: { email: input.email } });
+    if (existing) {
+      throw new Error('A registration with this email already exists.');
+    }
+    const record = await Members.create({
+      record: {
+        fullName: input.fullName,
+        email: input.email,
+        phone: input.phone,
+        dateOfBirth: input.dateOfBirth,
+        hometown: input.hometown,
+        neighborhoodInBengaluru: input.neighborhoodInBengaluru,
+        profession: input.profession,
+        aboutMe: input.aboutMe,
+        interests: input.interests,
+        status: 'Pending',
+        registeredAt: new Date().toISOString(),
+      },
+    });
+    return { success: true, id: record.id };
+  },
+});

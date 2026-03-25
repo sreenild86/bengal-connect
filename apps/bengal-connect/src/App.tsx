@@ -8,6 +8,7 @@ import MediaPage from '@/pages/MediaPage';
 import AnnouncementsPage from '@/pages/AnnouncementsPage';
 import AdminPage from '@/pages/AdminPage';
 import TelemetryPage from '@/pages/TelemetryPage';
+import RegisterPage from '@/pages/RegisterPage';
 
 export default function App() {
   return (
@@ -23,6 +24,7 @@ export default function App() {
             <Route path="/announcements" element={<AnnouncementsPage />} />
             <Route path="/admin" element={<AdminPage />} />
             <Route path="/admin/telemetry" element={<TelemetryPage />} />
+            <Route path="/register" element={<RegisterPage />} />
           </Routes>
         </main>
         <footer className="border-t border-border py-6 text-center text-sm text-muted-foreground">

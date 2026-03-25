@@ -19,6 +19,7 @@ import SlideForm from '@/components/admin/SlideForm';
 import AdminTable from '@/components/admin/AdminTable';
 import SlidesAdminTable from '@/components/admin/SlidesAdminTable';
 import { Plus } from 'lucide-react';
+import MembersAdminPanel from '@/components/admin/MembersAdminPanel';
 
 type AdminData = AdminGetAllOutputType;
 type Slide = AdminGetSlidesOutputType['slides'][0];
@@ -76,6 +77,7 @@ export default function AdminPage() {
           <TabsTrigger value="events">Events</TabsTrigger>
           <TabsTrigger value="announcements">Announcements</TabsTrigger>
           <TabsTrigger value="media">Media</TabsTrigger>
+          <TabsTrigger value="members">👥 Members</TabsTrigger>
         </TabsList>
 
         <TabsContent value="slides">
@@ -125,6 +127,14 @@ export default function AdminPage() {
             <AdminTable rows={mediaItems} columns={['title', 'mediaType', 'status', 'uploadedAt']} labels={{ title: 'Title', mediaType: 'Type', status: 'Status', uploadedAt: 'Uploaded' }} onEdit={r => setEditingMedia(r as MediaItem)} onDelete={handleDeleteMedia} />
           )}
           {editingMedia !== null && <MediaForm initial={editingMedia === 'new' ? undefined : editingMedia} folders={mediaFolders} onSave={handleSaveMedia} onClose={() => setEditingMedia(null)} />}
+        </TabsContent>
+
+        <TabsContent value="members">
+          <div className="mb-4">
+            <h2 className="text-lg font-semibold">Member Registrations</h2>
+            <p className="text-sm text-muted-foreground">Review and manage community member applications.</p>
+          </div>
+          <MembersAdminPanel />
         </TabsContent>
       </Tabs>
     </div>

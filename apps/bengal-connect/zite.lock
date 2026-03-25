@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "generatedAt": "2026-03-25T08:14:29.070Z",
+  "generatedAt": "2026-04-09T14:40:53.321Z",
   "integrations": {
     "bengali-community": {
       "idMappings": {
@@ -13,7 +13,8 @@
           "Announcements": "tmTWqumrYtJ",
           "Telemetry": "t8nnCVxXKju",
           "HeroSlides": "t8Y4zijUTRY",
-          "MediaFolders": "tbhSgrz1RoJ"
+          "MediaFolders": "tbhSgrz1RoJ",
+          "Members": "tneNHtDEbnL"
         },
         "fields": {
           "Users": {
@@ -84,6 +85,20 @@
             "status": "f1D9HCjUoRC",
             "createdAt": "fxxHR76WNd8",
             "media": "f57RvNGXDGN"
+          },
+          "Members": {
+            "fullName": "fdhHkVG8iAE",
+            "email": "fcbHweXtuKN",
+            "phone": "fakGjnfcuGw",
+            "dateOfBirth": "f4RLZ9THpoy",
+            "hometown": "foqMDtuNBNH",
+            "neighborhoodInBengaluru": "fa23zJw6iYy",
+            "profession": "fpHnsuHUmtC",
+            "aboutMe": "fmxERndwrDg",
+            "interests": "fxavrQLDw7a",
+            "profilePhoto": "fm9JyQ3957D",
+            "status": "fcqNkJhPKct",
+            "registeredAt": "f9UVymb4tRw"
           }
         }
       }
