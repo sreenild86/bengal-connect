@@ -22,6 +22,7 @@ const ALL_BASE_LINKS = [
   { slug: 'media', to: '/media', label: 'Gallery' },
   { slug: 'events', to: '/events', label: 'Events' },
   { slug: 'announcements', to: '/announcements', label: 'Announcements' },
+  { slug: 'community-rules', to: '/community-rules', label: 'Community Rules' },
 ];
 
 const ADMIN_LINKS = [
@@ -110,6 +111,7 @@ export default function Navbar() {
         { to: '/media', label: 'Gallery' },
         { to: '/events', label: 'Events' },
         { to: '/announcements', label: 'Announcements' },
+        { to: '/community-rules', label: 'Community Rules' },
       ];
     }
     if (user) {
