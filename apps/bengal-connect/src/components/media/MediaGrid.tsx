@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Play, X, ChevronLeft, ChevronRight, EyeOff, Image as ImageIcon, User } from 'lucide-react';
 import InteractionPanel from '@/components/InteractionPanel';
@@ -19,6 +19,63 @@ interface Props {
   onToggleMedia?: (id: string, status: 'Draft' | 'Published') => void;
 }
 
+// ── Video Thumbnail ────────────────────────────────────────────────────────────
+function VideoThumbnail({ src, className }: { src: string; className?: string }) {
+  const [thumb, setThumb] = useState<string | null>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  const capture = useCallback(() => {
+    const v = videoRef.current;
+    const c = canvasRef.current;
+    if (!v || !c) return;
+    c.width = v.videoWidth;
+    c.height = v.videoHeight;
+    c.getContext('2d')?.drawImage(v, 0, 0, c.width, c.height);
+    const url = c.toDataURL('image/jpeg', 0.7);
+    if (url !== 'data:,') setThumb(url);
+  }, []);
+
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v) return;
+    const onMeta = () => { v.currentTime = 1; };
+    const onSeeked = () => capture();
+    v.addEventListener('loadedmetadata', onMeta);
+    v.addEventListener('seeked', onSeeked);
+    return () => {
+      v.removeEventListener('loadedmetadata', onMeta);
+      v.removeEventListener('seeked', onSeeked);
+    };
+  }, [capture]);
+
+  return (
+    <div className={`relative w-full h-full ${className ?? ''}`}>
+      {/* Hidden video + canvas for frame extraction */}
+      <video ref={videoRef} src={src} muted preload="metadata" crossOrigin="anonymous"
+        className="absolute inset-0 w-0 h-0 opacity-0 pointer-events-none" />
+      <canvas ref={canvasRef} className="hidden" />
+
+      {/* Show extracted thumbnail or fallback */}
+      {thumb ? (
+        <img src={thumb} alt="" className="w-full h-full object-cover" />
+      ) : (
+        <div className="w-full h-full bg-muted flex items-center justify-center">
+          <Play size={20} className="text-muted-foreground opacity-50" />
+        </div>
+      )}
+
+      {/* Play overlay badge */}
+      <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+        <div className="bg-black/50 backdrop-blur-sm rounded-full p-2.5 shadow-lg">
+          <Play size={16} className="text-white fill-white" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Lightbox ───────────────────────────────────────────────────────────────────
 function Lightbox({ items, index, onClose, onNav, isAdmin, onToggle }: {
   items: MediaItem[];
   index: number;
@@ -44,7 +101,7 @@ function Lightbox({ items, index, onClose, onNav, isAdmin, onToggle }: {
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
       className="fixed inset-0 z-50 bg-black/95 flex flex-col"
     >
-      {/* ── Top bar (pinned) ── */}
+      {/* ── Top bar ── */}
       <div className="flex items-center justify-between px-4 py-3 text-white/70 shrink-0">
         <span className="text-sm font-medium">{index + 1} / {items.length}</span>
         <button onClick={onClose} className="p-1.5 rounded-full hover:bg-white/10 text-white transition-colors">
@@ -52,7 +109,7 @@ function Lightbox({ items, index, onClose, onNav, isAdmin, onToggle }: {
         </button>
       </div>
 
-      {/* ── Scrollable middle: media + caption + thumbnails ── */}
+      {/* ── Scrollable middle ── */}
       <div className="flex-1 flex flex-col min-h-0 overflow-y-auto">
         {/* Media */}
         <div className="flex-1 flex items-center justify-center relative min-h-0 px-12 sm:px-16 py-2">
@@ -119,14 +176,16 @@ function Lightbox({ items, index, onClose, onNav, isAdmin, onToggle }: {
               >
                 {it.mediaType === 'Image' && it.mediaUrl
                   ? <img src={it.mediaUrl} alt="" className="w-full h-full object-cover" />
-                  : <div className="w-full h-full bg-white/10 flex items-center justify-center"><Play size={10} className="text-white/60" /></div>}
+                  : it.mediaType === 'Video' && it.mediaUrl
+                    ? <VideoThumbnail src={it.mediaUrl} className="w-full h-full" />
+                    : <div className="w-full h-full bg-white/10 flex items-center justify-center"><Play size={10} className="text-white/60" /></div>}
               </button>
             ))}
           </div>
         )}
       </div>
 
-      {/* ── Pinned interaction bar (always visible at bottom) ── */}
+      {/* ── Pinned interaction bar ── */}
       <div className="shrink-0 border-t border-white/10 bg-black/60 backdrop-blur-sm px-4 py-3 max-w-xl mx-auto w-full">
         <InteractionPanel targetType="Gallery" targetId={item.id} theme="dark" />
       </div>
@@ -134,6 +193,7 @@ function Lightbox({ items, index, onClose, onNav, isAdmin, onToggle }: {
   );
 }
 
+// ── Grid ───────────────────────────────────────────────────────────────────────
 export default function MediaGrid({ items, isAdmin, onToggleMedia }: Props) {
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
 
@@ -162,23 +222,21 @@ export default function MediaGrid({ items, isAdmin, onToggleMedia }: Props) {
             >
               {item.mediaType === 'Image' && item.mediaUrl ? (
                 <img src={item.mediaUrl} alt={item.title} className="w-full h-full object-cover" loading="lazy" />
-              ) : item.mediaType === 'Video' ? (
-                <div className="w-full h-full bg-muted flex flex-col items-center justify-center gap-1.5 text-muted-foreground">
-                  <Play size={26} />
-                  {item.title && <p className="text-xs px-2 text-center truncate w-full">{item.title}</p>}
-                </div>
+              ) : item.mediaType === 'Video' && item.mediaUrl ? (
+                <VideoThumbnail src={item.mediaUrl} className="absolute inset-0" />
               ) : (
                 <div className="w-full h-full flex items-center justify-center text-muted-foreground/30">
                   <ImageIcon size={24} />
                 </div>
               )}
+
               {isDraft && (
-                <div className="absolute top-1.5 left-1.5 bg-background/90 text-foreground text-xs px-1.5 py-0.5 rounded-full flex items-center gap-1 shadow-sm border border-border">
+                <div className="absolute top-1.5 left-1.5 bg-background/90 text-foreground text-xs px-1.5 py-0.5 rounded-full flex items-center gap-1 shadow-sm border border-border z-10">
                   <EyeOff size={9} /> Draft
                 </div>
               )}
               {(item.title || item.uploadedBy) && (
-                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-2 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-2 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10">
                   {item.title && <p className="text-white text-xs font-semibold truncate leading-tight">{item.title}</p>}
                   {item.uploadedBy && (
                     <p className="text-white/65 text-[10px] truncate mt-0.5 flex items-center gap-1">
