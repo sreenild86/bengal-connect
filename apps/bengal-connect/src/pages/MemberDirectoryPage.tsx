@@ -55,12 +55,7 @@ function MemberListItem({
             {member.profession}
           </p>
         )}
-        {(member.isAdmin || member.customRoles.length > 0) && (
-          <div className="flex gap-1 mt-1 flex-wrap">
-            {member.isAdmin && <AdminTag size="xs" />}
-            {member.customRoles.map(r => <RoleTag key={r.name} label={r.name} color={r.color} size="xs" />)}
-          </div>
-        )}
+
       </div>
       <ChevronRight size={14} className={selected ? 'text-primary-foreground/50' : 'text-muted-foreground/30'} />
     </button>
@@ -139,12 +134,7 @@ function MemberProfile({ member, onBack }: { member: FullMember; onBack?: () => 
                 {member.profession}
               </p>
             )}
-            {(member.isAdmin || member.customRoles.length > 0) && (
-              <div className="flex gap-1.5 mt-2 flex-wrap justify-center">
-                {member.isAdmin && <AdminTag />}
-                {member.customRoles.map(r => <RoleTag key={r.name} label={r.name} color={r.color} />)}
-              </div>
-            )}
+
           </div>
         </div>
 
