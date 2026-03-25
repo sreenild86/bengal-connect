@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { createEndpoint, EventRegistrations, Events } from 'zite-integrations-backend-sdk';
+import { createEndpoint, EventRegistrations, Events, FormFields } from 'zite-integrations-backend-sdk';
 
 export default createEndpoint({
   description: 'Register for an event with dynamic form field values',
@@ -13,17 +13,61 @@ export default createEndpoint({
     if (!event) throw new Error('Event not found');
 
     const { fieldValues } = input;
-    const fullName = fieldValues['fullName'] ?? fieldValues['name'] ?? 'Guest';
-    const email = fieldValues['email'] ?? '';
-    const phone = fieldValues['phone'] ?? '';
 
-    if (!email) throw new Error('Email is required for event registration');
+    // Look for email value flexibly: by fieldKey 'email', or any field with type Email
+    let email = fieldValues['email'] ?? '';
 
-    const existing = await EventRegistrations.findOne({ filters: { email, event: input.eventId } });
-    if (existing) return { success: false, message: 'You are already registered for this event.' };
+    // If not found by standard key, try to find from form fields by type
+    if (!email && event.registrationFormId) {
+      const formFieldsRes = await FormFields.findAll({
+        filters: { formId: event.registrationFormId, fieldType: 'Email' },
+        limit: 5,
+      });
+      for (const ff of formFieldsRes.records) {
+        const key = ff.fieldKey ?? '';
+        if (key && fieldValues[key]) {
+          email = fieldValues[key];
+          break;
+        }
+      }
+    }
+
+    // If still no email, scan all values for something that looks like an email
+    if (!email) {
+      const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      for (const val of Object.values(fieldValues)) {
+        if (emailPattern.test(val)) {
+          email = val;
+          break;
+        }
+      }
+    }
+
+    const fullName =
+      fieldValues['fullName'] ??
+      fieldValues['name'] ??
+      fieldValues['Full Name'] ??
+      'Guest';
+    const phone = fieldValues['phone'] ?? fieldValues['Phone'] ?? '';
+
+    // Check for duplicate registration (only if we have email)
+    if (email) {
+      const existingRes = await EventRegistrations.findAll({
+        filters: { email },
+        limit: 100,
+      });
+      const alreadyRegistered = existingRes.records.some(r => {
+        const evtField = r.event;
+        if (Array.isArray(evtField)) return evtField.includes(input.eventId);
+        return evtField === input.eventId;
+      });
+      if (alreadyRegistered) {
+        return { success: false, message: 'You are already registered for this event.' };
+      }
+    }
 
     // Separate standard fields from custom
-    const standardKeys = new Set(['fullName', 'name', 'email', 'phone']);
+    const standardKeys = new Set(['fullName', 'name', 'Full Name', 'email', 'phone', 'Phone']);
     const customData: Record<string, string> = {};
     for (const [k, v] of Object.entries(fieldValues)) {
       if (!standardKeys.has(k) && v) customData[k] = v;
@@ -32,13 +76,15 @@ export default createEndpoint({
     await EventRegistrations.create({
       record: {
         fullName,
-        phone,
+        email: email || undefined,
+        phone: phone || undefined,
         event: input.eventId,
         registeredAt: new Date().toISOString(),
         status: 'Confirmed',
         customResponses: Object.keys(customData).length > 0 ? JSON.stringify(customData) : undefined,
       },
     });
+
     return { success: true, message: 'Successfully registered!' };
   },
 });
