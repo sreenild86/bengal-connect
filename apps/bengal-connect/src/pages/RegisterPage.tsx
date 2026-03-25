@@ -681,8 +681,14 @@ export default function RegisterPage() {
           <CardContent className="pt-4 space-y-4">
             <div className="rounded-lg border border-border bg-background max-h-52 overflow-y-auto px-4 py-3 space-y-2.5 scrollbar-thin">
               {[
+                "Go through the guidelines that are mentioned in the main groups and any other sub-groups before joining.",
+                "Admin decisions are final and made for the well-being of the group.",
+                "Please raise any complaints/suggestions/feedabck in respective complaint submission link and inform Admin instead of making any conflicts with anyone in the community",
                 "Respect everyone — no bullying, hate speech, or personal attacks.",
                 "No spam, random links, or self-promotion without Admin permission.",
+                "Personal DMs are NOT allowed WITHOUT MUTUAL CONSENT IN THE GROUP. If someone keeps messaging you after you’ve said no, please inform the Admin with proof. The Admin will hear both sides fairly (gender equality applies) and take necessary action, including removal if required.",
+                "No topic of discussion on ALCOHOL, no stickers or Emoji related to alcohol in main groups and sub-groups where all rules are mentioned.",
+                "No topic of discussion on any political party AND DO NOT SHARE ANY STICKERS OR PICS RELATED WITH ANY POLITICAL LEADER.",
                 "No business promotions or advertisements without Admin approval.",
                 "Keep content appropriate and follow WhatsApp community guidelines.",
                 "Stay on topic — avoid unnecessary off-topic flooding.",
@@ -692,9 +698,13 @@ export default function RegisterPage() {
                 "Do not share fake news, rumors, or misleading information.",
                 "Respect different opinions, cultures, and perspectives.",
                 "English / Bangla only in the main group chat.",
-                "Admin decisions are final and made for the well-being of the group.",
-                "Personal DMs are allowed only if both members are comfortable and give mutual consent. If someone keeps messaging you after you've said no, please inform the Admin with proof. The Admin will hear both sides fairly and take necessary action, including removal if required.",
                 "Most importantly, have fun — but always respect boundaries.",
+                "🚫 Any attempt to divide the community will not be tolerated.",
+                "• Encouraging members to leave the community or its official groups.",
+                "• Recruiting members into personal, private, or competing groups.",
+                "• Creating factions, spreading rumours, or provoking conflicts within the community.",
+                "• Using this platform to collect members for external groups or personal interests.",
+                "Any member found engaging in such activities may be removed immediately and permanently banned from all community platforms without prior notice."
               ].map((rule, i) => (
                 <div key={i} className="flex items-start gap-2.5">
                   <span className="w-5 h-5 rounded-full bg-primary/10 text-primary text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">{i + 1}</span>

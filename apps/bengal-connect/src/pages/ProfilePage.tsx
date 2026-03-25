@@ -35,8 +35,14 @@ const ALL_KNOWN_KEYS = [...PERSONAL_KEYS, ...ABOUT_KEYS, ...LOCATION_KEYS];
 const LOCKED_KEYS = ['fullName', 'email', 'phone', 'dateOfBirth', 'hometown'];
 
 const COMMUNITY_RULES = [
+  "Go through the guidelines that are mentioned in the main groups and any other sub-groups before joining.",
+  "Admin decisions are final and made for the well-being of the group.",
+  "Please raise any complaints/suggestions/feedabck in respective complaint submission link and inform Admin instead of making any conflicts with anyone in the community",
   "Respect everyone — no bullying, hate speech, or personal attacks.",
   "No spam, random links, or self-promotion without Admin permission.",
+  "Personal DMs are NOT allowed WITHOUT MUTUAL CONSENT IN THE GROUP. If someone keeps messaging you after you’ve said no, please inform the Admin with proof. The Admin will hear both sides fairly (gender equality applies) and take necessary action, including removal if required.",
+  "No topic of discussion on ALCOHOL, no stickers or Emoji related to alcohol in main groups and sub-groups where all rules are mentioned.",
+  "No topic of discussion on any political party AND DO NOT SHARE ANY STICKERS OR PICS RELATED WITH ANY POLITICAL LEADER.",
   "No business promotions or advertisements without Admin approval.",
   "Keep content appropriate and follow WhatsApp community guidelines.",
   "Stay on topic — avoid unnecessary off-topic flooding.",
@@ -46,9 +52,13 @@ const COMMUNITY_RULES = [
   "Do not share fake news, rumors, or misleading information.",
   "Respect different opinions, cultures, and perspectives.",
   "English / Bangla only in the main group chat.",
-  "Admin decisions are final and made for the well-being of the group.",
-  "Personal DMs are allowed only if both members are comfortable and give mutual consent. If someone keeps messaging you after you've said no, please inform the Admin with proof. The Admin will hear both sides fairly and take necessary action, including removal if required.",
   "Most importantly, have fun — but always respect boundaries.",
+  "🚫 Any attempt to divide the community will not be tolerated. This includes:",
+  "• Encouraging members to leave the community or its official groups.",
+  "• Recruiting members into personal, private, or competing groups.",
+  "• Creating factions, spreading rumours, or provoking conflicts within the community.",
+  "• Using this platform to collect members for external groups or personal interests.",
+  "Any member found engaging in such activities may be removed immediately and permanently banned from all community platforms without prior notice."
 ];
 
 /* ─── Condition evaluation ─── */
