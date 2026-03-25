@@ -27,7 +27,7 @@ interface Props {
 export default function EventForm({ initial, onSave, onClose }: Props) {
   const initialVisibility = ((initial as any)?.visibility ?? 'Public') as Visibility;
 
-  const [form, setForm] = useState<AdminSaveEventInputType & { visibility: Visibility }>({
+  const [form, setForm] = useState<AdminSaveEventInputType & { visibility: Visibility; allowedRoles: string }>({
     id: initial?.id,
     eventTitle: initial?.eventTitle ?? '',
     description: initial?.description ?? '',
@@ -38,6 +38,7 @@ export default function EventForm({ initial, onSave, onClose }: Props) {
     maxAttendees: initial?.maxAttendees,
     registrationFormId: (initial as EventRecord & { registrationFormId?: string })?.registrationFormId ?? '',
     visibility: initialVisibility,
+    allowedRoles: (initial as any)?.allowedRoles ?? '',
   });
   const [saving, setSaving] = useState(false);
   const [availableForms, setAvailableForms] = useState<AppForm[]>([]);
@@ -55,6 +56,7 @@ export default function EventForm({ initial, onSave, onClose }: Props) {
         eventDate: form.eventDate ? new Date(form.eventDate).toISOString() : undefined,
         coverImageUrl: form.coverImageUrl?.trim() || undefined,
         maxAttendees: form.maxAttendees ?? undefined,
+        allowedRoles: form.status === 'Upcoming' ? form.allowedRoles : '',
       });
     } finally { setSaving(false); }
   };
@@ -85,6 +87,15 @@ export default function EventForm({ initial, onSave, onClose }: Props) {
               </SelectContent>
             </Select>
           </div>
+
+          {/* Allowed Roles for Upcoming events */}
+          {form.status === 'Upcoming' && (
+            <div>
+              <Label>Allowed Roles (comma-separated)</Label>
+              <Input placeholder="e.g. Event Performers, Sports Person" value={form.allowedRoles} onChange={e => setForm(f => ({ ...f, allowedRoles: e.target.value }))} />
+              <p className="text-xs text-muted-foreground mt-1">Only members with these roles will see this event. Leave empty to hide from all members.</p>
+            </div>
+          )}
 
           {/* Visibility Control */}
           <div className="space-y-2">

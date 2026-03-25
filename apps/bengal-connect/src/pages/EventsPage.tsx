@@ -27,8 +27,8 @@ export default function EventsPage() {
   const [qrReg, setQrReg] = useState<GetMyEventRegistrationsOutputType['registrations'][0] | null>(null);
 
   useEffect(() => {
-    getPublicEvents({}).then(r => setEvents(r.events)).finally(() => setLoading(false));
-  }, []);
+    getPublicEvents({ userEmail: user?.email ?? '' }).then(r => setEvents(r.events)).finally(() => setLoading(false));
+  }, [user]);
 
   // Filter by search AND by visibility (hide Members Only if not logged in)
   const filtered = events.filter(e => {
@@ -101,11 +101,18 @@ export default function EventsPage() {
                   <CardContent className="p-4 space-y-2">
                     <div className="flex items-start justify-between gap-2">
                       <h3 className="font-semibold text-foreground text-base leading-tight">{event.eventTitle}</h3>
-                      {vis === 'Members Only' && (
-                        <Badge variant="secondary" className="shrink-0 text-xs flex items-center gap-1">
-                          <Lock size={10} />Members
-                        </Badge>
-                      )}
+                      <div className="flex gap-1 shrink-0">
+                        {event.status === 'Upcoming' && (
+                          <Badge className="text-[10px] bg-orange-100 text-orange-700 border border-orange-200 hover:bg-orange-100">
+                            🟡 Upcoming
+                          </Badge>
+                        )}
+                        {vis === 'Members Only' && (
+                          <Badge variant="secondary" className="text-xs flex items-center gap-1">
+                            <Lock size={10} />Members
+                          </Badge>
+                        )}
+                      </div>
                     </div>
                     {event.description && <p className="text-xs text-muted-foreground font-semibold line-clamp-2">{event.description}</p>}
                     <div className="flex flex-col gap-1 mt-2">

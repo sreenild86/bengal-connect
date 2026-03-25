@@ -44,7 +44,7 @@ export default function EventDetailPage() {
   const [showQr, setShowQr] = useState(false);
 
   const fetchEventData = useCallback(() => {
-    getPublicEvents({}).then(async r => {
+    getPublicEvents({ userEmail: user?.email ?? '' }).then(async r => {
       const found = r.events.find(e => e.id === id) ?? null;
       setEvent(found);
       if (found?.registrationFormId) {
@@ -63,7 +63,7 @@ export default function EventDetailPage() {
         setUseEnhanced(true); // Default to enhanced registration
       }
     }).finally(() => setLoading(false));
-  }, [id]);
+  }, [id, user]);
 
   useEffect(() => { fetchEventData(); }, [fetchEventData]);
 

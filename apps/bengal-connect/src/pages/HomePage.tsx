@@ -74,7 +74,7 @@ export default function HomePage() {
   useEffect(() => {
     getHeroSlides({}).then(s => setHeroSlides(s.slides)).catch(() => {});
     const t1 = setTimeout(() => {
-      getPublicEvents({}).then(e => setEvents(e.events.slice(0, 3))).catch(() => {}).finally(() => setLoading(false));
+      getPublicEvents({ userEmail: user?.email ?? '' }).then(e => setEvents(e.events.slice(0, 3))).catch(() => {}).finally(() => setLoading(false));
     }, 600);
     const t2 = setTimeout(() => {
       getPublicAnnouncements({}).then(a => setAnnouncements(a.announcements.slice(0, 4))).catch(() => {});

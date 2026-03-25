@@ -16,7 +16,7 @@ export default createEndpoint({
   execute: async ({ input }) => {
     const event = await Events.findOne({ id: input.eventId });
     if (!event) throw new ZiteError({ code: 'NOT_FOUND', message: 'Event not found.' });
-    if (event.status !== 'Published') throw new ZiteError({ code: 'BAD_REQUEST', message: 'Event is not open for registration.' });
+    if (event.status !== 'Published' && event.status !== 'Upcoming') throw new ZiteError({ code: 'BAD_REQUEST', message: 'Event is not open for registration.' });
 
     // Check if phone already registered for this event
     const { records: existing } = await EventRegistrations.findAll({

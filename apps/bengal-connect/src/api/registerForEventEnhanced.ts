@@ -18,7 +18,22 @@ export default createEndpoint({
 
     const event = await Events.findOne({ id: input.eventId });
     if (!event) throw new ZiteError({ code: 'NOT_FOUND', message: 'Event not found.' });
-    if (event.status !== 'Published') throw new ZiteError({ code: 'BAD_REQUEST', message: 'Event is not open for registration.' });
+
+    // Allow Published and Upcoming events
+    if (event.status !== 'Published' && event.status !== 'Upcoming') {
+      throw new ZiteError({ code: 'BAD_REQUEST', message: 'Event is not open for registration.' });
+    }
+
+    // For Upcoming events, check member has an allowed role
+    if (event.status === 'Upcoming') {
+      const allowedRoles = ((event as any).allowedRoles ?? '').split(',').map((s: string) => s.trim()).filter(Boolean);
+      if (allowedRoles.length > 0) {
+        const memberRoles = (member.customRole ?? '').split(',').map((s: string) => s.trim()).filter(Boolean);
+        if (!memberRoles.some(r => allowedRoles.includes(r))) {
+          throw new ZiteError({ code: 'FORBIDDEN', message: 'You do not have the required role to register for this event.' });
+        }
+      }
+    }
 
     // Check existing (allow re-registration if rejected)
     const { records: existing } = await EventRegistrations.findAll({
