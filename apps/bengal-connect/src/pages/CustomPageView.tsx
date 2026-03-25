@@ -11,9 +11,8 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
-import { CheckCircle2, Lock, LogIn, Music, Video, Upload, X, FileAudio, FileVideo, Users, Search, ChevronRight, MapPin, Briefcase, ArrowLeft, Heart, UserCircle2, Plus } from 'lucide-react';
+import { CheckCircle2, Lock, LogIn, Music, Video, Upload, X, FileAudio, FileVideo, Users, Search, ChevronRight, Briefcase, ArrowLeft, UserCircle2, Plus } from 'lucide-react';
 
 type PageData = GetCustomPageOutputType;
 type Field = PageData['fields'][0];
@@ -434,43 +433,27 @@ function MemberContentPanel({ slug, member, pageId, fields, currentUserEmail, on
 
         {!loading && content && (
           <>
-            {/* Profile details */}
-            {(content.member?.hometown || content.member?.neighborhood) && (
-              <div className="rounded-xl border border-border bg-card px-4 py-3 flex items-start gap-3">
-                <MapPin size={15} className="text-primary mt-0.5 shrink-0" />
-                <div>
-                  {content.member.hometown && <p className="text-sm">{content.member.hometown}</p>}
-                  {content.member.neighborhood && <p className="text-xs text-muted-foreground">{content.member.neighborhood}</p>}
-                </div>
-              </div>
-            )}
-            {content.member?.aboutMe && (
-              <div className="rounded-xl border border-border bg-card px-4 py-3.5">
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">About</p>
-                <p className="text-sm leading-relaxed whitespace-pre-line">{content.member.aboutMe}</p>
-              </div>
-            )}
-            {(content.member?.interests ?? []).length > 0 && (
-              <div className="rounded-xl border border-border bg-card px-4 py-3.5">
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2.5 flex items-center gap-1.5"><Heart size={11} />Interests</p>
-                <div className="flex flex-wrap gap-1.5">
-                  {(content.member?.interests ?? []).map(i => <Badge key={i} variant="secondary" className="text-xs">{i}</Badge>)}
-                </div>
-              </div>
-            )}
-
-            {/* Submissions */}
+            {/* Submissions (form fields) */}
             {content.submissions.length > 0 && (
-              <div className="space-y-3">
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Submissions ({content.submissions.length})</p>
-                {content.submissions.map(sub => (
-                  <div key={sub.id} className="rounded-xl border border-border bg-card p-4 space-y-3">
-                    <p className="text-[10px] text-muted-foreground">{sub.submittedAt ? new Date(sub.submittedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : ''}</p>
+              <div className="space-y-4">
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                  {content.submissions.length} Submission{content.submissions.length !== 1 ? 's' : ''}
+                </p>
+                {content.submissions.map((sub, idx) => (
+                  <div key={sub.id} className="rounded-xl border border-border bg-card p-4 space-y-4">
+                    <div className="flex items-center justify-between">
+                      {content.submissions.length > 1 && (
+                        <span className="text-xs font-semibold text-primary">#{idx + 1}</span>
+                      )}
+                      <p className="text-[10px] text-muted-foreground ml-auto">
+                        {sub.submittedAt ? new Date(sub.submittedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : ''}
+                      </p>
+                    </div>
                     {sub.fields.map(f => {
                       const ft = getFileType(f.value);
                       return (
                         <div key={f.fieldKey}>
-                          <p className="text-xs font-semibold text-muted-foreground mb-1">{f.fieldLabel}</p>
+                          <p className="text-xs font-semibold text-muted-foreground mb-1.5">{f.fieldLabel}</p>
                           {ft === 'audio' ? (
                             <audio controls src={f.value} className="w-full" style={{ height: 36 }} />
                           ) : ft === 'video' ? (
@@ -478,7 +461,7 @@ function MemberContentPanel({ slug, member, pageId, fields, currentUserEmail, on
                           ) : f.value.startsWith('http') ? (
                             <a href={f.value} target="_blank" rel="noreferrer" className="text-xs text-primary underline break-all">{f.value.split('/').pop()?.split('?')[0]}</a>
                           ) : (
-                            <p className="text-sm">{f.value}</p>
+                            <p className="text-sm leading-relaxed">{f.value}</p>
                           )}
                         </div>
                       );
@@ -489,7 +472,7 @@ function MemberContentPanel({ slug, member, pageId, fields, currentUserEmail, on
             )}
 
             {content.submissions.length === 0 && !isSelf && (
-              <div className="text-center py-8 text-muted-foreground">
+              <div className="text-center py-10 text-muted-foreground">
                 <UserCircle2 size={36} className="mx-auto mb-2 opacity-30" />
                 <p className="text-sm">No submissions yet from {member.fullName.split(' ')[0]}</p>
               </div>
