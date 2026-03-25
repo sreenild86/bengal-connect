@@ -608,7 +608,26 @@ function RegistrationManager({ isAdmin }: { isAdmin: boolean }) {
 function QrDialog({ reg, onClose }: { reg: Reg; onClose: () => void }) {
   const companionLine = reg.companionNames ? `\nCompanions: ${reg.companionNames.replace(/\n/g, ', ')}` : '';
   const qrData = `Name: ${reg.fullName}\nPhone: ${reg.phone || 'N/A'}\nEvent: ${reg.eventTitle}\nPeople: ${reg.numberOfPeople}${companionLine}\nEntry Pass: ${reg.entryPassId}`;
-  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(qrData)}`;
+  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=${encodeURIComponent(qrData)}`;
+  const [downloading, setDownloading] = useState(false);
+
+  const handleDownload = async () => {
+    setDownloading(true);
+    try {
+      const res = await fetch(qrUrl);
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `QR_${reg.fullName.replace(/[^a-zA-Z0-9]/g, '_')}_${reg.entryPassId}.png`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      toast.error('Failed to download QR code');
+    } finally {
+      setDownloading(false);
+    }
+  };
 
   return (
     <AlertDialog open onOpenChange={o => !o && onClose()}>
@@ -637,7 +656,10 @@ function QrDialog({ reg, onClose }: { reg: Reg; onClose: () => void }) {
             )}
           </div>
         </div>
-        <AlertDialogFooter>
+        <AlertDialogFooter className="flex-col gap-2 sm:flex-col">
+          <Button onClick={handleDownload} disabled={downloading} className="w-full gap-2">
+            <Download size={14} /> {downloading ? 'Downloading…' : 'Download QR'}
+          </Button>
           <AlertDialogCancel className="w-full">Close</AlertDialogCancel>
         </AlertDialogFooter>
       </AlertDialogContent>
