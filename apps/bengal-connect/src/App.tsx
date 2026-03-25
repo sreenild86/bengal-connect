@@ -32,7 +32,8 @@ export default function App() {
           </Routes>
         </main>
         <footer className="border-t border-border py-6 text-center text-sm text-muted-foreground">
-          <p>© {new Date().getFullYear()} BBB Community · Built with ❤️ for the culture
+          <p>© {new Date().getFullYear()} BBB Community · Built with ❤️ for the culture</p>
+          <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
             <Link to="https://chat.whatsapp.com/DnYncXCuudVCAqbPXXW83i?mode=gi_t" className="font-bold flex items-center gap-1">
               <img
                 src="https://uploads.zite.com/orgid-525266/zite-uploads/7leyc5rnts/R70axAleAmKXkYBT24rLKU2fF54VqdsK_WhatsApp_logo_on_transparent_background.png"
@@ -40,7 +41,7 @@ export default function App() {
                 className="w-8 h-8 object-contain"
               />
             </Link>
-          </p>
+          </div>
         </footer>
         <Toaster />
       </div>
