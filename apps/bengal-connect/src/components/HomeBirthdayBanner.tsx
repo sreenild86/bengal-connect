@@ -10,11 +10,11 @@ interface Props {
 
 const EMOJIS = ['🎂', '🎉', '🎈', '🎁', '✨', '🌟', '🥳', '🎊'];
 const BG_SCHEMES: Record<string, string> = {
-  festive:  'from-pink-500/90 via-purple-500/90 to-indigo-500/90',
-  royal:    'from-purple-700/90 via-indigo-600/90 to-blue-700/90',
-  nature:   'from-emerald-500/90 via-teal-500/90 to-green-600/90',
-  sunset:   'from-orange-500/90 via-rose-500/90 to-red-500/90',
-  ocean:    'from-cyan-600/90 via-blue-500/90 to-teal-600/90',
+  festive: 'from-pink-500/90 via-purple-500/90 to-indigo-500/90',
+  royal:   'from-purple-700/90 via-indigo-600/90 to-blue-700/90',
+  nature:  'from-emerald-500/90 via-teal-500/90 to-green-600/90',
+  sunset:  'from-orange-500/90 via-rose-500/90 to-red-500/90',
+  ocean:   'from-cyan-600/90 via-blue-500/90 to-teal-600/90',
 };
 
 export default function HomeBirthdayBanner({ celebrants, animStyle, colorScheme }: Props) {
@@ -24,9 +24,9 @@ export default function HomeBirthdayBanner({ celebrants, animStyle, colorScheme 
     Array.from({ length: 10 }, (_, i) => ({
       id: i,
       emoji: EMOJIS[i % EMOJIS.length],
-      x: 5 + Math.random() * 90,
-      delay: Math.random() * 4,
-      duration: 3 + Math.random() * 3,
+      x: 5 + (i * 9.5) % 90,
+      delay: (i * 0.4) % 4,
+      duration: 3 + (i * 0.3) % 3,
     }))
   );
 
@@ -43,12 +43,13 @@ export default function HomeBirthdayBanner({ celebrants, animStyle, colorScheme 
   const multiple = celebrants.length > 1;
 
   return (
+    // Use translateY instead of height animation — avoids layout reflow / flickering on mobile
     <motion.div
       className={`relative overflow-hidden bg-gradient-to-r ${bgGradient}`}
-      initial={{ height: 0, opacity: 0 }}
-      animate={{ height: 'auto', opacity: 1 }}
-      exit={{ height: 0, opacity: 0 }}
-      transition={{ duration: 0.6, ease: 'easeOut' }}
+      initial={{ y: -80, opacity: 0 }}
+      animate={{ y: 0, opacity: 1 }}
+      exit={{ y: -80, opacity: 0 }}
+      transition={{ duration: 0.5, ease: 'easeOut' }}
     >
       {/* Floating emoji background */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden">
