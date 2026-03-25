@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { BrowserRouter, Routes, Route, Link, useLocation, useNavigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Link, useLocation } from 'react-router-dom';
 import { useAuth } from 'zite-auth-sdk';
 import { Toaster } from '@/components/ui/sonner';
 import Navbar from '@/components/Navbar';
@@ -24,47 +24,88 @@ import { getBirthdayData, getMyProfile, verifyAndApproveMember } from 'zite-endp
 /**
  * RegistrationGate — runs once per login session for users with no role.
  * 1. First tries auto-verification (covers the "register before sign-in" flow).
- * 2. If not approved/no record found, redirects to /register so they can fill the form.
+ * 2. If no valid registration found, shows a blocking "not registered" screen.
  */
 function RegistrationGate() {
-  const { user, isLoading } = useAuth();
-  const navigate = useNavigate();
+  const { user, isLoading, logout } = useAuth();
   const hasVerified = useRef(false);
+  const [status, setStatus] = useState<'idle' | 'checking' | 'blocked'>('idle');
 
   useEffect(() => {
     if (isLoading) return;
 
-    // Reset on logout so the gate fires again on next login
     if (!user) {
       hasVerified.current = false;
+      setStatus('idle');
       return;
     }
 
     // Already a member/admin — nothing to do
     if (user.role === 'Member' || user.role === 'Admin') return;
 
-    // Only run once per login session
     if (hasVerified.current) return;
     hasVerified.current = true;
 
-    // Try to auto-verify in case user registered (as a guest) before signing in
+    setStatus('checking');
+
     verifyAndApproveMember({})
       .then(result => {
         if (result.approved) {
-          // Navigate to profile so the auth context picks up the new "Member" role
           window.location.href = '/profile';
-        } else if (!window.location.pathname.startsWith('/register') && !window.location.pathname.startsWith('/forms')) {
-          // No valid registration found — send them to fill the form
-          navigate('/register', { replace: true });
+        } else {
+          setStatus('blocked');
         }
       })
-      .catch(() => {
-        const p = window.location.pathname;
-        if (!p.startsWith('/register') && !p.startsWith('/forms')) {
-          navigate('/register', { replace: true });
-        }
-      });
-  }, [user, isLoading, navigate]);
+      .catch(() => setStatus('blocked'));
+  }, [user, isLoading]);
+
+  if (status === 'checking') {
+    return (
+      <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-background">
+        <div className="flex flex-col items-center gap-3 text-muted-foreground">
+          <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+          <p className="text-sm">Verifying your registration…</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (status === 'blocked') {
+    return (
+      <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-background px-4">
+        <div className="max-w-md w-full text-center space-y-5">
+          <img
+            src="https://uploads.zite.com/orgid-525266/zite-uploads/7leyc5rnts/Hbp11G28gjj9kyUgi1KrIX7fKpOi6Jt4_Bongo_Buddies_cultural_emblem.png"
+            alt="BBB"
+            className="w-20 h-20 rounded-full object-cover mx-auto"
+          />
+          <div>
+            <h1 className="text-xl font-bold text-foreground">Registration Required</h1>
+            <p className="text-sm text-muted-foreground mt-2 leading-relaxed">
+              Your Google account (<span className="font-medium text-foreground">{user?.email}</span>) is not linked to a BBB member registration.
+              <br /><br />
+              Please fill the <strong>BBB Registration form</strong> first. Once your application is reviewed and approved, you'll be able to sign in.
+            </p>
+          </div>
+          <div className="flex flex-col sm:flex-row gap-3 justify-center">
+            <a
+              href="/register"
+              className="inline-flex items-center justify-center rounded-md bg-primary text-primary-foreground text-sm font-medium px-5 py-2.5 hover:bg-primary/90 transition-colors"
+              onClick={() => logout({ returnTo: '/register' })}
+            >
+              Go to Registration Form
+            </a>
+            <button
+              onClick={() => logout()}
+              className="inline-flex items-center justify-center rounded-md border border-border bg-card text-foreground text-sm font-medium px-5 py-2.5 hover:bg-muted transition-colors"
+            >
+              Sign Out
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return null;
 }
