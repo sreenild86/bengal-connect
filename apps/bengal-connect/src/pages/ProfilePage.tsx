@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from 'zite-auth-sdk';
-import { getMyProfile, saveMyProfile, trackTelemetry } from 'zite-endpoints-sdk';
-import type { GetMyProfileOutputType } from 'zite-endpoints-sdk';
+import {
+  getMyProfile, saveMyProfile, getFormFields, getApprovedMemberNames, trackTelemetry,
+} from 'zite-endpoints-sdk';
+import type { GetMyProfileOutputType, GetFormFieldsOutputType, GetApprovedMemberNamesOutputType } from 'zite-endpoints-sdk';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -15,12 +17,17 @@ import { RoleTag, AdminTag } from '@/components/RoleTag';
 import { toast } from 'sonner';
 import { uploadFile } from 'zite-file-upload-sdk';
 
-const INTERESTS = [
-  'Music', 'Dance', 'Food & Cooking', 'Sports', 'Literature',
-  'Art & Culture', 'Travel', 'Volunteering',
-];
-
 type Profile = GetMyProfileOutputType;
+type FormField = GetFormFieldsOutputType['fields'][0];
+type ApprovedMember = GetApprovedMemberNamesOutputType['members'][0];
+
+// Fields locked after registration — shown disabled
+const LOCKED_KEYS = ['fullName', 'email', 'phone', 'dateOfBirth', 'hometown'];
+
+// Section groupings — matching RegisterPage
+const BASIC_INFO_KEYS  = ['fullName', 'email', 'phone', 'dateOfBirth', 'profession'];
+const LOCATION_KEYS    = ['hometown', 'neighborhoodInBengaluru'];
+const ABOUT_KEYS       = ['aboutMe', 'interests'];
 
 function ProfileSkeleton() {
   return (
@@ -40,70 +47,247 @@ function ProfileSkeleton() {
   );
 }
 
+/* ─── Field renderers (same as RegisterPage) ─── */
+
+function RadioField({ field, value, onChange, disabled }: { field: FormField; value: string; onChange: (v: string) => void; disabled?: boolean }) {
+  const opts = (field.options ?? '').split(',').map(o => o.trim()).filter(Boolean);
+  return (
+    <div className="flex flex-col gap-2.5">
+      {opts.map(opt => (
+        <label key={opt} className={`flex items-center gap-3 ${disabled ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer group'}`}>
+          <div
+            onClick={() => !disabled && onChange(opt)}
+            className={`w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors
+              ${value === opt ? 'border-primary bg-primary' : 'border-muted-foreground/40'}
+              ${!disabled ? 'cursor-pointer group-hover:border-primary' : ''}`}
+          >
+            {value === opt && <div className="w-1.5 h-1.5 rounded-full bg-primary-foreground" />}
+          </div>
+          <span className="text-sm">{opt}</span>
+        </label>
+      ))}
+    </div>
+  );
+}
+
+function PillsField({ field, value, onChange, disabled }: { field: FormField; value: string[]; onChange: (v: string[]) => void; disabled?: boolean }) {
+  const opts = (field.options ?? '').split(',').map(o => o.trim()).filter(Boolean);
+  const toggle = (opt: string) => {
+    if (disabled) return;
+    onChange(value.includes(opt) ? value.filter(x => x !== opt) : [...value, opt]);
+  };
+  return (
+    <div className="flex flex-wrap gap-2">
+      {opts.map(opt => (
+        <button key={opt} type="button" onClick={() => toggle(opt)} disabled={disabled}
+          className={`px-3 py-1.5 rounded-full text-sm border transition-colors
+            ${value.includes(opt) ? 'bg-primary text-primary-foreground border-primary' : 'border-border text-muted-foreground hover:border-primary hover:text-primary'}
+            ${disabled ? 'opacity-60 cursor-not-allowed' : ''}`}>
+          {opt}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function MemberPickerField({ value, onChange, members, disabled }: { value: string[]; onChange: (v: string[]) => void; members: ApprovedMember[]; disabled?: boolean }) {
+  const [search, setSearch] = useState('');
+  const filtered = members.filter(m => m.fullName.toLowerCase().includes(search.toLowerCase()));
+  const toggle = (name: string) => {
+    if (disabled) return;
+    onChange(value.includes(name) ? value.filter(v => v !== name) : [...value, name]);
+  };
+  return (
+    <div className="space-y-2">
+      <Input placeholder="Search members..." value={search} onChange={e => setSearch(e.target.value)} className="h-8 text-sm" disabled={disabled} />
+      <div className="border rounded-lg max-h-40 overflow-y-auto divide-y divide-border">
+        {!filtered.length
+          ? <p className="text-xs text-muted-foreground text-center py-3">No members found</p>
+          : filtered.map(m => (
+            <label key={m.id} className={`flex items-center gap-2.5 px-3 py-2 transition-colors ${disabled ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer hover:bg-muted/40'}`}>
+              <div
+                onClick={() => toggle(m.fullName)}
+                className={`w-4 h-4 rounded border-2 flex items-center justify-center shrink-0 transition-colors
+                  ${value.includes(m.fullName) ? 'border-primary bg-primary' : 'border-muted-foreground/40'}
+                  ${!disabled ? 'cursor-pointer' : ''}`}
+              >
+                {value.includes(m.fullName) && (
+                  <svg className="w-2.5 h-2.5 text-primary-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+                  </svg>
+                )}
+              </div>
+              <span className="text-sm">{m.fullName}</span>
+            </label>
+          ))}
+      </div>
+      {value.length > 0 && <p className="text-xs text-muted-foreground">{value.length} selected: {value.join(', ')}</p>}
+    </div>
+  );
+}
+
+function FieldRenderer({
+  field, strValue, arrValue, onStr, onArr, members, isLocked,
+}: {
+  field: FormField; strValue: string; arrValue: string[];
+  onStr: (v: string) => void; onArr: (v: string[]) => void;
+  members: ApprovedMember[]; isLocked: boolean;
+}) {
+  const label = (
+    <Label className="text-sm font-medium">
+      {field.fieldLabel}
+      {field.required && <span className="text-destructive ml-1">*</span>}
+      {isLocked && <span className="ml-2 text-xs text-muted-foreground font-normal">(set during registration)</span>}
+    </Label>
+  );
+
+  let input: React.ReactNode;
+
+  if (field.fieldType === 'Radio Select') {
+    input = <RadioField field={field} value={strValue} onChange={onStr} disabled={isLocked} />;
+  } else if (field.fieldType === 'Multi Select') {
+    input = <PillsField field={field} value={arrValue} onChange={onArr} disabled={isLocked} />;
+  } else if (field.fieldType === 'Dropdown Select') {
+    const opts = (field.options ?? '').split(',').map(o => o.trim()).filter(Boolean);
+    input = (
+      <div className="flex flex-wrap gap-2">
+        {opts.map(opt => (
+          <button key={opt} type="button" onClick={() => !isLocked && onStr(strValue === opt ? '' : opt)} disabled={isLocked}
+            className={`px-3 py-1.5 rounded-full text-sm border transition-colors
+              ${strValue === opt ? 'bg-primary text-primary-foreground border-primary' : 'border-border text-muted-foreground hover:border-primary hover:text-primary'}
+              ${isLocked ? 'opacity-60 cursor-not-allowed' : ''}`}>
+            {opt}
+          </button>
+        ))}
+      </div>
+    );
+  } else if (field.fieldType === 'Member Multi Select') {
+    input = <MemberPickerField value={arrValue} onChange={onArr} members={members} disabled={isLocked} />;
+  } else if (field.fieldType === 'Long Text') {
+    input = (
+      <Textarea rows={3} placeholder={field.placeholder ?? ''} value={strValue}
+        onChange={e => onStr(e.target.value)} disabled={isLocked}
+        className={isLocked ? 'bg-muted/40' : ''} />
+    );
+  } else {
+    const inputType = field.fieldType === 'Email' ? 'email'
+      : field.fieldType === 'Phone' ? 'tel'
+      : field.fieldType === 'Date' ? 'date'
+      : field.fieldType === 'Number' ? 'number'
+      : 'text';
+    input = (
+      <Input type={inputType} placeholder={field.placeholder ?? ''} value={strValue}
+        onChange={e => onStr(e.target.value)} disabled={isLocked}
+        className={isLocked ? 'bg-muted/40' : ''} />
+    );
+  }
+
+  return (
+    <div className="space-y-2">
+      {label}
+      {input}
+    </div>
+  );
+}
+
+function SectionCard({ title, description, fields, strValues, arrValues, onStr, onArr, members, lockedKeys }: {
+  title: string; description?: string;
+  fields: FormField[]; strValues: Record<string, string>; arrValues: Record<string, string[]>;
+  onStr: (key: string, v: string) => void; onArr: (key: string, v: string[]) => void;
+  members: ApprovedMember[]; lockedKeys: string[];
+}) {
+  if (!fields.length) return null;
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-base">{title}</CardTitle>
+        {description && <CardDescription>{description}</CardDescription>}
+      </CardHeader>
+      <CardContent className="space-y-5">
+        {fields.map(field => {
+          const key = field.fieldKey ?? field.id;
+          return (
+            <FieldRenderer key={field.id} field={field}
+              strValue={strValues[key] ?? ''} arrValue={arrValues[key] ?? []}
+              onStr={v => onStr(key, v)} onArr={v => onArr(key, v)}
+              members={members} isLocked={lockedKeys.includes(key)} />
+          );
+        })}
+      </CardContent>
+    </Card>
+  );
+}
+
 export default function ProfilePage() {
   const { user, isLoading: authLoading, loginWithRedirect } = useAuth();
   const navigate = useNavigate();
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [allFields, setAllFields] = useState<FormField[]>([]);
+  const [approvedMembers, setApprovedMembers] = useState<ApprovedMember[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
-
-  // Form state
-  const [fullName, setFullName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [dateOfBirth, setDateOfBirth] = useState('');
-  const [hometown, setHometown] = useState('');
-  const [neighborhood, setNeighborhood] = useState('');
-  const [profession, setProfession] = useState('');
-  const [aboutMe, setAboutMe] = useState('');
-  const [interests, setInterests] = useState<string[]>([]);
   const [photoUrl, setPhotoUrl] = useState('');
 
-  // Redirect unauthenticated users to login
+  // Dynamic field values
+  const [strValues, setStrValues] = useState<Record<string, string>>({});
+  const [arrValues, setArrValues] = useState<Record<string, string[]>>({});
+
+  const setStr = useCallback((key: string, v: string) => setStrValues(p => ({ ...p, [key]: v })), []);
+  const setArr = useCallback((key: string, v: string[]) => setArrValues(p => ({ ...p, [key]: v })), []);
+
   useEffect(() => {
-    if (!authLoading && !user) {
-      loginWithRedirect({ redirectUrl: window.location.href });
-    }
+    if (!authLoading && !user) loginWithRedirect({ redirectUrl: window.location.href });
   }, [authLoading, user, loginWithRedirect]);
 
   useEffect(() => {
     trackTelemetry({ eventType: 'page_view', page: '/profile', userAgent: navigator.userAgent, referrer: document.referrer }).catch(() => {});
   }, []);
 
-  // Load profile once auth is resolved
   useEffect(() => {
     if (!user) return;
-    setLoading(true);
-    getMyProfile({})
-      .then(p => {
-        // User authenticated but never completed registration — redirect without flicker
-        // (loading stays true so skeleton stays visible during navigation)
-        if (!p.hasRegistered) {
-          navigate('/register', { replace: true });
-          return;
-        }
-        setProfile(p);
-        setFullName(p.fullName ?? '');
-        setPhone(p.phone ?? '');
-        setDateOfBirth(p.dateOfBirth ? p.dateOfBirth.split('T')[0] : '');
-        setHometown(p.hometown ?? '');
-        setNeighborhood(p.neighborhoodInBengaluru ?? '');
-        setProfession(p.profession ?? '');
-        setAboutMe(p.aboutMe ?? '');
-        setInterests(p.interests ?? []);
-        setPhotoUrl(p.profilePhotoUrl ?? '');
-        setLoading(false); // Only set false after data is ready
-      })
-      .catch(() => {
-        toast.error('Failed to load profile');
-        setLoading(false);
-      });
-    // No finally() — setLoading(false) is called explicitly above to avoid
-    // briefly showing an empty form while navigating away
-  }, [user]);
 
-  const toggleInterest = (i: string) =>
-    setInterests(prev => prev.includes(i) ? prev.filter(x => x !== i) : [...prev, i]);
+    Promise.all([
+      getMyProfile({}),
+      getFormFields({ formType: 'Member Registration' }),
+    ]).then(([p, formRes]) => {
+      if (!p.hasRegistered) { navigate('/register', { replace: true }); return; }
+
+      setProfile(p);
+      setAllFields(formRes.fields);
+      setPhotoUrl(p.profilePhotoUrl ?? '');
+
+      // Seed str values from core profile fields
+      const initStr: Record<string, string> = {
+        fullName: p.fullName ?? '',
+        email: p.email ?? user.email,
+        phone: p.phone ?? '',
+        dateOfBirth: p.dateOfBirth ? p.dateOfBirth.split('T')[0] : '',
+        hometown: p.hometown ?? '',
+        neighborhoodInBengaluru: p.neighborhoodInBengaluru ?? '',
+        profession: p.profession ?? '',
+        aboutMe: p.aboutMe ?? '',
+      };
+
+      // Seed custom fields
+      if (p.customFields) {
+        Object.entries(p.customFields).forEach(([k, v]) => { initStr[k] = v; });
+      }
+
+      setStrValues(initStr);
+      setArrValues({ interests: p.interests ?? [] });
+
+      // Load member picker data if needed
+      if (formRes.fields.some(f => f.fieldType === 'Member Multi Select')) {
+        getApprovedMemberNames({}).then(r => setApprovedMembers(r.members)).catch(() => {});
+      }
+
+      setLoading(false);
+    }).catch(() => {
+      toast.error('Failed to load profile');
+      setLoading(false);
+    });
+  }, [user, navigate]);
 
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -119,19 +303,32 @@ export default function ProfilePage() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!fullName.trim()) { toast.error('Full name is required'); return; }
+
+    // Collect custom (non-core) field values
+    const coreKeys = new Set([...BASIC_INFO_KEYS, ...LOCATION_KEYS, ...ABOUT_KEYS, 'email']);
+    const customFields: Record<string, string> = {};
+    for (const field of allFields) {
+      if (field.isCore) continue;
+      const key = field.fieldKey ?? '';
+      if (!key || coreKeys.has(key)) continue;
+      const isMulti = field.fieldType === 'Multi Select' || field.fieldType === 'Member Multi Select';
+      const val = isMulti ? (arrValues[key] ?? []).join(', ') : (strValues[key] ?? '');
+      if (val) customFields[key] = val;
+    }
+
     setSaving(true);
     try {
       const res = await saveMyProfile({
-        fullName: fullName.trim(),
-        phone: phone.trim() || undefined,
-        dateOfBirth: dateOfBirth || undefined,
-        hometown: hometown.trim() || undefined,
-        neighborhoodInBengaluru: neighborhood.trim() || undefined,
-        profession: profession.trim() || undefined,
-        aboutMe: aboutMe.trim() || undefined,
-        interests: interests.length > 0 ? interests : undefined,
+        fullName: (strValues['fullName'] ?? '').trim() || (profile?.fullName ?? ''),
+        phone: strValues['phone'] || undefined,
+        dateOfBirth: strValues['dateOfBirth'] || undefined,
+        hometown: strValues['hometown'] || undefined,
+        neighborhoodInBengaluru: (strValues['neighborhoodInBengaluru'] ?? '').trim() || undefined,
+        profession: (strValues['profession'] ?? '').trim() || undefined,
+        aboutMe: (strValues['aboutMe'] ?? '').trim() || undefined,
+        interests: (arrValues['interests'] ?? []).length > 0 ? arrValues['interests'] : undefined,
         profilePhotoUrl: photoUrl || undefined,
+        customFields: Object.keys(customFields).length > 0 ? customFields : undefined,
       });
       setProfile(prev => prev ? { ...prev, isProfileComplete: res.isProfileComplete } : prev);
       toast.success('Profile saved successfully!');
@@ -139,13 +336,20 @@ export default function ProfilePage() {
     finally { setSaving(false); }
   };
 
-  // ── Show skeleton for ALL loading states — prevents blank-screen flicker ──
-  // This covers: auth loading, profile loading, and the brief moment
-  // before navigate('/register') takes effect.
   if (authLoading || loading) return <ProfileSkeleton />;
-
-  // Should not reach here unauthenticated (loginWithRedirect fires), but guard anyway
   if (!user) return <ProfileSkeleton />;
+
+  // Partition fields into sections (same logic as RegisterPage)
+  const sorted = [...allFields].sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99));
+  const basicFields    = sorted.filter(f => f.fieldKey && BASIC_INFO_KEYS.includes(f.fieldKey));
+  const locationFields = sorted.filter(f => f.fieldKey && LOCATION_KEYS.includes(f.fieldKey));
+  const aboutFields    = sorted.filter(f => f.fieldKey && ABOUT_KEYS.includes(f.fieldKey));
+  const extraFields    = sorted.filter(f =>
+    !f.isCore ||
+    (f.fieldKey && !BASIC_INFO_KEYS.includes(f.fieldKey) && !LOCATION_KEYS.includes(f.fieldKey) && !ABOUT_KEYS.includes(f.fieldKey))
+  );
+
+  const sectionProps = { strValues, arrValues, onStr: setStr, onArr: setArr, members: approvedMembers, lockedKeys: LOCKED_KEYS };
 
   return (
     <div className="container mx-auto px-4 py-10 max-w-2xl">
@@ -155,6 +359,7 @@ export default function ProfilePage() {
       </div>
 
       <form onSubmit={handleSave} className="space-y-6">
+
         {/* Status Banner */}
         {profile && (
           <div className={`rounded-xl border ${profile.isProfileComplete ? 'bg-green-50 border-green-200 text-green-800' : 'bg-amber-50 border-amber-200 text-amber-800'}`}>
@@ -175,25 +380,15 @@ export default function ProfilePage() {
               <div className="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
                 {profile.isAdmin && <AdminTag />}
                 {profile.customRoles?.map(r => <RoleTag key={r.name} label={r.name} color={r.color} />)}
-                {profile.status && (
-                  <Badge variant="outline" className="text-xs">{profile.status}</Badge>
-                )}
+                {profile.status && <Badge variant="outline" className="text-xs">{profile.status}</Badge>}
               </div>
             </div>
-
-            {/* WhatsApp community invite — shown when profile is complete & approved */}
             {profile.isProfileComplete && profile.status === 'Approved' && (
               <div className="flex items-center gap-3 px-4 pb-4 pt-1 border-t border-green-200 mt-1">
-                <a
-                  href="https://chat.whatsapp.com/DnYncXCuudVCAqbPXXW83i?mode=gi_t"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-2 group"
-                >
+                <a href="https://chat.whatsapp.com/DnYncXCuudVCAqbPXXW83i?mode=gi_t" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 group">
                   <img
                     src="https://uploads.zite.com/orgid-525266/zite-uploads/7leyc5rnts/JOX5IBX7J1KntWJJ9U9rrOIH6Z3yzlUn_WhatsApp.svg.webp"
-                    alt="WhatsApp"
-                    className="w-9 h-9 object-contain shrink-0"
+                    alt="WhatsApp" className="w-9 h-9 object-contain shrink-0"
                   />
                   <div>
                     <p className="text-sm font-semibold group-hover:underline">Join our WhatsApp Community</p>
@@ -205,14 +400,9 @@ export default function ProfilePage() {
           </div>
         )}
 
-        {/* Photo + Basic Info */}
+        {/* Profile Photo */}
         <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Basic Information</CardTitle>
-            <CardDescription>Fields marked with * were set during registration and cannot be changed here.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-5">
-            {/* Profile Photo */}
+          <CardContent className="pt-5">
             <div className="flex items-center gap-4 sm:gap-5">
               <div className="relative shrink-0">
                 {photoUrl
@@ -225,79 +415,19 @@ export default function ProfilePage() {
                 </label>
               </div>
               <div className="min-w-0">
-                <p className="text-sm font-medium truncate">{uploading ? 'Uploading…' : 'Profile Photo'}</p>
+                <p className="text-sm font-medium">{uploading ? 'Uploading…' : 'Profile Photo'}</p>
                 <p className="text-xs text-muted-foreground">Tap the camera icon to upload</p>
                 <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
               </div>
             </div>
-
-            <div className="grid sm:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="fullName">Full Name <span className="text-destructive">*</span></Label>
-                <Input id="fullName" disabled value={fullName} placeholder="Your full name" className="bg-muted/40" />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="phone">Phone Number <span className="text-destructive">*</span></Label>
-                <Input id="phone" type="tel" disabled value={phone} placeholder="+91 98765 43210" className="bg-muted/40" />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="dob">Date of Birth</Label>
-                <Input id="dob" disabled value={dateOfBirth} className="bg-muted/40" />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="profession">Profession</Label>
-                <Input id="profession" value={profession} onChange={e => setProfession(e.target.value)} placeholder="e.g. Software Engineer" />
-              </div>
-            </div>
           </CardContent>
         </Card>
 
-        {/* Location */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Location</CardTitle>
-            <CardDescription>Help us connect you with your neighbours</CardDescription>
-          </CardHeader>
-          <CardContent className="grid sm:grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="hometown">Hometown <span className="text-destructive">*</span></Label>
-              <Input id="hometown" disabled value={hometown} placeholder="Your hometown in West Bengal" className="bg-muted/40" />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="neighborhood">Neighbourhood in Bengaluru</Label>
-              <Input id="neighborhood" value={neighborhood} onChange={e => setNeighborhood(e.target.value)} placeholder="e.g. Koramangala, Whitefield" />
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* About & Interests */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">About You</CardTitle>
-            <CardDescription>Tell the community more about yourself — these can be updated anytime.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-5">
-            <div className="space-y-1.5">
-              <Label htmlFor="about">About Me</Label>
-              <Textarea id="about" rows={3} value={aboutMe} onChange={e => setAboutMe(e.target.value)} placeholder="Tell the community a little about yourself…" />
-            </div>
-            <div className="space-y-2">
-              <Label>Interests</Label>
-              <div className="flex flex-wrap gap-2">
-                {INTERESTS.map(i => (
-                  <button
-                    key={i}
-                    type="button"
-                    onClick={() => toggleInterest(i)}
-                    className={`px-3 py-1.5 rounded-full text-sm border transition-colors ${interests.includes(i) ? 'bg-primary text-primary-foreground border-primary' : 'border-border text-muted-foreground hover:border-primary hover:text-primary'}`}
-                  >
-                    {i}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+        {/* Dynamic sections — same fields as Registration */}
+        <SectionCard title="Basic Information" description="Fields marked with * are locked after registration." fields={basicFields} {...sectionProps} />
+        <SectionCard title="Location" fields={locationFields} {...sectionProps} />
+        <SectionCard title="About You" description="These can be updated anytime." fields={aboutFields} {...sectionProps} />
+        {extraFields.length > 0 && <SectionCard title="Additional Information" fields={extraFields} {...sectionProps} />}
 
         <Button type="submit" className="w-full" size="lg" disabled={saving}>
           {saving ? 'Saving…' : 'Save Profile'}

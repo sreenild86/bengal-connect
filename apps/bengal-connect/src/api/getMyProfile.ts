@@ -22,6 +22,7 @@ export default createEndpoint({
     isAdmin: z.boolean(),
     isProfileComplete: z.boolean(),
     hasRegistered: z.boolean(),
+    customFields: z.record(z.string()).optional(),
   }),
   execute: async ({ context }) => {
     const { email, role } = context.user;
@@ -49,6 +50,12 @@ export default createEndpoint({
       .filter(name => validRoleMap.has(name))
       .map(name => ({ name, color: validRoleMap.get(name) ?? 'blue' }));
 
+    // Parse custom fields stored as JSON in customResponses
+    let customFields: Record<string, string> = {};
+    if (member.customResponses) {
+      try { customFields = JSON.parse(member.customResponses); } catch {}
+    }
+
     return {
       id: member.id,
       fullName: member.fullName,
@@ -66,6 +73,7 @@ export default createEndpoint({
       isAdmin,
       isProfileComplete,
       hasRegistered: true,
+      customFields,
     };
   },
 });

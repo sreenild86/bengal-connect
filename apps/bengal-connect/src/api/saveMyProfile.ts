@@ -14,11 +14,24 @@ export default createEndpoint({
     aboutMe: z.string().optional(),
     interests: z.array(z.string()).optional(),
     profilePhotoUrl: z.string().optional(),
+    customFields: z.record(z.string()).optional(),
   }),
   outputSchema: z.object({ success: z.boolean(), isProfileComplete: z.boolean() }),
   execute: async ({ input, context }) => {
     const { email } = context.user;
     const existing = await Members.findOne({ filters: { email } });
+
+    // Merge new custom fields with any existing ones so we don't lose data
+    let mergedCustomResponses: string | undefined;
+    if (input.customFields && Object.keys(input.customFields).length > 0) {
+      let existing_custom: Record<string, string> = {};
+      if (existing?.customResponses) {
+        try { existing_custom = JSON.parse(existing.customResponses); } catch {}
+      }
+      mergedCustomResponses = JSON.stringify({ ...existing_custom, ...input.customFields });
+    } else if (existing?.customResponses) {
+      mergedCustomResponses = existing.customResponses;
+    }
 
     const record = {
       fullName: input.fullName,
@@ -30,6 +43,7 @@ export default createEndpoint({
       aboutMe: input.aboutMe,
       interests: input.interests,
       profilePhoto: input.profilePhotoUrl ? [{ url: input.profilePhotoUrl }] : undefined,
+      customResponses: mergedCustomResponses,
     };
 
     if (existing) {
