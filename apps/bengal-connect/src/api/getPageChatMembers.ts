@@ -7,6 +7,25 @@ function parseRoles(raw?: string): string[] {
   try { return JSON.parse(raw ?? '[]') as string[]; } catch { return []; }
 }
 
+/** Fetch ALL approved members by paginating through the full dataset */
+async function fetchAllApprovedMembers() {
+  const all: { id: string; fullName?: string | null; customRole?: string | null }[] = [];
+  let offset = 0;
+  let hasMore = true;
+  while (hasMore) {
+    const { records, hasMore: more } = await Members.findAll({
+      filters: { status: 'Approved' },
+      fields: ['id', 'fullName', 'customRole'],
+      limit: 2000,
+      offset,
+    });
+    all.push(...records);
+    hasMore = more;
+    offset += records.length;
+  }
+  return all.filter(m => m.fullName);
+}
+
 export default createEndpoint({
   description: 'Get mentionable members for a page chat — filtered by the page\'s allowed roles',
   authenticated: true,
@@ -15,14 +34,7 @@ export default createEndpoint({
     members: z.array(z.object({ id: z.string(), fullName: z.string() })),
   }),
   execute: async ({ input }) => {
-    // Fetch all approved members
-    const { records: allMembers } = await Members.findAll({
-      filters: { status: 'Approved' },
-      fields: ['id', 'fullName', 'customRole'],
-      limit: 500,
-    });
-
-    const approved = allMembers.filter(m => m.fullName);
+    const approved = await fetchAllApprovedMembers();
 
     // Member Directory — all approved members are eligible
     if (input.slug === MEMBER_DIRECTORY_SLUG) {
