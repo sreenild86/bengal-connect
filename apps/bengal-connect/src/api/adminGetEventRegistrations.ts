@@ -22,6 +22,7 @@ export default createEndpoint({
       registeredAt: z.string().optional(),
       status: z.string().optional(),
       noOfPeople: z.string().optional(),
+      youAreAccompaniedWithIfAny: z.string().optional(),
       food: z.string().optional(),
       customResponses: z.string().optional(),
     })),
@@ -58,6 +59,7 @@ export default createEndpoint({
           status: r.status,
           noOfPeople: JSON.parse(r.customResponses).noOfPeople,
           food: JSON.parse(r.customResponses).food,
+          youAreAccompaniedWithIfAny: JSON.parse(r.customResponses).youAreAccompaniedWithIfAny,
           customResponses: r.customResponses,
         };
       }),

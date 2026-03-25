@@ -12,12 +12,12 @@ import AdminTable from '@/components/admin/AdminTable';
 type Registration = AdminGetEventRegistrationsOutputType['registrations'][0];
 type EventOption = AdminGetEventRegistrationsOutputType['events'][0];
 
-const REG_COLUMNS = ['fullName', 'noOfPeople', 'food', 'eventTitle', 'status', 'registeredAt'];
+const REG_COLUMNS = ['fullName', 'noOfPeople', 'food', 'youAreAccompaniedWithIfAny', 'status', 'registeredAt'];
 const REG_LABELS: Record<string, string> = {
   fullName: 'Name',
   noOfPeople: 'No of People',
   food: 'Food',
-  eventTitle: 'Event',
+  youAreAccompaniedWithIfAny: 'Your Partner',
   status: 'Status',
   registeredAt: 'Registered At',
   customResponses: 'Custom Responses',
@@ -61,7 +61,7 @@ export default function EventRegistrationsAdminPanel() {
       return str.includes(',') || str.includes('\n') || str.includes('"') ? `"${str}"` : str;
     };
     const rows = registrations.map(r => [
-      escape(r.fullName), escape(r.noOfPeople), escape(JSON.parse(r.customResponses).food), escape(r.eventTitle),
+      escape(r.fullName), escape(r.noOfPeople), escape(JSON.parse(r.customResponses).food), escape(escape(JSON.parse(r.customResponses).youAreAccompaniedWithIfAny)),
       escape(r.status),
       escape(r.registeredAt ? format(new Date(r.registeredAt), 'yyyy-MM-dd HH:mm') : undefined),
       escape(r.customResponses),
