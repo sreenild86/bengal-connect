@@ -10,10 +10,11 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import {
   MapPin, Briefcase, Search, Users, Building2, Heart,
-  CalendarDays, UserCircle2, ChevronRight, ArrowLeft, Ticket, Filter, X,
+  CalendarDays, UserCircle2, ChevronRight, ArrowLeft, Ticket, Filter, X, MessageCircle,
 } from 'lucide-react';
 import { RoleTag, AdminTag } from '@/components/RoleTag';
 import { useDebouncedCallback } from 'use-debounce';
+import PageChatPanel from '@/components/PageChatPanel';
 
 type ListMember = GetMemberDirectoryOutputType['members'][0];
 type FullMember = GetMemberProfileOutputType['member'];
@@ -344,6 +345,7 @@ export default function MemberDirectoryPage() {
   const [profile, setProfile] = useState<FullMember | null>(null);
   const [loadingProfile, setLoadingProfile] = useState(false);
   const [mobileView, setMobileView] = useState<'list' | 'profile'>('list');
+  const [activeTab, setActiveTab] = useState<'members' | 'chat'>('members');
   const offsetRef = useRef(0);
   const searchRef = useRef('');
   const roleFilterRef = useRef('');
@@ -499,33 +501,68 @@ export default function MemberDirectoryPage() {
   return (
     <div className="flex flex-col" style={{ height: 'calc(100vh - 64px)' }}>
       <div className="border-b border-border bg-card px-4 md:px-6 py-3 md:py-4 shrink-0">
-        <div className="flex items-center gap-3 max-w-7xl mx-auto">
-          <Users className="w-5 h-5 md:w-6 md:h-6 text-primary shrink-0" />
-          <div>
-            <h1 className="text-lg md:text-xl font-bold text-foreground leading-tight">Member Directory</h1>
-            <p className="text-xs text-muted-foreground hidden sm:block">Connect with fellow community members</p>
+        <div className="flex items-center justify-between gap-3 max-w-7xl mx-auto">
+          <div className="flex items-center gap-3">
+            <Users className="w-5 h-5 md:w-6 md:h-6 text-primary shrink-0" />
+            <div>
+              <h1 className="text-lg md:text-xl font-bold text-foreground leading-tight">Member Directory</h1>
+              <p className="text-xs text-muted-foreground hidden sm:block">Connect with fellow community members</p>
+            </div>
+          </div>
+          {/* Tab switcher */}
+          <div className="flex items-center bg-muted rounded-lg p-1 gap-0.5 shrink-0">
+            <button
+              onClick={() => setActiveTab('members')}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
+                activeTab === 'members'
+                  ? 'bg-background text-foreground shadow-sm'
+                  : 'text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              <Users size={14} />
+              <span className="hidden sm:inline">Members</span>
+            </button>
+            <button
+              onClick={() => setActiveTab('chat')}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
+                activeTab === 'chat'
+                  ? 'bg-background text-foreground shadow-sm'
+                  : 'text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              <MessageCircle size={14} />
+              <span className="hidden sm:inline">Chat</span>
+            </button>
           </div>
         </div>
       </div>
 
-      <div className="flex flex-col flex-1 min-h-0 md:hidden">
-        {mobileView === 'list' ? (
-          <MemberList {...listProps} />
-        ) : (
-          <div className="flex-1 min-h-0 overflow-hidden">
-            {profilePanel}
+      {activeTab === 'chat' ? (
+        <div className="flex-1 min-h-0 overflow-hidden">
+          <PageChatPanel slug="member-directory" loginWithRedirect={loginWithRedirect} />
+        </div>
+      ) : (
+        <>
+          <div className="flex flex-col flex-1 min-h-0 md:hidden">
+            {mobileView === 'list' ? (
+              <MemberList {...listProps} />
+            ) : (
+              <div className="flex-1 min-h-0 overflow-hidden">
+                {profilePanel}
+              </div>
+            )}
           </div>
-        )}
-      </div>
 
-      <div className="hidden md:flex flex-1 min-h-0 max-w-7xl mx-auto w-full">
-        <div className="w-72 lg:w-80 shrink-0 border-r border-border flex flex-col min-h-0">
-          <MemberList {...listProps} />
-        </div>
-        <div className="flex-1 min-w-0 bg-background overflow-hidden">
-          {profilePanel}
-        </div>
-      </div>
+          <div className="hidden md:flex flex-1 min-h-0 max-w-7xl mx-auto w-full">
+            <div className="w-72 lg:w-80 shrink-0 border-r border-border flex flex-col min-h-0">
+              <MemberList {...listProps} />
+            </div>
+            <div className="flex-1 min-w-0 bg-background overflow-hidden">
+              {profilePanel}
+            </div>
+          </div>
+        </>
+      )}
     </div>
   );
 }
