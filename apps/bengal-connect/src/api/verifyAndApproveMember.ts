@@ -17,8 +17,9 @@ export default createEndpoint({
 
     const syncUserRole = async (memberName?: string) => {
       const nameParts = (memberName ?? `${firstName ?? ''} ${lastName ?? ''}`).trim().split(/\s+/);
-      const fName = firstName ?? nameParts[0] ?? '';
-      const lName = lastName ?? (nameParts.slice(1).join(' ') || undefined);
+      // Use || instead of ?? so empty strings ("") also fall back to the registration name
+      const fName = firstName || nameParts[0] || '';
+      const lName = lastName || (nameParts.slice(1).join(' ') || undefined);
       await Users.bulkCreate({
         records: [{ email, firstName: fName, lastName: lName, role: 'Member' }],
         matchOn: ['email'],
