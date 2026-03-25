@@ -24,7 +24,7 @@ import CustomPageView from '@/pages/CustomPageView';
 import PageBackground from '@/components/PageBackground';
 import BirthdayOverlay from '@/components/BirthdayOverlay';
 import NdaBanner from '@/components/NdaBanner';
-import { getBirthdayData, getMyProfile, verifyAndApproveMember, getNavConfig, cleanupOldMessages } from 'zite-endpoints-sdk';
+import { getBirthdayData, getMyProfile, verifyAndApproveMember, getNavConfig, cleanupOldMessages, logApiError } from 'zite-endpoints-sdk';
 import type { GetNavConfigOutputType } from 'zite-endpoints-sdk';
 import { Button } from '@/components/ui/button';
 
@@ -123,6 +123,40 @@ function AppContent() {
   const hasVerified = useRef(false);
   const [gateState, setGateState] = useState<GateState>('idle');
   const [navConfig, setNavConfig] = useState<GetNavConfigOutputType | null>(null);
+
+  // ── Global error catcher — captures unhandled frontend errors ──
+  useEffect(() => {
+    const handleError = (event: ErrorEvent) => {
+      logApiError({
+        endpoint: 'window.onerror',
+        errorMessage: event.message || 'Unknown error',
+        stackTrace: event.error?.stack ?? `at ${event.filename}:${event.lineno}:${event.colno}`,
+        severity: 'Error',
+        userEmail: user?.email,
+        userAgent: navigator.userAgent,
+      }).catch(() => {});
+    };
+
+    const handleRejection = (event: PromiseRejectionEvent) => {
+      const msg = event.reason?.message ?? String(event.reason ?? 'Unhandled promise rejection');
+      const stack = event.reason?.stack ?? '';
+      logApiError({
+        endpoint: 'unhandledrejection',
+        errorMessage: msg.slice(0, 2000),
+        stackTrace: stack.slice(0, 10000) || undefined,
+        severity: 'Error',
+        userEmail: user?.email,
+        userAgent: navigator.userAgent,
+      }).catch(() => {});
+    };
+
+    window.addEventListener('error', handleError);
+    window.addEventListener('unhandledrejection', handleRejection);
+    return () => {
+      window.removeEventListener('error', handleError);
+      window.removeEventListener('unhandledrejection', handleRejection);
+    };
+  }, [user?.email]);
 
   const isApproved = user?.role === 'Member' || user?.role === 'Admin' || user?.role === 'Super Admin';
   const isOnRegisterPage = location.pathname === '/register';

@@ -26,6 +26,7 @@ import {
   ChevronLeft, ChevronRight, Download, FileText,
 } from 'lucide-react';
 import NdaManagementPanel from '@/components/admin/NdaManagementPanel';
+import ErrorConsolePanel from '@/components/admin/ErrorConsolePanel';
 import { format } from 'date-fns';
 import { useDebouncedCallback } from 'use-debounce';
 
@@ -432,6 +433,7 @@ const TAB_OPTIONS = [
   { value: 'nda', label: '📝 NDA Management' },
   { value: 'admin-activity', label: '🛡️ Admin Activities' },
   { value: 'volunteer-activity', label: '🤝 Volunteer Activities' },
+  { value: 'error-console', label: '🐛 Error Console' },
 ];
 
 /* ─── Main Page ─── */
@@ -550,6 +552,15 @@ export default function SuperAdminPage() {
             <p className="text-sm text-muted-foreground">Track actions by Volunteers — form submission reviews, notes, phone views, and more.</p>
           </div>
           <ActivitiesTab roleFilter="volunteer" title="Volunteer Activities" description="Fetch volunteer activity logs." emptyText="No volunteer activities recorded yet." />
+        </TabsContent>
+
+        {/* Error Console */}
+        <TabsContent value="error-console">
+          <div className="mb-4">
+            <h2 className="text-lg font-semibold flex items-center gap-2">🐛 Live Error Console</h2>
+            <p className="text-sm text-muted-foreground">Monitor API errors, frontend exceptions, and unhandled crashes in real-time.</p>
+          </div>
+          <ErrorConsolePanel />
         </TabsContent>
       </Tabs>
     </div>
