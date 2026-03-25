@@ -245,9 +245,7 @@ function GroupTable({ teams }: { teams: Team[] }) {
               <th className="px-3 py-2 text-center text-xs font-semibold uppercase tracking-wide">W</th>
               <th className="px-3 py-2 text-center text-xs font-semibold uppercase tracking-wide">D</th>
               <th className="px-3 py-2 text-center text-xs font-semibold uppercase tracking-wide">L</th>
-              <th className="px-3 py-2 text-center text-xs font-semibold uppercase tracking-wide">GF</th>
-              <th className="px-3 py-2 text-center text-xs font-semibold uppercase tracking-wide">GA</th>
-              <th className="px-3 py-2 text-center text-xs font-semibold uppercase tracking-wide">GD</th>
+              <th className="px-3 py-2 text-center text-xs font-semibold uppercase tracking-wide">Goals</th>
               <th className="px-3 py-2 text-center text-xs font-semibold uppercase tracking-wide">Pts</th>
             </tr>
           </thead>
@@ -264,9 +262,10 @@ function GroupTable({ teams }: { teams: Team[] }) {
                   <td className="px-3 py-2 text-center font-semibold text-green-600">{tm.wins}</td>
                   <td className="px-3 py-2 text-center font-semibold text-muted-foreground">{tm.draws}</td>
                   <td className="px-3 py-2 text-center font-semibold text-destructive">{tm.losses}</td>
-                  <td className="px-3 py-2 text-center tabular-nums">{tm.goalsFor}</td>
-                  <td className="px-3 py-2 text-center tabular-nums">{tm.goalsAgainst}</td>
-                  <td className={`px-3 py-2 text-center font-semibold tabular-nums ${gd > 0 ? 'text-green-600' : gd < 0 ? 'text-destructive' : 'text-muted-foreground'}`}>{gd > 0 ? `+${gd}` : gd}</td>
+                  <td className="px-3 py-2 text-center tabular-nums">
+                    <span>{tm.goalsFor}-{tm.goalsAgainst}</span>
+                    <span className={`ml-1 font-semibold ${gd > 0 ? 'text-green-600' : gd < 0 ? 'text-destructive' : 'text-muted-foreground'}`}>= {gd > 0 ? `+${gd}` : gd}</span>
+                  </td>
                   <td className="px-3 py-2 text-center font-black text-primary text-lg">{tm.points}</td>
                 </tr>
               );

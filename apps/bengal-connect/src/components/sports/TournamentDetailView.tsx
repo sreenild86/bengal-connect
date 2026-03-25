@@ -113,9 +113,7 @@ export default function TournamentDetailView({ tournamentId, isLoggedIn }: { tou
                     <th className="px-4 py-3 text-center font-semibold text-xs uppercase tracking-wide text-foreground">W</th>
                     <th className="px-4 py-3 text-center font-semibold text-xs uppercase tracking-wide text-foreground">D</th>
                     <th className="px-4 py-3 text-center font-semibold text-xs uppercase tracking-wide text-foreground">L</th>
-                    <th className="px-4 py-3 text-center font-semibold text-xs uppercase tracking-wide text-foreground">GF</th>
-                    <th className="px-4 py-3 text-center font-semibold text-xs uppercase tracking-wide text-foreground">GA</th>
-                    <th className="px-4 py-3 text-center font-semibold text-xs uppercase tracking-wide text-foreground">GD</th>
+                    <th className="px-4 py-3 text-center font-semibold text-xs uppercase tracking-wide text-foreground">Goals</th>
                     <th className="px-4 py-3 text-center font-semibold text-xs uppercase tracking-wide text-foreground">Pts</th>
                   </tr>
                 </thead>
@@ -133,9 +131,10 @@ export default function TournamentDetailView({ tournamentId, isLoggedIn }: { tou
                       <td className="px-4 py-3 text-center font-medium text-green-600">{tm.wins}</td>
                       <td className="px-4 py-3 text-center font-medium text-muted-foreground">{tm.draws}</td>
                       <td className="px-4 py-3 text-center font-medium text-red-500">{tm.losses}</td>
-                      <td className="px-4 py-3 text-center tabular-nums">{tm.goalsFor}</td>
-                      <td className="px-4 py-3 text-center tabular-nums">{tm.goalsAgainst}</td>
-                      <td className={`px-4 py-3 text-center font-semibold tabular-nums ${gd > 0 ? 'text-green-600' : gd < 0 ? 'text-red-500' : 'text-muted-foreground'}`}>{gd > 0 ? `+${gd}` : gd}</td>
+                      <td className="px-4 py-3 text-center tabular-nums">
+                        <span>{tm.goalsFor}-{tm.goalsAgainst}</span>
+                        <span className={`ml-1 font-semibold ${gd > 0 ? 'text-green-600' : gd < 0 ? 'text-red-500' : 'text-muted-foreground'}`}>= {gd > 0 ? `+${gd}` : gd}</span>
+                      </td>
                       <td className="px-4 py-3 text-center font-bold text-primary">{tm.points}</td>
                     </tr>
                     );
