@@ -1060,44 +1060,65 @@ function MemberDirectoryLayoutWrapper({ slug, page, fields, user, loginWithRedir
 
   return (
     <div className="flex flex-col" style={{ height: 'calc(100vh - 64px)' }}>
-      {/* Header */}
-      <div className="border-b border-border bg-card px-4 md:px-6 py-3 shrink-0" style={{ borderTop: `3px solid ${theme.patternColor}40` }}>
-        <div className="flex items-center gap-3 max-w-7xl mx-auto">
-          <div className="w-9 h-9 rounded-xl flex items-center justify-center text-lg shrink-0" style={{ background: theme.gradient }}>
-            {page.icon ?? theme.emoji}
+      {/* Header — hidden when chat is active to maximise chat height */}
+      {activeTab !== 'chat' && (
+        <div className="border-b border-border bg-card px-4 md:px-6 py-3 shrink-0" style={{ borderTop: `3px solid ${theme.patternColor}40` }}>
+          <div className="flex items-center gap-3 max-w-7xl mx-auto">
+            <div className="w-9 h-9 rounded-xl flex items-center justify-center text-lg shrink-0" style={{ background: theme.gradient }}>
+              {page.icon ?? theme.emoji}
+            </div>
+            <div className="min-w-0 flex-1">
+              <h1 className="text-base md:text-lg font-bold leading-tight truncate">{page.pageName}</h1>
+              {page.description && <p className="text-xs text-muted-foreground truncate hidden sm:block">{page.description}</p>}
+            </div>
+            {page.isPublic && <span className="text-xs px-2 py-1 rounded-full bg-primary/10 text-primary border border-primary/20 shrink-0">🌐 Public</span>}
           </div>
-          <div className="min-w-0 flex-1">
-            <h1 className="text-base md:text-lg font-bold leading-tight truncate">{page.pageName}</h1>
-            {page.description && <p className="text-xs text-muted-foreground truncate hidden sm:block">{page.description}</p>}
-          </div>
-          {page.isPublic && <span className="text-xs px-2 py-1 rounded-full bg-primary/10 text-primary border border-primary/20 shrink-0">🌐 Public</span>}
         </div>
-      </div>
+      )}
 
-      {/* Tabs */}
-      <div className="border-b border-border bg-card shrink-0">
-        <div className="flex max-w-7xl mx-auto px-4 md:px-6">
-          <button
-            onClick={() => setActiveTab('members')}
-            className={`flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${activeTab === 'members' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
-            <Users size={14} />Members
-          </button>
-          <button
-            onClick={() => setActiveTab('board')}
-            className={`flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${activeTab === 'board' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
-            <LayoutGrid size={14} />Submissions Board
-          </button>
-          <button
-            onClick={() => setActiveTab('chat')}
-            className={`flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${activeTab === 'chat' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
-            <MessageCircle size={14} />Members Chat
-          </button>
+      {/* Tabs — hidden in chat mode (chat has its own nav strip) */}
+      {activeTab !== 'chat' && (
+        <div className="border-b border-border bg-card shrink-0">
+          <div className="flex max-w-7xl mx-auto px-4 md:px-6">
+            <button
+              onClick={() => setActiveTab('members')}
+              className={`flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${activeTab === 'members' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
+              <Users size={14} />Members
+            </button>
+            <button
+              onClick={() => setActiveTab('board')}
+              className={`flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${activeTab === 'board' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
+              <LayoutGrid size={14} />Submissions Board
+            </button>
+            <button
+              onClick={() => setActiveTab('chat')}
+              className="flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-muted-foreground hover:text-foreground transition-colors">
+              <MessageCircle size={14} />Members Chat
+            </button>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Tab content */}
       {activeTab === 'chat' ? (
         <div className="flex-1 min-h-0 overflow-hidden flex flex-col">
+          {/* Slim nav strip so user can switch back */}
+          <div className="shrink-0 flex items-center justify-between border-b border-border bg-card/80 px-4 py-2">
+            <div className="flex items-center gap-2">
+              <div className="w-6 h-6 rounded-lg flex items-center justify-center text-sm shrink-0" style={{ background: theme.gradient }}>
+                {page.icon ?? theme.emoji}
+              </div>
+              <span className="text-sm font-semibold text-foreground truncate">{page.pageName}</span>
+            </div>
+            <div className="flex items-center gap-1">
+              <button onClick={() => setActiveTab('members')} className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground bg-muted hover:bg-muted/80 px-2.5 py-1.5 rounded-md font-medium transition-colors">
+                <Users size={11} />Members
+              </button>
+              <button onClick={() => setActiveTab('board')} className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground bg-muted hover:bg-muted/80 px-2.5 py-1.5 rounded-md font-medium transition-colors">
+                <LayoutGrid size={11} />Board
+              </button>
+            </div>
+          </div>
           <PageChatPanel slug={slug} loginWithRedirect={loginWithRedirect} />
         </div>
       ) : activeTab === 'board' ? (

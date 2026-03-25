@@ -502,45 +502,55 @@ export default function MemberDirectoryPage() {
 
   return (
     <div className="flex flex-col" style={{ height: 'calc(100vh - 64px)' }}>
-      <div className="border-b border-border bg-card px-4 md:px-6 py-3 md:py-4 shrink-0">
-        <div className="flex items-center justify-between gap-3 max-w-7xl mx-auto">
-          <div className="flex items-center gap-3">
-            <Users className="w-5 h-5 md:w-6 md:h-6 text-primary shrink-0" />
-            <div>
-              <h1 className="text-lg md:text-xl font-bold text-foreground leading-tight">Member Directory</h1>
-              <p className="text-xs text-muted-foreground hidden sm:block">Connect with fellow community members</p>
+      {activeTab !== 'chat' && (
+        <div className="border-b border-border bg-card px-4 md:px-6 py-3 md:py-4 shrink-0">
+          <div className="flex items-center justify-between gap-3 max-w-7xl mx-auto">
+            <div className="flex items-center gap-3">
+              <Users className="w-5 h-5 md:w-6 md:h-6 text-primary shrink-0" />
+              <div>
+                <h1 className="text-lg md:text-xl font-bold text-foreground leading-tight">Member Directory</h1>
+                <p className="text-xs text-muted-foreground hidden sm:block">Connect with fellow community members</p>
+              </div>
+            </div>
+            {/* Tab switcher */}
+            <div className="flex items-center bg-muted rounded-lg p-1 gap-0.5 shrink-0">
+              <button
+                onClick={() => setActiveTab('members')}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
+                  activeTab === 'members'
+                    ? 'bg-background text-foreground shadow-sm'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                <Users size={14} />
+                <span className="hidden sm:inline">Members</span>
+              </button>
+              <button
+                onClick={() => setActiveTab('chat')}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-colors text-muted-foreground hover:text-foreground"
+              >
+                <MessageCircle size={14} />
+                <span className="hidden sm:inline">Chat</span>
+              </button>
             </div>
           </div>
-          {/* Tab switcher */}
-          <div className="flex items-center bg-muted rounded-lg p-1 gap-0.5 shrink-0">
-            <button
-              onClick={() => setActiveTab('members')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
-                activeTab === 'members'
-                  ? 'bg-background text-foreground shadow-sm'
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              <Users size={14} />
-              <span className="hidden sm:inline">Members</span>
-            </button>
-            <button
-              onClick={() => setActiveTab('chat')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
-                activeTab === 'chat'
-                  ? 'bg-background text-foreground shadow-sm'
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              <MessageCircle size={14} />
-              <span className="hidden sm:inline">Chat</span>
-            </button>
-          </div>
         </div>
-      </div>
+      )}
 
       {activeTab === 'chat' ? (
         <div className="flex-1 min-h-0 overflow-hidden flex flex-col">
+          <div className="shrink-0 flex items-center justify-between border-b border-border bg-card/80 px-4 py-2">
+            <div className="flex items-center gap-2">
+              <Users size={14} className="text-primary" />
+              <span className="text-sm font-semibold text-foreground">Member Directory</span>
+            </div>
+            <button
+              onClick={() => setActiveTab('members')}
+              className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground bg-muted hover:bg-muted/80 px-3 py-1.5 rounded-md font-medium transition-colors"
+            >
+              <Users size={12} />Members
+            </button>
+          </div>
           <PageChatPanel slug="member-directory" loginWithRedirect={loginWithRedirect} />
         </div>
       ) : (
