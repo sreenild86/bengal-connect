@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from 'zite-auth-sdk';
 import { getCustomPage, submitCustomPageForm } from 'zite-endpoints-sdk';
 import type { GetCustomPageOutputType } from 'zite-endpoints-sdk';
+import { uploadFile } from 'zite-file-upload-sdk';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -10,7 +11,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from 'sonner';
-import { CheckCircle2, Lock, LogIn, Music, Video } from 'lucide-react';
+import { CheckCircle2, Lock, LogIn, Music, Video, Upload, X, FileAudio, FileVideo } from 'lucide-react';
 
 type PageData = GetCustomPageOutputType;
 type Field = PageData['fields'][0];
@@ -67,6 +68,68 @@ function getPatternSvg(theme: PageTheme): string {
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 }
 
+// ── Audio/Video Upload Field ──────────────────────────────────────────────────
+function MediaUploadField({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder?: string | null }) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
+
+  const AUDIO_EXTS = ['mp3', 'wav', 'ogg', 'm4a', 'aac', 'flac'];
+  const VIDEO_EXTS = ['mp4', 'webm', 'mov', 'avi', 'mkv'];
+  const ext = value ? value.split('.').pop()?.toLowerCase().split('?')[0] ?? '' : '';
+  const isAudio = AUDIO_EXTS.includes(ext);
+  const isVideo = VIDEO_EXTS.includes(ext);
+
+  const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const sizeMB = file.size / 1024 / 1024;
+    if (sizeMB > 25) { toast.error('File too large (max 25 MB)'); return; }
+    setUploading(true);
+    try {
+      const { fileUrl } = await uploadFile({ data: file, filename: file.name });
+      onChange(fileUrl);
+      toast.success('File uploaded!');
+    } catch { toast.error('Upload failed. Please try again.'); }
+    finally { setUploading(false); if (inputRef.current) inputRef.current.value = ''; }
+  };
+
+  return (
+    <div className="space-y-2">
+      <input ref={inputRef} type="file" className="hidden" accept="audio/*,video/*,.mp3,.wav,.ogg,.m4a,.aac,.mp4,.webm,.mov,.avi"
+        onChange={handleFile} />
+      {value ? (
+        <div className="rounded-xl border border-border bg-muted/30 p-3 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              {isAudio ? <FileAudio size={16} className="text-amber-600 shrink-0" /> : isVideo ? <FileVideo size={16} className="text-blue-600 shrink-0" /> : <Upload size={16} className="text-muted-foreground shrink-0" />}
+              <span className="text-xs text-muted-foreground truncate">{value.split('/').pop()?.split('?')[0] ?? 'Uploaded file'}</span>
+            </div>
+            <button type="button" onClick={() => onChange('')} className="text-muted-foreground hover:text-destructive shrink-0">
+              <X size={14} />
+            </button>
+          </div>
+          {isAudio && <audio controls src={value} className="w-full" style={{ height: 36 }} />}
+          {isVideo && <video controls src={value} className="w-full rounded-lg max-h-48" />}
+          <Button size="sm" variant="outline" className="w-full text-xs" onClick={() => inputRef.current?.click()} disabled={uploading}>
+            <Upload size={12} className="mr-1.5" /> Replace File
+          </Button>
+        </div>
+      ) : (
+        <button type="button" onClick={() => inputRef.current?.click()} disabled={uploading}
+          className="w-full border-2 border-dashed border-border hover:border-primary/50 rounded-xl p-6 flex flex-col items-center gap-2 text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50">
+          {uploading ? (
+            <><div className="w-8 h-8 rounded-full border-2 border-primary border-t-transparent animate-spin" /><span className="text-sm">Uploading…</span></>
+          ) : (
+            <><div className="flex gap-2 text-2xl"><FileAudio className="text-amber-500" size={28} /><FileVideo className="text-blue-500" size={28} /></div>
+            <span className="text-sm font-medium">{placeholder ?? 'Click to upload audio or video'}</span>
+            <span className="text-xs">MP3, WAV, OGG, MP4, WebM, MOV · Max 25 MB</span></>
+          )}
+        </button>
+      )}
+    </div>
+  );
+}
+
 // ── Field Renderer ────────────────────────────────────────────────────────────
 function FieldRenderer({ field, value, onChange }: { field: Field; value: string; onChange: (v: string) => void }) {
   switch (field.fieldType) {
@@ -94,6 +157,9 @@ function FieldRenderer({ field, value, onChange }: { field: Field; value: string
           <SelectContent>{field.options.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent>
         </Select>
       );
+    case 'upload_audio_video':
+    case 'Upload Audio/Video':
+      return <MediaUploadField value={value} onChange={onChange} placeholder={field.placeholder} />;
     default:
       return <Input className="w-full" placeholder={field.placeholder} value={value} onChange={e => onChange(e.target.value)} />;
   }
@@ -193,7 +259,7 @@ export default function CustomPageView() {
     getCustomPage({ slug }).then(d => {
       setPageData(d);
       const init: Record<string, string> = {};
-      d.fields.forEach(f => { init[f.fieldKey] = f.fieldType === 'checkbox' ? 'false' : ''; });
+      d.fields.forEach(f => { init[f.fieldKey] = f.fieldType === 'checkbox' ? 'false' : ''; }); // audio/video stays empty string until uploaded
       setResponses(init);
     }).catch(() => toast.error('Failed to load page')).finally(() => setLoading(false));
   }, [slug]);
@@ -255,6 +321,7 @@ export default function CustomPageView() {
           <Button variant="outline" onClick={() => {
             setSubmitted(false);
             setResponses(Object.fromEntries(pageData.fields.map(f => [f.fieldKey, f.fieldType === 'checkbox' ? 'false' : ''])));
+
           }}>Submit Again</Button>
           <Button onClick={() => navigate('/')}>Go Home</Button>
         </div>
@@ -269,8 +336,10 @@ export default function CustomPageView() {
 
   const handleSubmit = async () => {
     if (!user) { loginWithRedirect({ redirectUrl: window.location.href }); return; }
-    const missing = fields.filter(f => f.required && f.fieldType !== 'checkbox' && !responses[f.fieldKey]?.trim());
-    if (missing.length > 0) { toast.error(`Please fill in: ${missing.map(f => f.fieldLabel).join(', ')}`); return; }
+    const missing = fields.filter(f => f.required && f.fieldType !== 'checkbox' && !['Upload Audio/Video', 'upload_audio_video'].includes(f.fieldType ?? '') && !responses[f.fieldKey]?.trim());
+    const missingMedia = fields.filter(f => f.required && ['Upload Audio/Video', 'upload_audio_video'].includes(f.fieldType ?? '') && !responses[f.fieldKey]);
+    const allMissing = [...missing, ...missingMedia];
+    if (allMissing.length > 0) { toast.error(`Please fill in: ${allMissing.map(f => f.fieldLabel).join(', ')}`); return; }
     setSubmitting(true);
     try {
       await submitCustomPageForm({ pageId: page.id, pageName: page.pageName, responses });

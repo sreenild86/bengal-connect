@@ -52,6 +52,7 @@ const FIELD_TYPES = [
   { value: 'Radio Select', label: '🔘 Radio Select (Single Choice)' },
   { value: 'Member Multi Select', label: '👥 Member Multi-Select (from member list)' },
   { value: 'Upload Screenshot', label: '🖼️ Upload Screenshot' },
+  { value: 'Upload Audio/Video', label: '🎵 Upload Audio / Video' },
 ];
 
 const typeColor: Record<string, string> = {
@@ -66,6 +67,7 @@ const typeColor: Record<string, string> = {
   'Radio Select': 'bg-violet-100 text-violet-700',
   'Member Multi Select': 'bg-pink-100 text-pink-700',
   'Upload Screenshot': 'bg-rose-100 text-rose-700',
+  'Upload Audio/Video': 'bg-amber-100 text-amber-700',
 };
 
 const formTypeIcon: Record<string, React.ReactNode> = {
@@ -573,6 +575,11 @@ export default function FormBuilderPanel() {
             {editingField?.fieldType === 'Member Multi Select' && (
               <div className="p-3 rounded-lg bg-pink-50 border border-pink-200 text-xs text-pink-700">
                 👥 This field auto-populates with the list of approved community members.
+              </div>
+            )}
+            {editingField?.fieldType === 'Upload Audio/Video' && (
+              <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-700">
+                🎵 Members can upload audio (MP3, WAV, OGG) or video (MP4, WebM, MOV) files up to 25 MB. The file URL is saved with the submission.
               </div>
             )}
             {editingField?.fieldType !== 'Member Multi Select' && (
