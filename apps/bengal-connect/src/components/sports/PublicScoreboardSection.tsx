@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { getTournaments, getTournamentDetails } from 'zite-endpoints-sdk';
 import type { GetTournamentsOutputType, GetTournamentDetailsOutputType } from 'zite-endpoints-sdk';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -61,6 +61,12 @@ export default function PublicScoreboardSection() {
     return () => clearInterval(interval);
   }, [hasLive, selectedId]);
 
+  const refreshPoints = useCallback(async () => {
+    if (!selectedId) return;
+    const d = await getTournamentDetails({ tournamentId: selectedId });
+    setDetails(d);
+  }, [selectedId]);
+
   if (loading) return <Skeleton className="h-32 rounded-2xl mb-6" />;
   if (tournaments.length === 0) return null;
 
@@ -107,7 +113,7 @@ export default function PublicScoreboardSection() {
           {loadingDetails ? (
             <div className="space-y-3">{[1,2].map(i => <Skeleton key={i} className="h-20 rounded-xl" />)}</div>
           ) : hasContent ? (
-            <ScoreboardContent details={details!} compact />
+            <ScoreboardContent details={details!} compact onRefreshPoints={refreshPoints} />
           ) : (
             <div className="text-center py-8 text-muted-foreground">
               <Trophy size={32} className="mx-auto mb-2 opacity-30" />

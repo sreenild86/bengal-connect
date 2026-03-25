@@ -109,13 +109,13 @@ export default function DetailedScoreboardPanel() {
       {loadingDetails ? (
         <div className="space-y-3">{[1,2,3].map(i => <Skeleton key={i} className="h-24 rounded-xl" />)}</div>
       ) : details ? (
-        <ScoreboardContent details={details} />
+        <ScoreboardContent details={details} onRefreshPoints={loadDetails} />
       ) : null}
     </div>
   );
 }
 
-export function ScoreboardContent({ details, compact }: { details: Details; compact?: boolean }) {
+export function ScoreboardContent({ details, compact, onRefreshPoints }: { details: Details; compact?: boolean; onRefreshPoints?: () => Promise<void> | void }) {
   const { tournament: t, teams, fixtures } = details;
   const liveFixtures = fixtures.filter(f => f.status === 'Live');
   const completedFixtures = fixtures.filter(f => f.status === 'Completed').sort((a, b) => b.matchNumber - a.matchNumber);
@@ -156,7 +156,7 @@ export function ScoreboardContent({ details, compact }: { details: Details; comp
       )}
 
       {/* Points Table — grouped if teams have groups */}
-      {sortedTeams.length > 0 && <PointsTableSection teams={sortedTeams} />}
+      {sortedTeams.length > 0 && <PointsTableSection teams={sortedTeams} onRefresh={onRefreshPoints} />}
 
       {/* Recent Results */}
       {completedFixtures.length > 0 && (
@@ -200,17 +200,35 @@ export function ScoreboardContent({ details, compact }: { details: Details; comp
 
 type Team = Details['teams'][0];
 
-function PointsTableSection({ teams }: { teams: Team[] }) {
+function PointsTableSection({ teams, onRefresh }: { teams: Team[]; onRefresh?: () => Promise<void> | void }) {
+  const [refreshing, setRefreshing] = useState(false);
+  const handleRefresh = async () => {
+    if (!onRefresh) return;
+    setRefreshing(true);
+    try { await onRefresh(); } catch {} finally { setRefreshing(false); }
+  };
+
   // Check if any team has a group — if so, split into group tables
   const groups = [...new Set(teams.map(t => t.group).filter(Boolean))].sort();
   const hasGroups = groups.length > 1;
 
+  const header = (
+    <div className="flex items-center gap-2 mb-3">
+      <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+        <Medal size={14} /> Points Table
+      </h3>
+      {onRefresh && (
+        <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground" onClick={handleRefresh} disabled={refreshing} title="Refresh points table">
+          <RefreshCw size={13} className={refreshing ? 'animate-spin' : ''} />
+        </Button>
+      )}
+    </div>
+  );
+
   if (!hasGroups) {
     return (
       <div>
-        <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground mb-3 flex items-center gap-1.5">
-          <Medal size={14} /> Points Table
-        </h3>
+        {header}
         <GroupTable teams={teams} />
       </div>
     );
@@ -218,9 +236,7 @@ function PointsTableSection({ teams }: { teams: Team[] }) {
 
   return (
     <div className="space-y-5">
-      <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-        <Medal size={14} /> Points Table
-      </h3>
+      {header}
       <div className="grid gap-5 md:grid-cols-2">
         {groups.map(g => {
           const groupTeams = teams.filter(t => t.group === g).sort((a, b) => b.points - a.points || (b.goalsFor - b.goalsAgainst) - (a.goalsFor - a.goalsAgainst) || b.goalsFor - a.goalsFor);
