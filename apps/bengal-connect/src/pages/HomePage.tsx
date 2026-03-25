@@ -62,8 +62,8 @@ export default function HomePage() {
             </>}
           {!currentSlide && <div className="mb-8" />}
           <div className="flex flex-wrap gap-3 justify-center">
-            <Button asChild size="lg" className="shadow-lg"><Link to="/events">Browse Events</Link></Button>
-            <Button asChild size="lg" variant="outline" className="border-white text-black hover:bg-white/20 backdrop-blur-sm"><Link to="/announcements">Announcements</Link></Button>
+            <Button asChild size="lg" className="shadow-lg"><Link to="/events">Poila Baishakh</Link></Button>
+            <Button asChild size="lg" variant="outline" className="border-white text-black hover:bg-white/20 backdrop-blur-sm"><Link to="/announcements">Register as a new member!</Link></Button>
           </div>
         </div>
 
