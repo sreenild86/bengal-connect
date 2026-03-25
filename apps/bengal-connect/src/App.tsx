@@ -10,6 +10,7 @@ import MediaPage from '@/pages/MediaPage';
 import AnnouncementsPage from '@/pages/AnnouncementsPage';
 import AdminPage from '@/pages/AdminPage';
 import SuperAdminPage from '@/pages/SuperAdminPage';
+import VolunteerPage from '@/pages/VolunteerPage';
 import TelemetryPage from '@/pages/TelemetryPage';
 import RegisterPage from '@/pages/RegisterPage';
 import ProfilePage from '@/pages/ProfilePage';
@@ -257,6 +258,7 @@ function AppContent() {
             <Route path="/admin" element={<AdminPage />} />
             <Route path="/admin/telemetry" element={<TelemetryPage />} />
             <Route path="/admin/super" element={<SuperAdminPage />} />
+            <Route path="/volunteer" element={<VolunteerPage />} />
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/forms/:formId" element={<FormPage />} />

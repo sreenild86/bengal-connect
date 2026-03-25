@@ -39,6 +39,7 @@ export default function Navbar() {
   const [memberStatus, setMemberStatus] = useState<string | undefined>(undefined);
   const [memberFullName, setMemberFullName] = useState<string | undefined>(undefined);
   const [memberJoinedAs, setMemberJoinedAs] = useState<string | undefined>(undefined);
+  const [isVolunteer, setIsVolunteer] = useState(false);
   const navConfigFromContext = useNavConfig();
 
   // Delete account dialog state
@@ -54,6 +55,7 @@ export default function Navbar() {
           setMemberStatus(profile.status);
           if (profile.fullName) setMemberFullName(profile.fullName);
           if (profile.joinedAs) setMemberJoinedAs(profile.joinedAs);
+          setIsVolunteer((profile.customRoles ?? []).some(r => r.name.toLowerCase() === 'volunteer'));
         }).catch(() => {});
       }, 600);
       return () => clearTimeout(t);
@@ -189,6 +191,7 @@ export default function Navbar() {
                     {isAdmin && <DropdownMenuItem asChild><Link to="/admin">Admin Panel</Link></DropdownMenuItem>}
                     {isAdmin && <DropdownMenuItem asChild><Link to="/admin/telemetry">Telemetry</Link></DropdownMenuItem>}
                     {isSuperAdmin && <DropdownMenuItem asChild><Link to="/admin/super">👑 Super Admin</Link></DropdownMenuItem>}
+                    {isVolunteer && <DropdownMenuItem asChild><Link to="/volunteer">🤝 Volunteer Panel</Link></DropdownMenuItem>}
                     <DropdownMenuItem onClick={() => logout()}>Sign Out</DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
@@ -222,6 +225,7 @@ export default function Navbar() {
             ))}
             {user && <Link to="/profile" onClick={() => setOpen(false)} className="text-sm font-medium text-muted-foreground hover:text-primary">My Profile</Link>}
             {user && isApproved && <Link to="/my-submissions" onClick={() => setOpen(false)} className="text-sm font-medium text-muted-foreground hover:text-primary">My Submissions</Link>}
+            {user && isVolunteer && <Link to="/volunteer" onClick={() => setOpen(false)} className="text-sm font-medium text-muted-foreground hover:text-primary">🤝 Volunteer Panel</Link>}
             {user && !isAdmin && !isSuperAdmin && (
               <button
                 onClick={() => { setOpen(false); setShowDeleteDialog(true); }}
