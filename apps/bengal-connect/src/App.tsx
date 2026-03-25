@@ -33,19 +33,19 @@ export default function App() {
         </main>
         <footer className="border-t border-border py-6 text-center text-sm text-muted-foreground">
           <p>© {new Date().getFullYear()} BBB Community · Built with ❤️ for the culture</p>
-          <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
+          <div className="flex flex-col sm:flex-row justify-center">
             <Link to="https://chat.whatsapp.com/DnYncXCuudVCAqbPXXW83i?mode=gi_t" className="font-bold flex items-center gap-1">
               <img
                 src="https://uploads.zite.com/orgid-525266/zite-uploads/7leyc5rnts/f4LVaBHzBHq2iYpxpMsNiREylF3p6gtH_whatsapp-logo-whatsapp-icon-whatsapp-transparent-free-png.webp"
                 alt="WhatsApp"
-                className="w-24 h-24 object-contain"
+                className="w-16 h-16 object-contain"
               />
             </Link>
             <Link to="https://chat.whatsapp.com/DnYncXCuudVCAqbPXXW83i?mode=gi_t" className="font-bold flex items-center gap-1">
               <img
-                src="https://uploads.zite.com/orgid-525266/zite-uploads/7leyc5rnts/R70axAleAmKXkYBT24rLKU2fF54VqdsK_WhatsApp_logo_on_transparent_background.png"
+                src="https://uploads.zite.com/orgid-525266/zite-uploads/7leyc5rnts/L1Cintj6XoWXUdPRpLwApvr67Kl01JHG_instagram-circle-logo-icon-ig-app-transparent-background-premium-social-media-design-for-digital-download-free-png.webp"
                 alt="WhatsApp"
-                className="w-24 h-24 object-contain"
+                className="w-16 h-16 object-contain"
               />
             </Link>
           </div>
