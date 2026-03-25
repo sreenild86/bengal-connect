@@ -6,7 +6,7 @@ function parseRoles(raw?: string): string[] {
 }
 
 export default createEndpoint({
-  authenticated: true,
+  // NOT authenticated — must work for anonymous visitors too
   inputSchema: z.object({}),
   outputSchema: z.object({
     customPages: z.array(z.object({ slug: z.string(), pageName: z.string(), icon: z.string().optional() })),
@@ -15,21 +15,24 @@ export default createEndpoint({
   execute: async ({ context }) => {
     const { records: configs } = await PageConfigs.findAll({ filters: { active: true }, limit: 500 });
 
-    const userRole = (context.user.role ?? '').trim();
+    const user = context?.user;
+    const userRole = (user?.role ?? '').trim();
     const isAdmin = userRole === 'Admin' || userRole === 'Super Admin';
 
-    // Build the user's role list — always include 'Member' and 'Public' for any logged-in user
-    const userRoles = new Set<string>(['Public', 'Member']);
-    if (userRole) userRoles.add(userRole);
+    // Build the user's role set
+    const userRoles = new Set<string>(['Public']);
+    if (user) {
+      // Any logged-in user gets 'Member' access
+      userRoles.add('Member');
+      if (userRole) userRoles.add(userRole);
 
-    // Add custom roles from Members table
-    try {
-      const member = await Members.findOne({ filters: { email: context.user.email } });
-      if (member?.customRole) {
-        member.customRole.split(',').map(s => s.trim()).filter(Boolean).forEach(r => userRoles.add(r));
-      }
-    } catch {
-      // If Members lookup fails, continue with base roles
+      // Add custom roles from Members table
+      try {
+        const member = await Members.findOne({ filters: { email: user.email } });
+        if (member?.customRole) {
+          member.customRole.split(',').map(s => s.trim()).filter(Boolean).forEach(r => userRoles.add(r));
+        }
+      } catch {}
     }
 
     const hiddenSlugs: string[] = [];
@@ -40,8 +43,6 @@ export default createEndpoint({
 
       const allowedRoles = parseRoles(config.allowedRoles);
 
-      // Admin/Super Admin always have access to every page
-      // Also grant access if no roles are configured (open to all) or if any role matches
       const hasAccess =
         isAdmin ||
         allowedRoles.length === 0 ||

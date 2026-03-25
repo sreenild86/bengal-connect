@@ -127,18 +127,11 @@ function AppContent() {
   const isApproved = user?.role === 'Member' || user?.role === 'Admin' || user?.role === 'Super Admin';
   const isOnRegisterPage = location.pathname === '/register';
 
-  // Force login for all users — no anonymous access
-  useEffect(() => {
-    if (!isLoading && !user) {
-      loginWithRedirect({ redirectUrl: window.location.href });
-    }
-  }, [isLoading, user, loginWithRedirect]);
-
-  // Fetch nav config — deduplicated: only refetch when user identity actually changes
+  // Fetch nav config — for both logged-in and anonymous users
   const lastNavFetchKey = useRef<string | undefined>(undefined);
   useEffect(() => {
-    if (isLoading || !user) return;
-    const key = user.id;
+    if (isLoading) return;
+    const key = user?.id ?? '__anon__';
     if (lastNavFetchKey.current === key) return;
     lastNavFetchKey.current = key;
     getNavConfig({}).then(setNavConfig).catch(() => {});
@@ -151,11 +144,9 @@ function AppContent() {
     return () => clearTimeout(t);
   }, [user]);
 
-  // Verify member registration status
+  // Verify member registration status — only for logged-in users
   useEffect(() => {
-    if (isLoading) return;
-
-    if (!user) {
+    if (isLoading || !user) {
       hasVerified.current = false;
       setGateState('idle');
       return;
@@ -183,8 +174,8 @@ function AppContent() {
       .catch(() => setGateState('needs-registration'));
   }, [user, isLoading, isApproved]);
 
-  // Show nothing while redirecting to login
-  if (isLoading || !user) {
+  // Show loading spinner only while auth SDK is initializing
+  if (isLoading) {
     return (
       <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-background">
         <div className="flex flex-col items-center gap-3 text-muted-foreground">
@@ -195,8 +186,8 @@ function AppContent() {
     );
   }
 
-  // ── Checking spinner ──────────────────────────────────────────────────────
-  if (gateState === 'checking') {
+  // ── Checking spinner (only for logged-in users going through verification) ──
+  if (user && gateState === 'checking') {
     return (
       <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-background">
         <div className="flex flex-col items-center gap-3 text-muted-foreground">
@@ -208,7 +199,7 @@ function AppContent() {
   }
 
   // ── Rejected screen ───────────────────────────────────────────────────────
-  if (gateState === 'rejected') {
+  if (user && gateState === 'rejected') {
     return (
       <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-background px-4">
         <div className="max-w-md w-full text-center space-y-5">
@@ -235,7 +226,7 @@ function AppContent() {
 
   // ── Route rendering ───────────────────────────────────────────────────────
 
-  if (isApproved && isOnRegisterPage) {
+  if (user && isApproved && isOnRegisterPage) {
     return (
       <div className="min-h-screen text-foreground flex flex-col" style={{ backgroundColor: 'transparent' }}>
         <Navigate to="/profile" replace />
@@ -243,7 +234,7 @@ function AppContent() {
     );
   }
 
-  if (gateState === 'needs-registration') {
+  if (user && gateState === 'needs-registration') {
     return (
       <>
         <PageBackground />

@@ -13,7 +13,7 @@ const StorySchema = z.object({
 
 export default createEndpoint({
   description: 'Get all published community stories for the public feed',
-  authenticated: true,
+  
   inputSchema: z.object({
     category: z.string().optional(),
     offset: z.number().int().min(0).optional(),

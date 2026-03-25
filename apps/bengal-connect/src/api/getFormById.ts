@@ -3,7 +3,6 @@ import { createEndpoint, Forms, FormFields } from 'zite-integrations-backend-sdk
 
 export default createEndpoint({
   description: 'Load a form and its active fields by ID for public rendering',
-  authenticated: true,
   inputSchema: z.object({ formId: z.string() }),
   outputSchema: z.object({
     form: z.object({

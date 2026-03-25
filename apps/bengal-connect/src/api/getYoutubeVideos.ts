@@ -3,7 +3,7 @@ import { createEndpoint, YouTubeVideos } from 'zite-integrations-backend-sdk';
 
 export default createEndpoint({
   description: 'Get all active YouTube videos sorted by sortOrder for the home page',
-  authenticated: true,
+  
   inputSchema: z.object({}),
   outputSchema: z.object({
     videos: z.array(z.object({

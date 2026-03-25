@@ -3,7 +3,7 @@ import { createEndpoint, SiteSettings, MediaFolders, Media } from 'zite-integrat
 
 export default createEndpoint({
   description: 'Returns live session status, streaming chunks, and last recorded video',
-  authenticated: true,
+  
   inputSchema: z.object({}),
   outputSchema: z.object({
     isLive: z.boolean(),

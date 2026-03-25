@@ -36,7 +36,7 @@ const fieldShape = z.object({
 });
 
 export default createEndpoint({
-  authenticated: true,
+  // Not authenticated — public custom pages should be viewable without login
   inputSchema: z.object({ slug: z.string() }),
   outputSchema: z.object({
     page: pageShape.nullable(),
@@ -63,16 +63,17 @@ export default createEndpoint({
     };
 
     // Determine access
-    const userRole = (context.user.role ?? '').trim();
+    const user = context?.user;
+    const userRole = (user?.role ?? '').trim();
     const isAdmin = userRole === 'Admin' || userRole === 'Super Admin';
     let hasAccess = isPublic || isAdmin || allowedRoles.length === 0;
 
-    if (!hasAccess) {
+    if (!hasAccess && user) {
       // Build role set: always include 'Member' and 'Public' for any logged-in user
       const userRoles = new Set<string>(['Public', 'Member']);
       if (userRole) userRoles.add(userRole);
       try {
-        const member = await Members.findOne({ filters: { email: context.user.email } });
+        const member = await Members.findOne({ filters: { email: user.email } });
         if (member?.customRole) {
           member.customRole.split(',').map((s: string) => s.trim()).filter(Boolean).forEach((r: string) => userRoles.add(r));
         }

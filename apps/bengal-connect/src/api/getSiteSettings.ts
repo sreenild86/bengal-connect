@@ -3,7 +3,7 @@ import { createEndpoint, SiteSettings } from 'zite-integrations-backend-sdk';
 
 export default createEndpoint({
   description: 'Get all site settings (public)',
-  authenticated: true,
+  
   inputSchema: z.object({}),
   outputSchema: z.object({
     settings: z.record(z.string(), z.string()),

@@ -19,7 +19,7 @@ const commentSchema = z.object({
 
 export default createEndpoint({
   description: 'Get likes, dislikes, and comments for a story or gallery item',
-  authenticated: true,
+  
   inputSchema: z.object({
     targetType: z.enum(['Story', 'Gallery']),
     targetId: z.string(),

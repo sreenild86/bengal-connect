@@ -3,7 +3,7 @@ import { createEndpoint, Telemetry } from 'zite-integrations-backend-sdk';
 
 export default createEndpoint({
   description: 'Track a telemetry event — stores page, userAgent, referrer and timestamp',
-  authenticated: true,
+  
   inputSchema: z.object({
     eventType: z.string(),
     page: z.string(),
