@@ -24,17 +24,25 @@ export default createEndpoint({
       return { valid: false, discountAmount: 0, message: 'This coupon has already been used.' };
     }
 
-    // Coupons expire after 4th August 2026 (end of day IST = 2026-08-04T18:30:00Z)
-    const expiryDate = new Date('2026-08-04T18:30:00Z');
+    // Check per-coupon validity date (end of day IST = +18:30 UTC)
     const now = new Date();
-    if (now > expiryDate && coupon.status !== 'Active') {
-      return { valid: false, discountAmount: 0, message: 'This coupon has expired.' };
+    if (coupon.validUntil) {
+      const expiryDate = new Date(coupon.validUntil + 'T18:30:00Z'); // end of day IST
+      if (now > expiryDate) {
+        return { valid: false, discountAmount: 0, message: 'This coupon has expired.' };
+      }
+    } else {
+      // Fallback: legacy coupons without validUntil expire 4th Aug 2026
+      const legacyExpiry = new Date('2026-08-04T18:30:00Z');
+      if (now > legacyExpiry) {
+        return { valid: false, discountAmount: 0, message: 'This coupon has expired.' };
+      }
     }
 
     return {
       valid: true,
-      discountAmount: coupon.discountAmount ?? 250,
-      message: `Coupon applied! ₹${coupon.discountAmount ?? 250} discount.`,
+      discountAmount: coupon.discountAmount ?? 150,
+      message: `Coupon applied! ₹${coupon.discountAmount ?? 150} discount.`,
     };
   },
 });

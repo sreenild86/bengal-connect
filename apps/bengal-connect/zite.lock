@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "generatedAt": "2026-07-25T12:03:29.435Z",
+  "generatedAt": "2026-07-27T10:32:47.760Z",
   "integrations": {
     "bengali-community": {
       "idMappings": {
@@ -416,7 +416,9 @@
             "usedByName": "fptP274UJ8x",
             "usedByEmail": "fj5radJYngb",
             "usedAt": "fr4xyG5uitW",
-            "createdAt": "fhuTDjTyt9o"
+            "createdAt": "fhuTDjTyt9o",
+            "event": "fogYsnm7wCv",
+            "validUntil": "fiWFYpKf9sZ"
           }
         }
       }
