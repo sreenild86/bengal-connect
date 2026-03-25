@@ -3,10 +3,9 @@ import { adminGetMembers, adminUpdateMemberStatus, adminDeleteMember } from 'zit
 import type { AdminGetMembersOutputType } from 'zite-endpoints-sdk';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Skeleton } from '@/components/ui/skeleton';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { CheckCircle2, XCircle, Clock, Trash2, Eye, RefreshCw } from 'lucide-react';
+import { CheckCircle2, XCircle, Clock, Trash2, Eye, RefreshCw, Download } from 'lucide-react';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 
@@ -47,6 +46,45 @@ export default function MembersAdminPanel() {
     }
   };
 
+  const exportToExcel = () => {
+    if (members.length === 0) { toast.error('No members to export.'); return; }
+
+    const headers = [
+      'Full Name', 'Email', 'Phone', 'Date of Birth', 'Hometown',
+      'Neighborhood in Bengaluru', 'Profession', 'About Me', 'Interests', 'Status', 'Registered At',
+    ];
+
+    const escape = (val?: string) => {
+      if (!val) return '';
+      const str = String(val).replace(/"/g, '""');
+      return str.includes(',') || str.includes('\n') || str.includes('"') ? `"${str}"` : str;
+    };
+
+    const rows = members.map(m => [
+      escape(m.fullName),
+      escape(m.email),
+      escape(m.phone),
+      escape(m.dateOfBirth ? format(new Date(m.dateOfBirth), 'yyyy-MM-dd') : undefined),
+      escape(m.hometown),
+      escape(m.neighborhoodInBengaluru),
+      escape(m.profession),
+      escape(m.aboutMe),
+      escape(m.interests?.join('; ')),
+      escape(m.status),
+      escape(m.registeredAt ? format(new Date(m.registeredAt), 'yyyy-MM-dd HH:mm') : undefined),
+    ].join(','));
+
+    const csv = [headers.join(','), ...rows].join('\n');
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `BBB_Members_${format(new Date(), 'yyyy-MM-dd')}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success(`Exported ${members.length} members to Excel-compatible CSV`);
+  };
+
   const deleteMember = async (id: string) => {
     try {
       await adminDeleteMember({ id });
@@ -82,9 +120,14 @@ export default function MembersAdminPanel() {
           <span className="px-2 py-1 rounded bg-yellow-100 text-yellow-800">{counts.pending} pending</span>
           <span className="px-2 py-1 rounded bg-emerald-100 text-emerald-800">{counts.approved} approved</span>
         </div>
-        <Button variant="outline" size="sm" onClick={load} disabled={loading}>
-          <RefreshCw size={14} className={`mr-1 ${loading ? 'animate-spin' : ''}`} />Refresh
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="outline" size="sm" onClick={exportToExcel} disabled={members.length === 0}>
+            <Download size={14} className="mr-1" />Export Excel
+          </Button>
+          <Button variant="outline" size="sm" onClick={load} disabled={loading}>
+            <RefreshCw size={14} className={`mr-1 ${loading ? 'animate-spin' : ''}`} />Refresh
+          </Button>
+        </div>
       </div>
 
       {members.length === 0 ? (
