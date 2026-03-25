@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { createEndpoint, Members } from 'zite-integrations-backend-sdk';
+import { createEndpoint, Members, ZiteError } from 'zite-integrations-backend-sdk';
 
 export default createEndpoint({
   description: 'Submit a new member registration — saves as Verifying status pending email verification',
@@ -17,11 +17,25 @@ export default createEndpoint({
   }),
   outputSchema: z.object({ success: z.boolean(), id: z.string() }),
   execute: async ({ input }) => {
+    // ── Mandatory field enforcement (backend hard gate) ───────────────────
+    if (!input.fullName?.trim()) {
+      throw new ZiteError({ code: 'BAD_REQUEST', message: 'Full name is required to complete registration.' });
+    }
+    if (!input.email?.trim()) {
+      throw new ZiteError({ code: 'BAD_REQUEST', message: 'Email is required to complete registration.' });
+    }
+    if (!input.phone?.trim()) {
+      throw new ZiteError({ code: 'BAD_REQUEST', message: 'Phone number is required to complete registration.' });
+    }
+    if (!input.hometown?.trim()) {
+      throw new ZiteError({ code: 'BAD_REQUEST', message: 'Hometown (in Bengal) is required to complete registration.' });
+    }
+
     const existing = await Members.findOne({ filters: { email: input.email } });
 
     // If already approved or pending admin review, block duplicate
     if (existing && existing.status !== 'Verifying') {
-      throw new Error('A registration with this email already exists.');
+      throw new ZiteError({ code: 'CONFLICT', message: 'A registration with this email already exists.' });
     }
 
     const customResponses = input.customFields && Object.keys(input.customFields).length > 0

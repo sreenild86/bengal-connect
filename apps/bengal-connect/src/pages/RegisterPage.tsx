@@ -11,11 +11,13 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { CheckCircle2, Users, Mail, Loader2, ShieldCheck, AlertCircle } from 'lucide-react';
+import { Users, Loader2, ShieldCheck, AlertCircle } from 'lucide-react';
 import { toast } from 'sonner';
 
 type FormField = GetFormFieldsOutputType['fields'][0];
 const CORE_KEYS = new Set(['fullName', 'email', 'phone', 'dateOfBirth', 'hometown', 'neighborhoodInBengaluru', 'profession', 'aboutMe', 'interests']);
+// These fields are always required regardless of DB form config
+const ALWAYS_REQUIRED = new Set(['fullName', 'email', 'phone', 'hometown']);
 
 export default function RegisterPage() {
   const { user, isLoading: authLoading, loginWithRedirect } = useAuth();
@@ -32,16 +34,24 @@ export default function RegisterPage() {
 
   // Post-verification states
   const [verifying, setVerifying] = useState(false);
-  const [verifyResult, setVerifyResult] = useState<{ approved: boolean; alreadyApproved: boolean; message: string; needsRegistration?: boolean; missingField?: string } | null>(null);
+  const [verifyResult, setVerifyResult] = useState<{
+    approved: boolean; alreadyApproved: boolean; message: string;
+    needsRegistration?: boolean; missingField?: string;
+  } | null>(null);
 
-  // Redirect signed-in users — UNLESS they're returning from email verification
+  // ── Redirect ONLY approved members to profile ─────────────────────────────
+  // Users who signed in but haven't registered yet stay here to fill the form.
+  // This prevents the profile → register redirect loop.
   useEffect(() => {
     if (!authLoading && user && !isVerifyAction) {
-      navigate('/profile', { replace: true });
+      if (user.role === 'Member' || user.role === 'Admin') {
+        navigate('/profile', { replace: true });
+      }
+      // Users with no role (not yet approved) can stay and complete registration
     }
   }, [authLoading, user, isVerifyAction, navigate]);
 
-  // When user lands back authenticated with ?action=verify, call verification endpoint
+  // ── Call verification endpoint when returning from magic link ─────────────
   useEffect(() => {
     if (!authLoading && user && isVerifyAction && !verifyResult) {
       setVerifying(true);
@@ -52,6 +62,7 @@ export default function RegisterPage() {
     }
   }, [authLoading, user, isVerifyAction, verifyResult]);
 
+  // ── Load form fields ──────────────────────────────────────────────────────
   useEffect(() => {
     getFormFields({ formType: 'Member Registration' })
       .then(res => setFields(res.fields))
@@ -59,17 +70,33 @@ export default function RegisterPage() {
       .finally(() => setLoadingFields(false));
   }, []);
 
+  // ── Pre-fill auth user data when logged in but unregistered ───────────────
+  useEffect(() => {
+    if (user && !isVerifyAction) {
+      if (user.email) setValue('email', user.email);
+      const autoName = [user.firstName, user.lastName].filter(Boolean).join(' ');
+      if (autoName) setValue('fullName', autoName);
+    }
+  }, [user, isVerifyAction]);
+
   const setValue = (key: string, val: string) => setValues(v => ({ ...v, [key]: val }));
   const toggleMulti = (key: string, opt: string) =>
     setMultiValues(v => { const cur = v[key] ?? []; return { ...v, [key]: cur.includes(opt) ? cur.filter(x => x !== opt) : [...cur, opt] }; });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    // Validate form-field-configured required fields
     for (const f of fields) {
       if (f.required && !values[f.fieldKey ?? '']?.trim() && (multiValues[f.fieldKey ?? ''] ?? []).length === 0) {
         toast.error(`"${f.fieldLabel}" is required.`); return;
       }
     }
+
+    // Always enforce mandatory fields regardless of DB config
+    if (!values['phone']?.trim()) { toast.error('"Phone Number" is required.'); return; }
+    if (!values['hometown']?.trim()) { toast.error('"Hometown" is required.'); return; }
+
     setLoading(true);
     try {
       const customFields: Record<string, string> = {};
@@ -93,7 +120,7 @@ export default function RegisterPage() {
         customFields: Object.keys(customFields).length > 0 ? customFields : undefined,
       });
 
-      // Registration saved — immediately redirect to Zite auth to send the magic link
+      // Registration saved — send magic link
       setRedirecting(true);
       loginWithRedirect({
         redirectUrl: `${window.location.origin}/register?action=verify`,
@@ -104,7 +131,7 @@ export default function RegisterPage() {
     }
   };
 
-  // ── Loading / redirect guard ─────────────────────────────────────────────
+  // ── Auth loading ──────────────────────────────────────────────────────────
   if (authLoading) {
     return (
       <div className="min-h-[70vh] flex items-center justify-center">
@@ -113,7 +140,7 @@ export default function RegisterPage() {
     );
   }
 
-  // ── Returning from magic link: verifying ─────────────────────────────────
+  // ── Returning from magic link: verifying ──────────────────────────────────
   if (isVerifyAction && user) {
     if (verifying || !verifyResult) {
       return (
@@ -121,7 +148,7 @@ export default function RegisterPage() {
           <div className="text-center max-w-sm space-y-4">
             <Loader2 size={48} className="animate-spin text-primary mx-auto" />
             <h2 className="text-xl font-semibold">Verifying your email…</h2>
-            <p className="text-muted-foreground text-sm">Just a moment while we approve your membership.</p>
+            <p className="text-muted-foreground text-sm">Just a moment while we activate your membership.</p>
           </div>
         </div>
       );
@@ -136,10 +163,10 @@ export default function RegisterPage() {
             </div>
             <h2 className="text-3xl font-bold">আপনাকে স্বাগতম! 🎉</h2>
             <p className="text-lg font-medium text-foreground">
-              {verifyResult.alreadyApproved ? 'Your membership is already active!' : 'Email verified — you\'re now an approved member!'}
+              {verifyResult.alreadyApproved ? 'Your membership is already active!' : "Email verified — you're now an approved member!"}
             </p>
             <p className="text-muted-foreground text-sm">
-              Welcome to Bongo Buddies Bengaluru. Join our community group below!
+              Welcome to Bongo Buddies Bengaluru. You can now complete your profile and join our community group!
             </p>
             <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
               <Button asChild>
@@ -154,7 +181,7 @@ export default function RegisterPage() {
                 </Link>
               </Button>
               <Button variant="outline" asChild>
-                <Link to="/profile">View My Profile</Link>
+                <Link to="/profile">Complete My Profile</Link>
               </Button>
             </div>
           </div>
@@ -162,7 +189,7 @@ export default function RegisterPage() {
       );
     }
 
-    // Verification failed — needs registration or missing required fields
+    // Verification blocked — missing registration or required fields
     if (verifyResult.needsRegistration) {
       return (
         <div className="min-h-[70vh] flex items-center justify-center px-4">
@@ -173,12 +200,12 @@ export default function RegisterPage() {
             <h2 className="text-xl font-semibold">Registration Incomplete</h2>
             {verifyResult.missingField ? (
               <p className="text-muted-foreground text-sm">
-                The required field <strong className="text-foreground">"{verifyResult.missingField}"</strong> was not filled in.
-                Please go back and complete all required fields before verifying.
+                The required field <strong className="text-foreground">"{verifyResult.missingField}"</strong> was missing.
+                Please go back and fill in all required fields.
               </p>
             ) : (
               <p className="text-muted-foreground text-sm">
-                You need to fill in the member registration form before your account can be activated.
+                Please complete the member registration form before your account can be activated.
               </p>
             )}
             <div className="flex flex-col sm:flex-row gap-3 justify-center pt-1">
@@ -194,7 +221,7 @@ export default function RegisterPage() {
       );
     }
 
-    // Verification rejected / pending admin review
+    // Rejected / pending admin review
     return (
       <div className="min-h-[70vh] flex items-center justify-center px-4">
         <div className="text-center max-w-sm space-y-4">
@@ -209,7 +236,7 @@ export default function RegisterPage() {
     );
   }
 
-  // ── Redirecting to auth for magic link ──────────────────────────────────
+  // ── Redirecting to auth for magic link ────────────────────────────────────
   if (redirecting) {
     return (
       <div className="min-h-[70vh] flex items-center justify-center px-4">
@@ -220,13 +247,13 @@ export default function RegisterPage() {
             Sending a magic link to{' '}
             <span className="font-semibold text-foreground">{values['email']}</span>…
           </p>
-          <p className="text-xs text-muted-foreground">You'll be redirected shortly. Check your inbox and click the link to activate your membership.</p>
+          <p className="text-xs text-muted-foreground">Check your inbox and click the link to activate your membership.</p>
         </div>
       </div>
     );
   }
 
-  // ── Registration Form ────────────────────────────────────────────────────
+  // ── Registration Form ─────────────────────────────────────────────────────
   return (
     <div className="container mx-auto px-4 py-12 max-w-2xl">
       <div className="text-center mb-8">
@@ -237,30 +264,42 @@ export default function RegisterPage() {
         <p className="text-muted-foreground">বঙ্গ বাডিজ ইন বেঙ্গালুরু — Register as a new member</p>
       </div>
 
-      {/* Email verification notice */}
-      <div className="flex items-start gap-3 bg-primary/5 border border-primary/20 rounded-xl px-4 py-3 mb-6 text-sm text-muted-foreground">
+      {/* Mandatory fields notice */}
+      <div className="flex items-start gap-3 bg-primary/5 border border-primary/20 rounded-xl px-4 py-3 mb-4 text-sm text-muted-foreground">
         <ShieldCheck size={16} className="text-primary mt-0.5 shrink-0" />
-        <span>After submitting, a <strong className="text-foreground">magic link</strong> will be sent to your email. Click it to instantly activate your membership — no extra steps needed.</span>
+        <span>
+          Fields marked <span className="text-destructive font-bold">*</span> are <strong className="text-foreground">required</strong>.
+          After submitting, a <strong className="text-foreground">magic link</strong> will be sent to your email to activate your membership.
+        </span>
       </div>
 
       <Card>
         <CardHeader>
           <CardTitle>Member Registration</CardTitle>
-          <CardDescription>Fill in your details and we'll send a verification link to your email.</CardDescription>
+          <CardDescription>Fill in your details to join the Bongo Buddies community.</CardDescription>
         </CardHeader>
         <CardContent>
           {loadingFields ? (
             <div className="space-y-4">{Array(6).fill(0).map((_, i) => <Skeleton key={i} className="h-10 rounded-lg" />)}</div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-5">
-              {fields.map(field => (
-                <FieldRenderer key={field.id} field={field}
-                  value={values[field.fieldKey ?? ''] ?? ''}
-                  multiValue={multiValues[field.fieldKey ?? ''] ?? []}
-                  onChange={val => setValue(field.fieldKey ?? '', val)}
-                  onToggle={opt => toggleMulti(field.fieldKey ?? '', opt)}
-                />
-              ))}
+              {fields.map(field => {
+                const isAlwaysRequired = ALWAYS_REQUIRED.has(field.fieldKey ?? '');
+                const effectiveField = isAlwaysRequired ? { ...field, required: true } : field;
+                // Lock email field when user is already authenticated
+                const isEmailLocked = field.fieldKey === 'email' && !!user?.email;
+                return (
+                  <FieldRenderer
+                    key={field.id}
+                    field={effectiveField}
+                    value={values[field.fieldKey ?? ''] ?? ''}
+                    multiValue={multiValues[field.fieldKey ?? ''] ?? []}
+                    onChange={val => setValue(field.fieldKey ?? '', val)}
+                    onToggle={opt => toggleMulti(field.fieldKey ?? '', opt)}
+                    disabled={isEmailLocked}
+                  />
+                );
+              })}
               <div className="pt-2">
                 <Button type="submit" className="w-full" size="lg" disabled={loading}>
                   {loading ? (
@@ -276,27 +315,44 @@ export default function RegisterPage() {
       </Card>
 
       <p className="text-center text-xs text-muted-foreground mt-4">
-        Already registered?{' '}
+        Already a member?{' '}
         <button className="underline hover:text-primary" onClick={() => loginWithRedirect()}>Sign in here</button>
       </p>
     </div>
   );
 }
 
-function FieldRenderer({ field, value, multiValue, onChange, onToggle }: {
-  field: FormField; value: string; multiValue: string[];
+function FieldRenderer({ field, value, multiValue, onChange, onToggle, disabled }: {
+  field: FormField & { required?: boolean }; value: string; multiValue: string[];
   onChange: (v: string) => void; onToggle: (opt: string) => void;
+  disabled?: boolean;
 }) {
   const id = field.fieldKey ?? field.id;
-  const label = <Label htmlFor={id}>{field.fieldLabel}{field.required && <span className="text-destructive ml-1">*</span>}</Label>;
+  const label = (
+    <Label htmlFor={id}>
+      {field.fieldLabel}
+      {field.required && <span className="text-destructive ml-1">*</span>}
+    </Label>
+  );
   const placeholder = field.placeholder ?? '';
   const options = field.options ? field.options.split(',').map(o => o.trim()).filter(Boolean) : [];
 
   switch (field.fieldType) {
-    case 'Email': return <div className="space-y-1.5">{label}<Input id={id} type="email" placeholder={placeholder} value={value} onChange={e => onChange(e.target.value)} /></div>;
-    case 'Phone': return <div className="space-y-1.5">{label}<Input id={id} type="tel" placeholder={placeholder} value={value} onChange={e => onChange(e.target.value)} /></div>;
-    case 'Date': return <div className="space-y-1.5">{label}<Input id={id} type="date" value={value} onChange={e => onChange(e.target.value)} /></div>;
-    case 'Long Text': return <div className="space-y-1.5">{label}<Textarea id={id} rows={3} placeholder={placeholder} value={value} onChange={e => onChange(e.target.value)} /></div>;
+    case 'Email':
+      return (
+        <div className="space-y-1.5">{label}
+          <Input id={id} type="email" placeholder={placeholder} value={value}
+            onChange={e => onChange(e.target.value)} disabled={disabled}
+            className={disabled ? 'bg-muted/40' : ''} />
+          {disabled && <p className="text-xs text-muted-foreground">Using your sign-in email</p>}
+        </div>
+      );
+    case 'Phone':
+      return <div className="space-y-1.5">{label}<Input id={id} type="tel" placeholder={placeholder} value={value} onChange={e => onChange(e.target.value)} /></div>;
+    case 'Date':
+      return <div className="space-y-1.5">{label}<Input id={id} type="date" value={value} onChange={e => onChange(e.target.value)} /></div>;
+    case 'Long Text':
+      return <div className="space-y-1.5">{label}<Textarea id={id} rows={3} placeholder={placeholder} value={value} onChange={e => onChange(e.target.value)} /></div>;
     case 'Dropdown Select':
       return (
         <div className="space-y-1.5">{label}
@@ -318,6 +374,7 @@ function FieldRenderer({ field, value, multiValue, onChange, onToggle }: {
           </div>
         </div>
       );
-    default: return <div className="space-y-1.5">{label}<Input id={id} type="text" placeholder={placeholder} value={value} onChange={e => onChange(e.target.value)} /></div>;
+    default:
+      return <div className="space-y-1.5">{label}<Input id={id} type="text" placeholder={placeholder} value={value} onChange={e => onChange(e.target.value)} /></div>;
   }
 }

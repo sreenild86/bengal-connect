@@ -4,9 +4,9 @@ import { createEndpoint, Forms, FormFields, ZiteError } from 'zite-integrations-
 const CORE_MEMBER_FIELDS = [
   { fieldLabel: 'Full Name', fieldKey: 'fullName', fieldType: 'Short Text', placeholder: 'Arjun Bandyopadhyay', required: true, isCore: true, active: true, sortOrder: 1 },
   { fieldLabel: 'Email', fieldKey: 'email', fieldType: 'Email', placeholder: 'arjun@example.com', required: true, isCore: true, active: true, sortOrder: 2 },
-  { fieldLabel: 'Phone Number', fieldKey: 'phone', fieldType: 'Phone', placeholder: '+91 98765 43210', required: false, isCore: true, active: true, sortOrder: 3 },
+  { fieldLabel: 'Phone Number', fieldKey: 'phone', fieldType: 'Phone', placeholder: '+91 98765 43210', required: true, isCore: true, active: true, sortOrder: 3 },
   { fieldLabel: 'Date of Birth', fieldKey: 'dateOfBirth', fieldType: 'Date', placeholder: '', required: false, isCore: true, active: true, sortOrder: 4 },
-  { fieldLabel: 'Hometown (in Bengal)', fieldKey: 'hometown', fieldType: 'Short Text', placeholder: 'Kolkata, Dhaka, Siliguri...', required: false, isCore: true, active: true, sortOrder: 5 },
+  { fieldLabel: 'Hometown (in Bengal)', fieldKey: 'hometown', fieldType: 'Short Text', placeholder: 'Kolkata, Dhaka, Siliguri...', required: true, isCore: true, active: true, sortOrder: 5 },
   { fieldLabel: 'Neighborhood in Bengaluru', fieldKey: 'neighborhoodInBengaluru', fieldType: 'Short Text', placeholder: 'Indiranagar, Koramangala...', required: false, isCore: true, active: true, sortOrder: 6 },
   { fieldLabel: 'Profession', fieldKey: 'profession', fieldType: 'Short Text', placeholder: 'Software Engineer, Teacher, Doctor...', required: false, isCore: true, active: true, sortOrder: 7 },
   { fieldLabel: 'About Me', fieldKey: 'aboutMe', fieldType: 'Long Text', placeholder: 'Tell us a little about yourself...', required: false, isCore: true, active: true, sortOrder: 8 },
