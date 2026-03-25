@@ -3,7 +3,9 @@ import { useAuth } from 'zite-auth-sdk';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Menu, X } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { getMyProfile, GetMyProfileOutputType } from 'zite-endpoints-sdk';
+
 const navLinks = [{
   to: '/',
   label: 'Home'
@@ -23,15 +25,25 @@ const navLinks = [{
   to: '/stories',
   label: 'Stories'
 }];
+
 export default function Navbar() {
-  const {
-    user,
-    isLoading,
-    loginWithRedirect,
-    logout
-  } = useAuth();
+  const { user, isLoading, loginWithRedirect, logout } = useAuth();
   const location = useLocation();
   const [open, setOpen] = useState(false);
+  const [memberStatus, setMemberStatus] = useState<string | undefined>(undefined);
+
+  useEffect(() => {
+    if (user) {
+      getMyProfile({}).then((profile: GetMyProfileOutputType) => {
+        setMemberStatus(profile.status);
+      }).catch(() => {});
+    } else {
+      setMemberStatus(undefined);
+    }
+  }, [user]);
+
+  const isApproved = memberStatus === 'Approved';
+
   return <header className="sticky top-0 z-50 bg-background/90 backdrop-blur border-b border-border shadow-sm">
       <div className="container mx-auto px-4 flex items-center justify-between h-16">
         <Link to="/" className="flex items-center gap-2">
@@ -56,8 +68,8 @@ export default function Navbar() {
 
         {/* Right side: WhatsApp icon (all screens) + desktop user menu + mobile hamburger */}
         <div className="flex items-center gap-2">
-          {/* WhatsApp icon — always visible for logged-in users */}
-          {user && (
+          {/* WhatsApp icon — only for Approved members */}
+          {user && isApproved && (
             <Link to="https://chat.whatsapp.com/DnYncXCuudVCAqbPXXW83i?mode=gi_t" target="_blank" rel="noopener noreferrer">
               <img
                 src="https://uploads.zite.com/orgid-525266/zite-uploads/7leyc5rnts/R70axAleAmKXkYBT24rLKU2fF54VqdsK_WhatsApp_logo_on_transparent_background.png"
