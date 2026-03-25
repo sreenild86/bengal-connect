@@ -6,6 +6,7 @@ export default createEndpoint({
   description: 'Get budget and expense records, optionally filtered by relatedTo',
   inputSchema: z.object({
     relatedTo: z.enum(['event', 'sports', 'general', 'all']).optional(),
+    referenceName: z.string().optional(),
   }),
   outputSchema: z.object({
     items: z.array(z.object({
@@ -32,6 +33,9 @@ export default createEndpoint({
     if (input.relatedTo && input.relatedTo !== 'all') {
       const map: Record<string, string> = { event: 'Event', sports: 'Sports / Tournament', general: 'General' };
       filters.relatedTo = map[input.relatedTo];
+    }
+    if (input.referenceName) {
+      filters.referenceName = input.referenceName;
     }
     const { records } = await BudgetExpenses.findAll({ filters, limit: 500 });
 

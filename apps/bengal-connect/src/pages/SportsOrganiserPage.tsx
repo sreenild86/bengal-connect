@@ -8,7 +8,7 @@ import SportsManagerPanel from '@/components/sports/SportsManagerPanel';
 import TournamentsManagerPanel from '@/components/sports/TournamentsManagerPanel';
 import SportsRulesPanel from '@/components/sports/SportsRulesPanel';
 import DetailedScoreboardPanel from '@/components/sports/DetailedScoreboardPanel';
-import BudgetExpensesPanel from '@/components/BudgetExpensesPanel';
+import SportsBudgetPanel from '@/components/sports/SportsBudgetPanel';
 import { IndianRupee } from 'lucide-react';
 
 type TabId = 'tournaments' | 'rules' | 'sports' | 'scoreboard' | 'budget';
@@ -98,7 +98,7 @@ export default function SportsOrganiserPage() {
       {activeTab === 'scoreboard' && <DetailedScoreboardPanel />}
       {activeTab === 'rules' && <SportsRulesPanel isAdmin={isAdmin} />}
       {activeTab === 'sports' && isAdmin && <SportsManagerPanel />}
-      {activeTab === 'budget' && isAdmin && <BudgetExpensesPanel filter="sports" isAdmin={isAdmin} />}
+      {activeTab === 'budget' && isAdmin && <SportsBudgetPanel isAdmin={isAdmin} />}
     </div>
   );
 }
