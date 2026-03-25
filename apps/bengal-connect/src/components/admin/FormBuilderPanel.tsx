@@ -23,8 +23,10 @@ const FIELD_TYPES = [
   { value: 'Phone', label: '📞 Phone' },
   { value: 'Date', label: '📅 Date' },
   { value: 'Long Text', label: '📄 Long Text' },
+  { value: 'Number', label: '🔢 Number' },
   { value: 'Dropdown Select', label: '🔽 Dropdown Select' },
   { value: 'Multi Select', label: '☑️ Multi Select' },
+  { value: 'Upload Screenshot', label: '🖼️ Upload Screenshot' },
 ];
 
 const typeColor: Record<string, string> = {
@@ -33,8 +35,10 @@ const typeColor: Record<string, string> = {
   'Phone': 'bg-teal-100 text-teal-700',
   'Date': 'bg-purple-100 text-purple-700',
   'Long Text': 'bg-orange-100 text-orange-700',
+  'Number': 'bg-yellow-100 text-yellow-700',
   'Dropdown Select': 'bg-green-100 text-green-700',
   'Multi Select': 'bg-emerald-100 text-emerald-700',
+  'Upload Screenshot': 'bg-pink-100 text-pink-700',
 };
 
 const formTypeIcon: Record<string, React.ReactNode> = {
