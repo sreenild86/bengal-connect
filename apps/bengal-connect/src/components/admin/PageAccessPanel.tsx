@@ -34,17 +34,13 @@ const EMOJI_GROUPS = [
 function EmojiPickerPopover({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const [open, setOpen] = useState(false);
   const [custom, setCustom] = useState('');
-
   const pick = (e: string) => { onChange(e); setOpen(false); };
-
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <button
-          type="button"
+        <button type="button"
           className="w-14 h-10 text-2xl flex items-center justify-center rounded-lg border border-border bg-card hover:bg-muted/50 transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40"
-          title="Pick an icon"
-        >
+          title="Pick an icon">
           {value || <Smile size={18} className="text-muted-foreground" />}
         </button>
       </PopoverTrigger>
@@ -55,12 +51,8 @@ function EmojiPickerPopover({ value, onChange }: { value: string; onChange: (v: 
               <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">{g.label}</p>
               <div className="grid grid-cols-10 gap-0.5">
                 {g.emojis.map(e => (
-                  <button
-                    key={e}
-                    type="button"
-                    onClick={() => pick(e)}
-                    className={`text-lg w-6 h-6 flex items-center justify-center rounded hover:bg-muted transition-colors ${value === e ? 'bg-primary/10 ring-1 ring-primary/40' : ''}`}
-                  >
+                  <button key={e} type="button" onClick={() => pick(e)}
+                    className={`text-lg w-6 h-6 flex items-center justify-center rounded hover:bg-muted transition-colors ${value === e ? 'bg-primary/10 ring-1 ring-primary/40' : ''}`}>
                     {e}
                   </button>
                 ))}
@@ -71,9 +63,7 @@ function EmojiPickerPopover({ value, onChange }: { value: string; onChange: (v: 
         <div className="border-t border-border pt-2 mt-2 flex items-center gap-2">
           <input
             className="flex-1 h-8 rounded-md border border-border bg-background px-2 text-sm text-center focus:outline-none focus:ring-1 focus:ring-primary"
-            placeholder="Paste any emoji…"
-            value={custom}
-            onChange={e => setCustom(e.target.value)}
+            placeholder="Paste any emoji…" value={custom} onChange={e => setCustom(e.target.value)}
             onKeyDown={e => { if (e.key === 'Enter' && custom) { pick(custom.trim()); setCustom(''); } }}
           />
           <Button size="sm" variant="outline" className="h-8 px-2 text-xs" disabled={!custom.trim()}
@@ -114,7 +104,6 @@ const FIELD_TYPES = [
 ];
 
 // ─── Field Form Dialog ────────────────────────────────────────────────────────
-
 function FieldFormDialog({ pageId, initial, nextOrder, onSave, onClose }: {
   pageId: string; initial?: PageField; nextOrder: number;
   onSave: () => void; onClose: () => void;
@@ -133,8 +122,7 @@ function FieldFormDialog({ pageId, initial, nextOrder, onSave, onClose }: {
     setSaving(true);
     try {
       await adminSavePageField({
-        id: initial?.id,
-        pageId,
+        id: initial?.id, pageId,
         fieldLabel: label.trim(),
         fieldKey: initial?.fieldKey || toKey(label.trim()),
         fieldType: type,
@@ -144,8 +132,7 @@ function FieldFormDialog({ pageId, initial, nextOrder, onSave, onClose }: {
         sortOrder: initial?.sortOrder ?? nextOrder,
       });
       toast.success(initial ? 'Field updated' : 'Field added');
-      onSave();
-      onClose();
+      onSave(); onClose();
     } catch { toast.error('Failed to save field'); }
     finally { setSaving(false); }
   };
@@ -198,7 +185,6 @@ function FieldFormDialog({ pageId, initial, nextOrder, onSave, onClose }: {
 }
 
 // ─── Field Manager Dialog ─────────────────────────────────────────────────────
-
 function FieldManagerDialog({ page, onClose, onRefresh }: { page: PageConfig; onClose: () => void; onRefresh: () => void }) {
   const [fields, setFields] = useState<PageField[]>([]);
   const [loading, setLoading] = useState(true);
@@ -232,13 +218,11 @@ function FieldManagerDialog({ page, onClose, onRefresh }: { page: PageConfig; on
         <p className="text-xs text-muted-foreground">
           Manage form fields and media for <code className="bg-muted px-1 rounded">/pages/{page.slug}</code>
         </p>
-
         <Tabs defaultValue="fields">
           <TabsList className="w-full">
             <TabsTrigger value="fields" className="flex-1 gap-1.5"><Settings size={13} />Form Fields</TabsTrigger>
             <TabsTrigger value="media" className="flex-1 gap-1.5"><Music2 size={13} />Audio / Video</TabsTrigger>
           </TabsList>
-
           <TabsContent value="fields" className="space-y-2 mt-3">
             {loading ? <Skeleton className="h-20 rounded-xl" /> : fields.length === 0 ? (
               <div className="text-center py-8 border border-dashed border-border rounded-xl text-muted-foreground text-sm">No fields yet. Add fields to build your custom form.</div>
@@ -262,12 +246,10 @@ function FieldManagerDialog({ page, onClose, onRefresh }: { page: PageConfig; on
               <Plus size={13} /> Add Field
             </Button>
           </TabsContent>
-
           <TabsContent value="media" className="mt-3">
             <PageMediaManager page={page} onSaved={() => { onRefresh(); }} />
           </TabsContent>
         </Tabs>
-
         {editingField !== null && (
           <FieldFormDialog
             pageId={page.id}
@@ -296,11 +278,15 @@ function FieldManagerDialog({ page, onClose, onRefresh }: { page: PageConfig; on
 const LAYOUTS = [
   { value: 'member_directory', label: 'Member Directory', desc: 'Members list + content panel', icon: '👥' },
   { value: 'default',    label: 'Default',     desc: 'Single column, centered', icon: '▭' },
-  { value: 'two_column', label: 'Two Column',   desc: 'Side-by-side fields', icon: '⊟' },
-  { value: 'card_grid',  label: 'Card Grid',    desc: 'Each field in a card', icon: '⊞' },
-  { value: 'hero',       label: 'Hero Banner',  desc: 'Large header + form', icon: '⬚' },
-  { value: 'minimal',    label: 'Minimal',      desc: 'Clean, no borders', icon: '—' },
+  { value: 'two_column', label: 'Two Column',   desc: 'Side-by-side fields',     icon: '⊟' },
+  { value: 'card_grid',  label: 'Card Grid',    desc: 'Each field in a card',    icon: '⊞' },
+  { value: 'hero',       label: 'Hero Banner',  desc: 'Large header + form',     icon: '⬚' },
+  { value: 'minimal',    label: 'Minimal',      desc: 'Clean, no borders',       icon: '—' },
 ];
+
+function SectionLabel({ children }: { children: React.ReactNode }) {
+  return <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-widest mb-2.5">{children}</p>;
+}
 
 function CustomPageDialog({ initial, allRoles, onSave, onClose }: {
   initial?: PageConfig; allRoles: string[];
@@ -316,7 +302,6 @@ function CustomPageDialog({ initial, allRoles, onSave, onClose }: {
   const [saving, setSaving] = useState(false);
 
   const toSlug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-
   const toggleRole = (r: string) => setAllowedRoles(prev => prev.includes(r) ? prev.filter(x => x !== r) : [...prev, r]);
 
   const handle = async () => {
@@ -324,10 +309,13 @@ function CustomPageDialog({ initial, allRoles, onSave, onClose }: {
     if (!slug.trim()) { toast.error('URL slug is required'); return; }
     setSaving(true);
     try {
-      await adminSavePageConfig({ id: initial?.id, pageName: pageName.trim(), slug: slug.trim(), description: description.trim() || undefined, icon, allowedRoles, isCustomPage: true, active, sortOrder: initial?.sortOrder, layout });
+      await adminSavePageConfig({
+        id: initial?.id, pageName: pageName.trim(), slug: slug.trim(),
+        description: description.trim() || undefined, icon, allowedRoles,
+        isCustomPage: true, active, sortOrder: initial?.sortOrder, layout,
+      });
       toast.success(initial ? 'Page updated!' : 'Custom page created!');
-      onSave();
-      onClose();
+      onSave(); onClose();
     } catch { toast.error('Failed to save page'); }
     finally { setSaving(false); }
   };
@@ -336,86 +324,192 @@ function CustomPageDialog({ initial, allRoles, onSave, onClose }: {
 
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="max-w-sm">
-        <DialogHeader><DialogTitle>{initial ? 'Edit Custom Page' : 'Create Custom Page'}</DialogTitle></DialogHeader>
-        <div className="space-y-3 pt-1">
-          <div className="flex gap-2">
-            <div className="shrink-0">
-              <label className="text-xs font-medium mb-1 block text-muted-foreground uppercase tracking-wide">Icon</label>
-              <EmojiPickerPopover value={icon} onChange={setIcon} />
-            </div>
-            <div className="flex-1">
-              <label className="text-xs font-medium mb-1 block text-muted-foreground uppercase tracking-wide">Page Name *</label>
-              <Input placeholder="e.g. Volunteer Hub" value={pageName} onChange={e => { setPageName(e.target.value); if (!initial) setSlug(toSlug(e.target.value)); }} />
-            </div>
+      {/* Wide on desktop, near-full on mobile, scrollable */}
+      <DialogContent className="w-[96vw] max-w-[96vw] sm:max-w-xl md:max-w-2xl max-h-[92vh] flex flex-col p-0 gap-0 overflow-hidden rounded-2xl">
+
+        {/* ── Sticky header ── */}
+        <DialogHeader className="flex-row items-start gap-4 px-5 sm:px-7 pt-5 sm:pt-6 pb-4 border-b border-border shrink-0">
+          <div className="flex-1 min-w-0">
+            <DialogTitle className="text-xl font-bold leading-tight">
+              {initial ? 'Edit Custom Page' : 'Create Custom Page'}
+            </DialogTitle>
+            <p className="text-sm text-muted-foreground mt-1 leading-snug">
+              Set up your page details, layout style, and who can access it.
+            </p>
           </div>
-          <div>
-            <label className="text-xs font-medium mb-1 block text-muted-foreground uppercase tracking-wide">URL Slug *</label>
-            <div className="flex items-center gap-1">
-              <span className="text-xs text-muted-foreground whitespace-nowrap">/pages/</span>
-              <Input placeholder="volunteer-hub" value={slug} onChange={e => setSlug(toSlug(e.target.value))} className="text-sm" />
+        </DialogHeader>
+
+        {/* ── Scrollable body ── */}
+        <div className="flex-1 overflow-y-auto px-5 sm:px-7 py-5 sm:py-6 space-y-7">
+
+          {/* Basic Info */}
+          <section>
+            <SectionLabel>Basic Info</SectionLabel>
+            <div className="space-y-4">
+              {/* Icon + Name row */}
+              <div className="flex gap-3 items-end">
+                <div className="shrink-0">
+                  <p className="text-xs font-medium text-muted-foreground mb-1.5">Icon</p>
+                  <EmojiPickerPopover value={icon} onChange={setIcon} />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <label className="text-xs font-medium text-muted-foreground block mb-1.5">
+                    Page Name <span className="text-destructive">*</span>
+                  </label>
+                  <Input
+                    placeholder="e.g. Volunteer Hub, Music Circle"
+                    value={pageName}
+                    onChange={e => { setPageName(e.target.value); if (!initial) setSlug(toSlug(e.target.value)); }}
+                    className="h-10"
+                  />
+                </div>
+              </div>
+
+              {/* URL slug */}
+              <div>
+                <label className="text-xs font-medium text-muted-foreground block mb-1.5">
+                  URL Slug <span className="text-destructive">*</span>
+                </label>
+                <div className="flex items-stretch rounded-lg border border-border overflow-hidden focus-within:ring-2 focus-within:ring-primary/30">
+                  <span className="flex items-center px-3 text-sm text-muted-foreground bg-muted/60 border-r border-border whitespace-nowrap font-mono select-none">
+                    /pages/
+                  </span>
+                  <Input
+                    placeholder="volunteer-hub"
+                    value={slug}
+                    onChange={e => setSlug(toSlug(e.target.value))}
+                    className="border-0 rounded-none focus-visible:ring-0 h-10 font-mono text-sm flex-1 bg-transparent"
+                  />
+                </div>
+                <p className="text-[11px] text-muted-foreground mt-1">
+                  Page will be accessible at <span className="font-mono">/pages/{slug || 'your-slug'}</span>
+                </p>
+              </div>
+
+              {/* Description */}
+              <div>
+                <label className="text-xs font-medium text-muted-foreground block mb-1.5">Description</label>
+                <Textarea
+                  placeholder="Briefly describe what this page is for…"
+                  value={description}
+                  onChange={e => setDescription(e.target.value)}
+                  rows={2}
+                  className="resize-none text-sm"
+                />
+              </div>
             </div>
-          </div>
-          <div>
-            <label className="text-xs font-medium mb-1 block text-muted-foreground uppercase tracking-wide">Description</label>
-            <Textarea placeholder="What is this page for?" value={description} onChange={e => setDescription(e.target.value)} rows={2} className="resize-none text-sm" />
-          </div>
-          <div>
-            <label className="text-xs font-medium mb-2 block text-muted-foreground uppercase tracking-wide">Page Layout</label>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          </section>
+
+          <div className="border-t border-border" />
+
+          {/* Layout */}
+          <section>
+            <div className="flex items-start justify-between mb-1">
+              <SectionLabel>Page Layout</SectionLabel>
+            </div>
+            <p className="text-xs text-muted-foreground mb-3 -mt-1">
+              Background graphics auto-generate from keywords in the page title.
+            </p>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
               {LAYOUTS.map(l => (
                 <button
                   key={l.value}
                   type="button"
                   onClick={() => setLayout(l.value)}
-                  className={`flex flex-col items-start gap-0.5 p-2.5 rounded-lg border text-left transition-colors ${layout === l.value ? 'border-primary bg-primary/5' : 'border-border hover:bg-muted/50'}`}
+                  className={`flex items-start gap-2.5 p-3 rounded-xl border text-left transition-all ${
+                    layout === l.value
+                      ? 'border-primary bg-primary/5 ring-1 ring-primary/20 shadow-sm'
+                      : 'border-border hover:border-muted-foreground/30 hover:bg-muted/40'
+                  }`}
                 >
-                  <span className="text-base leading-none mb-1">{l.icon}</span>
-                  <span className={`text-xs font-semibold ${layout === l.value ? 'text-primary' : 'text-foreground'}`}>{l.label}</span>
-                  <span className="text-[10px] text-muted-foreground leading-tight">{l.desc}</span>
+                  <span className="text-xl leading-none shrink-0 mt-0.5">{l.icon}</span>
+                  <div className="min-w-0">
+                    <p className={`text-xs font-semibold leading-tight ${layout === l.value ? 'text-primary' : 'text-foreground'}`}>
+                      {l.label}
+                    </p>
+                    <p className="text-[10px] text-muted-foreground leading-snug mt-0.5">{l.desc}</p>
+                  </div>
                 </button>
               ))}
             </div>
-            <p className="text-xs text-muted-foreground mt-1.5">Background graphics are auto-generated from keywords in the page title.</p>
-          </div>
-          <div>
-            <label className="text-xs font-medium mb-2 block text-muted-foreground uppercase tracking-wide">Who can access?</label>
-            {/* Admin always-on badge */}
-            <div className="flex items-center gap-2 mb-2.5 px-3 py-2 rounded-lg border border-primary/30 bg-primary/5">
-              <span className="text-sm">🔐</span>
+          </section>
+
+          <div className="border-t border-border" />
+
+          {/* Access */}
+          <section>
+            <SectionLabel>Who Can Access?</SectionLabel>
+
+            {/* Admin lock badge */}
+            <div className="flex items-center gap-3 px-4 py-3 rounded-xl border border-primary/30 bg-primary/5 mb-3.5">
+              <span className="text-xl shrink-0">🔐</span>
               <div className="flex-1 min-w-0">
-                <p className="text-xs font-semibold text-primary">Admin — Always has access</p>
-                <p className="text-[11px] text-muted-foreground leading-snug">Admins can access every custom page by default. This cannot be changed.</p>
+                <p className="text-sm font-semibold text-primary leading-tight">Admin — Always has access</p>
+                <p className="text-xs text-muted-foreground mt-0.5 leading-snug">
+                  Admins can access every custom page by default. This cannot be changed.
+                </p>
               </div>
-              <span className="text-xs font-semibold text-primary bg-primary/10 px-2 py-0.5 rounded-full shrink-0">✓ Always</span>
+              <span className="text-xs font-bold text-primary bg-primary/10 px-2.5 py-1 rounded-full border border-primary/20 shrink-0">
+                ✓ Always
+              </span>
             </div>
+
+            {/* Role chips */}
             <div className="flex flex-wrap gap-2">
               {roles.map(r => (
-                <label key={r} className={`flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-lg border cursor-pointer transition-colors ${allowedRoles.includes(r) ? 'bg-primary text-primary-foreground border-primary' : 'bg-card border-border hover:bg-muted/50'}`}>
+                <label
+                  key={r}
+                  className={`flex items-center gap-2 text-sm px-3.5 py-2 rounded-xl border cursor-pointer transition-all select-none ${
+                    allowedRoles.includes(r)
+                      ? 'bg-primary text-primary-foreground border-primary shadow-sm'
+                      : 'bg-card border-border hover:border-muted-foreground/30 hover:bg-muted/40'
+                  }`}
+                >
                   <Checkbox
                     checked={allowedRoles.includes(r)}
                     onCheckedChange={() => toggleRole(r)}
-                    className="data-[state=checked]:bg-transparent data-[state=checked]:border-current"
+                    className="data-[state=checked]:bg-transparent data-[state=checked]:border-current w-3.5 h-3.5"
                   />
                   {r}
                 </label>
               ))}
             </div>
-            <div className="text-xs text-muted-foreground mt-1.5 space-y-0.5">
+
+            <div className="mt-3 space-y-1 text-xs text-muted-foreground">
               <p>🌐 <strong>Public</strong> — everyone, including non-logged-in visitors</p>
-              <p>✅ Select <strong>multiple roles</strong> — any matched role grants access.</p>
-              {allowedRoles.length === 0 && <p className="text-amber-600 font-medium">⚠️ No roles selected — only Admins will be able to access this page.</p>}
+              <p>✅ Select <strong>multiple roles</strong> — any matched role grants access</p>
+              {allowedRoles.length === 0 && (
+                <div className="mt-2 flex items-start gap-2 bg-amber-50 border border-amber-200 text-amber-700 rounded-lg px-3 py-2.5 font-medium">
+                  <span className="shrink-0">⚠️</span>
+                  <span>No roles selected — only Admins will be able to access this page.</span>
+                </div>
+              )}
             </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <Switch checked={active} onCheckedChange={setActive} />
-            <label className="text-sm">Active (visible to members)</label>
-          </div>
-          <div className="flex gap-2 pt-1">
-            <Button className="flex-1" onClick={handle} disabled={saving}>{saving ? 'Saving…' : (initial ? 'Update Page' : 'Create Page')}</Button>
-            <Button variant="outline" onClick={onClose}>Cancel</Button>
-          </div>
+          </section>
+
+          <div className="border-t border-border" />
+
+          {/* Active toggle */}
+          <section>
+            <div className="flex items-center justify-between gap-4 rounded-xl border border-border bg-card px-4 py-3.5">
+              <div>
+                <p className="text-sm font-semibold">Page Active</p>
+                <p className="text-xs text-muted-foreground mt-0.5">Visible and accessible to members with the right role</p>
+              </div>
+              <Switch checked={active} onCheckedChange={setActive} />
+            </div>
+          </section>
+
         </div>
+
+        {/* ── Sticky footer ── */}
+        <div className="flex items-center justify-end gap-3 px-5 sm:px-7 py-4 border-t border-border bg-card/80 backdrop-blur-sm shrink-0">
+          <Button variant="outline" onClick={onClose} className="min-w-[90px]">Cancel</Button>
+          <Button onClick={handle} disabled={saving} className="min-w-[130px]">
+            {saving ? 'Saving…' : (initial ? 'Update Page' : 'Create Page')}
+          </Button>
+        </div>
+
       </DialogContent>
     </Dialog>
   );
@@ -424,21 +518,19 @@ function CustomPageDialog({ initial, allRoles, onSave, onClose }: {
 // ─── Page Visibility Tab ──────────────────────────────────────────────────────
 
 const ROLE_INFO: Record<string, { label: string; desc: string; color: string }> = {
-  Public:  { label: 'Public',  desc: 'Everyone (incl. non-logged-in)', color: 'bg-primary/10 text-primary border-primary/30' },
-  Member:  { label: 'Member',  desc: 'Logged-in members',              color: 'bg-muted text-foreground border-border' },
+  Public: { label: 'Public', desc: 'Everyone (incl. non-logged-in)', color: 'bg-primary/10 text-primary border-primary/30' },
+  Member: { label: 'Member', desc: 'Logged-in members',              color: 'bg-muted text-foreground border-border' },
 };
 
 function RoleToggle({ role, checked, onChange }: { role: string; checked: boolean; onChange: () => void }) {
   const info = ROLE_INFO[role];
   return (
-    <button
-      onClick={onChange}
+    <button onClick={onChange}
       className={`text-xs px-3 py-1.5 rounded-lg border font-medium transition-all ${
         checked
           ? (info?.color ?? 'bg-primary/10 text-primary border-primary/30')
           : 'bg-muted/20 text-muted-foreground border-border hover:bg-muted/50'
-      }`}
-    >
+      }`}>
       {checked ? '✓ ' : ''}{role}
     </button>
   );
@@ -539,10 +631,7 @@ function PageVisibilityTab({ configs, customRoles, onRefresh }: {
                 </td>
                 {roles.map(r => (
                   <td key={r} className="px-3 py-3 text-center">
-                    <Checkbox
-                      checked={getChecked(page.slug).includes(r)}
-                      onCheckedChange={() => toggle(page.slug, r)}
-                    />
+                    <Checkbox checked={getChecked(page.slug).includes(r)} onCheckedChange={() => toggle(page.slug, r)} />
                   </td>
                 ))}
               </tr>
@@ -567,11 +656,8 @@ function CopyLinkButton({ slug }: { slug: string }) {
     setTimeout(() => setCopied(false), 2000);
   };
   return (
-    <button
-      onClick={handleCopy}
-      title="Copy page link"
-      className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors px-1.5 py-0.5 rounded border border-border hover:border-primary/40 bg-muted/30 hover:bg-primary/5"
-    >
+    <button onClick={handleCopy} title="Copy page link"
+      className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors px-1.5 py-0.5 rounded border border-border hover:border-primary/40 bg-muted/30 hover:bg-primary/5">
       {copied ? <Check size={10} className="text-green-600" /> : <Copy size={10} />}
       {copied ? 'Copied!' : 'Copy link'}
     </button>
@@ -643,7 +729,10 @@ function CustomPagesTab({ configs, customRoles, onRefresh }: {
       {managingFields && <FieldManagerDialog page={managingFields} onClose={() => setManagingFields(null)} onRefresh={onRefresh} />}
       <AlertDialog open={!!deleting} onOpenChange={o => !o && setDeleting(null)}>
         <AlertDialogContent>
-          <AlertDialogHeader><AlertDialogTitle>Delete page "{deleting?.pageName}"?</AlertDialogTitle><AlertDialogDescription>The page and all its fields will be permanently deleted.</AlertDialogDescription></AlertDialogHeader>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete page "{deleting?.pageName}"?</AlertDialogTitle>
+            <AlertDialogDescription>The page and all its fields will be permanently deleted.</AlertDialogDescription>
+          </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction onClick={handleDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">Delete</AlertDialogAction>
