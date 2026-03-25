@@ -339,6 +339,128 @@ function UploadScreenshotField({ field, value, onChange }: {
   );
 }
 
+/* ── Upload Audio/Video field ── */
+function UploadAudioVideoField({ field, value, onChange }: {
+  field: FormField; value: string; onChange: (v: string) => void;
+}) {
+  const [uploading, setUploading] = useState(false);
+  const [dragOver, setDragOver] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const ACCEPTED = 'audio/mpeg,audio/wav,audio/ogg,audio/aac,audio/flac,audio/mp4,audio/x-m4a,video/mp4,video/webm,video/quicktime,video/x-msvideo,video/x-matroska';
+
+  const isAudio = (url: string) => /\.(mp3|wav|ogg|aac|flac|m4a)(\?|$)/i.test(url) || url.includes('audio');
+  const isVideo = (url: string) => !isAudio(url);
+
+  const handleFiles = async (files: File[]) => {
+    const file = files[0];
+    if (!file) return;
+    setUploading(true);
+    try {
+      const { fileUrl } = await uploadFile({ data: file, filename: file.name });
+      onChange(fileUrl);
+      toast.success('File uploaded successfully!');
+    } catch {
+      toast.error('Upload failed. Please try again.');
+    } finally {
+      setUploading(false);
+      if (inputRef.current) inputRef.current.value = '';
+    }
+  };
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []);
+    if (files.length) handleFiles(files);
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setDragOver(false);
+    const files = Array.from(e.dataTransfer.files);
+    if (files.length) handleFiles(files);
+  };
+
+  const fileName = value ? decodeURIComponent(value.split('/').pop()?.split('?')[0] ?? 'Uploaded file') : '';
+
+  return (
+    <div className="space-y-3">
+      {/* Uploaded file preview */}
+      {value && (
+        <div className="border border-border rounded-xl overflow-hidden bg-card">
+          {isAudio(value) ? (
+            <div className="p-3 space-y-2">
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                  <span className="text-base">🎵</span>
+                </div>
+                <span className="truncate flex-1 text-xs">{fileName}</span>
+                <button type="button" onClick={() => onChange('')}
+                  className="w-6 h-6 rounded-full bg-muted hover:bg-destructive/10 hover:text-destructive flex items-center justify-center flex-shrink-0 transition-colors">
+                  <X size={12} />
+                </button>
+              </div>
+              <audio controls src={value} className="w-full h-10" />
+            </div>
+          ) : (
+            <div className="space-y-2 p-3">
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                  <span className="text-base">🎬</span>
+                </div>
+                <span className="truncate flex-1 text-xs">{fileName}</span>
+                <button type="button" onClick={() => onChange('')}
+                  className="w-6 h-6 rounded-full bg-muted hover:bg-destructive/10 hover:text-destructive flex items-center justify-center flex-shrink-0 transition-colors">
+                  <X size={12} />
+                </button>
+              </div>
+              <video controls src={value} className="w-full rounded-lg max-h-48 bg-black" />
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Drop zone (hidden after upload, shown for replace) */}
+      {!value && (
+        <div
+          onClick={() => !uploading && inputRef.current?.click()}
+          onDragOver={e => { e.preventDefault(); setDragOver(true); }}
+          onDragLeave={() => setDragOver(false)}
+          onDrop={handleDrop}
+          className={`flex flex-col items-center justify-center gap-2 border-2 border-dashed rounded-xl p-6 cursor-pointer transition-colors
+            ${dragOver ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50 hover:bg-muted/30'}
+            ${uploading ? 'pointer-events-none opacity-60' : ''}`}
+        >
+          <input ref={inputRef} type="file" accept={ACCEPTED} className="hidden"
+            onChange={handleInputChange} required={field.required && !value} />
+          {uploading ? (
+            <div className="flex flex-col items-center gap-2">
+              <Loader2 size={26} className="text-primary animate-spin" />
+              <p className="text-sm text-muted-foreground">Uploading…</p>
+            </div>
+          ) : (
+            <div className="flex flex-col items-center gap-2 text-center">
+              <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center text-xl">🎵</div>
+              <div>
+                <p className="text-sm font-medium text-foreground">{field.placeholder || 'Click to upload or drag & drop'}</p>
+                <p className="text-xs text-muted-foreground mt-0.5">MP3, WAV, OGG, AAC · MP4, WebM, MOV · Max 25 MB</p>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Replace button when file already selected */}
+      {value && (
+        <button type="button" onClick={() => inputRef.current?.click()}
+          className="w-full flex items-center justify-center gap-2 py-2 text-xs text-muted-foreground border border-dashed border-border rounded-lg hover:border-primary/50 hover:text-primary transition-colors">
+          <Upload size={13} />Replace file
+          <input ref={inputRef} type="file" accept={ACCEPTED} className="hidden" onChange={handleInputChange} />
+        </button>
+      )}
+    </div>
+  );
+}
+
 /* ── Generic field renderer ── */
 function FieldInput({ field, value, onChange, memberNames }: {
   field: FormField; value: string; onChange: (v: string) => void; memberNames: string[];
@@ -370,6 +492,9 @@ function FieldInput({ field, value, onChange, memberNames }: {
   }
   if (field.fieldType === 'Upload Screenshot') {
     return <UploadScreenshotField field={field} value={value} onChange={onChange} />;
+  }
+  if (field.fieldType === 'Upload Audio/Video') {
+    return <UploadAudioVideoField field={field} value={value} onChange={onChange} />;
   }
   const inputType: Record<string, string> = { Email: 'email', Phone: 'tel', Date: 'date', Number: 'number' };
   return (
