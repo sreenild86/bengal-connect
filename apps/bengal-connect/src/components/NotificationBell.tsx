@@ -3,26 +3,48 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from 'zite-auth-sdk';
 import { getMyNotifications, GetMyNotificationsOutputType } from 'zite-endpoints-sdk';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Bell, ThumbsUp, ThumbsDown, MessageCircle, Cake, ImageIcon, BookOpen, ArrowRight, ClipboardCheck, MessageSquare, AtSign } from 'lucide-react';
+import {
+  Bell, ThumbsUp, ThumbsDown, MessageCircle, Cake,
+  ImageIcon, BookOpen, ArrowRight, ClipboardCheck, MessageSquare, AtSign,
+} from 'lucide-react';
 
 type Notifs = GetMyNotificationsOutputType;
 
-const POLL_INTERVAL_MS = 15 * 1000; // 15 seconds for near real-time updates
+// Snapshot stored in localStorage — represents what the user "already saw"
+type Snapshot = {
+  storyLikes: number; storyDislikes: number; storyComments: number;
+  mediaLikes: number; mediaDislikes: number; mediaComments: number;
+  reviewedSubmissions: number; adminNotes: number; chatMentions: number;
+  todayBirthdayCount: number;
+};
 
-// We store the last-seen total per user email to avoid stale counts across sessions
-function getSeenKey(email: string) { return `bbb_notif_seen_${email}`; }
-function getSeen(email: string): number {
-  return parseInt(localStorage.getItem(getSeenKey(email)) ?? '0', 10) || 0;
+const POLL_INTERVAL_MS = 15 * 1000;
+
+function snapshotKey(email: string) { return `bbb_notif_snap_${email}`; }
+
+function loadSnapshot(email: string): Snapshot {
+  try {
+    const raw = localStorage.getItem(snapshotKey(email));
+    if (raw) return JSON.parse(raw) as Snapshot;
+  } catch { /* ignore */ }
+  return { storyLikes: 0, storyDislikes: 0, storyComments: 0, mediaLikes: 0, mediaDislikes: 0, mediaComments: 0, reviewedSubmissions: 0, adminNotes: 0, chatMentions: 0, todayBirthdayCount: 0 };
 }
-function setSeen(email: string, total: number) {
-  localStorage.setItem(getSeenKey(email), String(total));
+
+function saveSnapshot(email: string, n: Notifs) {
+  const snap: Snapshot = {
+    storyLikes: n.storyLikes, storyDislikes: n.storyDislikes, storyComments: n.storyComments,
+    mediaLikes: n.mediaLikes, mediaDislikes: n.mediaDislikes, mediaComments: n.mediaComments,
+    reviewedSubmissions: n.reviewedSubmissions, adminNotes: n.adminNotes, chatMentions: n.chatMentions,
+    todayBirthdayCount: n.todayBirthdays.length,
+  };
+  localStorage.setItem(snapshotKey(email), JSON.stringify(snap));
 }
+
+function delta(current: number, base: number) { return Math.max(0, current - base); }
 
 function todayMMDD(): string {
   const now = new Date();
-  const mm = String(now.getMonth() + 1).padStart(2, '0');
-  const dd = String(now.getDate()).padStart(2, '0');
-  return `${mm}-${dd}`;
+  return `${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 }
 
 function BadgeDot({ count }: { count: number }) {
@@ -73,14 +95,12 @@ export default function NotificationBell() {
   const { user, isLoading } = useAuth();
   const [notifs, setNotifs] = useState<Notifs | null>(null);
   const [open, setOpen] = useState(false);
-  const [seen, setSeenState] = useState<number>(0);
+  const [snap, setSnap] = useState<Snapshot>(loadSnapshot(''));
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  // Load per-user seen count when user is known
+  // Load snapshot when user is known
   useEffect(() => {
-    if (user?.email) {
-      setSeenState(getSeen(user.email));
-    }
+    if (user?.email) setSnap(loadSnapshot(user.email));
   }, [user?.email]);
 
   const fetchNotifs = async () => {
@@ -88,18 +108,10 @@ export default function NotificationBell() {
     try {
       const data = await getMyNotifications({ todayDate: todayMMDD() });
       setNotifs(data);
-      // If total dropped below seen (due to 7-day cleanup), reset so new ones show correctly
-      const currentSeen = getSeen(user.email);
-      if (data.total < currentSeen) {
-        setSeen(user.email, data.total);
-        setSeenState(data.total);
-      }
-    } catch {
-      // Silently fail — non-critical UI
-    }
+    } catch { /* silent */ }
   };
 
-  // Start polling only after user is confirmed logged in
+  // Start polling only after user confirmed logged in
   useEffect(() => {
     if (isLoading || !user?.email) return;
     fetchNotifs();
@@ -107,80 +119,90 @@ export default function NotificationBell() {
     return () => { if (timerRef.current) clearInterval(timerRef.current); };
   }, [isLoading, user?.email]);
 
-  // When panel opens, mark all current notifications as seen
+  // When bell opens: save current counts as new snapshot (clears all notifications)
   useEffect(() => {
     if (open && notifs && user?.email) {
-      setSeen(user.email, notifs.total);
-      setSeenState(notifs.total);
+      saveSnapshot(user.email, notifs);
+      setSnap({ ...snap,
+        storyLikes: notifs.storyLikes, storyDislikes: notifs.storyDislikes, storyComments: notifs.storyComments,
+        mediaLikes: notifs.mediaLikes, mediaDislikes: notifs.mediaDislikes, mediaComments: notifs.mediaComments,
+        reviewedSubmissions: notifs.reviewedSubmissions, adminNotes: notifs.adminNotes,
+        chatMentions: notifs.chatMentions, todayBirthdayCount: notifs.todayBirthdays.length,
+      });
     }
-  }, [open, notifs, user?.email]);
+  }, [open]);
 
-  const total = notifs?.total ?? 0;
-  const unread = Math.max(0, total - seen);
+  // Compute deltas (new since last bell open)
+  const newStoryLikes      = notifs ? delta(notifs.storyLikes,          snap.storyLikes) : 0;
+  const newStoryDislikes   = notifs ? delta(notifs.storyDislikes,       snap.storyDislikes) : 0;
+  const newStoryComments   = notifs ? delta(notifs.storyComments,       snap.storyComments) : 0;
+  const newMediaLikes      = notifs ? delta(notifs.mediaLikes,          snap.mediaLikes) : 0;
+  const newMediaDislikes   = notifs ? delta(notifs.mediaDislikes,       snap.mediaDislikes) : 0;
+  const newMediaComments   = notifs ? delta(notifs.mediaComments,       snap.mediaComments) : 0;
+  const newReviewed        = notifs ? delta(notifs.reviewedSubmissions, snap.reviewedSubmissions) : 0;
+  const newAdminNotes      = notifs ? delta(notifs.adminNotes,          snap.adminNotes) : 0;
+  const newChatMentions    = notifs ? delta(notifs.chatMentions,        snap.chatMentions) : 0;
+  const newBirthdays       = notifs ? notifs.todayBirthdays.slice(snap.todayBirthdayCount) : [];
 
-  const hasStory = (notifs?.storyLikes ?? 0) + (notifs?.storyDislikes ?? 0) + (notifs?.storyComments ?? 0) > 0;
-  const hasMedia = (notifs?.mediaLikes ?? 0) + (notifs?.mediaDislikes ?? 0) + (notifs?.mediaComments ?? 0) > 0;
-  const hasBirthdays = (notifs?.todayBirthdays?.length ?? 0) > 0;
-  const hasReviewed = (notifs?.reviewedSubmissions ?? 0) > 0;
-  const hasAdminNotes = (notifs?.adminNotes ?? 0) > 0;
-  const hasMentions = (notifs?.chatMentions ?? 0) > 0;
-  const isEmpty = !hasStory && !hasMedia && !hasBirthdays && !hasReviewed && !hasAdminNotes && !hasMentions;
+  const unread =
+    newStoryLikes + newStoryDislikes + newStoryComments +
+    newMediaLikes + newMediaDislikes + newMediaComments +
+    newReviewed + newAdminNotes + newChatMentions + newBirthdays.length;
 
-  function goTo(path: string) {
-    setOpen(false);
-    navigate(path);
-  }
+  const hasStory    = newStoryLikes + newStoryDislikes + newStoryComments > 0;
+  const hasMedia    = newMediaLikes + newMediaDislikes + newMediaComments > 0;
+  const hasMentions = newChatMentions > 0;
+  const hasReviewed = newReviewed > 0;
+  const hasNotes    = newAdminNotes > 0;
+  const hasBirthdays = newBirthdays.length > 0;
+  const isEmpty     = unread === 0;
+
+  function goTo(path: string) { setOpen(false); navigate(path); }
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <button
-          className="relative p-1.5 rounded-full hover:bg-muted transition-colors focus:outline-none"
-          aria-label="Notifications"
-        >
+        <button className="relative p-1.5 rounded-full hover:bg-muted transition-colors focus:outline-none" aria-label="Notifications">
           <Bell size={22} className={unread > 0 ? 'text-primary' : 'text-muted-foreground'} />
           <BadgeDot count={unread} />
         </button>
       </PopoverTrigger>
 
       <PopoverContent align="end" className="w-80 p-0 overflow-hidden">
-        {/* Header */}
         <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-muted/30">
           <div className="flex items-center gap-2">
             <Bell size={15} className="text-primary" />
-            <span className="font-semibold text-sm">Notifications</span>
+            <span className="font-semibold text-sm">New Notifications</span>
           </div>
-          {total > 0 && <span className="text-xs text-muted-foreground">{total} total</span>}
+          {unread > 0 && <span className="text-xs text-muted-foreground">{unread} new</span>}
         </div>
 
         <div className="px-4 py-3 space-y-4 max-h-96 overflow-y-auto">
           {isEmpty && (
             <div className="py-6 text-center">
               <Bell size={32} className="mx-auto text-muted-foreground/40 mb-2" />
-              <p className="text-sm text-muted-foreground">No notifications yet</p>
-              <p className="text-xs text-muted-foreground/70 mt-1">
-                You'll see likes, comments &amp; birthdays here
-              </p>
+              <p className="text-sm text-muted-foreground">You're all caught up!</p>
+              <p className="text-xs text-muted-foreground/70 mt-1">New likes, tags &amp; birthdays will appear here</p>
             </div>
           )}
 
-          {/* Stories section */}
+          {/* Stories */}
           {hasStory && (
             <div>
               <SectionHeader icon={<BookOpen size={12} />} label="Your Stories" onClick={() => goTo('/stories')} />
-              <NotifRow icon={<ThumbsUp size={14} />} label="Likes" value={notifs!.storyLikes} colorClass="text-emerald-600" onClick={() => goTo('/stories')} />
-              <NotifRow icon={<ThumbsDown size={14} />} label="Dislikes" value={notifs!.storyDislikes} colorClass="text-orange-600" onClick={() => goTo('/stories')} />
-              <NotifRow icon={<MessageCircle size={14} />} label="Comments" value={notifs!.storyComments} colorClass="text-blue-600" onClick={() => goTo('/stories')} />
+              <NotifRow icon={<ThumbsUp size={14} />} label="New Likes" value={newStoryLikes} colorClass="text-emerald-600" onClick={() => goTo('/stories')} />
+              <NotifRow icon={<ThumbsDown size={14} />} label="New Dislikes" value={newStoryDislikes} colorClass="text-orange-600" onClick={() => goTo('/stories')} />
+              <NotifRow icon={<MessageCircle size={14} />} label="New Comments" value={newStoryComments} colorClass="text-blue-600" onClick={() => goTo('/stories')} />
             </div>
           )}
 
-          {/* Media section */}
+          {/* Media */}
           {hasMedia && (
             <div>
               <SectionHeader icon={<ImageIcon size={12} />} label="Your Gallery" onClick={() => goTo('/media')} />
-              <NotifRow icon={<ThumbsUp size={14} />} label="Likes" value={notifs!.mediaLikes} colorClass="text-emerald-600" onClick={() => goTo('/media')} />
-              <NotifRow icon={<ThumbsDown size={14} />} label="Dislikes" value={notifs!.mediaDislikes} colorClass="text-orange-600" onClick={() => goTo('/media')} />
-              <NotifRow icon={<MessageCircle size={14} />} label="Comments" value={notifs!.mediaComments} colorClass="text-blue-600" onClick={() => goTo('/media')} />
+              <NotifRow icon={<ThumbsUp size={14} />} label="New Likes" value={newMediaLikes} colorClass="text-emerald-600" onClick={() => goTo('/media')} />
+              <NotifRow icon={<ThumbsDown size={14} />} label="New Dislikes" value={newMediaDislikes} colorClass="text-orange-600" onClick={() => goTo('/media')} />
+              <NotifRow icon={<MessageCircle size={14} />} label="New Comments" value={newMediaComments} colorClass="text-blue-600" onClick={() => goTo('/media')} />
             </div>
           )}
 
@@ -189,21 +211,18 @@ export default function NotificationBell() {
             const slug = notifs!.latestMentionSlug;
             const path = slug === 'member-directory' ? '/members' : `/pages/${slug}`;
             return (
-              <button
-                onClick={() => goTo(path)}
-                className="w-full text-left rounded-xl border border-primary/20 bg-primary/5 p-3 hover:bg-primary/10 transition-colors"
-              >
+              <button onClick={() => goTo(path)} className="w-full text-left rounded-xl border border-primary/20 bg-primary/5 p-3 hover:bg-primary/10 transition-colors">
                 <div className="flex items-center justify-between mb-1.5">
                   <div className="flex items-center gap-2">
                     <AtSign size={15} className="text-primary" />
                     <span className="text-xs font-semibold text-primary uppercase tracking-wide">
-                      Chat Mention{notifs!.chatMentions > 1 ? 's' : ''}
+                      New Chat Mention{newChatMentions > 1 ? 's' : ''}
                     </span>
                   </div>
                   <ArrowRight size={13} className="text-primary" />
                 </div>
                 <p className="text-sm text-foreground font-medium">
-                  You were tagged {notifs!.chatMentions === 1 ? 'once' : `${notifs!.chatMentions} times`} in chat
+                  You were tagged {newChatMentions === 1 ? 'once' : `${newChatMentions} times`} in chat
                 </p>
                 <p className="text-xs text-muted-foreground mt-0.5">Click to go to the chat</p>
               </button>
@@ -211,22 +230,17 @@ export default function NotificationBell() {
           })()}
 
           {/* Admin Notes */}
-          {hasAdminNotes && (
-            <button
-              onClick={() => goTo('/my-submissions')}
-              className="w-full text-left rounded-xl border border-primary/20 bg-primary/5 p-3 hover:bg-primary/10 transition-colors"
-            >
+          {hasNotes && (
+            <button onClick={() => goTo('/my-submissions')} className="w-full text-left rounded-xl border border-primary/20 bg-primary/5 p-3 hover:bg-primary/10 transition-colors">
               <div className="flex items-center justify-between mb-1.5">
                 <div className="flex items-center gap-2">
                   <MessageSquare size={15} className="text-primary" />
-                  <span className="text-xs font-semibold text-primary uppercase tracking-wide">
-                    Admin Note{notifs!.adminNotes > 1 ? 's' : ''}
-                  </span>
+                  <span className="text-xs font-semibold text-primary uppercase tracking-wide">New Admin Note{newAdminNotes > 1 ? 's' : ''}</span>
                 </div>
                 <ArrowRight size={13} className="text-primary" />
               </div>
               <p className="text-sm text-foreground font-medium">
-                {notifs!.adminNotes} submission{notifs!.adminNotes > 1 ? 's have' : ' has'} a new note from admin
+                {newAdminNotes} submission{newAdminNotes > 1 ? 's have' : ' has'} a new note from admin
               </p>
               <p className="text-xs text-muted-foreground mt-0.5">Click to view the message</p>
             </button>
@@ -234,21 +248,16 @@ export default function NotificationBell() {
 
           {/* Reviewed Submissions */}
           {hasReviewed && (
-            <button
-              onClick={() => goTo('/my-submissions')}
-              className="w-full text-left rounded-xl border border-green-200 bg-green-50 p-3 hover:bg-green-100 transition-colors"
-            >
+            <button onClick={() => goTo('/my-submissions')} className="w-full text-left rounded-xl border border-green-200 bg-green-50 p-3 hover:bg-green-100 transition-colors">
               <div className="flex items-center justify-between mb-1.5">
                 <div className="flex items-center gap-2">
                   <ClipboardCheck size={15} className="text-green-600" />
-                  <span className="text-xs font-semibold text-green-800 uppercase tracking-wide">
-                    Form Submission{notifs!.reviewedSubmissions > 1 ? 's' : ''} Reviewed
-                  </span>
+                  <span className="text-xs font-semibold text-green-800 uppercase tracking-wide">Submission{newReviewed > 1 ? 's' : ''} Reviewed</span>
                 </div>
                 <ArrowRight size={13} className="text-green-600" />
               </div>
               <p className="text-sm text-green-900 font-medium">
-                {notifs!.reviewedSubmissions} submission{notifs!.reviewedSubmissions > 1 ? 's have' : ' has'} been reviewed by admin
+                {newReviewed} submission{newReviewed > 1 ? 's have' : ' has'} been reviewed by admin
               </p>
               <p className="text-xs text-green-700 mt-0.5">Click to view details</p>
             </button>
@@ -256,36 +265,30 @@ export default function NotificationBell() {
 
           {/* Birthdays */}
           {hasBirthdays && (
-            <button
-              onClick={() => goTo('/')}
-              className="w-full text-left rounded-xl border border-yellow-200 bg-yellow-50 p-3 hover:bg-yellow-100 transition-colors"
-            >
+            <button onClick={() => goTo('/')} className="w-full text-left rounded-xl border border-yellow-200 bg-yellow-50 p-3 hover:bg-yellow-100 transition-colors">
               <div className="flex items-center justify-between mb-1.5">
                 <div className="flex items-center gap-2">
                   <Cake size={15} className="text-yellow-600" />
                   <span className="text-xs font-semibold text-yellow-800 uppercase tracking-wide">
-                    {notifs!.todayBirthdays.length === 1 ? "Today's Birthday" : "Today's Birthdays"} 🎂
+                    {newBirthdays.length === 1 ? "Today's Birthday" : "Today's Birthdays"} 🎂
                   </span>
                 </div>
                 <ArrowRight size={13} className="text-yellow-600" />
               </div>
               <p className="text-sm text-yellow-900 font-medium">
-                {notifs!.todayBirthdays.length <= 3
-                  ? notifs!.todayBirthdays.join(', ')
-                  : `${notifs!.todayBirthdays.slice(0, 3).join(', ')} +${notifs!.todayBirthdays.length - 3} more`}
+                {newBirthdays.length <= 3 ? newBirthdays.join(', ') : `${newBirthdays.slice(0, 3).join(', ')} +${newBirthdays.length - 3} more`}
               </p>
               <p className="text-xs text-yellow-700 mt-0.5">
-                {notifs!.todayBirthdays.length === 1 ? 'is celebrating their birthday today!' : 'are celebrating their birthdays today!'}
+                {newBirthdays.length === 1 ? 'is celebrating their birthday today!' : 'are celebrating their birthdays today!'}
               </p>
             </button>
           )}
         </div>
 
-        {/* Footer */}
         {!isEmpty && (
           <div className="px-4 py-2 border-t border-border bg-muted/20">
             <p className="text-xs text-muted-foreground text-center">
-              Showing all-time activity on your content
+              Showing new activity since you last checked
             </p>
           </div>
         )}
