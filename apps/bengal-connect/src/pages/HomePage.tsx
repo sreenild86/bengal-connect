@@ -211,14 +211,18 @@ export default function HomePage() {
             <div className="grid sm:grid-cols-3 gap-4">
               {events.map(event => (
                 <Link to={`/events/${event.id}`} key={event.id}>
-                  <Card className="h-full hover:shadow-md transition-shadow overflow-hidden">
+                  <Card className="h-full hover:shadow-md transition-shadow overflow-hidden relative">
+                    {(event as any).displayStatus === 'Sold Out' && (
+                      <div className="absolute top-0 right-0 z-20 overflow-hidden w-28 h-28 pointer-events-none">
+                        <div className="absolute top-[18px] -right-[22px] w-[160px] text-center rotate-45 bg-red-600 text-white text-xs font-bold py-1.5 shadow-md uppercase tracking-wider">
+                          Sold Out
+                        </div>
+                      </div>
+                    )}
                     {event.coverImageUrl && <img src={event.coverImageUrl} alt={event.eventTitle} className="w-full h-36 object-cover" />}
                     <CardContent className="p-4 space-y-2">
                       <div className="flex items-start justify-between gap-1">
                         <h3 className="font-semibold text-foreground">{event.eventTitle}</h3>
-                        {(event as any).displayStatus === 'Sold Out' && (
-                          <span className="text-[10px] bg-red-100 text-red-700 border border-red-200 px-1.5 py-0.5 rounded-full font-medium shrink-0">Sold Out</span>
-                        )}
                         {(event as any).displayStatus === 'Upcoming' && (
                           <span className="text-[10px] bg-orange-100 text-orange-700 border border-orange-200 px-1.5 py-0.5 rounded-full font-medium shrink-0">Upcoming</span>
                         )}
