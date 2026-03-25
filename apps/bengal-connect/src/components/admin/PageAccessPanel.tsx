@@ -89,6 +89,11 @@ const BUILTIN_PAGES = [
   { name: 'Announcements', slug: 'announcements', path: '/announcements', icon: '📢' },
   { name: 'My Submissions', slug: 'my-submissions', path: '/my-submissions', icon: '📋' },
   { name: 'My Profile', slug: 'profile', path: '/profile', icon: '👤' },
+  { name: 'Community Rules', slug: 'community-rules', path: '/community-rules', icon: '📜' },
+  { name: 'My Influencer Status', slug: 'influencer', path: '/influencer', icon: '🌟' },
+  { name: 'Public Influencers', slug: 'influencers', path: '/influencers', icon: '💫' },
+  { name: 'Volunteer Dashboard', slug: 'volunteer', path: '/volunteer', icon: '🤝' },
+  { name: 'Forms', slug: 'forms', path: '/forms', icon: '📃' },
 ];
 
 const FIELD_TYPES = [
