@@ -28,6 +28,7 @@ import {
 import NdaManagementPanel from '@/components/admin/NdaManagementPanel';
 import ErrorConsolePanel from '@/components/admin/ErrorConsolePanel';
 import CommunityRulesPanel from '@/components/admin/CommunityRulesPanel';
+import CouponAssignPanel from '@/components/admin/CouponAssignPanel';
 import { format } from 'date-fns';
 import { useDebouncedCallback } from 'use-debounce';
 
@@ -439,6 +440,7 @@ const TAB_OPTIONS = [
   { value: 'volunteer-activity', label: '🤝 Volunteer Activities' },
   { value: 'community-rules', label: '📋 Community Rules' },
   { value: 'error-console', label: '🐛 Error Console' },
+  { value: 'coupons', label: '🎟 Coupon Console' },
 ];
 
 /* ─── Main Page ─── */
@@ -571,6 +573,15 @@ export default function SuperAdminPage() {
             <p className="text-sm text-muted-foreground">Monitor API errors, frontend exceptions, and unhandled crashes in real-time.</p>
           </div>
           <ErrorConsolePanel />
+        </TabsContent>
+
+        {/* Coupon Console */}
+        <TabsContent value="coupons">
+          <div className="mb-4">
+            <h2 className="text-lg font-semibold flex items-center gap-2">🎟 Coupon Assignment Console</h2>
+            <p className="text-sm text-muted-foreground">View all discount coupons and assign active ones to approved members.</p>
+          </div>
+          <CouponAssignPanel />
         </TabsContent>
       </Tabs>
     </div>
