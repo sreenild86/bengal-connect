@@ -1,0 +1,28 @@
+import { z } from 'zod';
+import { createEndpoint, FormSubmissions, ZiteError } from 'zite-integrations-backend-sdk';
+
+export default createEndpoint({
+  description: 'Admin sends a feedback / thank-you note on a form submission',
+  authenticated: true,
+  inputSchema: z.object({
+    id: z.string(),
+    note: z.string(),
+  }),
+  outputSchema: z.object({ success: z.boolean() }),
+  execute: async ({ input, context }) => {
+    if (context.user.role !== 'Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
+
+    const existing = await FormSubmissions.findOne({ id: input.id });
+    if (!existing) throw new ZiteError({ code: 'NOT_FOUND', message: 'Submission not found' });
+
+    const record: Record<string, unknown> = { adminNote: input.note };
+    // Auto-mark as Reviewed when a note is sent
+    if (existing.status !== 'Reviewed') {
+      record.status = 'Reviewed';
+      record.reviewedAt = new Date().toISOString();
+    }
+
+    await FormSubmissions.update({ id: input.id, record });
+    return { success: true };
+  },
+});

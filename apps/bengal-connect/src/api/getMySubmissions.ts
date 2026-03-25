@@ -14,6 +14,7 @@ export default createEndpoint({
       submittedAt: z.string().optional(),
       reviewedAt: z.string().optional(),
       status: z.string(),
+      adminNote: z.string().optional(),
     })),
     reviewedCount: z.number(),
   }),
@@ -46,6 +47,7 @@ export default createEndpoint({
         submittedAt: s.submittedAt ?? undefined,
         reviewedAt: s.reviewedAt ?? undefined,
         status: s.status ?? 'New',
+        adminNote: s.adminNote ?? undefined,
       }));
 
     const reviewedCount = submissions.filter(s => s.status === 'Reviewed').length;

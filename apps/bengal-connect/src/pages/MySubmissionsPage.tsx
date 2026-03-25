@@ -13,7 +13,7 @@ import {
 import {
   ClipboardList, CheckCircle2, Clock, Eye, RefreshCw,
   ChevronUp, ChevronDown, ChevronsUpDown, ChevronLeft, ChevronRight,
-  FileText, Pencil, ImageIcon, ExternalLink,
+  FileText, Pencil, ImageIcon, ExternalLink, MessageSquare,
 } from 'lucide-react';
 import { format } from 'date-fns';
 
@@ -167,6 +167,19 @@ function SubmissionDetailDialog({ submission, open, onClose, onEdit }: {
           })}
         </div>
 
+        {/* Admin Note / Feedback */}
+        {submission.adminNote && (
+          <div className="rounded-xl border border-primary/20 bg-primary/5 px-4 py-4 space-y-2">
+            <div className="flex items-center gap-2">
+              <MessageSquare size={16} className="text-primary shrink-0" />
+              <p className="text-sm font-semibold text-primary">Message from Admin</p>
+            </div>
+            <p className="text-sm text-foreground whitespace-pre-wrap leading-relaxed pl-6">
+              {submission.adminNote}
+            </p>
+          </div>
+        )}
+
         <Button variant="outline" onClick={onClose} className="w-full">Close</Button>
       </DialogContent>
     </Dialog>
@@ -245,7 +258,16 @@ export default function MySubmissionsPage() {
           Status {column.getIsSorted() === 'asc' ? <ChevronUp size={12} /> : column.getIsSorted() === 'desc' ? <ChevronDown size={12} /> : <ChevronsUpDown size={12} className="opacity-40" />}
         </button>
       ),
-      cell: ({ getValue }) => <StatusBadge status={String(getValue())} />,
+      cell: ({ row, getValue }) => (
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <StatusBadge status={String(getValue())} />
+          {row.original.adminNote && (
+            <span className="inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 font-medium">
+              <MessageSquare size={10} />Note
+            </span>
+          )}
+        </div>
+      ),
     },
     {
       accessorKey: 'submittedAt',
@@ -356,7 +378,7 @@ export default function MySubmissionsPage() {
         <div className="mb-4 rounded-xl border border-green-200 bg-green-50 px-4 py-3 flex items-center gap-3">
           <CheckCircle2 className="text-green-600 shrink-0" size={16} />
           <p className="text-sm text-green-700">
-            <span className="font-semibold">{reviewedCount} submission{reviewedCount > 1 ? 's have' : ' has'} been reviewed</span> by the admin team.
+            <span className="font-semibold">{reviewedCount} submission{reviewedCount > 1 ? 's have' : ' has'} been reviewed</span> by the admin team. Click a row to view any notes left for you.
           </p>
         </div>
       )}

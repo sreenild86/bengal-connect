@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
-import { adminGetFormSubmissions, adminUpdateSubmissionStatus, adminDeleteSubmission } from 'zite-endpoints-sdk';
+import { adminGetFormSubmissions, adminUpdateSubmissionStatus, adminDeleteSubmission, adminSendFeedback } from 'zite-endpoints-sdk';
 import type { AdminGetFormSubmissionsOutputType } from 'zite-endpoints-sdk';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
-import { ClipboardList, Eye, CheckCircle2, Clock, RefreshCw, Search, ImageIcon, ExternalLink } from 'lucide-react';
+import { ClipboardList, Eye, CheckCircle2, Clock, RefreshCw, Search, ImageIcon, ExternalLink, MessageSquare, Send } from 'lucide-react';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import AdminTable from '@/components/admin/AdminTable';
@@ -93,19 +94,38 @@ const LABELS: Record<string, string> = {
   submittedByEmail: 'Email',
 };
 
-function SubmissionDetailDialog({ submission, open, onClose, onMarkReviewed }: {
+function SubmissionDetailDialog({ submission, open, onClose, onMarkReviewed, onNoteSent }: {
   submission: Submission | null;
   open: boolean;
   onClose: () => void;
   onMarkReviewed: (id: string) => void;
+  onNoteSent: (id: string, note: string) => void;
 }) {
+  const [note, setNote] = useState('');
+  const [sending, setSending] = useState(false);
+
+  useEffect(() => {
+    if (submission) setNote(submission.adminNote ?? '');
+  }, [submission]);
+
   if (!submission) return null;
   const responses = parseResponses(submission.responses);
   const entries = Object.entries(responses);
 
+  const handleSendNote = async () => {
+    if (!note.trim()) { toast.error('Please write a note before sending.'); return; }
+    setSending(true);
+    try {
+      await adminSendFeedback({ id: submission.id, note: note.trim() });
+      onNoteSent(submission.id, note.trim());
+      toast.success('Note sent to member!');
+    } catch { toast.error('Failed to send note'); }
+    finally { setSending(false); }
+  };
+
   return (
     <Dialog open={open} onOpenChange={o => !o && onClose()}>
-      <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
+      <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <ClipboardList size={18} />
@@ -128,6 +148,7 @@ function SubmissionDetailDialog({ submission, open, onClose, onMarkReviewed }: {
           </span>
         </div>
 
+        {/* Responses */}
         <div className="space-y-3">
           {entries.length === 0 ? (
             <p className="text-sm text-muted-foreground text-center py-4">No response data recorded.</p>
@@ -140,6 +161,35 @@ function SubmissionDetailDialog({ submission, open, onClose, onMarkReviewed }: {
               <ResponseValue value={value} />
             </div>
           ))}
+        </div>
+
+        {/* Admin Note Section */}
+        <div className="border-t border-border pt-4 space-y-3">
+          <div className="flex items-center gap-2">
+            <MessageSquare size={16} className="text-primary" />
+            <p className="text-sm font-semibold text-foreground">
+              {submission.adminNote ? 'Edit Note to Member' : 'Send a Note to Member'}
+            </p>
+            {submission.adminNote && (
+              <span className="text-xs bg-green-100 text-green-700 border border-green-200 px-2 py-0.5 rounded-full">Note sent</span>
+            )}
+          </div>
+          <Textarea
+            placeholder="Write a thank you note or any feedback for the member…"
+            value={note}
+            onChange={e => setNote(e.target.value)}
+            rows={3}
+            className="text-sm resize-none"
+          />
+          <Button
+            size="sm"
+            className="w-full gap-2"
+            onClick={handleSendNote}
+            disabled={sending || !note.trim()}
+          >
+            <Send size={14} />
+            {sending ? 'Sending…' : submission.adminNote ? 'Update Note' : 'Send Note'}
+          </Button>
         </div>
 
         <div className="flex gap-2 pt-2 border-t border-border">
@@ -200,6 +250,13 @@ export default function FormSubmissionsPanel() {
     } catch { toast.error('Failed to delete'); }
   };
 
+  const handleNoteSent = (id: string, note: string) => {
+    setSubmissions(prev => prev.map(s =>
+      s.id === id ? { ...s, adminNote: note, status: 'Reviewed' } : s
+    ));
+    if (selected?.id === id) setSelected(prev => prev ? { ...prev, adminNote: note, status: 'Reviewed' } : prev);
+  };
+
   const filtered = submissions.filter(s => {
     if (filterForm !== 'all' && s.formId !== filterForm) return false;
     if (!search.trim()) return true;
@@ -214,7 +271,6 @@ export default function FormSubmissionsPanel() {
 
   const newCount = submissions.filter(s => s.status === 'New').length;
 
-  // Convert to AdminTable rows — format dates for display
   const rows = filtered.map(s => ({
     ...s,
     submittedByName: s.submittedByName ?? '—',
@@ -292,6 +348,11 @@ export default function FormSubmissionsPanel() {
             if (!sub) return null;
             return (
               <>
+                {sub.adminNote && (
+                  <span title="Has admin note" className="text-primary">
+                    <MessageSquare size={13} />
+                  </span>
+                )}
                 <Button variant="ghost" size="icon" className="h-7 w-7" title="View details"
                   onClick={() => setSelected(sub)}>
                   <Eye size={13} />
@@ -318,6 +379,7 @@ export default function FormSubmissionsPanel() {
         open={!!selected}
         onClose={() => setSelected(null)}
         onMarkReviewed={handleMarkReviewed}
+        onNoteSent={handleNoteSent}
       />
     </div>
   );
