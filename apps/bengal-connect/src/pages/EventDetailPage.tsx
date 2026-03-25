@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useAuth } from 'zite-auth-sdk';
-import { getPublicEvents, getFormFields, registerForEvent, registerForEventEnhanced, getMyEventRegistrations, validateCoupon } from 'zite-endpoints-sdk';
+import { getPublicEvents, getFormFields, registerForEvent, registerForEventEnhanced, getMyEventRegistrations, validateCoupon, registerGuestForEvent, lookupRegistrationByPhone } from 'zite-endpoints-sdk';
 import type { GetPublicEventsOutputType, GetFormFieldsOutputType, GetMyEventRegistrationsOutputType } from 'zite-endpoints-sdk';
 import { uploadFile } from 'zite-file-upload-sdk';
 import { Button } from '@/components/ui/button';
@@ -138,6 +138,9 @@ export default function EventDetailPage() {
         </div>
       )}
 
+      {/* Phone Lookup for QR */}
+      {!myReg && <PhoneLookupQr eventId={id!} event={event} />}
+
       {/* Registration Form */}
       {!registered && (
         <Card>
@@ -206,9 +209,9 @@ function MyRegistrationCard({ reg, onShowQr }: { reg: MyReg; onShowQr: () => voi
 }
 
 // ── Event QR Card ─────────────────────────────────────────────────
-function EventQrCard({ reg }: { reg: MyReg }) {
+function EventQrCard({ reg }: { reg: { fullName: string; phone?: string; eventTitle: string; numberOfPeople: number; companionNames?: string; entryPassId: string } }) {
   const companionLine = reg.companionNames ? `\nCompanions: ${reg.companionNames.replace(/\n/g, ', ')}` : '';
-  const qrData = `Name: ${reg.fullName}\nPhone: ${reg.phone || 'N/A'}\nEvent: ${reg.eventTitle}\nPeople: ${reg.numberOfPeople}${companionLine}\nEntry Pass: ${reg.entryPassId}`;
+  const qrData = `Name: ${reg.fullName}\nPhone: ${reg.phone ?? 'N/A'}\nEvent: ${reg.eventTitle}\nPeople: ${reg.numberOfPeople}${companionLine}\nEntry Pass: ${reg.entryPassId}`;
   const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(qrData)}`;
 
   return (
@@ -237,12 +240,16 @@ function EnhancedRegistrationForm({ eventId, event, onSuccess }: {
   onSuccess: (reg: MyReg) => void;
 }) {
   const { user, loginWithRedirect } = useAuth();
+  const [mode, setMode] = useState<'form' | 'success'>('form');
+  // Guest fields
+  const [guestName, setGuestName] = useState('');
+  const [guestPhone, setGuestPhone] = useState('');
   const [numberOfPeople, setNumberOfPeople] = useState(1);
   const [companionNames, setCompanionNames] = useState('');
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState('');
   const [uploading, setUploading] = useState(false);
-  const [successInfo, setSuccessInfo] = useState<{ entryPassId: string } | null>(null);
+  const [successEntryPassId, setSuccessEntryPassId] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
   const [couponCode, setCouponCode] = useState('');
   const [couponApplied, setCouponApplied] = useState(false);
@@ -274,7 +281,7 @@ function EnhancedRegistrationForm({ eventId, event, onSuccess }: {
     setCouponCode('');
   };
 
-  if (successInfo) {
+  if (mode === 'success') {
     return (
       <div className="rounded-xl border-2 border-green-200 bg-green-50 p-6 text-center space-y-4">
         <div className="w-14 h-14 rounded-full bg-green-100 flex items-center justify-center mx-auto">
@@ -283,32 +290,15 @@ function EnhancedRegistrationForm({ eventId, event, onSuccess }: {
         <h3 className="text-lg font-bold text-green-800">Registration Submitted Successfully!</h3>
         <p className="text-sm text-green-700 leading-relaxed max-w-md mx-auto">
           Your registration is now <span className="font-semibold">pending approval</span> by the Event Registration Approver (ERA).
-          Once approved, you can download or view your <span className="font-semibold">QR Code entry pass</span> to carry while going to the event.
+          Once approved, you can view your <span className="font-semibold">QR Code entry pass</span> by entering your phone number on this page.
         </p>
         <div className="bg-white/70 rounded-lg border border-green-200 p-3 inline-block">
           <p className="text-xs text-muted-foreground mb-0.5">Entry Pass ID</p>
-          <p className="font-mono font-bold text-foreground">{successInfo.entryPassId}</p>
-        </div>
-        <div className="pt-2">
-          <Link to="/events">
-            <Button variant="outline" size="sm" className="gap-1.5 border-green-300 text-green-700 hover:bg-green-100">
-              <Ticket size={14} /> Go to My Registrations
-            </Button>
-          </Link>
+          <p className="font-mono font-bold text-foreground">{successEntryPassId}</p>
         </div>
         <p className="text-xs text-green-600/80">
-          You can also check your registration status anytime from the <span className="font-medium">Events</span> page.
+          Use your registered phone number to look up your QR Code entry pass anytime.
         </p>
-      </div>
-    );
-  }
-
-  if (!user) {
-    return (
-      <div className="flex flex-col items-center py-6 gap-3 text-center">
-        <span className="text-4xl">🔐</span>
-        <p className="font-semibold">Sign in to register</p>
-        <Button onClick={() => loginWithRedirect({ redirectUrl: window.location.href })}>Sign In</Button>
       </div>
     );
   }
@@ -322,6 +312,11 @@ function EnhancedRegistrationForm({ eventId, event, onSuccess }: {
   };
 
   const handleSubmit = async () => {
+    // Validate guest fields if not logged in
+    if (!user) {
+      if (!guestName.trim()) { toast.error('Please enter your full name'); return; }
+      if (!guestPhone.trim() || guestPhone.trim().length < 6) { toast.error('Please enter a valid phone number'); return; }
+    }
     if (numberOfPeople > 1) {
       const names = companionNames.split('\n').filter(n => n.trim());
       if (names.length < numberOfPeople - 1) {
@@ -333,14 +328,28 @@ function EnhancedRegistrationForm({ eventId, event, onSuccess }: {
     setUploading(true);
     try {
       const { fileUrl } = await uploadFile({ data: file, filename: file.name });
-      const res = await registerForEventEnhanced({ eventId, paymentScreenshotUrl: fileUrl, numberOfPeople, companionNames: companionNames.trim() || undefined, couponCode: couponApplied ? couponCode.trim() : undefined });
-      setSuccessInfo({ entryPassId: res.entryPassId });
-      onSuccess({
-        id: '', eventId, eventTitle: event.eventTitle ?? '', eventDate: event.eventDate ?? '',
-        eventLocation: event.location ?? '', status: 'Pending', entryPassId: res.entryPassId,
-        fullName: user.firstName ?? '', phone: '', foodPreference: '', numberOfPeople,
-        companionNames: companionNames.trim(), registeredAt: new Date().toISOString(),
-      });
+      if (user) {
+        // Member registration (logged in)
+        const res = await registerForEventEnhanced({ eventId, paymentScreenshotUrl: fileUrl, numberOfPeople, companionNames: companionNames.trim() || undefined, couponCode: couponApplied ? couponCode.trim() : undefined });
+        setSuccessEntryPassId(res.entryPassId);
+        setMode('success');
+        onSuccess({
+          id: '', eventId, eventTitle: event.eventTitle ?? '', eventDate: event.eventDate ?? '',
+          eventLocation: event.location ?? '', status: 'Pending', entryPassId: res.entryPassId,
+          fullName: user.firstName ?? '', phone: '', foodPreference: '', numberOfPeople,
+          companionNames: companionNames.trim(), registeredAt: new Date().toISOString(),
+        });
+      } else {
+        // Guest registration (not logged in)
+        const res = await registerGuestForEvent({
+          eventId, fullName: guestName.trim(), phone: guestPhone.trim(),
+          paymentScreenshotUrl: fileUrl, numberOfPeople,
+          companionNames: companionNames.trim() || undefined,
+          couponCode: couponApplied ? couponCode.trim() : undefined,
+        });
+        setSuccessEntryPassId(res.entryPassId);
+        setMode('success');
+      }
     } catch (e: any) { toast.error(e.message || 'Registration failed'); }
     finally { setUploading(false); }
   };
@@ -350,24 +359,45 @@ function EnhancedRegistrationForm({ eventId, event, onSuccess }: {
   return (
     <div className="space-y-5">
       <div className="rounded-xl bg-muted/50 p-3 text-sm text-muted-foreground space-y-1">
-        <p>📋 Your name, phone, and details will be auto-filled from your profile.</p>
+        {user ? (
+          <p>📋 Your name, phone, and details will be auto-filled from your profile.</p>
+        ) : (
+          <p>📋 Enter your name and phone number below to register.</p>
+        )}
         <p>💳 Scan the QR below to make payment of <span className="font-bold text-foreground">₹{finalPrice}/-</span>{couponApplied && <span className="text-green-600 font-medium"> (₹{couponDiscount} discount applied!)</span>}, then upload the screenshot.</p>
         <p>🎟️ Tournament finalists can apply a discount coupon below.</p>
         <p>⏳ Your registration will be reviewed and approved by the ERA.</p>
         <p className="font-bold text-foreground bg-primary/10 border border-primary/30 rounded-md px-2 py-1 mt-1">🥗 This event will have a <span className="text-primary">Pure Veg</span> menu only.</p>
       </div>
 
+      {/* Sign-in prompt for non-logged-in users */}
+      {!user && (
+        <div className="rounded-lg border border-border bg-muted/30 p-3 flex items-center justify-between">
+          <p className="text-xs text-muted-foreground">BBB member? <span className="font-semibold text-foreground">Sign in</span> for faster registration.</p>
+          <Button variant="outline" size="sm" className="text-xs" onClick={() => loginWithRedirect({ redirectUrl: window.location.href })}>Sign In</Button>
+        </div>
+      )}
+
+      {/* Guest name & phone fields */}
+      {!user && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label className="text-xs font-semibold text-foreground mb-1.5 block">Full Name *</label>
+            <Input placeholder="Your full name" value={guestName} onChange={e => setGuestName(e.target.value)} className="text-sm" />
+          </div>
+          <div>
+            <label className="text-xs font-semibold text-foreground mb-1.5 block">Phone Number *</label>
+            <Input placeholder="+91 98765 43210" value={guestPhone} onChange={e => setGuestPhone(e.target.value)} type="tel" className="text-sm" />
+          </div>
+        </div>
+      )}
+
       {/* Coupon Code */}
       <div>
         <label className="text-xs font-semibold text-foreground mb-1.5 block">Discount Coupon (Optional)</label>
         {!couponApplied ? (
           <div className="flex gap-2">
-            <Input
-              placeholder="Enter coupon code"
-              value={couponCode}
-              onChange={e => setCouponCode(e.target.value.toUpperCase())}
-              className="text-sm font-mono uppercase"
-            />
+            <Input placeholder="Enter coupon code" value={couponCode} onChange={e => setCouponCode(e.target.value.toUpperCase())} className="text-sm font-mono uppercase" />
             <Button variant="outline" onClick={handleApplyCoupon} disabled={couponLoading || !couponCode.trim()}>
               {couponLoading ? 'Checking...' : 'Apply'}
             </Button>
@@ -407,15 +437,11 @@ function EnhancedRegistrationForm({ eventId, event, onSuccess }: {
       {/* Companion Names */}
       {numberOfPeople > 1 && (
         <div>
-          <label className="text-xs font-semibold text-foreground mb-1.5 block">
-            Names of Accompanying People *
-          </label>
+          <label className="text-xs font-semibold text-foreground mb-1.5 block">Names of Accompanying People *</label>
           <Textarea
             placeholder={`Enter names of ${numberOfPeople - 1} accompanying ${numberOfPeople - 1 === 1 ? 'person' : 'people'} (one per line)`}
-            value={companionNames}
-            onChange={e => setCompanionNames(e.target.value)}
-            rows={Math.min(numberOfPeople - 1, 5)}
-            className="text-sm"
+            value={companionNames} onChange={e => setCompanionNames(e.target.value)}
+            rows={Math.min(numberOfPeople - 1, 5)} className="text-sm"
           />
           <p className="text-xs text-muted-foreground mt-1">
             {companionNames.split('\n').filter(n => n.trim()).length} of {numberOfPeople - 1} names entered
@@ -449,6 +475,66 @@ function EnhancedRegistrationForm({ eventId, event, onSuccess }: {
         {uploading ? 'Submitting…' : 'Submit Registration'}
       </Button>
     </div>
+  );
+}
+
+// ── Phone Lookup for QR Code ──────────────────────────────────────
+function PhoneLookupQr({ eventId, event }: { eventId: string; event: Event }) {
+  const [phone, setPhone] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [result, setResult] = useState<{ fullName: string; phone: string; eventTitle: string; status: string; entryPassId: string; numberOfPeople: number; companionNames: string } | null>(null);
+  const [notFound, setNotFound] = useState(false);
+
+  const handleLookup = async () => {
+    if (!phone.trim()) return;
+    setLoading(true);
+    setNotFound(false);
+    setResult(null);
+    try {
+      const res = await lookupRegistrationByPhone({ phone: phone.trim(), eventId });
+      if (res.found && res.registration) {
+        setResult(res.registration);
+      } else {
+        setNotFound(true);
+      }
+    } catch { setNotFound(true); }
+    finally { setLoading(false); }
+  };
+
+  return (
+    <Card className="mb-6">
+      <CardHeader><CardTitle className="text-base flex items-center gap-2"><QrCode size={18} /> View Your Event Pass</CardTitle></CardHeader>
+      <CardContent className="space-y-3">
+        <p className="text-xs text-muted-foreground">Enter your registered phone number to view your QR code entry pass.</p>
+        <div className="flex gap-2">
+          <Input placeholder="+91 98765 43210" value={phone} onChange={e => setPhone(e.target.value)} type="tel" className="text-sm" />
+          <Button onClick={handleLookup} disabled={loading || !phone.trim()} variant="outline">
+            {loading ? 'Looking up…' : 'Look Up'}
+          </Button>
+        </div>
+        {notFound && <p className="text-xs text-destructive">No registration found for this phone number.</p>}
+        {result && (
+          <div className="mt-3">
+            {result.status === 'Approved' || result.status === 'Checked In' ? (
+              <div className="space-y-3">
+                <div className="rounded-lg border border-green-200 bg-green-50 p-2 text-center">
+                  <p className="text-xs text-green-700 font-medium">✅ Registration approved! Here is your QR pass:</p>
+                </div>
+                <EventQrCard reg={{ ...result, eventTitle: event.eventTitle ?? result.eventTitle }} />
+              </div>
+            ) : (
+              <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-center">
+                <p className="text-sm font-medium text-amber-800">
+                  {result.status === 'Pending' ? '⏳ Your registration is pending approval. QR code will be available once approved.' :
+                   result.status === 'Rejected' ? '❌ Your registration was rejected.' : `Status: ${result.status}`}
+                </p>
+                <p className="text-xs text-muted-foreground mt-1 font-mono">Entry Pass: {result.entryPassId}</p>
+              </div>
+            )}
+          </div>
+        )}
+      </CardContent>
+    </Card>
   );
 }
 

@@ -437,6 +437,9 @@ function RegistrationManager({ isAdmin }: { isAdmin: boolean }) {
                 <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide">Phone</th>
                 <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide">People</th>
                 <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide">Companions</th>
+                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide">Type</th>
+                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide">Coupon</th>
+                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide">Amount</th>
                 <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide">Status</th>
                 <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide">Payment</th>
                 <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide">Actions</th>
@@ -464,6 +467,13 @@ function RegistrationManager({ isAdmin }: { isAdmin: boolean }) {
                       </div>
                     ) : '—'}
                   </td>
+                  <td className="px-4 py-3">
+                    <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${r.registrationType === 'Guest' ? 'bg-orange-100 text-orange-700' : 'bg-blue-100 text-blue-700'}`}>
+                      {r.registrationType || 'Member'}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3 text-xs font-mono text-muted-foreground">{r.couponApplied || '—'}</td>
+                  <td className="px-4 py-3 text-xs font-semibold">₹{r.amountPaid ?? 849}</td>
                   <td className="px-4 py-3"><StatusBadge status={r.status} /></td>
                   <td className="px-4 py-3">
                     {r.paymentScreenshotUrl ? (

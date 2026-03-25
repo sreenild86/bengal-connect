@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "generatedAt": "2026-07-19T07:45:42.443Z",
+  "generatedAt": "2026-07-19T08:39:46.311Z",
   "integrations": {
     "bengali-community": {
       "idMappings": {
@@ -115,7 +115,10 @@
             "foodPreference": "f3SKAuqrsdT",
             "numberOfPeople": "fu9VfqHXvot",
             "entryPassId": "f3223Ec77bc",
-            "companionNames": "fj6RzVYPnP4"
+            "companionNames": "fj6RzVYPnP4",
+            "registrationType": "fufoVcPxAx8",
+            "couponApplied": "fwmQTBbfwWz",
+            "amountPaid": "fiJA3VzvWZ3"
           },
           "MediaFolders": {
             "folderName": "f3qv8uTF2vB",

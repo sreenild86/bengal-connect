@@ -58,6 +58,9 @@ export default createEndpoint({
 
     const entryPassId = `EVT-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
 
+    const discountAmount = validCoupon ? (validCoupon.discountAmount ?? 250) : 0;
+    const amountPaid = 849 - discountAmount;
+
     await EventRegistrations.create({
       record: {
         fullName: member.fullName ?? context.user.firstName ?? '',
@@ -71,6 +74,9 @@ export default createEndpoint({
         numberOfPeople: input.numberOfPeople,
         companionNames: input.companionNames ?? '',
         paymentScreenshot: [{ url: input.paymentScreenshotUrl }],
+        registrationType: 'Member',
+        couponApplied: validCoupon ? input.couponCode!.trim().toUpperCase() : '',
+        amountPaid,
       },
     });
 

@@ -12,6 +12,7 @@ export default createEndpoint({
       entryPassId: z.string(), foodPreference: z.string(), numberOfPeople: z.number(),
       companionNames: z.string(),
       paymentScreenshotUrl: z.string(), registeredAt: z.string(),
+      registrationType: z.string(), couponApplied: z.string(), amountPaid: z.number(),
     })),
   }),
   execute: async ({ input, context }) => {
@@ -68,6 +69,9 @@ export default createEndpoint({
           companionNames: (r as any).companionNames ?? '',
           paymentScreenshotUrl: (r as any).paymentScreenshot?.[0]?.url ?? '',
           registeredAt: r.registeredAt ?? '',
+          registrationType: r.registrationType ?? 'Member',
+          couponApplied: r.couponApplied ?? '',
+          amountPaid: r.amountPaid ?? 849,
         };
       }),
     };
