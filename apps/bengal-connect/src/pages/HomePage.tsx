@@ -17,7 +17,10 @@ const categoryColor: Record<string, string> = {
   General: 'bg-gray-100 text-gray-700 border-gray-200'
 };
 export default function HomePage() {
-  const { user, isLoading: authLoading } = useAuth();
+  const {
+    user,
+    isLoading: authLoading
+  } = useAuth();
   const [events, setEvents] = useState<Event[]>([]);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [heroSlides, setHeroSlides] = useState<Slide[]>([]);
@@ -33,7 +36,6 @@ export default function HomePage() {
       if (!p.isProfileComplete) setProfileIncomplete(true);
     }).catch(() => {});
   }, [user, authLoading]);
-
   useEffect(() => {
     trackTelemetry({
       eventType: 'page_view',
@@ -55,8 +57,7 @@ export default function HomePage() {
   const currentSlide = heroSlides[slide];
   return <div>
       {/* Profile Incomplete Banner */}
-      {user && profileIncomplete && !profileBannerDismissed && (
-        <div className="bg-amber-50 border-b border-amber-200 px-4 py-3">
+      {user && profileIncomplete && !profileBannerDismissed && <div className="bg-amber-50 border-b border-amber-200 px-4 py-3">
           <div className="container mx-auto max-w-5xl flex items-center gap-3">
             <AlertCircle size={18} className="text-amber-600 shrink-0" />
             <p className="text-sm text-amber-800 flex-1">
@@ -72,8 +73,7 @@ export default function HomePage() {
               <X size={16} />
             </button>
           </div>
-        </div>
-      )}
+        </div>}
 
       {/* Hero Slideshow */}
       <section className="relative h-[90vh] min-h-[500px] overflow-hidden bg-muted">
@@ -89,13 +89,9 @@ export default function HomePage() {
 
         <div className="relative z-10 h-full flex flex-col items-center justify-center text-center px-4">
           <div className="container mx-auto px-4 absolute items-center justify-center h-48 w-48 top-0">
-            <img
-              src="https://uploads.zite.com/orgid-525266/zite-uploads/7leyc5rnts/Hbp11G28gjj9kyUgi1KrIX7fKpOi6Jt4_Bongo_Buddies_cultural_emblem.png"
-              alt="Bongo Buddies Bengaluru logo"
-              className="w-48 h-48 object-cover"
-            />
+            <img src="https://uploads.zite.com/orgid-525266/zite-uploads/7leyc5rnts/Hbp11G28gjj9kyUgi1KrIX7fKpOi6Jt4_Bongo_Buddies_cultural_emblem.png" alt="Bongo Buddies Bengaluru logo" className="w-48 h-48 object-cover" />
           </div>
-          <h1 className='md:text-6xl font-bold text-white mb-3 drop-shadow-lg text-5xl'>বঙ্গ বাডিজ ইন বেঙ্গালুরু</h1>
+          <h1 className='md:text-6xl font-bold text-white drop-shadow-lg text-5xl mt-12 mb-3'>বঙ্গ বাডিজ ইন বেঙ্গালুরু</h1>
           {currentSlide && <>
               <p className="text-lg md:text-xl text-white/85 mb-1 max-w-xl drop-shadow">{currentSlide.caption}</p>
               <span className="text-sm text-amber-300 font-semibold mb-8 tracking-widest uppercase">{currentSlide.label}</span>
