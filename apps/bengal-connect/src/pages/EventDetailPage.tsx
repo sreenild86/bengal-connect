@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useAuth } from 'zite-auth-sdk';
-import { getPublicEvents, getFormFields, registerForEvent, registerForEventEnhanced, getMyEventRegistrations, validateCoupon, registerGuestForEvent, lookupRegistrationByPhone } from 'zite-endpoints-sdk';
+import { getPublicEvents, getFormFields, registerForEvent, registerForEventEnhanced, getMyEventRegistrations, validateCoupon, registerGuestForEvent, lookupRegistrationByPhone, getMyAssignedCoupon } from 'zite-endpoints-sdk';
 import type { GetPublicEventsOutputType, GetFormFieldsOutputType, GetMyEventRegistrationsOutputType } from 'zite-endpoints-sdk';
 import { uploadFile } from 'zite-file-upload-sdk';
 import { Button } from '@/components/ui/button';
@@ -255,6 +255,21 @@ function EnhancedRegistrationForm({ eventId, event, onSuccess }: {
   const [couponApplied, setCouponApplied] = useState(false);
   const [couponDiscount, setCouponDiscount] = useState(0);
   const [couponLoading, setCouponLoading] = useState(false);
+  const [autoApplied, setAutoApplied] = useState(false);
+
+  // Auto-fetch assigned coupon for logged-in members
+  useEffect(() => {
+    if (!user) return;
+    getMyAssignedCoupon({}).then(res => {
+      if (res.found && res.couponCode) {
+        setCouponCode(res.couponCode);
+        setCouponApplied(true);
+        setCouponDiscount(res.discountAmount);
+        setAutoApplied(true);
+        toast.success(res.message);
+      }
+    }).catch(() => {});
+  }, [user]);
 
   const PER_HEAD_PRICE = 849;
   const totalBeforeDiscount = PER_HEAD_PRICE * numberOfPeople;
@@ -410,9 +425,10 @@ function EnhancedRegistrationForm({ eventId, event, onSuccess }: {
             <div className="flex items-center gap-2">
               <CheckCircle2 size={16} className="text-green-600" />
               <span className="text-sm font-mono font-semibold text-green-800">{couponCode}</span>
-              <span className="text-xs text-green-600">(-₹{couponDiscount})</span>
+              <span className="text-xs text-green-600">{couponDiscount >= 10000 ? '(FREE Entry 🎉)' : `(-₹${couponDiscount})`}</span>
+              {autoApplied && <span className="text-[10px] bg-green-100 text-green-700 px-1.5 py-0.5 rounded-full font-medium">Auto-applied</span>}
             </div>
-            <button onClick={handleRemoveCoupon} className="text-xs text-red-500 hover:text-red-700 font-medium">Remove</button>
+            {!autoApplied && <button onClick={handleRemoveCoupon} className="text-xs text-red-500 hover:text-red-700 font-medium">Remove</button>}
           </div>
         )}
       </div>
