@@ -8,11 +8,11 @@ function parseRoles(raw?: string): string[] {
 const memberItemSchema = z.object({
   id: z.string(),
   fullName: z.string(),
-  email: z.string(),
   profession: z.string(),
   profilePhotoUrl: z.string(),
   customRoles: z.array(z.string()),
   hasSubmitted: z.boolean(),
+  isSelf: z.boolean(), // server-computed — no email exposed to client
 });
 
 export default createEndpoint({
@@ -45,6 +45,8 @@ export default createEndpoint({
     }
     if (!hasAccess) return { members: [], hasAccess: false, pageId: '' };
 
+    const callerEmail = context?.user?.email ?? null;
+
     // Fetch all approved members
     const membersResult = await Members.findAll({ filters: { status: 'Approved' }, limit: 500 });
 
@@ -62,11 +64,11 @@ export default createEndpoint({
     const members = filtered.map(m => ({
       id: m.id,
       fullName: m.fullName ?? '',
-      email: m.email ?? '',
       profession: m.profession ?? '',
       profilePhotoUrl: (m.profilePhoto?.[0]?.url) ?? '',
       customRoles: (m.customRole ?? '').split(',').map((s: string) => s.trim()).filter(Boolean),
-      hasSubmitted: false, // lightweight list — submission status fetched separately
+      hasSubmitted: false,
+      isSelf: callerEmail !== null && m.email === callerEmail,
     }));
 
     return { members, hasAccess: true, pageId: pageResult.id };

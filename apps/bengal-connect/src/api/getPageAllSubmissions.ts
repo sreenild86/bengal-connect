@@ -15,8 +15,8 @@ const responseFieldSchema = z.object({
 const submissionSchema = z.object({
   id: z.string(),
   submittedAt: z.string(),
-  submittedByEmail: z.string(),
   submittedByUserId: z.string(),
+  isOwnSubmission: z.boolean(), // server-computed — no email exposed
   memberName: z.string(),
   memberPhotoUrl: z.string(),
   locked: z.boolean(),
@@ -91,12 +91,17 @@ export default createEndpoint({
           }))
           .filter(f => f.value);
         const member = memberMap.get(sub.submittedByEmail ?? '');
+        const callerUserId = context?.user?.id ?? null;
+        const callerEmail = context?.user?.email ?? null;
+        const isOwnSubmission =
+          (callerUserId !== null && sub.submittedByUserId === callerUserId) ||
+          (callerEmail !== null && sub.submittedByEmail === callerEmail);
         return {
           id: sub.id,
           submittedAt: sub.submittedAt ?? '',
-          submittedByEmail: sub.submittedByEmail ?? '',
           submittedByUserId: sub.submittedByUserId ?? '',
-          memberName: member?.name ?? sub.submittedByEmail ?? 'Member',
+          isOwnSubmission,
+          memberName: member?.name ?? 'Member',
           memberPhotoUrl: member?.photoUrl ?? '',
           locked: sub.locked ?? false,
           fields,

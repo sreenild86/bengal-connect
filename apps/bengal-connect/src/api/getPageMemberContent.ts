@@ -22,7 +22,6 @@ const submissionSchema = z.object({
 const memberProfileSchema = z.object({
   id: z.string(),
   fullName: z.string(),
-  email: z.string(),
   profession: z.string(),
   hometown: z.string(),
   neighborhood: z.string(),
@@ -70,7 +69,6 @@ export default createEndpoint({
     const member: z.infer<typeof memberProfileSchema> = {
       id: m.id,
       fullName: m.fullName ?? '',
-      email: m.email ?? '',
       profession: m.profession ?? '',
       hometown: m.hometown ?? '',
       neighborhood: m.neighborhoodInBengaluru ?? '',

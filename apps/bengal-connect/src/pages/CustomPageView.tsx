@@ -476,8 +476,8 @@ function FieldValueView({ fieldKey, fieldLabel, value }: { fieldKey: string; fie
 }
 
 // ── All Submissions Board ─────────────────────────────────────────────────────
-function AllSubmissionsBoard({ slug, fields, currentUserEmail, isAdmin = false }: {
-  slug: string; fields: Field[]; currentUserEmail?: string; isAdmin?: boolean;
+function AllSubmissionsBoard({ slug, fields, isAdmin = false }: {
+  slug: string; fields: Field[]; isAdmin?: boolean;
 }) {
   const [allSubs, setAllSubs] = useState<AllSubmission[]>([]);
   const [loading, setLoading] = useState(true);
@@ -572,7 +572,7 @@ function AllSubmissionsBoard({ slug, fields, currentUserEmail, isAdmin = false }
     );
   }
 
-  const uniqueMembers = new Set(allSubs.map(s => s.submittedByEmail)).size;
+  const uniqueMembers = new Set(allSubs.map(s => s.submittedByUserId).filter(Boolean)).size;
 
   return (
     <div className="p-4 md:p-6 space-y-4 max-w-2xl mx-auto w-full">
@@ -581,7 +581,7 @@ function AllSubmissionsBoard({ slug, fields, currentUserEmail, isAdmin = false }
       </p>
 
       {allSubs.map(sub => {
-        const isOwn = sub.submittedByEmail === currentUserEmail;
+        const isOwn = sub.isOwnSubmission;
         const isEditing = editingId === sub.id;
 
         return (
@@ -730,9 +730,9 @@ function MemberCard({ member, selected, onClick }: { member: PageMember; selecte
   );
 }
 
-function MemberContentPanel({ slug, member, pageId, fields, currentUserEmail, onSubmitted, onBack }: {
+function MemberContentPanel({ slug, member, pageId, fields, onSubmitted, onBack }: {
   slug: string; member: PageMember; pageId: string; fields: Field[];
-  currentUserEmail?: string; onSubmitted: () => void; onBack?: () => void;
+  onSubmitted: () => void; onBack?: () => void;
 }) {
   const [content, setContent] = useState<MemberContent | null>(null);
   const [loading, setLoading] = useState(true);
@@ -751,7 +751,7 @@ function MemberContentPanel({ slug, member, pageId, fields, currentUserEmail, on
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  const isSelf = member.email === currentUserEmail;
+  const isSelf = member.isSelf;
 
   const reload = async () => {
     const d = await getPageMemberContent({ slug, memberId: member.id });
@@ -1042,7 +1042,7 @@ function MemberDirectoryLayoutWrapper({ slug, page, fields, user, loginWithRedir
 
   const detailPanel = selectedMember ? (
     <MemberContentPanel slug={slug} member={selectedMember} pageId={pageId} fields={fields}
-      currentUserEmail={user?.email} onSubmitted={handleSubmitted} onBack={() => setMobileView('list')} />
+      onSubmitted={handleSubmitted} onBack={() => setMobileView('list')} />
   ) : (
     <div className="flex flex-col items-center justify-center h-full gap-4 text-center p-8">
       <div className="w-20 h-20 rounded-full bg-muted flex items-center justify-center">
@@ -1125,7 +1125,7 @@ function MemberDirectoryLayoutWrapper({ slug, page, fields, user, loginWithRedir
         </div>
       ) : activeTab === 'board' ? (
         <div className="flex-1 min-h-0 overflow-y-auto">
-          <AllSubmissionsBoard slug={slug} fields={fields} currentUserEmail={user?.email} isAdmin={user?.role === 'Admin'} />
+          <AllSubmissionsBoard slug={slug} fields={fields} isAdmin={user?.role === 'Admin'} />
         </div>
       ) : (
         <>

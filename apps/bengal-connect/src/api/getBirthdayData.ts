@@ -3,6 +3,7 @@ import { createEndpoint, Members, SiteSettings } from 'zite-integrations-backend
 
 export default createEndpoint({
   description: 'Get today\'s birthday celebrants and birthday animation settings',
+  authenticated: true,
   inputSchema: z.object({
     // Frontend passes its local date as "MM-DD" to avoid UTC timezone mismatch
     todayDate: z.string().optional(),

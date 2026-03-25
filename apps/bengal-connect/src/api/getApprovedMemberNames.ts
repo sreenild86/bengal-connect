@@ -3,6 +3,7 @@ import { createEndpoint, Members } from 'zite-integrations-backend-sdk';
 
 export default createEndpoint({
   description: 'Get list of approved member names for form dropdowns',
+  authenticated: true,
   inputSchema: z.object({}),
   outputSchema: z.object({
     members: z.array(z.object({

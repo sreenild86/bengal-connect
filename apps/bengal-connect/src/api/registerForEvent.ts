@@ -36,7 +36,7 @@ export default createEndpoint({
     if (!email) {
       const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
       for (const val of Object.values(fieldValues)) {
-        if (emailPattern.test(val)) {
+        if (typeof val === 'string' && emailPattern.test(val)) {
           email = val;
           break;
         }
@@ -70,7 +70,7 @@ export default createEndpoint({
     const standardKeys = new Set(['fullName', 'name', 'Full Name', 'email', 'phone', 'Phone']);
     const customData: Record<string, string> = {};
     for (const [k, v] of Object.entries(fieldValues)) {
-      if (!standardKeys.has(k) && v) customData[k] = v;
+      if (!standardKeys.has(k) && v) customData[k] = String(v);
     }
 
     await EventRegistrations.create({
