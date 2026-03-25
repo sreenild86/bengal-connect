@@ -25,7 +25,7 @@ import { toast } from 'sonner';
 import {
   CheckCircle2, Lock, LogIn, Music, Video, Upload, X, FileAudio, FileVideo,
   Users, Search, ChevronRight, Briefcase, ArrowLeft, UserCircle2, Plus,
-  Pencil, Trash2, LayoutGrid, Download,
+  Pencil, Trash2, LayoutGrid, Download, Link2, ExternalLink, ImageIcon,
 } from 'lucide-react';
 
 type PageData = GetCustomPageOutputType;
@@ -200,6 +200,66 @@ function MediaUploadField({ value, onChange, placeholder }: { value: string; onC
   );
 }
 
+// ── Screenshots Upload Field ──────────────────────────────────────────────────
+function ScreenshotsUploadField({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder?: string | null }) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
+
+  let urls: string[] = [];
+  if (value) { try { urls = JSON.parse(value); } catch {} }
+
+  const handleFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []);
+    if (!files.length) return;
+    if (urls.length + files.length > 10) { toast.error('Max 10 screenshots allowed'); return; }
+    const oversized = files.find(f => f.size / 1024 / 1024 > 10);
+    if (oversized) { toast.error(`${oversized.name} exceeds 10 MB`); return; }
+    setUploading(true);
+    try {
+      const uploaded = await Promise.all(files.map(f => uploadFile({ data: f, filename: f.name }).then(r => r.fileUrl)));
+      onChange(JSON.stringify([...urls, ...uploaded]));
+      toast.success(`${uploaded.length} screenshot${uploaded.length > 1 ? 's' : ''} uploaded!`);
+    } catch { toast.error('Upload failed. Please try again.'); }
+    finally { setUploading(false); if (inputRef.current) inputRef.current.value = ''; }
+  };
+
+  const remove = (idx: number) => {
+    const next = urls.filter((_, i) => i !== idx);
+    onChange(next.length ? JSON.stringify(next) : '');
+  };
+
+  return (
+    <div className="space-y-2">
+      <input ref={inputRef} type="file" className="hidden" accept="image/*" multiple onChange={handleFiles} />
+      {urls.length > 0 && (
+        <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+          {urls.map((url, i) => (
+            <div key={i} className="relative group rounded-lg overflow-hidden border border-border aspect-square bg-muted">
+              <img src={url} alt={`Screenshot ${i + 1}`} className="w-full h-full object-cover" />
+              <button type="button" onClick={() => remove(i)}
+                className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                <X size={16} className="text-white" />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+      {urls.length < 10 && (
+        <button type="button" onClick={() => inputRef.current?.click()} disabled={uploading}
+          className="w-full border-2 border-dashed border-border hover:border-primary/50 rounded-xl p-5 flex flex-col items-center gap-2 text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50">
+          {uploading ? (
+            <><div className="w-7 h-7 rounded-full border-2 border-primary border-t-transparent animate-spin" /><span className="text-sm">Uploading…</span></>
+          ) : (
+            <><ImageIcon size={26} className="text-primary/50" />
+            <span className="text-sm font-medium">{placeholder ?? (urls.length > 0 ? 'Add more screenshots' : 'Click to upload screenshots')}</span>
+            <span className="text-xs">PNG, JPG, GIF, WebP · Max 10 MB each · Up to 10 images</span></>
+          )}
+        </button>
+      )}
+    </div>
+  );
+}
+
 // ── Field Renderer ────────────────────────────────────────────────────────────
 function FieldRenderer({ field, value, onChange }: { field: Field; value: string; onChange: (v: string) => void }) {
   switch (field.fieldType) {
@@ -222,6 +282,13 @@ function FieldRenderer({ field, value, onChange }: { field: Field; value: string
     );
     case 'upload_audio_video':
     case 'Upload Audio/Video': return <MediaUploadField value={value} onChange={onChange} placeholder={field.placeholder} />;
+    case 'upload_screenshots': return <ScreenshotsUploadField value={value} onChange={onChange} placeholder={field.placeholder} />;
+    case 'link': return (
+      <div className="relative">
+        <Link2 size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+        <Input type="url" className="w-full pl-9" placeholder={field.placeholder ?? 'https://…'} value={value} onChange={e => onChange(e.target.value)} />
+      </div>
+    );
     default: return <Input className="w-full" placeholder={field.placeholder} value={value} onChange={e => onChange(e.target.value)} />;
   }
 }
@@ -312,19 +379,44 @@ function DownloadButton({ url, label }: { url: string; label: string }) {
 }
 
 function FieldValueView({ fieldKey, fieldLabel, value }: { fieldKey: string; fieldLabel: string; value: string }) {
-  const ft = getFileType(value);
+  // Detect screenshots: JSON array of image URL strings
+  let screenshots: string[] | null = null;
+  if (value.startsWith('[')) {
+    try {
+      const parsed = JSON.parse(value);
+      if (Array.isArray(parsed) && parsed.length > 0 && parsed.every((u: unknown) => typeof u === 'string')) {
+        screenshots = parsed as string[];
+      }
+    } catch {}
+  }
+
+  const ft = screenshots ? 'screenshots' : getFileType(value);
+
   return (
     <div>
       <div className="flex items-center justify-between gap-2 mb-1.5">
         <p className="text-xs font-semibold text-muted-foreground">{fieldLabel}</p>
         {(ft === 'audio' || ft === 'video') && <DownloadButton url={value} label={fieldLabel} />}
       </div>
-      {ft === 'audio' ? (
+      {screenshots ? (
+        <div className="grid grid-cols-3 sm:grid-cols-4 gap-1.5">
+          {screenshots.map((url, i) => (
+            <a key={i} href={url} target="_blank" rel="noreferrer"
+              className="aspect-square rounded-lg overflow-hidden border border-border bg-muted block hover:opacity-90 transition-opacity">
+              <img src={url} alt={`Screenshot ${i + 1}`} className="w-full h-full object-cover" />
+            </a>
+          ))}
+        </div>
+      ) : ft === 'audio' ? (
         <audio controls src={value} className="w-full" style={{ height: 36 }} />
       ) : ft === 'video' ? (
         <video controls src={value} className="w-full rounded-lg max-h-48" />
       ) : value.startsWith('http') ? (
-        <a href={value} target="_blank" rel="noreferrer" className="text-xs text-primary underline break-all">{value.split('/').pop()?.split('?')[0]}</a>
+        <a href={value} target="_blank" rel="noreferrer"
+          className="inline-flex items-center gap-1.5 text-sm text-primary underline underline-offset-2 hover:opacity-80 break-all max-w-full">
+          <ExternalLink size={12} className="shrink-0" />
+          <span className="truncate">{value}</span>
+        </a>
       ) : (
         <p className="text-sm leading-relaxed whitespace-pre-line">{value}</p>
       )}
@@ -561,8 +653,11 @@ function MemberContentPanel({ slug, member, pageId, fields, currentUserEmail, on
   }, [member.id, slug]);
 
   const handleSubmit = async () => {
-    const missing = fields.filter(f => f.required && f.fieldType !== 'checkbox' && !['Upload Audio/Video', 'upload_audio_video'].includes(f.fieldType) && !responses[f.fieldKey]?.trim());
-    if (missing.length > 0) { toast.error(`Fill in: ${missing.map(f => f.fieldLabel).join(', ')}`); return; }
+    const UPLOAD_TYPES = ['Upload Audio/Video', 'upload_audio_video', 'upload_screenshots'];
+    const missing = fields.filter(f => f.required && f.fieldType !== 'checkbox' && !UPLOAD_TYPES.includes(f.fieldType) && !responses[f.fieldKey]?.trim());
+    const missingUploads = fields.filter(f => f.required && UPLOAD_TYPES.includes(f.fieldType) && !responses[f.fieldKey]);
+    const allMissing = [...missing, ...missingUploads];
+    if (allMissing.length > 0) { toast.error(`Fill in: ${allMissing.map(f => f.fieldLabel).join(', ')}`); return; }
     setSubmitting(true);
     try {
       await submitCustomPageForm({ pageId, pageName: member.fullName, responses });
@@ -977,8 +1072,9 @@ export default function CustomPageView() {
 
   const handleSubmit = async () => {
     if (!user) { loginWithRedirect({ redirectUrl: window.location.href }); return; }
-    const missing = fields.filter(f => f.required && f.fieldType !== 'checkbox' && !['Upload Audio/Video', 'upload_audio_video'].includes(f.fieldType ?? '') && !responses[f.fieldKey]?.trim());
-    const missingMedia = fields.filter(f => f.required && ['Upload Audio/Video', 'upload_audio_video'].includes(f.fieldType ?? '') && !responses[f.fieldKey]);
+    const UPLOAD_TYPES_MAIN = ['Upload Audio/Video', 'upload_audio_video', 'upload_screenshots'];
+    const missing = fields.filter(f => f.required && f.fieldType !== 'checkbox' && !UPLOAD_TYPES_MAIN.includes(f.fieldType ?? '') && !responses[f.fieldKey]?.trim());
+    const missingMedia = fields.filter(f => f.required && UPLOAD_TYPES_MAIN.includes(f.fieldType ?? '') && !responses[f.fieldKey]);
     const allMissing = [...missing, ...missingMedia];
     if (allMissing.length > 0) { toast.error(`Please fill in: ${allMissing.map(f => f.fieldLabel).join(', ')}`); return; }
     setSubmitting(true);

@@ -100,7 +100,9 @@ const FIELD_TYPES = [
   { value: 'date', label: 'Date' },
   { value: 'email', label: 'Email' },
   { value: 'phone', label: 'Phone' },
+  { value: 'link', label: '🔗 Link / URL' },
   { value: 'upload_audio_video', label: '🎵 Upload Audio / Video' },
+  { value: 'upload_screenshots', label: '📷 Upload Screenshots' },
 ];
 
 // ─── Field Form Dialog ────────────────────────────────────────────────────────
@@ -156,6 +158,11 @@ function FieldFormDialog({ pageId, initial, nextOrder, onSave, onClose }: {
           {type === 'upload_audio_video' && (
             <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-700">
               🎵 Members can upload audio (MP3, WAV, OGG) or video (MP4, WebM, MOV) files up to 25 MB directly on this page. All uploads from role-matched members will be visible in a shared gallery below the form.
+            </div>
+          )}
+          {type === 'upload_screenshots' && (
+            <div className="p-3 rounded-lg bg-sky-50 border border-sky-200 text-xs text-sky-700">
+              📷 Members can upload image screenshots (PNG, JPG, GIF, WebP) up to 10 MB each, with up to 10 images per submission. Thumbnails are shown in a grid inside the submission.
             </div>
           )}
           {type !== 'checkbox' && type !== 'dropdown' && type !== 'upload_audio_video' && (
