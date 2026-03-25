@@ -24,6 +24,9 @@ export default createEndpoint({
     const { email } = context.user;
     const existing = await Members.findOne({ filters: { email } });
 
+    // Fields set at registration time that can never be overwritten via profile save
+    const IMMUTABLE_CUSTOM_KEYS = ['joinedAs', 'inBbbWhatsApp'];
+
     // Merge new custom fields with any existing ones so we don't lose data
     let mergedCustomResponses: string | undefined;
     if (input.customFields && Object.keys(input.customFields).length > 0) {
@@ -31,7 +34,11 @@ export default createEndpoint({
       if (existing?.customResponses) {
         try { existing_custom = JSON.parse(existing.customResponses); } catch {}
       }
-      mergedCustomResponses = JSON.stringify({ ...existing_custom, ...input.customFields });
+      // Strip immutable keys from incoming customFields to prevent accidental overwrite
+      const filteredInput = Object.fromEntries(
+        Object.entries(input.customFields).filter(([k]) => !IMMUTABLE_CUSTOM_KEYS.includes(k))
+      );
+      mergedCustomResponses = JSON.stringify({ ...existing_custom, ...filteredInput });
     } else if (existing?.customResponses) {
       mergedCustomResponses = existing.customResponses;
     }

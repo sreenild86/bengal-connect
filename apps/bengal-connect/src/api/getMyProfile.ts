@@ -23,6 +23,8 @@ export default createEndpoint({
     isProfileComplete: z.boolean(),
     hasRegistered: z.boolean(),
     customFields: z.record(z.string()).optional(),
+    inBbbWhatsApp: z.string().optional(),
+    joinedAs: z.string().optional(),
   }),
   execute: async ({ context }) => {
     const { email, role } = context.user;
@@ -74,6 +76,8 @@ export default createEndpoint({
       isProfileComplete,
       hasRegistered: true,
       customFields,
+      inBbbWhatsApp: customFields['inBbbWhatsApp'],
+      joinedAs: customFields['joinedAs'],
     };
   },
 });

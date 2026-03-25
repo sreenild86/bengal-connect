@@ -14,6 +14,9 @@ export default createEndpoint({
     aboutMe: z.string().max(3000).optional(),
     interests: z.array(z.string().max(100)).max(30).optional(),
     customFields: z.record(z.string().max(5000)).optional(),
+    // Community membership fields
+    inBbbWhatsApp: z.enum(['Yes', 'No']).optional(),
+    joinedAs: z.string().max(100).optional(),
   }),
   outputSchema: z.object({ success: z.boolean(), id: z.string() }),
   execute: async ({ input }) => {
@@ -30,6 +33,18 @@ export default createEndpoint({
     if (!input.hometown?.trim()) {
       throw new ZiteError({ code: 'BAD_REQUEST', message: 'Hometown (in Bengal) is required to complete registration.' });
     }
+
+    // ── Determine final "Joined As" value ─────────────────────────────────
+    // If user is already in BBB WhatsApp → they are Member 1.0
+    // Otherwise → use whatever was selected (should be Member 2.0 for new registrations)
+    const finalJoinedAs = input.inBbbWhatsApp === 'Yes'
+      ? 'Bongo Buddies Member 1.0'
+      : (input.joinedAs ?? '');
+
+    // ── Build full custom fields (merge user custom fields + community fields) ──
+    const allCustomFields: Record<string, string> = { ...(input.customFields ?? {}) };
+    if (input.inBbbWhatsApp) allCustomFields['inBbbWhatsApp'] = input.inBbbWhatsApp;
+    if (finalJoinedAs) allCustomFields['joinedAs'] = finalJoinedAs;
 
     // ── Check if email is associated with a rejected application ──────────
     const existingByEmail = await Members.findOne({ filters: { email: input.email } });
@@ -60,8 +75,8 @@ export default createEndpoint({
       throw new ZiteError({ code: 'CONFLICT', message: 'A registration with this phone number already exists.' });
     }
 
-    const customResponses = input.customFields && Object.keys(input.customFields).length > 0
-      ? JSON.stringify(input.customFields)
+    const customResponses = Object.keys(allCustomFields).length > 0
+      ? JSON.stringify(allCustomFields)
       : undefined;
 
     // If there's a stale "Verifying" record for this email, update it; otherwise create fresh

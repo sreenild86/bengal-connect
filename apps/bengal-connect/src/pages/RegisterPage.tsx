@@ -361,6 +361,16 @@ export default function RegisterPage() {
     if (isUnderage) { toast.error('You must be at least 18 years old to register'); return; }
     if (!guidelinesAccepted) { toast.error('Please accept the BBB Community Guidelines to continue'); return; }
 
+    // ── Community membership validation ──────────────────────────────────
+    if (!strValues['inBbbWhatsApp']) {
+      toast.error('Please indicate whether you are already in the BBB WhatsApp community');
+      return;
+    }
+    if (strValues['inBbbWhatsApp'] === 'No' && strValues['joinedAs'] !== 'Bongo Buddies Member 2.0') {
+      toast.error('Please select "Bongo Buddies Member 2.0" to complete your registration');
+      return;
+    }
+
     for (const field of allFields) {
       if (!field.required) continue;
       if (!isFieldVisible(field, strValues, arrValues)) continue;
@@ -395,6 +405,8 @@ export default function RegisterPage() {
         aboutMe: (strValues['aboutMe'] ?? '').trim() || undefined,
         interests: (arrValues['interests'] ?? []).length > 0 ? arrValues['interests'] : undefined,
         customFields: Object.keys(customFields).length > 0 ? customFields : undefined,
+        inBbbWhatsApp: (strValues['inBbbWhatsApp'] as 'Yes' | 'No') || undefined,
+        joinedAs: strValues['joinedAs'] || undefined,
       });
       if (user) {
         const result = await verifyAndApproveMember({});
@@ -558,6 +570,91 @@ export default function RegisterPage() {
             {...sectionProps}
           />
         )}
+
+        {/* ── Community Membership ── */}
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base flex items-center gap-2">
+              <span className="text-lg">💬</span> Community Membership
+            </CardTitle>
+            <CardDescription>Help us understand your connection to the BBB community.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-5">
+            {/* Field 1: Are you already in BBB WhatsApp? */}
+            <div className="space-y-2">
+              <Label className="text-sm font-medium">
+                Are you already in the BBB WhatsApp community?
+                <span className="text-destructive ml-1">*</span>
+              </Label>
+              <div className="flex gap-3 flex-wrap">
+                {['Yes', 'No'].map(opt => (
+                  <button
+                    key={opt}
+                    type="button"
+                    onClick={() => {
+                      setStr('inBbbWhatsApp', opt);
+                      if (opt === 'Yes') setStr('joinedAs', 'Bongo Buddies Member 1.0');
+                      if (opt === 'No') setStr('joinedAs', '');
+                    }}
+                    className={`px-5 py-2 rounded-full text-sm font-medium border transition-colors
+                      ${strValues['inBbbWhatsApp'] === opt
+                        ? 'bg-primary text-primary-foreground border-primary'
+                        : 'border-border text-muted-foreground hover:border-primary hover:text-primary'}`}
+                  >
+                    {opt}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Field 2 (conditional): Joined As — visible only when "No" */}
+            {strValues['inBbbWhatsApp'] === 'No' && (
+              <div className="pl-4 border-l-2 border-primary/30 bg-muted/20 rounded-r-lg py-3 pr-3 -ml-1 space-y-2.5">
+                <Label className="text-sm font-medium">
+                  Joined As
+                  <span className="text-destructive ml-1">*</span>
+                </Label>
+                <p className="text-xs text-muted-foreground">
+                  Select your membership generation. Only the current tier is open for new registrations.
+                </p>
+                <div className="flex flex-col gap-2">
+                  {[
+                    { value: 'Bongo Buddies Member 1.0', disabled: true, note: 'Legacy — closed' },
+                    { value: 'Bongo Buddies Member 2.0', disabled: false, note: 'Current — select this' },
+                  ].map(({ value, disabled, note }) => (
+                    <button
+                      key={value}
+                      type="button"
+                      disabled={disabled}
+                      onClick={() => !disabled && setStr('joinedAs', value)}
+                      className={`px-4 py-2.5 rounded-lg text-sm border text-left flex items-center justify-between transition-colors
+                        ${strValues['joinedAs'] === value
+                          ? 'bg-primary text-primary-foreground border-primary'
+                          : disabled
+                            ? 'border-border/40 text-muted-foreground/40 cursor-not-allowed bg-muted/20'
+                            : 'border-border text-foreground hover:border-primary cursor-pointer'}`}
+                    >
+                      <span>{value}</span>
+                      <span className={`text-xs ml-2 ${strValues['joinedAs'] === value ? 'text-primary-foreground/70' : disabled ? 'text-muted-foreground/40' : 'text-muted-foreground'}`}>
+                        {note}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Auto-set confirmation when "Yes" */}
+            {strValues['inBbbWhatsApp'] === 'Yes' && (
+              <div className="pl-4 border-l-2 border-green-400/60 bg-green-50/50 rounded-r-lg py-3 pr-3 -ml-1">
+                <p className="text-sm text-green-800">
+                  ✓ Your membership will be recorded as{' '}
+                  <strong>Bongo Buddies Member 1.0</strong> since you're already part of our WhatsApp community.
+                </p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
 
         {/* BBB Community Guidelines Agreement */}
         <Card className="border-primary/30 overflow-hidden">

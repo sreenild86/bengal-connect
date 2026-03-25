@@ -536,6 +536,48 @@ export default function ProfilePage() {
           />
         )}
 
+        {/* ── Community Membership (read-only, set at registration) ── */}
+        {(profile?.inBbbWhatsApp || profile?.joinedAs) && (
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base flex items-center gap-2">
+                <span className="text-lg">💬</span> Community Membership
+              </CardTitle>
+              <CardDescription>These details were set during your registration and cannot be changed.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {profile.inBbbWhatsApp && (
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                    Already in BBB WhatsApp Community?
+                  </Label>
+                  <div>
+                    <span className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium border
+                      ${profile.inBbbWhatsApp === 'Yes'
+                        ? 'bg-green-50 border-green-200 text-green-700'
+                        : 'bg-muted border-border text-muted-foreground'}`}>
+                      {profile.inBbbWhatsApp === 'Yes' ? '✓ Yes' : '✗ No'}
+                    </span>
+                  </div>
+                </div>
+              )}
+              {profile.joinedAs && (
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                    Joined As
+                    <span className="ml-2 text-xs font-normal normal-case">(set during registration)</span>
+                  </Label>
+                  <div>
+                    <span className="inline-flex items-center px-3 py-1.5 rounded-full text-sm font-semibold bg-primary/10 text-primary border border-primary/20">
+                      {profile.joinedAs}
+                    </span>
+                  </div>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        )}
+
         <Button type="submit" className="w-full" size="lg" disabled={saving}>
           {saving ? 'Saving…' : 'Save Profile'}
         </Button>
