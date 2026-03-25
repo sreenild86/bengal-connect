@@ -164,7 +164,7 @@ export default function Navbar() {
       <header className="sticky top-0 z-50 bg-background/90 backdrop-blur border-b border-border shadow-sm">
         <div className="container mx-auto px-4 flex items-center justify-between h-12">
           <Link to="/" className="flex items-center gap-1.5">
-            <img src="https://uploads.zite.com/orgid-525266/zite-uploads/7leyc5rnts/Y7hfNowDP7Qe6JoZREpIVliNFAkjf3QR_169436.png" alt="Bongo Buddies Bengaluru logo" className="h-8 w-8 rounded-full object-cover" />
+            <img src="https://uploads.zite.com/orgid-525266/zite-uploads/7leyc5rnts/Hbp11G28gjj9kyUgi1KrIX7fKpOi6Jt4_Bongo_Buddies_cultural_emblem.png" alt="Bongo Buddies Bengaluru logo" className="h-8 w-8 rounded-full object-cover" />
             <span className='font-bold text-sm text-primary'>বঙ্গ বাডিজ ইন বেঙ্গালুরু</span>
           </Link>
 
