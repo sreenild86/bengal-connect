@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import NdaManagementPanel from '@/components/admin/NdaManagementPanel';
 import ErrorConsolePanel from '@/components/admin/ErrorConsolePanel';
+import CommunityRulesPanel from '@/components/admin/CommunityRulesPanel';
 import { format } from 'date-fns';
 import { useDebouncedCallback } from 'use-debounce';
 
@@ -433,6 +434,7 @@ const TAB_OPTIONS = [
   { value: 'nda', label: '📝 NDA Management' },
   { value: 'admin-activity', label: '🛡️ Admin Activities' },
   { value: 'volunteer-activity', label: '🤝 Volunteer Activities' },
+  { value: 'community-rules', label: '📋 Community Rules' },
   { value: 'error-console', label: '🐛 Error Console' },
 ];
 
@@ -552,6 +554,11 @@ export default function SuperAdminPage() {
             <p className="text-sm text-muted-foreground">Track actions by Volunteers — form submission reviews, notes, phone views, and more.</p>
           </div>
           <ActivitiesTab roleFilter="volunteer" title="Volunteer Activities" description="Fetch volunteer activity logs." emptyText="No volunteer activities recorded yet." />
+        </TabsContent>
+
+        {/* Community Rules */}
+        <TabsContent value="community-rules">
+          <CommunityRulesPanel />
         </TabsContent>
 
         {/* Error Console */}

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from 'zite-auth-sdk';
 import {
   getMyProfile, saveMyProfile, getFormFields, getApprovedMemberNames, trackTelemetry,
+  getCommunityRules,
 } from 'zite-endpoints-sdk';
 import type { GetMyProfileOutputType, GetFormFieldsOutputType, GetApprovedMemberNamesOutputType } from 'zite-endpoints-sdk';
 import { Button } from '@/components/ui/button';
@@ -34,7 +35,8 @@ const ALL_KNOWN_KEYS = [...PERSONAL_KEYS, ...ABOUT_KEYS, ...LOCATION_KEYS];
 // Fields locked after registration
 const LOCKED_KEYS = ['fullName', 'email', 'phone', 'dateOfBirth', 'hometown'];
 
-const COMMUNITY_RULES = [
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+const _DEAD_COMMUNITY_RULES = [
   "Go through the guidelines that are mentioned in the main groups and any other sub-groups before joining.",
   "Admin decisions are final and made for the well-being of the group.",
   "Please raise any complaints/suggestions/feedabck in respective complaint submission link and inform Admin instead of making any conflicts with anyone in the community",
@@ -310,6 +312,7 @@ export default function ProfilePage() {
 
   const [strValues, setStrValues] = useState<Record<string, string>>({});
   const [arrValues, setArrValues] = useState<Record<string, string[]>>({});
+  const [communityRules, setCommunityRules] = useState<string[]>([]);
 
   const setStr = useCallback((key: string, v: string) => setStrValues(p => ({ ...p, [key]: v })), []);
   const setArr = useCallback((key: string, v: string[]) => setArrValues(p => ({ ...p, [key]: v })), []);
@@ -320,6 +323,7 @@ export default function ProfilePage() {
 
   useEffect(() => {
     trackTelemetry({ eventType: 'page_view', page: '/profile', userAgent: navigator.userAgent, referrer: document.referrer }).catch(() => {});
+    getCommunityRules({}).then(res => setCommunityRules(res.rules)).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -483,7 +487,7 @@ export default function ProfilePage() {
                 </div>
               </div>
               <div className="px-5 py-4 space-y-3">
-                {COMMUNITY_RULES.map((rule, i) => (
+                {communityRules.map((rule, i) => (
                   <div key={i} className="flex items-start gap-3">
                     <span className="w-5 h-5 rounded-full bg-primary/10 text-primary text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
                       {i + 1}

@@ -21,6 +21,7 @@ import MemberDirectoryPage from '@/pages/MemberDirectoryPage';
 import FormPage from '@/pages/FormPage';
 import MySubmissionsPage from '@/pages/MySubmissionsPage';
 import CustomPageView from '@/pages/CustomPageView';
+import CommunityRulesPage from '@/pages/CommunityRulesPage';
 import PageBackground from '@/components/PageBackground';
 import BirthdayOverlay from '@/components/BirthdayOverlay';
 import NdaBanner from '@/components/NdaBanner';
@@ -313,6 +314,7 @@ function AppContent() {
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/forms/:formId" element={<FormPage />} />
             <Route path="/my-submissions" element={<MySubmissionsPage />} />
+            <Route path="/community-rules" element={<CommunityRulesPage />} />
             <Route path="/pages/:slug" element={<CustomPageView />} />
           </Routes>
         </main>

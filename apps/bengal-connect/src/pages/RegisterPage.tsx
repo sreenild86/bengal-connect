@@ -4,6 +4,7 @@ import { useAuth } from 'zite-auth-sdk';
 import {
   registerMember, getFormFields, getMyProfile,
   verifyAndApproveMember, getApprovedMemberNames, trackTelemetry,
+  getCommunityRules,
 } from 'zite-endpoints-sdk';
 import type { GetFormFieldsOutputType, GetApprovedMemberNamesOutputType } from 'zite-endpoints-sdk';
 import { Button } from '@/components/ui/button';
@@ -13,6 +14,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { CheckCircle2, Mail, AlertCircle, ShieldAlert } from 'lucide-react';
+import { CommunityRulesAgreement } from '@/components/CommunityRulesCard';
 import { toast } from 'sonner';
 
 type FormField = GetFormFieldsOutputType['fields'][0];
@@ -35,17 +37,15 @@ function calculateAge(dob: string): number | null {
   return age;
 }
 
-// ── Shared section definitions (mirrors ProfilePage exactly) ──────────────────
+// Shared section definitions (mirrors ProfilePage exactly)
 export const PERSONAL_KEYS = ['fullName', 'email', 'phone', 'dateOfBirth'];
 export const ABOUT_KEYS    = ['aboutMe', 'profession', 'interests'];
-// Wider set for the About You section — includes conditional custom fields alongside core about fields
 export const ABOUT_SECTION_KEYS = ['aboutMe', 'profession', 'typeYourProfession', 'interests'];
 export const LOCATION_KEYS = ['hometown', 'neighborhoodInBengaluru'];
-// Wider set for the Location section — includes conditional custom fields that live alongside core location fields
 export const LOCATION_SECTION_KEYS = ['areYouBengali', 'hometown', 'currentlyStayingInBengaluru', 'neighborhoodInBengaluru'];
 export const ALL_KNOWN_KEYS = [...PERSONAL_KEYS, ...ABOUT_KEYS, ...LOCATION_KEYS];
 
-/* ─── Condition evaluation ─── */
+/* Condition evaluation */
 interface FieldCondition {
   fieldKey: string;
   operator: 'equals' | 'not_equals' | 'contains' | 'is_filled' | 'is_empty';
@@ -80,7 +80,7 @@ function isFieldVisible(field: FormField, strValues: Record<string, string>, arr
   return evaluateCondition(parseCondition((field as any).condition), strValues, arrValues);
 }
 
-/* ─── Field renderers ─── */
+/* Field renderers */
 
 function RadioField({ field, value, onChange }: { field: FormField; value: string; onChange: (v: string) => void }) {
   const opts = (field.options ?? '').split(',').map(o => o.trim()).filter(Boolean);
@@ -148,7 +148,7 @@ function MemberPickerField({ value, onChange, members }: { value: string[]; onCh
   );
 }
 
-/* ─── Unified field renderer ─── */
+/* Unified field renderer */
 function FieldRenderer({
   field, strValue, arrValue, onStr, onArr, members, isEmailLocked, phoneError, onPhoneChange,
 }: {
@@ -204,10 +204,10 @@ function FieldRenderer({
         {phoneError
           ? <p className="text-xs text-destructive mt-1">{phoneError}</p>
           : strValue && validateIndianPhone(strValue)
-            ? <p className="text-xs text-green-600 mt-1">✓ Valid Indian number</p>
+            ? <p className="text-xs text-green-600 mt-1">{'\u2713'} Valid Indian number</p>
             : null}
         <div className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 flex items-start gap-2">
-          <span className="text-amber-500 shrink-0 mt-0.5">⚠️</span>
+          <span className="text-amber-500 shrink-0 mt-0.5">{'\u26A0\uFE0F'}</span>
           <p className="text-xs text-amber-800 leading-relaxed">
             Please <strong>MAKE SURE</strong> that you are going to use this phone number only to join our{' '}
             <strong>WHATSAPP COMMUNITY</strong>, else your request will be <strong>rejected</strong> if you send a
@@ -236,7 +236,7 @@ function FieldRenderer({
   );
 }
 
-/* ─── Section card ─── */
+/* Section card */
 function SectionCard({ title, description, fields, strValues, arrValues, onStr, onArr, members, isEmailLocked, phoneError, onPhoneChange }: {
   title: string; description?: string;
   fields: FormField[]; strValues: Record<string, string>; arrValues: Record<string, string[]>;
@@ -288,7 +288,7 @@ function RegisterSkeleton() {
   );
 }
 
-/* ─── Main page ─── */
+/* Main page */
 export default function RegisterPage() {
   const { user, isLoading, loginWithRedirect } = useAuth();
   const navigate = useNavigate();
@@ -301,6 +301,7 @@ export default function RegisterPage() {
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [guidelinesAccepted, setGuidelinesAccepted] = useState(false);
+  const [communityRules, setCommunityRules] = useState<string[]>([]);
 
   const [strValues, setStrValues] = useState<Record<string, string>>({});
   const [arrValues, setArrValues] = useState<Record<string, string[]>>({});
@@ -316,6 +317,7 @@ export default function RegisterPage() {
 
   useEffect(() => {
     trackTelemetry({ eventType: 'page_view', page: '/register', userAgent: navigator.userAgent, referrer: document.referrer }).catch(() => {});
+    getCommunityRules({}).then(res => setCommunityRules(res.rules)).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -350,11 +352,9 @@ export default function RegisterPage() {
     }).catch(() => {});
   }, [user, navigate, setStr, setArr]);
 
-  // ── Age validation ──────────────────────────────────────────────────────────
   const userAge = calculateAge(strValues['dateOfBirth'] ?? '');
   const isUnderage = userAge !== null && userAge < 18;
 
-  // Partition fields into the 4 shared sections (by sortOrder within each group)
   const sorted = [...allFields].sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99));
   const personalFields = sorted.filter(f => f.fieldKey && PERSONAL_KEYS.includes(f.fieldKey));
   const aboutFields    = sorted.filter(f => f.fieldKey && ABOUT_SECTION_KEYS.includes(f.fieldKey));
@@ -369,7 +369,6 @@ export default function RegisterPage() {
     if (isUnderage) { toast.error('You must be at least 18 years old to register'); return; }
     if (!guidelinesAccepted) { toast.error('Please accept the BBB Community Guidelines to continue'); return; }
 
-    // ── Community membership validation ──────────────────────────────────
     if (!strValues['inBbbWhatsApp']) {
       toast.error('Please indicate whether you are already in the BBB WhatsApp community');
       return;
@@ -436,7 +435,7 @@ export default function RegisterPage() {
   if (visibility === 'Draft') return (
     <div className="container mx-auto px-4 py-20 max-w-lg text-center">
       <div className="flex flex-col items-center gap-4">
-        <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center text-3xl">📝</div>
+        <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center text-3xl">{'\uD83D\uDCDD'}</div>
         <h1 className="text-2xl font-bold">Form Not Available</h1>
         <p className="text-muted-foreground">This registration form is not currently available. Please check back later.</p>
         <Button variant="outline" onClick={() => navigate('/')}>Back to Home</Button>
@@ -447,7 +446,7 @@ export default function RegisterPage() {
   if (visibility === 'Members Only' && !isLoading && !user) return (
     <div className="container mx-auto px-4 py-20 max-w-lg text-center">
       <div className="flex flex-col items-center gap-4">
-        <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center text-3xl">🔐</div>
+        <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center text-3xl">{'\uD83D\uDD10'}</div>
         <h1 className="text-2xl font-bold">Members Only</h1>
         <p className="text-muted-foreground">You need to be signed in to access this form.</p>
         <Button onClick={() => loginWithRedirect({ redirectUrl: window.location.href })}>Sign In to Continue</Button>
@@ -462,13 +461,13 @@ export default function RegisterPage() {
         <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center">
           {user ? <CheckCircle2 size={44} className="text-primary" /> : <Mail size={44} className="text-primary" />}
         </div>
-        <h1 className="text-2xl font-bold">{user ? 'Registration Submitted!' : 'Almost there — create your account!'}</h1>
+        <h1 className="text-2xl font-bold">{user ? 'Registration Submitted!' : 'Almost there \u2014 create your account!'}</h1>
         {user ? (
           <div className="w-full space-y-4">
             <p className="text-muted-foreground text-center">
-              Thank you for registering with <strong>Bongo Buddies in Bengaluru</strong>. Your application is under review — you'll be notified once approved.
+              Thank you for registering with <strong>Bongo Buddies in Bengaluru</strong>. Your application is under review {'\u2014'} you{"'"}ll be notified once approved.
             </p>
-            <p className="text-xs text-muted-foreground text-center">You can close this tab while you wait. Once approved you'll have full access to the community.</p>
+            <p className="text-xs text-muted-foreground text-center">You can close this tab while you wait. Once approved you{"'"}ll have full access to the community.</p>
           </div>
         ) : (
           <div className="w-full space-y-4">
@@ -536,7 +535,6 @@ export default function RegisterPage() {
           {...sectionProps}
         />
 
-        {/* ── Age restriction alert ── */}
         {isUnderage && (
           <div className="rounded-xl border-2 border-destructive bg-destructive/10 overflow-hidden">
             <div className="flex items-center gap-3 px-4 py-3 bg-destructive text-destructive-foreground">
@@ -579,16 +577,15 @@ export default function RegisterPage() {
           />
         )}
 
-        {/* ── Community Membership ── */}
+        {/* Community Membership */}
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-base flex items-center gap-2">
-              <span className="text-lg">💬</span> Community Membership
+              <span className="text-lg">{'\uD83D\uDCAC'}</span> Community Membership
             </CardTitle>
             <CardDescription>Help us understand your connection to the BBB community.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-5">
-            {/* Field 1: Are you already in BBB WhatsApp? */}
             <div className="space-y-2">
               <Label className="text-sm font-medium">
                 Are you already in the BBB WhatsApp community?
@@ -615,7 +612,6 @@ export default function RegisterPage() {
               </div>
             </div>
 
-            {/* Field 2 (conditional): Joined As — visible only when "No" */}
             {strValues['inBbbWhatsApp'] === 'No' && (
               <div className="pl-4 border-l-2 border-primary/30 bg-muted/20 rounded-r-lg py-3 pr-3 -ml-1 space-y-2.5">
                 <Label className="text-sm font-medium">
@@ -627,8 +623,8 @@ export default function RegisterPage() {
                 </p>
                 <div className="flex flex-col gap-2">
                   {[
-                    { value: 'Bongo Buddies Member 1.0', disabled: true, note: 'Legacy — closed' },
-                    { value: 'Bongo Buddies Member 2.0', disabled: false, note: 'Current — select this' },
+                    { value: 'Bongo Buddies Member 1.0', disabled: true, note: 'Legacy \u2014 closed' },
+                    { value: 'Bongo Buddies Member 2.0', disabled: false, note: 'Current \u2014 select this' },
                   ].map(({ value, disabled, note }) => (
                     <button
                       key={value}
@@ -652,88 +648,27 @@ export default function RegisterPage() {
               </div>
             )}
 
-            {/* Auto-set confirmation when "Yes" — with caution warning */}
             {strValues['inBbbWhatsApp'] === 'Yes' && (
               <div className="pl-4 border-l-2 border-amber-400/60 bg-amber-50/70 rounded-r-lg py-3 pr-3 -ml-1 space-y-2">
                 <p className="text-sm font-semibold text-amber-800">
-                  ⚠️ Are you sure you're already in our WhatsApp community?
+                  {'\u26A0\uFE0F'} Are you sure you{"'"}re already in our WhatsApp community?
                 </p>
                 <p className="text-xs text-amber-800 leading-relaxed">
-                  If you are <strong>not</strong> already part of the BBB WhatsApp community, do <strong>not</strong> select "Yes" — otherwise you will be registered as <strong>Bongo Buddies Member 1.0</strong> and <strong>won't be able to join</strong> the WhatsApp group later. Select <strong>"No"</strong> if you are new to the community.
+                  If you are <strong>not</strong> already part of the BBB WhatsApp community, do <strong>not</strong> select {'"'}Yes{'"'} {'\u2014'} otherwise you will be registered as <strong>Bongo Buddies Member 1.0</strong> and <strong>won{"'"}t be able to join</strong> the WhatsApp group later. Select <strong>{'"'}No{'"'}</strong> if you are new to the community.
                 </p>
                 <p className="text-xs text-amber-700 border-t border-amber-200 pt-2">
-                  ✓ If you truly are already a member, your account will be recorded as <strong>Bongo Buddies Member 1.0</strong>.
+                  {'\u2713'} If you truly are already a member, your account will be recorded as <strong>Bongo Buddies Member 1.0</strong>.
                 </p>
               </div>
             )}
           </CardContent>
         </Card>
 
-        {/* BBB Community Guidelines Agreement */}
-        <Card className="border-primary/30 overflow-hidden">
-          <CardHeader className="pb-3 bg-primary/5 border-b border-primary/20">
-            <CardTitle className="text-base flex items-center gap-2">
-              <span className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-base">📋</span>
-              BBB Community Rules & Guidelines
-            </CardTitle>
-            <CardDescription>Please read and accept our community rules before registering.</CardDescription>
-          </CardHeader>
-          <CardContent className="pt-4 space-y-4">
-            <div className="rounded-lg border border-border bg-background max-h-52 overflow-y-auto px-4 py-3 space-y-2.5 scrollbar-thin">
-              {[
-                "Go through the guidelines that are mentioned in the main groups and any other sub-groups before joining.",
-                "Admin decisions are final and made for the well-being of the group.",
-                "Please raise any complaints/suggestions/feedabck in respective complaint submission link and inform Admin instead of making any conflicts with anyone in the community",
-                "Respect everyone — no bullying, hate speech, or personal attacks.",
-                "No spam, random links, or self-promotion without Admin permission.",
-                "Personal DMs are NOT allowed WITHOUT MUTUAL CONSENT IN THE GROUP. If someone keeps messaging you after you’ve said no, please inform the Admin with proof. The Admin will hear both sides fairly (gender equality applies) and take necessary action, including removal if required.",
-                "No topic of discussion on ALCOHOL, no stickers or Emoji related to alcohol in main groups and sub-groups where all rules are mentioned.",
-                "No topic of discussion on any political party AND DO NOT SHARE ANY STICKERS OR PICS RELATED WITH ANY POLITICAL LEADER.",
-                "No business promotions or advertisements without Admin approval.",
-                "Keep content appropriate and follow WhatsApp community guidelines.",
-                "Stay on topic — avoid unnecessary off-topic flooding.",
-                "Do not share anyone's personal information without their consent.",
-                "No screenshots or forwarding group chats outside without permission.",
-                "Please avoid unnecessary drama or conflicts in the group.",
-                "Do not share fake news, rumors, or misleading information.",
-                "Respect different opinions, cultures, and perspectives.",
-                "English / Bangla only in the main group chat.",
-                "Most importantly, have fun — but always respect boundaries.",
-                "🚫 Any attempt to divide the community will not be tolerated.",
-                "• Encouraging members to leave the community or its official groups.",
-                "• Recruiting members into personal, private, or competing groups.",
-                "• Creating factions, spreading rumours, or provoking conflicts within the community.",
-                "• Using this platform to collect members for external groups or personal interests.",
-                "Any member found engaging in such activities may be removed immediately and permanently banned from all community platforms without prior notice."
-              ].map((rule, i) => (
-                <div key={i} className="flex items-start gap-2.5">
-                  <span className="w-5 h-5 rounded-full bg-primary/10 text-primary text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">{i + 1}</span>
-                  <p className="text-xs text-foreground/80 leading-relaxed">{rule}</p>
-                </div>
-              ))}
-            </div>
-            <label className="flex items-start gap-3 cursor-pointer group p-3 rounded-lg border border-border hover:bg-muted/30 transition-colors">
-              <div
-                onClick={() => setGuidelinesAccepted(v => !v)}
-                className={`w-5 h-5 rounded border-2 flex items-center justify-center shrink-0 mt-0.5 transition-colors cursor-pointer
-                  ${guidelinesAccepted ? 'border-primary bg-primary' : 'border-muted-foreground/40 group-hover:border-primary'}`}
-              >
-                {guidelinesAccepted && (
-                  <svg className="w-3 h-3 text-primary-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
-                  </svg>
-                )}
-              </div>
-              <span className="text-sm leading-snug">
-                I have read and agree to the <strong>BBB Community Rules & Guidelines</strong>
-                <span className="text-destructive ml-1">*</span>
-              </span>
-            </label>
-          </CardContent>
-        </Card>
+        {/* BBB Community Guidelines */}
+        <CommunityRulesAgreement rules={communityRules} accepted={guidelinesAccepted} onToggle={() => setGuidelinesAccepted(v => !v)} />
 
         <Button type="submit" className="w-full" size="lg" disabled={submitting || !!phoneError || isUnderage || !guidelinesAccepted}>
-          {submitting ? 'Submitting…' : submitLabel}
+          {submitting ? 'Submitting\u2026' : submitLabel}
         </Button>
       </form>
     </div>
