@@ -1,10 +1,13 @@
-import { useEffect, useState, useMemo } from 'react';
+import { useState, useMemo } from 'react';
+import { useEffect } from 'react';
 import { useAuth } from 'zite-auth-sdk';
 import { superAdminGetDashboard, superAdminChangeRole } from 'zite-endpoints-sdk';
 import type { SuperAdminGetDashboardOutputType } from 'zite-endpoints-sdk';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Button } from '@/components/ui/button';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import {
@@ -15,6 +18,7 @@ import { toast } from 'sonner';
 import {
   ShieldCheck, Users, UserCog, Activity, Search,
   Crown, Shield, User, Clock, ArrowUpDown, Phone,
+  RefreshCw, Download,
 } from 'lucide-react';
 import { format } from 'date-fns';
 
@@ -28,13 +32,13 @@ function RoleBadge({ role }: { role: string }) {
   let cls: string;
   if (r === 'Super Admin') {
     icon = <Crown size={11} />;
-    cls = 'bg-purple-100 text-purple-800 border-purple-200';
+    cls = 'bg-primary/10 text-primary border-primary/20';
   } else if (r === 'Admin') {
     icon = <Shield size={11} />;
-    cls = 'bg-blue-100 text-blue-800 border-blue-200';
+    cls = 'bg-accent text-accent-foreground border-accent';
   } else {
     icon = <User size={11} />;
-    cls = 'bg-green-100 text-green-800 border-green-200';
+    cls = 'bg-muted text-muted-foreground border-border';
   }
   return (
     <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium border ${cls}`}>
@@ -54,6 +58,50 @@ function StatCard({ icon, label, value, color }: { icon: React.ReactNode; label:
         </div>
       </CardContent>
     </Card>
+  );
+}
+
+/* ─── Load Data Prompt ─── */
+function LoadPrompt({ label, description, onLoad, loading }: {
+  label: string; description: string; onLoad: () => void; loading: boolean;
+}) {
+  return (
+    <Card>
+      <CardContent className="py-16 flex flex-col items-center justify-center text-center gap-4">
+        <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center">
+          <Download size={24} className="text-primary" />
+        </div>
+        <div>
+          <p className="font-semibold text-foreground">{label}</p>
+          <p className="text-sm text-muted-foreground mt-1">{description}</p>
+        </div>
+        <Button onClick={onLoad} disabled={loading} className="gap-2">
+          {loading ? <RefreshCw size={14} className="animate-spin" /> : <RefreshCw size={14} />}
+          {loading ? 'Loading…' : 'Load Data'}
+        </Button>
+      </CardContent>
+    </Card>
+  );
+}
+
+/* ─── Section Refresh Header ─── */
+function SectionHeader({ title, description, onRefresh, loading, children }: {
+  title: string; description: string; onRefresh: () => void; loading: boolean; children?: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+      <div>
+        <h2 className="text-lg font-semibold">{title}</h2>
+        <p className="text-sm text-muted-foreground">{description}</p>
+      </div>
+      <div className="flex items-center gap-2 shrink-0">
+        {children}
+        <Button size="sm" variant="outline" onClick={onRefresh} disabled={loading} className="gap-1.5">
+          <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
+          Refresh
+        </Button>
+      </div>
+    </div>
   );
 }
 
@@ -190,7 +238,7 @@ function ChangeRolePanel({ users, currentUserId, onChangeRole, loading }: {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <CardTitle className="text-base flex items-center gap-2">
             <ArrowUpDown size={16} className="text-primary" />
-            Change Member Roles
+            Users ({users.length})
           </CardTitle>
           <div className="flex items-center gap-2">
             <div className="relative">
@@ -267,19 +315,20 @@ function ChangeRolePanel({ users, currentUserId, onChangeRole, loading }: {
   );
 }
 
-/* ─── Section selector ─── */
-const SECTIONS = [
-  { value: 'roles', label: 'Change Role', icon: '🔄' },
-  { value: 'admin-activity', label: 'Admin Activities', icon: '🛡️' },
-  { value: 'volunteer-activity', label: 'Volunteer Activities', icon: '🤝' },
+/* ─── Tab Config ─── */
+const TAB_OPTIONS = [
+  { value: 'roles', label: '🔄 Change Roles' },
+  { value: 'admin-activity', label: '🛡️ Admin Activities' },
+  { value: 'volunteer-activity', label: '🤝 Volunteer Activities' },
 ];
 
 /* ─── Main Page ─── */
 export default function SuperAdminPage() {
   const { user, isLoading, loginWithRedirect } = useAuth();
   const [data, setData] = useState<DashboardData | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [activeSection, setActiveSection] = useState('roles');
+  const [loaded, setLoaded] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [activeTab, setActiveTab] = useState('roles');
   const [confirmDialog, setConfirmDialog] = useState<{ user: UserRecord; newRole: string } | null>(null);
   const [changing, setChanging] = useState(false);
 
@@ -290,14 +339,10 @@ export default function SuperAdminPage() {
   const loadData = () => {
     setLoading(true);
     superAdminGetDashboard({ activityLimit: 100 })
-      .then(setData)
+      .then(d => { setData(d); setLoaded(true); })
       .catch(() => toast.error('Failed to load dashboard'))
       .finally(() => setLoading(false));
   };
-
-  useEffect(() => {
-    if (user?.role === 'Super Admin') loadData();
-  }, [user]);
 
   const adminActivities = useMemo(() =>
     (data?.activities ?? []).filter(a => {
@@ -356,12 +401,8 @@ export default function SuperAdminPage() {
         </div>
       </div>
 
-      {/* Stats */}
-      {loading ? (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-6 mb-6">
-          {[1, 2, 3, 4].map(i => <Skeleton key={i} className="h-[84px] rounded-xl" />)}
-        </div>
-      ) : data && (
+      {/* Stats — only show after load */}
+      {loaded && data && (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-6 mb-6">
           <StatCard icon={<Users size={20} className="text-primary" />} label="Total Users" value={data.stats.totalUsers} color="bg-primary/10" />
           <StatCard icon={<Shield size={20} className="text-primary" />} label="Admins" value={data.stats.admins} color="bg-primary/10" />
@@ -370,80 +411,96 @@ export default function SuperAdminPage() {
         </div>
       )}
 
-      {/* Section dropdown (same pattern as Admin Panel) */}
-      <div className="mb-5">
-        <Select value={activeSection} onValueChange={setActiveSection}>
-          <SelectTrigger className="w-full sm:w-72">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {SECTIONS.map(s => (
-              <SelectItem key={s.value} value={s.value}>
-                {s.icon} {s.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+      {/* Tabs — Admin Panel grid style */}
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="mt-6">
+        {/* Mobile: dropdown */}
+        <div className="md:hidden mb-4">
+          <Select value={activeTab} onValueChange={setActiveTab}>
+            <SelectTrigger className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {TAB_OPTIONS.map(t => (
+                <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
 
-      {/* Desktop tab buttons */}
-      <div className="hidden sm:flex items-center gap-1 bg-muted rounded-lg p-1 mb-5 w-fit">
-        {SECTIONS.map(s => (
-          <button
-            key={s.value}
-            onClick={() => setActiveSection(s.value)}
-            className={`flex items-center gap-1.5 px-4 py-2 rounded-md text-sm font-medium transition-colors ${
-              activeSection === s.value ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            <span>{s.icon}</span> {s.label}
-          </button>
-        ))}
-      </div>
+        {/* Desktop: tab strip */}
+        <TabsList className="hidden md:flex flex-wrap h-auto gap-1 mb-6 p-1">
+          {TAB_OPTIONS.map(t => (
+            <TabsTrigger key={t.value} value={t.value} className="text-xs">
+              {t.label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
 
-      {/* Section content */}
-      {activeSection === 'roles' && (
-        <>
-          <div className="mb-4">
-            <h2 className="text-lg font-semibold">Change Member Roles</h2>
-            <p className="text-sm text-muted-foreground">Promote a Member to Admin or demote an Admin to Member.</p>
-          </div>
-          <ChangeRolePanel
-            users={data?.users ?? []}
-            currentUserId={user.id}
-            onChangeRole={(u, newRole) => setConfirmDialog({ user: u, newRole })}
+        {/* Change Roles */}
+        <TabsContent value="roles">
+          <SectionHeader
+            title="Change Member Roles"
+            description="Promote a Member to Admin or demote an Admin to Member."
+            onRefresh={loadData}
             loading={loading}
           />
-        </>
-      )}
+          {!loaded ? (
+            <LoadPrompt
+              label="Load User Roles"
+              description="Click below to fetch all users and their current roles."
+              onLoad={loadData}
+              loading={loading}
+            />
+          ) : (
+            <ChangeRolePanel
+              users={data?.users ?? []}
+              currentUserId={user.id}
+              onChangeRole={(u, newRole) => setConfirmDialog({ user: u, newRole })}
+              loading={loading}
+            />
+          )}
+        </TabsContent>
 
-      {activeSection === 'admin-activity' && (
-        <>
-          <div className="mb-4">
-            <h2 className="text-lg font-semibold">Admin Activity Monitor</h2>
-            <p className="text-sm text-muted-foreground">Track actions by Admins — member deletions, story reviews, role changes, and more.</p>
-          </div>
-          {loading ? (
-            <div className="space-y-3">{[1, 2, 3].map(i => <Skeleton key={i} className="h-20 rounded-xl" />)}</div>
+        {/* Admin Activities */}
+        <TabsContent value="admin-activity">
+          <SectionHeader
+            title="Admin Activity Monitor"
+            description="Track actions by Admins — member deletions, story reviews, role changes, and more."
+            onRefresh={loadData}
+            loading={loading}
+          />
+          {!loaded ? (
+            <LoadPrompt
+              label="Load Admin Activities"
+              description="Click below to fetch admin activity logs."
+              onLoad={loadData}
+              loading={loading}
+            />
           ) : (
             <ActivityGrid activities={adminActivities} title="Admin Activities" emptyText="No admin activities recorded yet." />
           )}
-        </>
-      )}
+        </TabsContent>
 
-      {activeSection === 'volunteer-activity' && (
-        <>
-          <div className="mb-4">
-            <h2 className="text-lg font-semibold">Volunteer Activity Monitor</h2>
-            <p className="text-sm text-muted-foreground">Track actions by Volunteers — form submission reviews, notes, and more.</p>
-          </div>
-          {loading ? (
-            <div className="space-y-3">{[1, 2, 3].map(i => <Skeleton key={i} className="h-20 rounded-xl" />)}</div>
+        {/* Volunteer Activities */}
+        <TabsContent value="volunteer-activity">
+          <SectionHeader
+            title="Volunteer Activity Monitor"
+            description="Track actions by Volunteers — form submission reviews, notes, phone number views, and more."
+            onRefresh={loadData}
+            loading={loading}
+          />
+          {!loaded ? (
+            <LoadPrompt
+              label="Load Volunteer Activities"
+              description="Click below to fetch volunteer activity logs."
+              onLoad={loadData}
+              loading={loading}
+            />
           ) : (
             <ActivityGrid activities={volunteerActivities} title="Volunteer Activities" emptyText="No volunteer activities recorded yet." />
           )}
-        </>
-      )}
+        </TabsContent>
+      </Tabs>
 
       {/* Role Change Confirmation */}
       <AlertDialog open={!!confirmDialog} onOpenChange={open => { if (!changing && !open) setConfirmDialog(null); }}>
@@ -457,7 +514,7 @@ export default function SuperAdminPage() {
                   <strong>{String(confirmDialog?.user?.role ?? 'Member')}</strong> to <strong>{String(confirmDialog?.newRole ?? '')}</strong>.
                 </p>
                 {confirmDialog?.newRole === 'Admin' && (
-                  <p className="mt-2 text-amber-600 font-medium">
+                  <p className="mt-2 text-destructive font-medium">
                     This will grant them full Admin Panel access.
                   </p>
                 )}
