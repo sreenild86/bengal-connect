@@ -1059,7 +1059,7 @@ function MemberDirectoryLayoutWrapper({ slug, page, fields, user, loginWithRedir
   );
 
   return (
-    <div className="flex flex-col" style={{ height: 'calc(100vh - 64px)' }}>
+    <div className="flex flex-col" style={{ height: 'calc(100dvh - 64px)' }}>
       {/* Header — hidden when chat is active to maximise chat height */}
       {activeTab !== 'chat' && (
         <div className="border-b border-border bg-card px-4 md:px-6 py-3 shrink-0" style={{ borderTop: `3px solid ${theme.patternColor}40` }}>
