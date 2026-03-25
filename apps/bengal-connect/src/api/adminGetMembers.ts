@@ -22,6 +22,7 @@ export default createEndpoint({
       reminderSentAt: z.string().optional(),
       whatsAppMember: z.boolean().optional(),
       customRole: z.string().optional(),
+      joinedAs: z.string().optional(),
     })),
   }),
   execute: async ({ context }) => {
@@ -40,23 +41,34 @@ export default createEndpoint({
     }
 
     return {
-      members: allRecords.map(m => ({
-        id: m.id,
-        fullName: m.fullName,
-        email: m.email,
-        phone: m.phone,
-        dateOfBirth: m.dateOfBirth,
-        hometown: m.hometown,
-        neighborhoodInBengaluru: m.neighborhoodInBengaluru,
-        profession: m.profession,
-        aboutMe: m.aboutMe,
-        interests: m.interests as string[] | undefined,
-        status: m.status,
-        registeredAt: m.registeredAt,
-        reminderSentAt: m.reminderSentAt,
-        whatsAppMember: m.whatsAppMember ?? false,
-        customRole: m.customRole,
-      })),
+      members: allRecords.map(m => {
+        // Parse joinedAs from customResponses JSON
+        let joinedAs: string | undefined;
+        if (m.customResponses) {
+          try {
+            const parsed = JSON.parse(m.customResponses);
+            joinedAs = parsed['joinedAs'] ?? undefined;
+          } catch {}
+        }
+        return {
+          id: m.id,
+          fullName: m.fullName,
+          email: m.email,
+          phone: m.phone,
+          dateOfBirth: m.dateOfBirth,
+          hometown: m.hometown,
+          neighborhoodInBengaluru: m.neighborhoodInBengaluru,
+          profession: m.profession,
+          aboutMe: m.aboutMe,
+          interests: m.interests as string[] | undefined,
+          status: m.status,
+          registeredAt: m.registeredAt,
+          reminderSentAt: m.reminderSentAt,
+          whatsAppMember: m.whatsAppMember ?? false,
+          customRole: m.customRole,
+          joinedAs,
+        };
+      }),
     };
   },
 });

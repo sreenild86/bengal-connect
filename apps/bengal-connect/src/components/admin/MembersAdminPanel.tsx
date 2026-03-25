@@ -21,10 +21,12 @@ const statusConfig = {
 };
 
 const MEMBER_COLUMNS = ['fullName', 'status', 'phone', 'email', 'profession', 'hometown', 'neighborhoodInBengaluru', 'registeredAt'];
+const APPROVED_MEMBER_COLUMNS = ['fullName', 'status', 'joinedAs', 'phone', 'email', 'profession', 'hometown', 'neighborhoodInBengaluru', 'registeredAt'];
 const MEMBER_LABELS: Record<string, string> = {
   fullName: 'Name', status: 'Status', phone: 'Phone', email: 'Email',
   profession: 'Profession', hometown: 'Hometown', neighborhoodInBengaluru: 'Place in Bengaluru',
   dateOfBirth: 'Date of Birth', aboutMe: 'About', interests: 'Interests', registeredAt: 'Registered',
+  joinedAs: 'Joined As',
 };
 
 function toWhatsAppNumber(phone?: string): string | null {
@@ -232,7 +234,7 @@ function BroadcastDialog({ open, onClose, members, defaultStatus }: BroadcastDia
 
 // ── Section Table ─────────────────────────────────────────────────────────────
 function SectionTable({
-  title, badge, badgeClass, members, onEdit, onDelete, defaultStatus,
+  title, badge, badgeClass, members, onEdit, onDelete, defaultStatus, columns,
 }: {
   title: string;
   badge: string;
@@ -241,6 +243,7 @@ function SectionTable({
   onEdit: (m: Member) => void;
   onDelete: (id: string) => void;
   defaultStatus: string;
+  columns?: string[];
 }) {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [broadcastOpen, setBroadcastOpen] = useState(false);
@@ -287,7 +290,7 @@ function SectionTable({
 
       <AdminTable
         rows={rows}
-        columns={MEMBER_COLUMNS}
+        columns={columns ?? MEMBER_COLUMNS}
         labels={MEMBER_LABELS}
         onEdit={row => onEdit(members.find(m => m.id === row.id)!)}
         onDelete={onDelete}
@@ -452,6 +455,7 @@ export default function MembersAdminPanel() {
         onEdit={setViewing}
         onDelete={deleteMember}
         defaultStatus="Approved"
+        columns={APPROVED_MEMBER_COLUMNS}
       />
 
       {/* ── Stale Registration Maintenance ─────────────────────────────── */}
@@ -607,6 +611,14 @@ export default function MembersAdminPanel() {
                 </div>
               )}
               <DetailRow label="Registered" value={viewing.registeredAt ? format(new Date(viewing.registeredAt), 'PPP') : undefined} />
+              {viewing.joinedAs && (
+                <div className="flex gap-2 items-center">
+                  <span className="text-muted-foreground w-28 shrink-0">Joined As</span>
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary/10 text-primary border border-primary/20">
+                    {viewing.joinedAs}
+                  </span>
+                </div>
+              )}
 
               {/* WhatsApp */}
               {buildWhatsAppHref(viewing.phone ?? '', defaultMsg(viewing.fullName ?? '', viewing.status ?? '')) && (
