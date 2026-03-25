@@ -3,7 +3,7 @@ import { createEndpoint, Members, ZiteError } from 'zite-integrations-backend-sd
 
 export default createEndpoint({
   description: 'Submit a new member registration — saves as Verifying status pending email verification',
-  authenticated: true,
+  authenticated: false,
   inputSchema: z.object({
     fullName: z.string().min(1).max(150),
     email: z.string().email().max(254),

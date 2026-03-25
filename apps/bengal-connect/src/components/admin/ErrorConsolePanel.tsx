@@ -133,8 +133,14 @@ export default function ErrorConsolePanel() {
   const prevCountRef = useRef(0);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  const fetchLogs = useCallback(async (p: number, ps: number, sev: string, q: string) => {
-    setLoading(true);
+  const isPollingRef = useRef(false);
+
+  const fetchLogs = useCallback(async (p: number, ps: number, sev: string, q: string, isAutoRefresh = false) => {
+    // Don't show loading spinner for auto-refresh polls — prevents flickering
+    if (!isAutoRefresh) setLoading(true);
+    // Skip if a poll is already in flight
+    if (isAutoRefresh && isPollingRef.current) return;
+    if (isAutoRefresh) isPollingRef.current = true;
     try {
       const res = await superAdminGetErrorLogs({
         page: p,
@@ -147,20 +153,28 @@ export default function ErrorConsolePanel() {
         setNewCount(prev => prev + (res.total - prevCountRef.current));
       }
       prevCountRef.current = res.total;
-      setData(res);
+      // Only update state if data actually changed (prevents flickering)
+      setData(prev => {
+        if (!prev) return res;
+        const prevIds = prev.logs.map(l => l.id).join(',');
+        const newIds = res.logs.map(l => l.id).join(',');
+        if (prevIds === newIds && prev.total === res.total && prev.page === res.page) return prev;
+        return res;
+      });
     } catch {
-      toast.error('Failed to fetch error logs');
+      if (!isAutoRefresh) toast.error('Failed to fetch error logs');
     } finally {
-      setLoading(false);
+      if (!isAutoRefresh) setLoading(false);
+      if (isAutoRefresh) isPollingRef.current = false;
     }
   }, []);
 
   // Live polling
   useEffect(() => {
     if (isLive) {
-      fetchLogs(page, pageSize, severity, search);
+      fetchLogs(page, pageSize, severity, search, false);
       intervalRef.current = setInterval(() => {
-        fetchLogs(page, pageSize, severity, search);
+        fetchLogs(page, pageSize, severity, search, true);
       }, 5000); // poll every 5s
     } else if (intervalRef.current) {
       clearInterval(intervalRef.current);
