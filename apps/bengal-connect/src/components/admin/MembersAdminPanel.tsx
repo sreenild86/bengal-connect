@@ -81,7 +81,7 @@ function BroadcastDialog({ open, onClose, members, defaultStatus }: BroadcastDia
     if (useCustom && customTemplate.trim()) {
       return customTemplate.replace(/\{\{name\}\}/gi, m.fullName || 'there');
     }
-    return defaultMsg(m.fullName, defaultStatus);
+    return defaultMsg(m.fullName ?? '', defaultStatus);
   }
 
   const reachable = members.filter(m => !!toWhatsAppNumber(m.phone));
@@ -434,9 +434,9 @@ export default function MembersAdminPanel() {
               <DetailRow label="Registered" value={viewing.registeredAt ? format(new Date(viewing.registeredAt), 'PPP') : undefined} />
 
               {/* WhatsApp */}
-              {buildWhatsAppHref(viewing.phone ?? '', defaultMsg(viewing.fullName, viewing.status)) && (
+              {buildWhatsAppHref(viewing.phone ?? '', defaultMsg(viewing.fullName ?? '', viewing.status)) && (
                 <a
-                  href={buildWhatsAppHref(viewing.phone!, defaultMsg(viewing.fullName, viewing.status))!}
+                  href={buildWhatsAppHref(viewing.phone!, defaultMsg(viewing.fullName ?? '', viewing.status))!}
                   target="_blank" rel="noopener noreferrer"
                   className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium border bg-green-50 border-green-200 text-green-800 hover:bg-green-100 transition-colors"
                 >

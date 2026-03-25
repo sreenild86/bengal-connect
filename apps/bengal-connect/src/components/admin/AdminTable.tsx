@@ -106,9 +106,11 @@ export default function AdminTable({
     onDeleteRef.current = onDelete;
     extraActionsRef.current = extraActions;
     onSelectionChangeRef.current = onSelectionChange;
+    selectedSetRef.current = selectedSet;
   });
 
   const selectedSet = useMemo(() => new Set(selectedIds ?? []), [selectedIds]);
+  const selectedSetRef = useRef(selectedSet);
 
   const [sorting, setSorting] = useState<SortingState>([]);
   const [globalFilter, setGlobalFilter] = useState('');
@@ -197,13 +199,13 @@ export default function AdminTable({
       enableHiding: false,
       header: ({ table: t }: any) => {
         const visibleIds = t.getFilteredRowModel().rows.map((r: any) => r.original.id as string);
-        const allChecked = visibleIds.length > 0 && visibleIds.every((id: string) => selectedSet.has(id));
-        const someChecked = visibleIds.some((id: string) => selectedSet.has(id));
+        const allChecked = visibleIds.length > 0 && visibleIds.every((id: string) => selectedSetRef.current.has(id));
+        const someChecked = visibleIds.some((id: string) => selectedSetRef.current.has(id));
         return (
           <Checkbox
             checked={allChecked ? true : someChecked ? 'indeterminate' : false}
             onCheckedChange={checked => {
-              const next = new Set(selectedSet);
+              const next = new Set(selectedSetRef.current);
               if (checked) visibleIds.forEach((id: string) => next.add(id));
               else visibleIds.forEach((id: string) => next.delete(id));
               onSelectionChangeRef.current?.(Array.from(next));
@@ -216,9 +218,9 @@ export default function AdminTable({
         const id = row.original.id as string;
         return (
           <Checkbox
-            checked={selectedSet.has(id)}
+            checked={selectedSetRef.current.has(id)}
             onCheckedChange={checked => {
-              const next = new Set(selectedSet);
+              const next = new Set(selectedSetRef.current);
               checked ? next.add(id) : next.delete(id);
               onSelectionChangeRef.current?.(Array.from(next));
             }}
@@ -229,7 +231,7 @@ export default function AdminTable({
     };
 
     return [checkboxCol, ...dataCols, actionCol];
-  }, [columns, labels, readOnly, selectable, selectedSet]);
+  }, [columns, labels, readOnly, selectable]);
 
   const table = useReactTable({
     data: rows,
@@ -338,7 +340,7 @@ export default function AdminTable({
               ) : (
                 table.getRowModel().rows.map((row, i) => (
                   <Fragment key={row.id}>
-                    <tr className={`border-t border-border transition-colors ${i % 2 !== 0 ? 'bg-muted/20' : ''} hover:bg-muted/30 ${selectable && selectedSet.has(row.original.id as string) ? 'bg-primary/5' : ''}`}>
+                    <tr className={`border-t border-border transition-colors ${i % 2 !== 0 ? 'bg-muted/20' : ''} hover:bg-muted/30 ${selectable && selectedIds && selectedIds.includes(row.original.id as string) ? 'bg-primary/5' : ''}`}>
                       {row.getVisibleCells().map(cell => (
                         <td
                           key={cell.id}
