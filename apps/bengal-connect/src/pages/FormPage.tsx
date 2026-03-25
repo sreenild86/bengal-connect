@@ -557,7 +557,7 @@ export default function FormPage() {
               ✏️ You are editing a pending submission. Changes will replace your previous response.
             </p>
           )}
-          {form.description && <p className="font-bold whitespace-pre-line text-muted-foreground">{form.description}</p>}
+          {form.description && <p className="text-md font-bold mb-8 leading-relaxed whitespace-pre-line">{form.description}</p>}
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-5">
