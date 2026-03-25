@@ -25,7 +25,7 @@ import { toast } from 'sonner';
 import {
   CheckCircle2, Lock, LogIn, Music, Video, Upload, X, FileAudio, FileVideo,
   Users, Search, ChevronRight, Briefcase, ArrowLeft, UserCircle2, Plus,
-  Pencil, Trash2, LayoutGrid,
+  Pencil, Trash2, LayoutGrid, Download,
 } from 'lucide-react';
 
 type PageData = GetCustomPageOutputType;
@@ -284,11 +284,41 @@ function initials(name: string) {
 }
 
 // ── Field values (read-only) ──────────────────────────────────────────────────
+function DownloadButton({ url, label }: { url: string; label: string }) {
+  const filename = url.split('/').pop()?.split('?')[0] ?? label;
+  const handleDownload = async () => {
+    try {
+      const res = await fetch(url);
+      const blob = await res.blob();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    } catch {
+      window.open(url, '_blank');
+    }
+  };
+  return (
+    <button
+      onClick={handleDownload}
+      title={`Download ${filename}`}
+      className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground hover:text-primary border border-border hover:border-primary/40 bg-muted/30 hover:bg-primary/5 px-2 py-1 rounded-md transition-colors shrink-0"
+    >
+      <Download size={11} />
+      Download
+    </button>
+  );
+}
+
 function FieldValueView({ fieldKey, fieldLabel, value }: { fieldKey: string; fieldLabel: string; value: string }) {
   const ft = getFileType(value);
   return (
     <div>
-      <p className="text-xs font-semibold text-muted-foreground mb-1.5">{fieldLabel}</p>
+      <div className="flex items-center justify-between gap-2 mb-1.5">
+        <p className="text-xs font-semibold text-muted-foreground">{fieldLabel}</p>
+        {(ft === 'audio' || ft === 'video') && <DownloadButton url={value} label={fieldLabel} />}
+      </div>
       {ft === 'audio' ? (
         <audio controls src={value} className="w-full" style={{ height: 36 }} />
       ) : ft === 'video' ? (
