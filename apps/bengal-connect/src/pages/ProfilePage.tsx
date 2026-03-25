@@ -30,6 +30,23 @@ const ALL_KNOWN_KEYS = [...PERSONAL_KEYS, ...ABOUT_KEYS, ...LOCATION_KEYS];
 // Fields locked after registration
 const LOCKED_KEYS = ['fullName', 'email', 'phone', 'dateOfBirth', 'hometown'];
 
+const COMMUNITY_RULES = [
+  "Respect everyone — no bullying, hate speech, or personal attacks.",
+  "No spam, random links, or self-promotion without Admin permission.",
+  "No business promotions or advertisements without Admin approval.",
+  "Keep content appropriate and follow WhatsApp community guidelines.",
+  "Stay on topic — avoid unnecessary off-topic flooding.",
+  "Do not share anyone's personal information without their consent.",
+  "No screenshots or forwarding group chats outside without permission.",
+  "Please avoid unnecessary drama or conflicts in the group.",
+  "Do not share fake news, rumors, or misleading information.",
+  "Respect different opinions, cultures, and perspectives.",
+  "English / Bangla only in the main group chat.",
+  "Admin decisions are final and made for the well-being of the group.",
+  "Personal DMs are allowed only if both members are comfortable and give mutual consent. If someone keeps messaging you after you've said no, please inform the Admin with proof. The Admin will hear both sides fairly and take necessary action, including removal if required.",
+  "Most importantly, have fun — but always respect boundaries.",
+];
+
 /* ─── Condition evaluation ─── */
 interface FieldCondition {
   fieldKey: string;
@@ -402,7 +419,7 @@ export default function ProfilePage() {
 
         {/* Status Banner */}
         {profile && (
-          <div>
+          <div className="space-y-3">
             <div className={`rounded-xl border ${profile.isProfileComplete ? 'bg-green-50 border-green-200 text-green-800' : 'bg-amber-50 border-amber-200 text-amber-800'}`}>
               <div className="flex items-center gap-3 p-4">
                 {profile.isProfileComplete
@@ -439,52 +456,28 @@ export default function ProfilePage() {
                 </div>
               )}
             </div>
-            <div className="rounded-xl border bg-green-50 border-green-200 text-green-800 whitespace-pre-line">
-              <div className="flex-1 min-w-0">
-                  <p className="font-semibold text-sm">BBB Community Rules & Guidelines</p>
-                  <p className="text-xs opacity-80">
-                    1️⃣ Respect everyone — no bullying, hate speech, or personal attacks.
-                  </p>
-                  <p className="text-xs opacity-80">
-                  2️⃣ No spam, random links, or self-promotion without Admin permission.
-                  </p>
-                  <p className="text-xs opacity-80">
-                  3️⃣ No business promotions or advertisements without Admin approval.
-                  </p>
-                  <p className="text-xs opacity-80">
-                  4️⃣ Keep content appropriate and follow WhatsApp community guidelines.
-                  </p>
-                  <p className="text-xs opacity-80">
-                  5️⃣ Stay on topic — avoid unnecessary off-topic flooding.
-                  </p>
-                  <p className="text-xs opacity-80">
-                  6️⃣ Do not share anyone’s personal information without their consent.
-                  </p>
-                  <p className="text-xs opacity-80">
-                  7️⃣ No screenshots or forwarding group chats outside without permission.
-                  </p>
-                  <p className="text-xs opacity-80">
-                  8️⃣ Please avoid unnecessary drama or conflicts in the group.
-                  </p>
-                  <p className="text-xs opacity-80">
-                  9️⃣ Do not share fake news, rumors, or misleading information.
-                  </p>
-                  <p className="text-xs opacity-80">
-                  🔟 Respect different opinions, cultures, and perspectives.
-                  </p>
-                  <p className="text-xs opacity-80">
-                  1️⃣1️⃣ English/Bangla only (adjust if needed for your group).
-                  </p>
-                  <p className="text-xs opacity-80">
-                  1️⃣2️⃣ Admin decisions are final and made for the well-being of the group.
-                  </p>
-                  <p className="whitespace-pre-line text-xs opacity-80">
-                  1️⃣3️⃣ Personal DMs are allowed only if both members are comfortable and give mutual consent. If someone keeps messaging you after you’ve said no, please inform the Admin with proof. The Admin will hear both sides fairly (gender equality applies) and take necessary action, including removal if required.
-                  </p>
-                  <p className="text-xs opacity-80">
-                  1️⃣4️⃣ Most importantly, have fun — but always respect boundaries.
-                  </p>
+
+            {/* BBB Community Guidelines — beautifully styled */}
+            <div className="rounded-xl border border-border bg-card overflow-hidden shadow-sm">
+              <div className="px-5 py-4 border-b border-border bg-primary/5 flex items-center gap-3">
+                <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center text-lg shrink-0">
+                  📋
                 </div>
+                <div>
+                  <h3 className="font-semibold text-sm text-foreground">BBB Community Rules &amp; Guidelines</h3>
+                  <p className="text-xs text-muted-foreground mt-0.5">Keep our community safe, respectful &amp; welcoming for everyone</p>
+                </div>
+              </div>
+              <div className="px-5 py-4 space-y-3">
+                {COMMUNITY_RULES.map((rule, i) => (
+                  <div key={i} className="flex items-start gap-3">
+                    <span className="w-5 h-5 rounded-full bg-primary/10 text-primary text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
+                      {i + 1}
+                    </span>
+                    <p className="text-sm text-foreground/80 leading-relaxed">{rule}</p>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         )}
