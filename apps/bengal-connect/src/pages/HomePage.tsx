@@ -70,7 +70,7 @@ export default function HomePage() {
 
         <div className="relative z-10 h-full flex flex-col items-center justify-center text-center px-4">
           <div className="text-5xl mb-4">🌿</div>
-          <h1 className="text-4xl md:text-6xl font-bold text-white mb-3 drop-shadow-lg">Bongo Buddies in Bengaluru</h1>
+          <h1 className="text-4xl md:text-6xl font-bold text-white mb-3 drop-shadow-lg">বঙ্গ বাডিজ ইন বেঙ্গালুরু</h1>
           {currentSlide && (
             <>
               <p className="text-lg md:text-xl text-white/85 mb-1 max-w-xl drop-shadow">{currentSlide.caption}</p>
