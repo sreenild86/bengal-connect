@@ -717,13 +717,6 @@ function MemberCard({ member, selected, onClick }: { member: PageMember; selecte
       <div className="min-w-0 flex-1">
         <p className={`font-medium text-sm truncate ${selected ? 'text-primary-foreground' : ''}`}>{member.fullName}</p>
         {member.profession && <p className={`text-xs truncate mt-0.5 ${selected ? 'text-primary-foreground/70' : 'text-muted-foreground'}`}>{member.profession}</p>}
-        {member.customRoles.length > 0 && (
-          <div className="flex gap-1 mt-1 flex-wrap">
-            {member.customRoles.map(r => (
-              <span key={r} className={`text-[10px] px-1.5 py-0.5 rounded-full font-medium ${selected ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-primary/10 text-primary'}`}>{r}</span>
-            ))}
-          </div>
-        )}
       </div>
       <ChevronRight size={14} className={selected ? 'text-primary-foreground/50 shrink-0' : 'text-muted-foreground/30 shrink-0'} />
     </button>
@@ -851,11 +844,6 @@ function MemberContentPanel({ slug, member, pageId, fields, onSubmitted, onBack 
               {isSelf && <span className="ml-2 text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full font-semibold align-middle">You</span>}
             </h2>
             {member.profession && <p className="text-muted-foreground text-sm mt-1 flex items-center justify-center gap-1.5"><Briefcase size={13} />{member.profession}</p>}
-            {member.customRoles.length > 0 && (
-              <div className="flex gap-1.5 mt-2 flex-wrap justify-center">
-                {member.customRoles.map(r => <span key={r} className="text-xs bg-primary/10 text-primary px-2.5 py-1 rounded-full font-medium">{r}</span>)}
-              </div>
-            )}
           </div>
         </div>
 
