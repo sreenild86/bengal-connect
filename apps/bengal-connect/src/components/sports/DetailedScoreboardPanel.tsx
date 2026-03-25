@@ -1,0 +1,305 @@
+import { useEffect, useState, useCallback } from 'react';
+import { getTournaments, getTournamentDetails } from 'zite-endpoints-sdk';
+import type { GetTournamentsOutputType, GetTournamentDetailsOutputType } from 'zite-endpoints-sdk';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Button } from '@/components/ui/button';
+import { Trophy, Calendar, MapPin, Swords, Medal, Clock, BarChart3, RefreshCw, Zap, Users } from 'lucide-react';
+import { format } from 'date-fns';
+
+type Tournament = GetTournamentsOutputType['tournaments'][0];
+type Details = GetTournamentDetailsOutputType;
+
+export default function DetailedScoreboardPanel() {
+  const [tournaments, setTournaments] = useState<Tournament[]>([]);
+  const [selectedId, setSelectedId] = useState<string>('');
+  const [details, setDetails] = useState<Details | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadingDetails, setLoadingDetails] = useState(false);
+
+  useEffect(() => {
+    getTournaments({ includeAll: true }).then(r => {
+      const active = r.tournaments.filter(t => t.status === 'In Progress' || t.status === 'Registration Closed' || t.status === 'Registration Open' || t.status === 'Completed');
+      setTournaments(active);
+      const inProgress = active.find(t => t.status === 'In Progress');
+      if (inProgress) setSelectedId(inProgress.id);
+      else if (active.length > 0) setSelectedId(active[0].id);
+    }).finally(() => setLoading(false));
+  }, []);
+
+  const loadDetails = useCallback(async () => {
+    if (!selectedId) return;
+    setLoadingDetails(true);
+    try {
+      const d = await getTournamentDetails({ tournamentId: selectedId });
+      setDetails(d);
+    } catch {}
+    finally { setLoadingDetails(false); }
+  }, [selectedId]);
+
+  useEffect(() => { loadDetails(); }, [loadDetails]);
+
+  if (loading) return <div className="space-y-3">{[1,2,3].map(i => <Skeleton key={i} className="h-24 rounded-xl" />)}</div>;
+
+  if (tournaments.length === 0) {
+    return (
+      <div className="text-center py-16 border border-dashed border-border rounded-xl text-muted-foreground">
+        <BarChart3 size={40} className="mx-auto mb-3 opacity-30" />
+        <p className="font-medium">No active tournaments</p>
+        <p className="text-sm mt-1">Create a tournament and add fixtures to see the scoreboard here.</p>
+      </div>
+    );
+  }
+
+  const selected = tournaments.find(t => t.id === selectedId);
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center gap-3">
+        <Select value={selectedId} onValueChange={setSelectedId}>
+          <SelectTrigger className="w-full sm:w-[280px]">
+            <SelectValue placeholder="Select tournament" />
+          </SelectTrigger>
+          <SelectContent>
+            {tournaments.map(t => (
+              <SelectItem key={t.id} value={t.id}>
+                <span className="flex items-center gap-2">
+                  <span>{t.sportEmoji}</span> {t.tournamentName}
+                  {t.status === 'In Progress' && <span className="text-[10px] font-bold text-primary ml-1">LIVE</span>}
+                </span>
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Button variant="outline" size="sm" className="gap-1.5" onClick={loadDetails} disabled={loadingDetails}>
+          <RefreshCw size={13} className={loadingDetails ? 'animate-spin' : ''} /> Refresh
+        </Button>
+        {selected && (
+          <span className="text-xs text-muted-foreground ml-auto">
+            This scoreboard is visible on the public Sports page
+          </span>
+        )}
+      </div>
+
+      {loadingDetails ? (
+        <div className="space-y-3">{[1,2,3].map(i => <Skeleton key={i} className="h-24 rounded-xl" />)}</div>
+      ) : details ? (
+        <ScoreboardContent details={details} />
+      ) : null}
+    </div>
+  );
+}
+
+export function ScoreboardContent({ details, compact }: { details: Details; compact?: boolean }) {
+  const { tournament: t, teams, fixtures } = details;
+  const liveFixtures = fixtures.filter(f => f.status === 'Live');
+  const completedFixtures = fixtures.filter(f => f.status === 'Completed').sort((a, b) => b.matchNumber - a.matchNumber);
+  const upcomingFixtures = fixtures.filter(f => f.status === 'Upcoming').sort((a, b) => a.matchNumber - b.matchNumber);
+  const sortedTeams = [...teams].sort((a, b) => b.points - a.points || (b.wins - b.losses) - (a.wins - a.losses));
+
+  return (
+    <div className="space-y-6">
+      {/* Tournament header (compact for public view) */}
+      {!compact && (
+        <div className="rounded-2xl border border-border bg-gradient-to-br from-primary/5 via-card to-accent/5 p-5">
+          <div className="flex items-center gap-3">
+            <span className="text-3xl">{t.sportEmoji}</span>
+            <div>
+              <h3 className="text-lg font-bold text-foreground">{t.tournamentName}</h3>
+              <p className="text-xs text-muted-foreground">{t.sportName} · {t.month} {t.year} · {t.venue}</p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Live matches */}
+      {liveFixtures.length > 0 && (
+        <div>
+          <div className="flex items-center gap-2 mb-3">
+            <span className="relative flex h-2.5 w-2.5">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-destructive opacity-75" />
+              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-destructive" />
+            </span>
+            <span className="text-sm font-bold uppercase tracking-wider text-destructive">Live Matches</span>
+          </div>
+          <div className="grid gap-4">
+            {liveFixtures.map(f => (
+              <LiveMatchCard key={f.id} fixture={f} />
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Points Table */}
+      {sortedTeams.length > 0 && (
+        <div>
+          <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground mb-3 flex items-center gap-1.5">
+            <Medal size={14} /> Points Table
+          </h3>
+          <div className="rounded-xl border border-border overflow-hidden bg-card">
+            <table className="w-full text-sm">
+              <thead className="bg-muted/60">
+                <tr>
+                  <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wide">#</th>
+                  <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wide">Team</th>
+                  <th className="px-4 py-2.5 text-center text-xs font-semibold uppercase tracking-wide">W</th>
+                  <th className="px-4 py-2.5 text-center text-xs font-semibold uppercase tracking-wide">L</th>
+                  <th className="px-4 py-2.5 text-center text-xs font-semibold uppercase tracking-wide">Pts</th>
+                </tr>
+              </thead>
+              <tbody>
+                {sortedTeams.map((tm, i) => (
+                  <tr key={tm.id} className={`border-t border-border ${i === 0 ? 'bg-primary/5' : ''}`}>
+                    <td className="px-4 py-2.5 font-medium text-muted-foreground">{i + 1}</td>
+                    <td className="px-4 py-2.5">
+                      <p className="font-semibold text-foreground">{tm.teamName}</p>
+                      {tm.captain && <p className="text-[10px] text-muted-foreground">C: {tm.captain}</p>}
+                    </td>
+                    <td className="px-4 py-2.5 text-center font-semibold text-green-600">{tm.wins}</td>
+                    <td className="px-4 py-2.5 text-center font-semibold text-destructive">{tm.losses}</td>
+                    <td className="px-4 py-2.5 text-center font-black text-primary text-lg">{tm.points}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Recent Results */}
+      {completedFixtures.length > 0 && (
+        <div>
+          <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground mb-3 flex items-center gap-1.5">
+            <Swords size={14} /> Match Results
+          </h3>
+          <div className="space-y-2">
+            {completedFixtures.map(f => (
+              <MatchResultCard key={f.id} fixture={f} />
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Upcoming */}
+      {upcomingFixtures.length > 0 && (
+        <div>
+          <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground mb-3 flex items-center gap-1.5">
+            <Clock size={14} /> Upcoming Matches
+          </h3>
+          <div className="space-y-2">
+            {upcomingFixtures.map(f => (
+              <UpcomingMatchCard key={f.id} fixture={f} />
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* No fixtures at all */}
+      {fixtures.length === 0 && teams.length === 0 && (
+        <div className="text-center py-12 border border-dashed border-border rounded-xl text-muted-foreground">
+          <BarChart3 size={36} className="mx-auto mb-3 opacity-30" />
+          <p>No fixtures or teams added yet.</p>
+          <p className="text-sm mt-1">Add teams and fixtures under Tournaments to see the scoreboard.</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+type Fixture = Details['fixtures'][0];
+
+function LiveMatchCard({ fixture: f }: { fixture: Fixture }) {
+  return (
+    <div className="relative rounded-2xl border-2 border-primary/30 bg-card p-5 overflow-hidden">
+      <div className="absolute -top-12 -right-12 w-32 h-32 bg-primary/10 rounded-full blur-2xl pointer-events-none" />
+      <div className="flex items-center justify-between mb-1">
+        <span className="text-xs font-medium text-muted-foreground">Match #{f.matchNumber} · {f.matchTitle}</span>
+        <div className="flex items-center gap-1.5">
+          <Zap size={12} className="text-primary" />
+          <span className="text-[10px] font-bold uppercase tracking-wider text-primary">Live</span>
+        </div>
+      </div>
+      <div className="flex items-center justify-center gap-4 sm:gap-8 py-4">
+        <div className="flex-1 text-center">
+          <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto mb-2">
+            <span className="text-xl font-black text-primary">{f.teamA.charAt(0)}</span>
+          </div>
+          <p className="font-bold text-foreground text-sm">{f.teamA}</p>
+        </div>
+        <div className="text-center">
+          <div className="flex items-center gap-3">
+            <span className="text-3xl font-black text-foreground tabular-nums">{f.scoreA || '-'}</span>
+            <span className="text-lg font-bold text-muted-foreground/50">:</span>
+            <span className="text-3xl font-black text-foreground tabular-nums">{f.scoreB || '-'}</span>
+          </div>
+          {f.venue && (
+            <p className="text-[10px] text-muted-foreground mt-2 flex items-center justify-center gap-1">
+              <MapPin size={9} /> {f.venue}
+            </p>
+          )}
+        </div>
+        <div className="flex-1 text-center">
+          <div className="w-12 h-12 rounded-2xl bg-accent/20 flex items-center justify-center mx-auto mb-2">
+            <span className="text-xl font-black text-accent-foreground">{f.teamB.charAt(0)}</span>
+          </div>
+          <p className="font-bold text-foreground text-sm">{f.teamB}</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function MatchResultCard({ fixture: f }: { fixture: Fixture }) {
+  return (
+    <div className="rounded-xl border border-border bg-card p-3">
+      <div className="flex items-center gap-3">
+        <span className="text-xs text-muted-foreground font-mono w-7 shrink-0">#{f.matchNumber}</span>
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2 text-sm">
+            <span className="font-semibold text-foreground">{f.teamA}</span>
+            <span className="font-bold text-primary tabular-nums">{f.scoreA}</span>
+            <span className="text-muted-foreground text-xs">vs</span>
+            <span className="font-bold text-primary tabular-nums">{f.scoreB}</span>
+            <span className="font-semibold text-foreground">{f.teamB}</span>
+          </div>
+          {f.result && (
+            <p className="text-xs text-primary font-medium mt-0.5">{f.result}</p>
+          )}
+        </div>
+        {f.matchDate && (
+          <span className="text-[10px] text-muted-foreground shrink-0 flex items-center gap-1">
+            <Calendar size={9} /> {format(new Date(f.matchDate), 'MMM d')}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function UpcomingMatchCard({ fixture: f }: { fixture: Fixture }) {
+  return (
+    <div className="rounded-xl border border-border bg-card p-3 flex items-center gap-3">
+      <span className="text-xs text-muted-foreground font-mono w-7 shrink-0">#{f.matchNumber}</span>
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-2 text-sm">
+          <span className="font-semibold text-foreground">{f.teamA}</span>
+          <span className="text-muted-foreground text-xs">vs</span>
+          <span className="font-semibold text-foreground">{f.teamB}</span>
+        </div>
+        <div className="flex items-center gap-2 mt-0.5">
+          {f.matchDate && (
+            <span className="text-[10px] text-muted-foreground flex items-center gap-0.5">
+              <Clock size={9} /> {format(new Date(f.matchDate), 'MMM d, h:mm a')}
+            </span>
+          )}
+          {f.venue && (
+            <span className="text-[10px] text-muted-foreground flex items-center gap-0.5">
+              <MapPin size={9} /> {f.venue}
+            </span>
+          )}
+        </div>
+      </div>
+      <span className="text-[10px] font-medium bg-muted text-muted-foreground px-2 py-1 rounded-full shrink-0">Upcoming</span>
+    </div>
+  );
+}

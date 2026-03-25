@@ -9,9 +9,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { toast } from 'sonner';
-import { Trophy, Calendar, MapPin, Users, ChevronRight, Ticket, CheckCircle2, Shield, Upload, BookOpen } from 'lucide-react';
+import { Trophy, Calendar, MapPin, Users, ChevronRight, Ticket, CheckCircle2, Shield, Upload, BookOpen, BarChart3 } from 'lucide-react';
 import TournamentDetailView from '@/components/sports/TournamentDetailView';
 import MyParticipationsPanel from '@/components/sports/MyParticipationsPanel';
+import PublicScoreboardSection from '@/components/sports/PublicScoreboardSection';
 import { Markdown } from '@/components/markdown';
 
 type Sport = GetSportsOutputType['sports'][0];
@@ -110,6 +111,9 @@ export default function SportsPage() {
           </Button>
         )}
       </div>
+
+      {/* Detailed Scoreboard */}
+      <PublicScoreboardSection />
 
       {/* Sport Rules Cards */}
       {sportsWithRules.length > 0 && (
