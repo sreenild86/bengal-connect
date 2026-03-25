@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { createEndpoint, Members, Users } from 'zite-integrations-backend-sdk';
+import { createEndpoint, Members, Users, ZiteError } from 'zite-integrations-backend-sdk';
 
 export default createEndpoint({
   description: 'Update member status (admin only). When approved, creates/updates a Users record.',
@@ -10,7 +10,7 @@ export default createEndpoint({
   }),
   outputSchema: z.object({ success: z.boolean() }),
   execute: async ({ input, context }) => {
-    if (context.user.role !== 'Admin') throw new Error('Access denied');
+    if (context.user.role !== 'Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
 
     await Members.update({ id: input.id, record: { status: input.status } });
 

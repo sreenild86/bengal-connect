@@ -61,7 +61,7 @@ export default function EventRegistrationsAdminPanel() {
       return str.includes(',') || str.includes('\n') || str.includes('"') ? `"${str}"` : str;
     };
     const rows = registrations.map(r => [
-      escape(r.fullName), escape(r.noOfPeople), escape(JSON.parse(r.customResponses).food), escape(escape(JSON.parse(r.customResponses).youAreAccompaniedWithIfAny)),
+      escape(r.fullName), escape(r.noOfPeople), escape(r.customResponses ? JSON.parse(r.customResponses).food : ''), escape(r.customResponses ? JSON.parse(r.customResponses).youAreAccompaniedWithIfAny : ''),
       escape(r.status),
       escape(r.registeredAt ? format(new Date(r.registeredAt), 'yyyy-MM-dd HH:mm') : undefined),
       escape(r.customResponses),

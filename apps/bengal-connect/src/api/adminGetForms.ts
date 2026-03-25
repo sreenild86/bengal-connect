@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { createEndpoint, Forms, FormFields } from 'zite-integrations-backend-sdk';
+import { createEndpoint, Forms, FormFields, ZiteError } from 'zite-integrations-backend-sdk';
 
 const CORE_MEMBER_FIELDS = [
   { fieldLabel: 'Full Name', fieldKey: 'fullName', fieldType: 'Short Text', placeholder: 'Arjun Bandyopadhyay', required: true, isCore: true, active: true, sortOrder: 1 },
@@ -27,7 +27,7 @@ export default createEndpoint({
     })),
   }),
   execute: async ({ context }) => {
-    if (context.user.role !== 'Admin') throw new Error('Access denied');
+    if (context.user.role !== 'Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
 
     // Ensure Member Registration form exists
     let memberForm = await Forms.findOne({ filters: { formType: 'Member Registration' } });

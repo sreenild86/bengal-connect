@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { createEndpoint, Members, Users } from 'zite-integrations-backend-sdk';
+import { createEndpoint, Members, Users, ZiteError } from 'zite-integrations-backend-sdk';
 
 export default createEndpoint({
   description: 'Delete a member registration (admin only). Also removes the corresponding Users record.',
@@ -7,7 +7,7 @@ export default createEndpoint({
   inputSchema: z.object({ id: z.string() }),
   outputSchema: z.object({ success: z.boolean() }),
   execute: async ({ input, context }) => {
-    if (context.user.role !== 'Admin') throw new Error('Access denied');
+    if (context.user.role !== 'Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
 
     // Fetch the member first to get their email
     const member = await Members.findOne({ id: input.id });

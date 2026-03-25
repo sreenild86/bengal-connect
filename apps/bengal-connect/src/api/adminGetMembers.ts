@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { createEndpoint, Members } from 'zite-integrations-backend-sdk';
+import { createEndpoint, Members, ZiteError } from 'zite-integrations-backend-sdk';
 
 export default createEndpoint({
   description: 'Get all member registrations (admin only)',
@@ -22,7 +22,7 @@ export default createEndpoint({
     })),
   }),
   execute: async ({ context }) => {
-    if (context.user.role !== 'Admin') throw new Error('Access denied');
+    if (context.user.role !== 'Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
     const result = await Members.findAll({ limit: 500 });
     return {
       members: result.records.map(m => ({

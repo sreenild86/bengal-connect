@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { createEndpoint, Forms, FormFields } from 'zite-integrations-backend-sdk';
+import { createEndpoint, Forms, FormFields, ZiteError } from 'zite-integrations-backend-sdk';
 
 export default createEndpoint({
   description: 'Delete a form and all its fields',
@@ -7,7 +7,7 @@ export default createEndpoint({
   inputSchema: z.object({ id: z.string() }),
   outputSchema: z.object({ success: z.boolean() }),
   execute: async ({ input, context }) => {
-    if (context.user.role !== 'Admin') throw new Error('Access denied');
+    if (context.user.role !== 'Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
     const form = await Forms.findOne({ id: input.id });
     if (form?.formType === 'Member Registration') throw new Error('Cannot delete the Member Registration form');
     // Delete all fields belonging to this form

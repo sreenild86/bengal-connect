@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { createEndpoint, Forms } from 'zite-integrations-backend-sdk';
+import { createEndpoint, Forms, ZiteError } from 'zite-integrations-backend-sdk';
 
 export default createEndpoint({
   description: 'Create or update a form definition',
@@ -13,7 +13,7 @@ export default createEndpoint({
   }),
   outputSchema: z.object({ success: z.boolean(), id: z.string() }),
   execute: async ({ input, context }) => {
-    if (context.user.role !== 'Admin') throw new Error('Access denied');
+    if (context.user.role !== 'Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
     const record = { formName: input.formName, description: input.description ?? '', formType: input.formType, active: input.active ?? true };
     if (input.id) {
       await Forms.update({ id: input.id, record });

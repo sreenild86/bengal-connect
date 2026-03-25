@@ -57,9 +57,9 @@ export default createEndpoint({
           eventTitle: eventId ? eventMap[eventId] : undefined,
           registeredAt: r.registeredAt,
           status: r.status,
-          noOfPeople: JSON.parse(r.customResponses).noOfPeople,
-          food: JSON.parse(r.customResponses).food,
-          youAreAccompaniedWithIfAny: JSON.parse(r.customResponses).youAreAccompaniedWithIfAny,
+          noOfPeople: r.customResponses ? JSON.parse(r.customResponses).noOfPeople : undefined,
+          food: r.customResponses ? JSON.parse(r.customResponses).food : undefined,
+          youAreAccompaniedWithIfAny: r.customResponses ? JSON.parse(r.customResponses).youAreAccompaniedWithIfAny : undefined,
           customResponses: r.customResponses,
         };
       }),

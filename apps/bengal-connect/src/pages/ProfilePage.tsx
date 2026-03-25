@@ -50,7 +50,7 @@ export default function ProfilePage() {
       setProfile(p);
       setFullName(p.fullName ?? '');
       setPhone(p.phone ?? '');
-      setDateOfBirth(p.dateOfBirth.split('T')[0] ?? '');
+      setDateOfBirth(p.dateOfBirth ? p.dateOfBirth.split('T')[0] : '');
       setHometown(p.hometown ?? '');
       setNeighborhood(p.neighborhoodInBengaluru ?? '');
       setProfession(p.profession ?? '');

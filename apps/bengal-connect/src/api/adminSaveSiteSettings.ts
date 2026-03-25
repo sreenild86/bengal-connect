@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { createEndpoint, SiteSettings } from 'zite-integrations-backend-sdk';
+import { createEndpoint, SiteSettings, ZiteError } from 'zite-integrations-backend-sdk';
 
 export default createEndpoint({
   description: 'Admin: upsert a site setting by key',
@@ -10,7 +10,7 @@ export default createEndpoint({
   }),
   outputSchema: z.object({ success: z.boolean() }),
   execute: async ({ input, context }) => {
-    if (context.user.role !== 'Admin') throw new Error('Forbidden');
+    if (context.user.role !== 'Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
     await SiteSettings.bulkCreate({
       records: [{ settingKey: input.settingKey, settingValue: input.settingValue }],
       matchOn: ['settingKey'],
