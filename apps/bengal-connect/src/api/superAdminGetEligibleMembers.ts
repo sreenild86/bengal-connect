@@ -1,76 +1,64 @@
 import { z } from 'zod';
-import { createEndpoint, Members, ZiteError } from 'zite-integrations-backend-sdk';
+import { createEndpoint, Members, CustomRoles, ZiteError } from 'zite-integrations-backend-sdk';
 
 export default createEndpoint({
   authenticated: true,
-  description: 'Get approved BBB members who have special tags assigned, plus all approved members for tag assignment',
+  description: 'Get approved BBB members who have custom roles assigned (set via Admin Panel Role Management)',
   inputSchema: z.object({
-    tagFilter: z.string().optional(), // filter by a specific tag, or 'all'
+    roleFilter: z.string().optional(),
   }),
   outputSchema: z.object({
-    taggedMembers: z.array(z.object({
+    members: z.array(z.object({
       id: z.string(),
       name: z.string(),
       email: z.string(),
       phone: z.string(),
-      tags: z.array(z.string()),
+      roles: z.array(z.string()),
       profilePhoto: z.string(),
     })),
-    allApprovedMembers: z.array(z.object({
-      id: z.string(),
+    availableRoles: z.array(z.object({
       name: z.string(),
-      email: z.string(),
-      phone: z.string(),
-      tags: z.array(z.string()),
+      color: z.string(),
     })),
-    availableTags: z.array(z.string()),
   }),
   execute: async ({ input, context }) => {
     if (context.user.role !== 'Super Admin') {
       throw new ZiteError({ code: 'FORBIDDEN', message: 'Super Admin only' });
     }
 
-    const availableTags = [
-      'Cricket Champions',
-      'Cricket Runners',
-      'Badminton Finalists',
-      'Event Performers',
-    ];
+    // Get all custom role definitions
+    const { records: roleDefs } = await CustomRoles.findAll({ limit: 200 });
+    const availableRoles = roleDefs.map(r => ({
+      name: r.roleName ?? '',
+      color: r.color ?? 'gray',
+    })).filter(r => r.name);
 
-    // Fetch all approved members
-    const { records: allMembers } = await Members.findAll({
-      filters: { status: 'Approved' },
-      limit: 2000,
-      fields: ['fullName', 'email', 'phone', 'specialTags', 'profilePhoto'],
-    });
-
-    // Tagged members = those with at least one specialTag
-    let taggedMembers = allMembers.filter(m => m.specialTags && m.specialTags.length > 0);
-
-    // Apply tag filter
-    if (input.tagFilter && input.tagFilter !== 'all') {
-      taggedMembers = taggedMembers.filter(m =>
-        m.specialTags?.includes(input.tagFilter!)
-      );
+    // Get members who have customRole set
+    // If filtering by a specific role, use contains filter
+    const filters: any = { status: 'Approved' };
+    if (input.roleFilter && input.roleFilter !== 'all') {
+      filters.customRole = { contains: input.roleFilter };
     }
 
+    const { records: allMembers } = await Members.findAll({
+      filters,
+      limit: 2000,
+      fields: ['fullName', 'email', 'phone', 'customRole', 'profilePhoto'],
+    });
+
+    // Filter to only members who have at least one custom role
+    const membersWithRoles = allMembers.filter(m => m.customRole && m.customRole.trim().length > 0);
+
     return {
-      taggedMembers: taggedMembers.map(m => ({
+      members: membersWithRoles.map(m => ({
         id: m.id,
         name: m.fullName ?? '',
         email: m.email ?? '',
         phone: m.phone ?? '',
-        tags: m.specialTags ?? [],
+        roles: (m.customRole ?? '').split(',').map(s => s.trim()).filter(Boolean),
         profilePhoto: m.profilePhoto?.[0]?.url ?? '',
       })),
-      allApprovedMembers: allMembers.map(m => ({
-        id: m.id,
-        name: m.fullName ?? '',
-        email: m.email ?? '',
-        phone: m.phone ?? '',
-        tags: m.specialTags ?? [],
-      })),
-      availableTags,
+      availableRoles,
     };
   },
 });

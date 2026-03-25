@@ -3,7 +3,7 @@ import { createEndpoint, DiscountCoupons, Members, ZiteError } from 'zite-integr
 
 export default createEndpoint({
   authenticated: true,
-  description: 'Get all coupons with optional status filter, plus tagged members for assignment',
+  description: 'Get all coupons with optional status filter, plus members with custom roles for coupon assignment',
   inputSchema: z.object({
     statusFilter: z.enum(['all', 'Active', 'Used']).optional(),
   }),
@@ -44,12 +44,12 @@ export default createEndpoint({
       Members.findAll({
         filters: { status: 'Approved' },
         limit: 2000,
-        fields: ['fullName', 'email', 'phone', 'specialTags'],
+        fields: ['fullName', 'email', 'phone', 'customRole'],
       }),
     ]);
 
-    // Only members with special tags are eligible for coupon assignment
-    const taggedMembers = allMembers.filter(m => m.specialTags && m.specialTags.length > 0);
+    // Only members with custom roles assigned are eligible for coupon assignment
+    const membersWithRoles = allMembers.filter(m => m.customRole && m.customRole.trim().length > 0);
 
     return {
       coupons: coupons.map(c => ({
@@ -65,12 +65,12 @@ export default createEndpoint({
         usedByEmail: c.usedByEmail ?? '',
         usedAt: c.usedAt ?? '',
       })),
-      members: taggedMembers.map(m => ({
+      members: membersWithRoles.map(m => ({
         id: m.id,
         name: m.fullName ?? '',
         email: m.email ?? '',
         phone: m.phone ?? '',
-        category: (m.specialTags ?? []).join(', '),
+        category: (m.customRole ?? '').split(',').map(s => s.trim()).filter(Boolean).join(', '),
       })),
     };
   },
