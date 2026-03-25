@@ -12,7 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { toast } from 'sonner';
 import { CalendarDays, CheckCircle2, XCircle, Trash2, Download, Search, Users, Settings, Image, ExternalLink, ScanLine, ClipboardList, AlertTriangle, RotateCcw, IndianRupee } from 'lucide-react';
-import BudgetExpensesPanel from '@/components/BudgetExpensesPanel';
+import EventBudgetPanel from '@/components/EventBudgetPanel';
 
 type Reg = EraGetEventRegistrationsOutputType['registrations'][0];
 type Evt = EraGetEventRegistrationsOutputType['events'][0];
@@ -53,7 +53,7 @@ export default function EventApproverPage() {
       <div className={activeTab === 'checkin' ? '' : 'hidden'}>
         <CheckInScanner checkedInLog={checkedInLog} setCheckedInLog={setCheckedInLog} />
       </div>
-      {activeTab === 'budget' && isAdmin && <BudgetExpensesPanel filter="event" isAdmin={isAdmin} />}
+      {activeTab === 'budget' && isAdmin && <EventBudgetPanel isAdmin={isAdmin} />}
     </div>
   );
 }
