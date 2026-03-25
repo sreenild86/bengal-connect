@@ -226,7 +226,7 @@ export default function Navbar() {
               <ul className="list-disc pl-5 space-y-1 text-muted-foreground">
                 <li>Lose access to all member-only content and pages</li>
                 <li>Be removed from the member directory</li>
-                <li>Have your account status set to <strong>Deleted</strong></li>
+                <li>Contact<strong>Admin Team</strong>to re-activate your account</li>
               </ul>
               <span className="block pt-1 font-medium text-foreground">This action cannot be undone.</span>
             </AlertDialogDescription>
