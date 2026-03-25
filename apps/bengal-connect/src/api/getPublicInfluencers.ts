@@ -22,10 +22,12 @@ export default createEndpoint({
 
     const adminEmails = new Set(adminUsers.map(u => (u.email ?? '').toLowerCase()));
 
-    // Build email -> profile photo URL map from Members table
+    // Build email -> profile photo URL map from approved Members only
+    const approvedEmails = new Set<string>();
     const emailToPhoto = new Map<string, string>();
     for (const m of members) {
       const email = (m.email ?? '').toLowerCase();
+      if (email) approvedEmails.add(email);
       const photoUrl = m.profilePhoto?.[0]?.url;
       if (email && photoUrl) {
         emailToPhoto.set(email, photoUrl);
@@ -33,7 +35,12 @@ export default createEndpoint({
     }
 
     const influencers = records
-      .filter(r => (r.instagramLink && r.instagramLink.trim() !== '') || (r.youTubeLink && r.youTubeLink.trim() !== ''))
+      .filter(r => {
+        // Only show influencers whose membership is also Approved
+        const email = (r.memberEmail ?? '').toLowerCase();
+        if (!approvedEmails.has(email)) return false;
+        return (r.instagramLink && r.instagramLink.trim() !== '') || (r.youTubeLink && r.youTubeLink.trim() !== '');
+      })
       .map(r => {
         const memberEmail = (r.memberEmail ?? '').toLowerCase();
         // Use live profile photo from Members table, fall back to stored URL
