@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Play, X, ChevronLeft, ChevronRight, EyeOff, Image as ImageIcon, User } from 'lucide-react';
+import InteractionPanel from '@/components/InteractionPanel';
 
 export interface MediaItem {
   id: string;
@@ -27,7 +28,6 @@ function Lightbox({ items, index, onClose, onNav, isAdmin, onToggle }: {
   onToggle?: (id: string, status: 'Draft' | 'Published') => void;
 }) {
   const item = items[index];
-
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -71,9 +71,9 @@ function Lightbox({ items, index, onClose, onNav, isAdmin, onToggle }: {
             className="flex items-center justify-center w-full h-full"
           >
             {item.mediaType === 'Image' && item.mediaUrl ? (
-              <img src={item.mediaUrl} alt={item.title} className="max-w-full max-h-[65vh] rounded-xl object-contain shadow-2xl" />
+              <img src={item.mediaUrl} alt={item.title} className="max-w-full max-h-[60vh] rounded-xl object-contain shadow-2xl" />
             ) : item.mediaType === 'Video' && item.mediaUrl ? (
-              <video src={item.mediaUrl} controls autoPlay className="max-w-full max-h-[65vh] rounded-xl shadow-2xl" />
+              <video src={item.mediaUrl} controls autoPlay className="max-w-full max-h-[60vh] rounded-xl shadow-2xl" />
             ) : (
               <div className="text-white/30 flex flex-col items-center gap-2">
                 <ImageIcon size={48} /> <span className="text-sm">No media</span>
@@ -83,10 +83,10 @@ function Lightbox({ items, index, onClose, onNav, isAdmin, onToggle }: {
         </AnimatePresence>
       </div>
 
-      {/* Caption + uploader + admin toggle */}
-      <div className="shrink-0 text-center px-6 py-3 space-y-2">
+      {/* Caption + uploader + admin toggle + interactions */}
+      <div className="shrink-0 px-4 pb-3 pt-2 max-w-xl mx-auto w-full space-y-3">
         {(item.title || item.caption || item.uploadedBy) && (
-          <div>
+          <div className="text-center">
             {item.title && <p className="text-white font-semibold text-sm">{item.title}</p>}
             {item.caption && <p className="text-white/55 text-xs mt-0.5">{item.caption}</p>}
             {item.uploadedBy && (
@@ -97,13 +97,17 @@ function Lightbox({ items, index, onClose, onNav, isAdmin, onToggle }: {
           </div>
         )}
         {isAdmin && onToggle && (
-          <button
-            onClick={() => onToggle(item.id, item.status === 'Published' ? 'Draft' : 'Published')}
-            className={`text-xs px-3 py-1 rounded-full border transition-colors ${item.status === 'Published' ? 'border-primary/40 text-primary bg-primary/10' : 'border-white/20 text-white/50 bg-white/5'}`}
-          >
-            {item.status === 'Published' ? '✓ Live' : '○ Draft — tap to publish'}
-          </button>
+          <div className="text-center">
+            <button
+              onClick={() => onToggle(item.id, item.status === 'Published' ? 'Draft' : 'Published')}
+              className={`text-xs px-3 py-1 rounded-full border transition-colors ${item.status === 'Published' ? 'border-primary/40 text-primary bg-primary/10' : 'border-white/20 text-white/50 bg-white/5'}`}
+            >
+              {item.status === 'Published' ? '✓ Live' : '○ Draft — tap to publish'}
+            </button>
+          </div>
         )}
+
+        <InteractionPanel targetType="Gallery" targetId={item.id} theme="dark" />
       </div>
 
       {/* Thumbnail strip */}

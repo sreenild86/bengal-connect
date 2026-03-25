@@ -1,9 +1,8 @@
 import { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { format } from 'date-fns';
+import InteractionPanel from '@/components/InteractionPanel';
 
 type Story = {
   id: string;
@@ -67,8 +66,8 @@ export default function StoryDetailModal({
           </div>
         )}
 
-        <div className="p-6">
-          <DialogHeader className="mb-4">
+        <div className="p-6 space-y-5">
+          <DialogHeader>
             <div className="flex items-center gap-2 flex-wrap mb-2">
               <span className={`text-xs font-medium px-2 py-0.5 rounded-full border ${colorClass}`}>
                 {story.category}
@@ -94,6 +93,8 @@ export default function StoryDetailModal({
               )
             )}
           </div>
+
+          <InteractionPanel targetType="Story" targetId={story.id} theme="light" />
         </div>
       </DialogContent>
     </Dialog>
