@@ -12,7 +12,7 @@ export default createEndpoint({
     }),
     teams: z.array(z.object({
       id: z.string(), teamName: z.string(), playerNames: z.string(), captain: z.string(),
-      wins: z.number(), losses: z.number(), points: z.number(),
+      wins: z.number(), losses: z.number(), points: z.number(), group: z.string(),
     })),
     fixtures: z.array(z.object({
       id: z.string(), matchTitle: z.string(), teamA: z.string(), teamB: z.string(),
@@ -47,7 +47,7 @@ export default createEndpoint({
       },
       teams: teams.map(tm => ({
         id: tm.id, teamName: tm.teamName ?? '', playerNames: tm.playerNames ?? '',
-        captain: tm.captain ?? '', wins: tm.wins ?? 0, losses: tm.losses ?? 0, points: tm.points ?? 0,
+        captain: tm.captain ?? '', wins: tm.wins ?? 0, losses: tm.losses ?? 0, points: tm.points ?? 0, group: tm.group ?? '',
       })).sort((a, b) => b.points - a.points),
       fixtures: fixtures.map(f => ({
         id: f.id, matchTitle: f.matchTitle ?? '', teamA: f.teamA ?? '', teamB: f.teamB ?? '',

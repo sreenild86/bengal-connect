@@ -145,41 +145,8 @@ export function ScoreboardContent({ details, compact }: { details: Details; comp
         </div>
       )}
 
-      {/* Points Table */}
-      {sortedTeams.length > 0 && (
-        <div>
-          <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground mb-3 flex items-center gap-1.5">
-            <Medal size={14} /> Points Table
-          </h3>
-          <div className="rounded-xl border border-border overflow-hidden bg-card">
-            <table className="w-full text-sm">
-              <thead className="bg-muted/60">
-                <tr>
-                  <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wide">#</th>
-                  <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wide">Team</th>
-                  <th className="px-4 py-2.5 text-center text-xs font-semibold uppercase tracking-wide">W</th>
-                  <th className="px-4 py-2.5 text-center text-xs font-semibold uppercase tracking-wide">L</th>
-                  <th className="px-4 py-2.5 text-center text-xs font-semibold uppercase tracking-wide">Pts</th>
-                </tr>
-              </thead>
-              <tbody>
-                {sortedTeams.map((tm, i) => (
-                  <tr key={tm.id} className={`border-t border-border ${i === 0 ? 'bg-primary/5' : ''}`}>
-                    <td className="px-4 py-2.5 font-medium text-muted-foreground">{i + 1}</td>
-                    <td className="px-4 py-2.5">
-                      <p className="font-semibold text-foreground">{tm.teamName}</p>
-                      {tm.captain && <p className="text-[10px] text-muted-foreground">C: {tm.captain}</p>}
-                    </td>
-                    <td className="px-4 py-2.5 text-center font-semibold text-green-600">{tm.wins}</td>
-                    <td className="px-4 py-2.5 text-center font-semibold text-destructive">{tm.losses}</td>
-                    <td className="px-4 py-2.5 text-center font-black text-primary text-lg">{tm.points}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
+      {/* Points Table — grouped if teams have groups */}
+      {sortedTeams.length > 0 && <PointsTableSection teams={sortedTeams} />}
 
       {/* Recent Results */}
       {completedFixtures.length > 0 && (
@@ -217,6 +184,83 @@ export function ScoreboardContent({ details, compact }: { details: Details; comp
           <p className="text-sm mt-1">Add teams and fixtures under Tournaments to see the scoreboard.</p>
         </div>
       )}
+    </div>
+  );
+}
+
+type Team = Details['teams'][0];
+
+function PointsTableSection({ teams }: { teams: Team[] }) {
+  // Check if any team has a group — if so, split into group tables
+  const groups = [...new Set(teams.map(t => t.group).filter(Boolean))].sort();
+  const hasGroups = groups.length > 1;
+
+  if (!hasGroups) {
+    return (
+      <div>
+        <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground mb-3 flex items-center gap-1.5">
+          <Medal size={14} /> Points Table
+        </h3>
+        <GroupTable teams={teams} />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-5">
+      <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+        <Medal size={14} /> Points Table
+      </h3>
+      <div className="grid gap-5 md:grid-cols-2">
+        {groups.map(g => {
+          const groupTeams = teams.filter(t => t.group === g).sort((a, b) => b.points - a.points || (b.wins - b.losses) - (a.wins - a.losses));
+          return (
+            <div key={g}>
+              <p className="text-xs font-bold uppercase tracking-wider text-primary mb-2">{g}</p>
+              <GroupTable teams={groupTeams} />
+            </div>
+          );
+        })}
+      </div>
+      {/* Teams without a group */}
+      {teams.some(t => !t.group) && (
+        <div>
+          <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2">Other</p>
+          <GroupTable teams={teams.filter(t => !t.group)} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function GroupTable({ teams }: { teams: Team[] }) {
+  return (
+    <div className="rounded-xl border border-border overflow-hidden bg-card">
+      <table className="w-full text-sm">
+        <thead className="bg-muted/60">
+          <tr>
+            <th className="px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide">#</th>
+            <th className="px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide">Team</th>
+            <th className="px-3 py-2 text-center text-xs font-semibold uppercase tracking-wide">W</th>
+            <th className="px-3 py-2 text-center text-xs font-semibold uppercase tracking-wide">L</th>
+            <th className="px-3 py-2 text-center text-xs font-semibold uppercase tracking-wide">Pts</th>
+          </tr>
+        </thead>
+        <tbody>
+          {teams.map((tm, i) => (
+            <tr key={tm.id} className={`border-t border-border ${i === 0 ? 'bg-primary/5' : ''}`}>
+              <td className="px-3 py-2 font-medium text-muted-foreground">{i + 1}</td>
+              <td className="px-3 py-2">
+                <p className="font-semibold text-foreground">{tm.teamName}</p>
+                {tm.captain && <p className="text-[10px] text-muted-foreground">C: {tm.captain}</p>}
+              </td>
+              <td className="px-3 py-2 text-center font-semibold text-green-600">{tm.wins}</td>
+              <td className="px-3 py-2 text-center font-semibold text-destructive">{tm.losses}</td>
+              <td className="px-3 py-2 text-center font-black text-primary text-lg">{tm.points}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

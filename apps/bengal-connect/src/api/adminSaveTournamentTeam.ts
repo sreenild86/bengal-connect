@@ -12,6 +12,7 @@ export default createEndpoint({
     wins: z.number().optional(),
     losses: z.number().optional(),
     points: z.number().optional(),
+    group: z.string().optional(),
   }),
   outputSchema: z.object({ success: z.boolean(), id: z.string() }),
   execute: async ({ input, context }) => {
@@ -29,6 +30,7 @@ export default createEndpoint({
       wins: input.wins ?? 0,
       losses: input.losses ?? 0,
       points: input.points ?? 0,
+      group: input.group ?? '',
     };
 
     let teamId: string;

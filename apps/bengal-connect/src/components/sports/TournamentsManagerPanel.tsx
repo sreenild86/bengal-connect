@@ -538,7 +538,7 @@ function ParticipantsTab({ participants, tournamentId, isAdmin, onRefresh }: { p
 function TeamsTab({ teams, tournamentId, participants, onRefresh }: { teams: Team[]; tournamentId: string; participants: Participant[]; onRefresh: () => void }) {
   const [editing, setEditing] = useState<Team | null | 'new'>(null);
   const [deleting, setDeleting] = useState<Team | null>(null);
-  const [form, setForm] = useState({ teamName: '', selectedPlayerIds: [] as string[], captain: '', wins: 0, losses: 0, points: 0 });
+  const [form, setForm] = useState({ teamName: '', selectedPlayerIds: [] as string[], captain: '', wins: 0, losses: 0, points: 0, group: '' });
   const [saving, setSaving] = useState(false);
   const [playerSearch, setPlayerSearch] = useState('');
 
@@ -555,11 +555,11 @@ function TeamsTab({ teams, tournamentId, participants, onRefresh }: { teams: Tea
     setEditing(t);
     setPlayerSearch('');
     if (t === 'new') {
-      setForm({ teamName: '', selectedPlayerIds: [], captain: '', wins: 0, losses: 0, points: 0 });
+      setForm({ teamName: '', selectedPlayerIds: [], captain: '', wins: 0, losses: 0, points: 0, group: '' });
     } else {
       const existingNames = t.playerNames.split(',').map(n => n.trim().toLowerCase()).filter(Boolean);
       const matchedIds = participants.filter(p => existingNames.includes((p.memberName ?? '').toLowerCase())).map(p => p.id);
-      setForm({ teamName: t.teamName, selectedPlayerIds: matchedIds, captain: t.captain, wins: t.wins, losses: t.losses, points: t.points });
+      setForm({ teamName: t.teamName, selectedPlayerIds: matchedIds, captain: t.captain, wins: t.wins, losses: t.losses, points: t.points, group: t.group ?? '' });
     }
   };
 
@@ -581,7 +581,7 @@ function TeamsTab({ teams, tournamentId, participants, onRefresh }: { teams: Tea
       await adminSaveTournamentTeam({
         id: editing !== 'new' ? (editing as Team).id : undefined,
         tournamentId, teamName: form.teamName, playerNames, captain: form.captain,
-        wins: form.wins, losses: form.losses, points: form.points,
+        wins: form.wins, losses: form.losses, points: form.points, group: form.group || undefined,
       });
       toast.success('Team saved'); setEditing(null); onRefresh();
     } catch { toast.error('Failed'); } finally { setSaving(false); }
@@ -612,7 +612,10 @@ function TeamsTab({ teams, tournamentId, participants, onRefresh }: { teams: Tea
             <div key={t.id} className="flex items-center gap-3 p-3 rounded-xl border border-border bg-card">
               <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0"><Medal size={16} className="text-primary" /></div>
               <div className="flex-1 min-w-0">
-                <p className="font-semibold">{t.teamName}</p>
+                <div className="flex items-center gap-2">
+                  <p className="font-semibold">{t.teamName}</p>
+                  {t.group && <span className="text-[10px] font-medium bg-accent/20 text-accent-foreground px-1.5 py-0.5 rounded-full">{t.group}</span>}
+                </div>
                 <p className="text-xs text-muted-foreground">Captain: {t.captain || '—'} · W:{t.wins} L:{t.losses} Pts:{t.points}</p>
                 {t.playerNames && (
                   <div className="flex flex-wrap gap-1 mt-1.5">
@@ -695,6 +698,18 @@ function TeamsTab({ teams, tournamentId, participants, onRefresh }: { teams: Tea
                 ) : (
                   <p className="text-xs text-muted-foreground border border-dashed border-border rounded-md px-3 py-2">Select players first</p>
                 )}
+              </Field>
+              <Field label="Group">
+                <Select value={form.group || 'none'} onValueChange={v => setForm(p => ({ ...p, group: v === 'none' ? '' : v }))}>
+                  <SelectTrigger><SelectValue placeholder="No group" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">No Group</SelectItem>
+                    <SelectItem value="Group A">Group A</SelectItem>
+                    <SelectItem value="Group B">Group B</SelectItem>
+                    <SelectItem value="Group C">Group C</SelectItem>
+                    <SelectItem value="Group D">Group D</SelectItem>
+                  </SelectContent>
+                </Select>
               </Field>
               <div className="grid grid-cols-3 gap-2">
                 <Field label="Wins"><Input type="number" value={form.wins} onChange={e => setForm(p => ({ ...p, wins: Number(e.target.value) }))} /></Field>
