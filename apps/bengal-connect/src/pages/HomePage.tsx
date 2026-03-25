@@ -7,76 +7,59 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { CalendarDays, MapPin, Bell, ChevronRight, Users, ChevronLeft } from 'lucide-react';
 import { format } from 'date-fns';
-
 type Event = GetPublicEventsOutputType['events'][0];
 type Announcement = GetPublicAnnouncementsOutputType['announcements'][0];
 type Slide = GetHeroSlidesOutputType['slides'][0];
-
 const categoryColor: Record<string, string> = {
   Meetup: 'bg-green-100 text-green-700 border-green-200',
   Event: 'bg-blue-100 text-blue-700 border-blue-200',
-  General: 'bg-gray-100 text-gray-700 border-gray-200',
+  General: 'bg-gray-100 text-gray-700 border-gray-200'
 };
-
 export default function HomePage() {
   const [events, setEvents] = useState<Event[]>([]);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [heroSlides, setHeroSlides] = useState<Slide[]>([]);
   const [loading, setLoading] = useState(true);
   const [slide, setSlide] = useState(0);
-
   useEffect(() => {
-    trackTelemetry({ eventType: 'page_view', page: '/' }).catch(() => {});
-    Promise.all([
-      getPublicEvents({}),
-      getPublicAnnouncements({}),
-      getHeroSlides({}),
-    ]).then(([e, a, s]) => {
+    trackTelemetry({
+      eventType: 'page_view',
+      page: '/'
+    }).catch(() => {});
+    Promise.all([getPublicEvents({}), getPublicAnnouncements({}), getHeroSlides({})]).then(([e, a, s]) => {
       setEvents(e.events.slice(0, 3));
       setAnnouncements(a.announcements.slice(0, 4));
       setHeroSlides(s.slides);
     }).finally(() => setLoading(false));
   }, []);
-
   useEffect(() => {
     if (heroSlides.length < 2) return;
     const timer = setInterval(() => setSlide(s => (s + 1) % heroSlides.length), 5000);
     return () => clearInterval(timer);
   }, [heroSlides.length]);
-
   const prev = () => setSlide(s => (s - 1 + heroSlides.length) % heroSlides.length);
   const next = () => setSlide(s => (s + 1) % heroSlides.length);
-
   const currentSlide = heroSlides[slide];
-
-  return (
-    <div>
+  return <div>
       {/* Hero Slideshow */}
       <section className="relative h-[90vh] min-h-[500px] overflow-hidden bg-muted">
-        {heroSlides.length === 0 && loading && (
-          <div className="absolute inset-0 bg-gradient-to-br from-primary/20 to-muted animate-pulse" />
-        )}
-        {heroSlides.map((img, i) => (
-          <div key={img.id} className="absolute inset-0 transition-opacity duration-1000" style={{ opacity: i === slide ? 1 : 0 }}>
-            <img
-              src={img.imageUrl}
-              alt={img.label}
-              className="w-full h-full object-cover"
-              onError={e => { (e.currentTarget as HTMLImageElement).src = 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/4b/Howrah_bridge_at_dusk.jpg/1280px-Howrah_bridge_at_dusk.jpg'; }}
-            />
+        {heroSlides.length === 0 && loading && <div className="absolute inset-0 bg-gradient-to-br from-primary/20 to-muted animate-pulse" />}
+        {heroSlides.map((img, i) => <div key={img.id} className="absolute inset-0 transition-opacity duration-1000" style={{
+        opacity: i === slide ? 1 : 0
+      }}>
+            <img src={img.imageUrl} alt={img.label} className="w-full h-full object-cover" onError={e => {
+          (e.currentTarget as HTMLImageElement).src = 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/4b/Howrah_bridge_at_dusk.jpg/1280px-Howrah_bridge_at_dusk.jpg';
+        }} />
             <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/25 to-black/70" />
-          </div>
-        ))}
+          </div>)}
 
         <div className="relative z-10 h-full flex flex-col items-center justify-center text-center px-4">
           <div className="text-5xl mb-4">🌿</div>
-          <h1 className="text-4xl md:text-6xl font-bold text-white mb-3 drop-shadow-lg">বঙ্গ বাডিজ ইন বেঙ্গালুরু</h1>
-          {currentSlide && (
-            <>
+          <h1 className='md:text-6xl font-bold text-white mb-3 drop-shadow-lg text-5xl'>বঙ্গ বাডিজ ইন বেঙ্গালুরু</h1>
+          {currentSlide && <>
               <p className="text-lg md:text-xl text-white/85 mb-1 max-w-xl drop-shadow">{currentSlide.caption}</p>
               <span className="text-sm text-amber-300 font-semibold mb-8 tracking-widest uppercase">{currentSlide.label}</span>
-            </>
-          )}
+            </>}
           {!currentSlide && <div className="mb-8" />}
           <div className="flex flex-wrap gap-3 justify-center">
             <Button asChild size="lg" className="shadow-lg"><Link to="/events">Browse Events</Link></Button>
@@ -84,17 +67,13 @@ export default function HomePage() {
           </div>
         </div>
 
-        {heroSlides.length > 1 && (
-          <>
+        {heroSlides.length > 1 && <>
             <button onClick={prev} className="absolute left-4 top-1/2 -translate-y-1/2 z-10 bg-black/30 hover:bg-black/50 text-white rounded-full p-2 transition-colors backdrop-blur-sm"><ChevronLeft size={22} /></button>
             <button onClick={next} className="absolute right-4 top-1/2 -translate-y-1/2 z-10 bg-black/30 hover:bg-black/50 text-white rounded-full p-2 transition-colors backdrop-blur-sm"><ChevronRight size={22} /></button>
             <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-10 flex gap-2">
-              {heroSlides.map((_, i) => (
-                <button key={i} onClick={() => setSlide(i)} className={`w-2.5 h-2.5 rounded-full transition-all ${i === slide ? 'bg-amber-400 scale-125' : 'bg-white/50'}`} />
-              ))}
+              {heroSlides.map((_, i) => <button key={i} onClick={() => setSlide(i)} className={`w-2.5 h-2.5 rounded-full transition-all ${i === slide ? 'bg-amber-400 scale-125' : 'bg-white/50'}`} />)}
             </div>
-          </>
-        )}
+          </>}
       </section>
 
       {/* Announcements */}
@@ -103,14 +82,8 @@ export default function HomePage() {
           <h2 className="text-2xl font-bold flex items-center gap-2"><Bell size={22} className="text-primary" /> Latest Notices</h2>
           <Button asChild variant="ghost" size="sm"><Link to="/announcements" className="flex items-center gap-1">See all <ChevronRight size={16} /></Link></Button>
         </div>
-        {loading ? (
-          <div className="grid sm:grid-cols-2 gap-4">{Array(4).fill(0).map((_, i) => <Skeleton key={i} className="h-28 rounded-xl" />)}</div>
-        ) : announcements.length === 0 ? (
-          <p className="text-muted-foreground">No announcements yet.</p>
-        ) : (
-          <div className="grid sm:grid-cols-2 gap-4">
-            {announcements.map(a => (
-              <Card key={a.id} className="hover:shadow-md transition-shadow">
+        {loading ? <div className="grid sm:grid-cols-2 gap-4">{Array(4).fill(0).map((_, i) => <Skeleton key={i} className="h-28 rounded-xl" />)}</div> : announcements.length === 0 ? <p className="text-muted-foreground">No announcements yet.</p> : <div className="grid sm:grid-cols-2 gap-4">
+            {announcements.map(a => <Card key={a.id} className="hover:shadow-md transition-shadow">
                 <CardHeader className="pb-2">
                   <div className="flex items-start justify-between gap-2">
                     <CardTitle className="text-base font-semibold">{a.title}</CardTitle>
@@ -124,10 +97,8 @@ export default function HomePage() {
                     {a.eventDate && <span className="flex items-center gap-1"><CalendarDays size={11} />{format(new Date(a.eventDate), 'MMM d, yyyy')}</span>}
                   </div>
                 </CardContent>
-              </Card>
-            ))}
-          </div>
-        )}
+              </Card>)}
+          </div>}
       </section>
 
       {/* Upcoming Events */}
@@ -137,14 +108,8 @@ export default function HomePage() {
             <h2 className="text-2xl font-bold flex items-center gap-2"><CalendarDays size={22} className="text-primary" /> Upcoming Events</h2>
             <Button asChild variant="ghost" size="sm"><Link to="/events" className="flex items-center gap-1">See all <ChevronRight size={16} /></Link></Button>
           </div>
-          {loading ? (
-            <div className="grid sm:grid-cols-3 gap-4">{Array(3).fill(0).map((_, i) => <Skeleton key={i} className="h-48 rounded-xl" />)}</div>
-          ) : events.length === 0 ? (
-            <p className="text-muted-foreground">No upcoming events.</p>
-          ) : (
-            <div className="grid sm:grid-cols-3 gap-4">
-              {events.map(event => (
-                <Link to={`/events/${event.id}`} key={event.id}>
+          {loading ? <div className="grid sm:grid-cols-3 gap-4">{Array(3).fill(0).map((_, i) => <Skeleton key={i} className="h-48 rounded-xl" />)}</div> : events.length === 0 ? <p className="text-muted-foreground">No upcoming events.</p> : <div className="grid sm:grid-cols-3 gap-4">
+              {events.map(event => <Link to={`/events/${event.id}`} key={event.id}>
                   <Card className="h-full hover:shadow-md transition-shadow overflow-hidden">
                     {event.coverImageUrl && <img src={event.coverImageUrl} alt={event.eventTitle} className="w-full h-36 object-cover" />}
                     <CardContent className="p-4 space-y-2">
@@ -154,22 +119,17 @@ export default function HomePage() {
                       {event.maxAttendees && <p className="text-xs text-muted-foreground flex items-center gap-1"><Users size={11} />Up to {event.maxAttendees} attendees</p>}
                     </CardContent>
                   </Card>
-                </Link>
-              ))}
-            </div>
-          )}
+                </Link>)}
+            </div>}
         </div>
       </section>
 
       {/* Footer Banner */}
-      {heroSlides.length > 0 && heroSlides[0].imageUrl && (
-        <section className="relative h-48 overflow-hidden">
+      {heroSlides.length > 0 && heroSlides[0].imageUrl && <section className="relative h-48 overflow-hidden">
           <img src={heroSlides[0].imageUrl} alt="" className="w-full h-full object-cover object-center" />
           <div className="absolute inset-0 bg-black/55 flex items-center justify-center">
             <p className="text-white text-xl md:text-2xl font-semibold tracking-wide text-center px-4">আমরা বাংলার মানুষ — We are the people of Bengal 🌿</p>
           </div>
-        </section>
-      )}
-    </div>
-  );
+        </section>}
+    </div>;
 }
