@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useAuth } from 'zite-auth-sdk';
-import { getMemberDirectory, getMemberProfile, getMyProfile, trackTelemetry } from 'zite-endpoints-sdk';
+import { getMemberDirectory, getMemberProfile, getMyProfile, trackTelemetry, getPageChatMembers } from 'zite-endpoints-sdk';
 import type { GetMemberDirectoryOutputType, GetMemberProfileOutputType } from 'zite-endpoints-sdk';
 import { Link } from 'react-router-dom';
 import { Input } from '@/components/ui/input';
@@ -10,7 +10,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import {
   MapPin, Briefcase, Search, Users, Building2, Heart,
-  CalendarDays, UserCircle2, ChevronRight, ArrowLeft, Ticket, Filter, X, MessageCircle,
+  CalendarDays, UserCircle2, ChevronRight, ArrowLeft, Ticket, Filter, X, MessageCircle, AtSign,
 } from 'lucide-react';
 import { RoleTag, AdminTag } from '@/components/RoleTag';
 import { useDebouncedCallback } from 'use-debounce';
@@ -348,6 +348,9 @@ export default function MemberDirectoryPage() {
   const [activeTab, setActiveTab] = useState<'members' | 'chat'>(() =>
     window.location.hash === '#chat' ? 'chat' : 'members'
   );
+  const [chatMembers, setChatMembers] = useState<{ id: string; fullName: string }[]>([]);
+  const [pendingMention, setPendingMention] = useState<{ id: string; fullName: string } | null>(null);
+  const [mobileRosterOpen, setMobileRosterOpen] = useState(false);
   const offsetRef = useRef(0);
   const searchRef = useRef('');
   const roleFilterRef = useRef('');
@@ -387,6 +390,14 @@ export default function MemberDirectoryPage() {
   useEffect(() => {
     trackTelemetry({ eventType: 'page_view', page: '/members', userAgent: navigator.userAgent, referrer: document.referrer }).catch(() => {});
   }, []);
+
+  // Fetch chat members roster when chat tab is active
+  useEffect(() => {
+    if (activeTab !== 'chat' || !user) return;
+    getPageChatMembers({ slug: 'member-directory' })
+      .then(r => setChatMembers(r.members))
+      .catch(() => {});
+  }, [activeTab, user]);
 
   useEffect(() => {
     if (user) { offsetRef.current = 0; fetchPage('', '', 0, true); }
@@ -539,19 +550,123 @@ export default function MemberDirectoryPage() {
 
       {activeTab === 'chat' ? (
         <div className="flex-1 min-h-0 overflow-hidden flex flex-col">
-          <div className="shrink-0 flex items-center justify-between border-b border-border bg-card/80 px-4 py-2">
-            <div className="flex items-center gap-2">
-              <Users size={14} className="text-primary" />
-              <span className="text-sm font-semibold text-foreground">Member Directory</span>
+
+          {/* Chat header */}
+          <div className="shrink-0 flex items-center justify-between border-b border-border bg-card/80 px-4 py-2 gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <MessageCircle size={14} className="text-primary shrink-0" />
+              <span className="text-sm font-semibold text-foreground truncate">Community Chat</span>
+              {chatMembers.length > 0 && (
+                <span className="hidden sm:inline text-xs text-muted-foreground shrink-0">
+                  · {chatMembers.length} members
+                </span>
+              )}
             </div>
-            <button
-              onClick={() => setActiveTab('members')}
-              className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground bg-muted hover:bg-muted/80 px-3 py-1.5 rounded-md font-medium transition-colors"
-            >
-              <Users size={12} />Members
-            </button>
+            <div className="flex items-center gap-2 shrink-0">
+              {/* Mobile: toggle roster */}
+              <button
+                onClick={() => setMobileRosterOpen(v => !v)}
+                className={`md:hidden flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-md font-medium transition-colors ${
+                  mobileRosterOpen
+                    ? 'bg-primary text-primary-foreground'
+                    : 'bg-muted text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                <Users size={12} />
+                <span>{chatMembers.length}</span>
+              </button>
+              <button
+                onClick={() => setActiveTab('members')}
+                className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground bg-muted hover:bg-muted/80 px-3 py-1.5 rounded-md font-medium transition-colors"
+              >
+                <Users size={12} />
+                <span className="hidden sm:inline">Directory</span>
+              </button>
+            </div>
           </div>
-          <PageChatPanel slug="member-directory" loginWithRedirect={loginWithRedirect} />
+
+          {/* Mobile: horizontal scrollable roster strip */}
+          {mobileRosterOpen && (
+            <div className="md:hidden shrink-0 border-b border-border bg-card/60 px-3 py-2.5">
+              <div className="flex items-center justify-between mb-2">
+                <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide flex items-center gap-1">
+                  <AtSign size={10} /> Click a member to mention
+                </p>
+                <button onClick={() => setMobileRosterOpen(false)}>
+                  <X size={13} className="text-muted-foreground" />
+                </button>
+              </div>
+              <div className="overflow-x-auto">
+                <div className="flex gap-3 pb-1">
+                  {chatMembers.map(m => (
+                    <button
+                      key={m.id}
+                      onClick={() => { setPendingMention(m); setMobileRosterOpen(false); }}
+                      className="flex flex-col items-center gap-1 shrink-0 group"
+                    >
+                      <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-[11px] font-bold text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
+                        {initials(m.fullName)}
+                      </div>
+                      <span className="text-[10px] text-muted-foreground max-w-[52px] truncate leading-tight">
+                        {m.fullName.split(' ')[0]}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Body: sidebar + chat */}
+          <div className="flex-1 min-h-0 flex overflow-hidden">
+
+            {/* Desktop roster sidebar */}
+            <div className="hidden md:flex w-52 lg:w-60 shrink-0 border-r border-border flex-col bg-card/30 min-h-0">
+              <div className="px-3 py-2.5 border-b border-border shrink-0">
+                <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide flex items-center gap-1.5">
+                  <Users size={10} /> Members · {chatMembers.length}
+                </p>
+                <p className="text-[10px] text-muted-foreground mt-0.5 flex items-center gap-1">
+                  <AtSign size={9} /> Click to mention
+                </p>
+              </div>
+              <div className="flex-1 overflow-y-auto py-1">
+                {chatMembers.length === 0 ? (
+                  <div className="flex items-center justify-center py-10 text-xs text-muted-foreground">
+                    <span className="animate-pulse">Loading…</span>
+                  </div>
+                ) : (
+                  chatMembers.map(m => (
+                    <button
+                      key={m.id}
+                      onClick={() => setPendingMention(m)}
+                      title={`Mention @${m.fullName}`}
+                      className="w-full flex items-center gap-2.5 px-2.5 py-2 mx-1 rounded-lg hover:bg-primary/8 active:bg-primary/15 transition-colors text-left group"
+                      style={{ width: 'calc(100% - 8px)' }}
+                    >
+                      <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center text-[9px] font-bold text-primary shrink-0 group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
+                        {initials(m.fullName)}
+                      </div>
+                      <span className="text-xs text-foreground truncate flex-1 leading-tight">
+                        {m.fullName}
+                      </span>
+                      <AtSign size={9} className="text-muted-foreground/30 group-hover:text-primary/60 shrink-0 transition-colors" />
+                    </button>
+                  ))
+                )}
+              </div>
+            </div>
+
+            {/* Chat panel */}
+            <div className="flex-1 min-h-0 overflow-hidden">
+              <PageChatPanel
+                slug="member-directory"
+                loginWithRedirect={loginWithRedirect}
+                triggerMention={pendingMention}
+                onMentionConsumed={() => setPendingMention(null)}
+              />
+            </div>
+          </div>
         </div>
       ) : (
         <>

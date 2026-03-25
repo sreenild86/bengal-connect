@@ -67,9 +67,11 @@ function MessageContent({ content, members, isOwn }: { content: string; members:
   );
 }
 
-export default function PageChatPanel({ slug, loginWithRedirect }: {
+export default function PageChatPanel({ slug, loginWithRedirect, triggerMention, onMentionConsumed }: {
   slug: string;
   loginWithRedirect: (opts?: { redirectUrl?: string }) => void;
+  triggerMention?: { id: string; fullName: string } | null;
+  onMentionConsumed?: () => void;
 }) {
   const { user } = useAuth();
   const [messages, setMessages] = useState<Message[]>([]);
@@ -126,13 +128,35 @@ export default function PageChatPanel({ slug, loginWithRedirect }: {
 
   useEffect(() => {
     fetchMessages(true);
-    const id = setInterval(() => fetchMessages(false), 1500);
+    const id = setInterval(() => fetchMessages(false), 1000);
     return () => clearInterval(id);
   }, [fetchMessages]);
 
   useEffect(() => {
     if (isAtBottom) scrollToBottom();
   }, [messages.length, isAtBottom, scrollToBottom]);
+
+  // Programmatic mention injection from parent (roster sidebar click)
+  useEffect(() => {
+    if (!triggerMention) return;
+    setInput(prev => {
+      const base = prev.trimEnd();
+      return (base ? base + ' ' : '') + '@' + triggerMention.fullName + ' ';
+    });
+    setMentionedIds(prev => [...new Set([...prev, triggerMention.id])]);
+    setShowMentionList(false);
+    setTimeout(() => {
+      const ta = textareaRef.current;
+      if (ta) {
+        ta.style.height = 'auto';
+        ta.style.height = Math.min(ta.scrollHeight, 130) + 'px';
+        ta.focus();
+        const len = ta.value.length;
+        ta.setSelectionRange(len, len);
+      }
+    }, 0);
+    onMentionConsumed?.();
+  }, [triggerMention]);
 
   const handleScroll = () => {
     const el = scrollRef.current;
