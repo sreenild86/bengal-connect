@@ -337,6 +337,7 @@ function ParticipantsTab({ participants, tournamentId, isAdmin, onRefresh }: { p
             <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-foreground">Name</th>
             <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-foreground">Phone</th>
             <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-foreground">Position</th>
+            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-foreground">Team Name</th>
             <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-foreground">Status</th>
             <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-foreground">Entry Pass</th>
             <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-foreground">Payment</th>
@@ -354,6 +355,11 @@ function ParticipantsTab({ participants, tournamentId, isAdmin, onRefresh }: { p
               <td className="px-4 py-3">
                 {(p as any).playingPosition ? (
                   <span className="text-xs font-medium text-primary bg-primary/10 px-2 py-0.5 rounded-full">{(p as any).playingPosition}</span>
+                ) : <span className="text-xs text-muted-foreground">—</span>}
+              </td>
+              <td className="px-4 py-3">
+                {p.assignedTeam ? (
+                  <span className="text-xs font-medium bg-primary/10 text-primary px-2 py-0.5 rounded-full">{p.assignedTeam}</span>
                 ) : <span className="text-xs text-muted-foreground">—</span>}
               </td>
               <td className="px-4 py-3"><StatusBadge status={p.status} /></td>
