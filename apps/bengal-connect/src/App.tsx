@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, createContext, useContext } from 'react';
 import { BrowserRouter, Routes, Route, Link, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from 'zite-auth-sdk';
 import { Toaster } from '@/components/ui/sonner';
@@ -20,9 +20,48 @@ import MySubmissionsPage from '@/pages/MySubmissionsPage';
 import CustomPageView from '@/pages/CustomPageView';
 import PageBackground from '@/components/PageBackground';
 import BirthdayOverlay from '@/components/BirthdayOverlay';
-import { getBirthdayData, getMyProfile, verifyAndApproveMember } from 'zite-endpoints-sdk';
+import { getBirthdayData, getMyProfile, verifyAndApproveMember, getNavConfig } from 'zite-endpoints-sdk';
+import type { GetNavConfigOutputType } from 'zite-endpoints-sdk';
+import { Button } from '@/components/ui/button';
 
 type GateState = 'idle' | 'checking' | 'needs-registration' | 'rejected';
+
+// ── Nav Config Context ────────────────────────────────────────────────────────
+const NavConfigContext = createContext<GetNavConfigOutputType | null>(null);
+export function useNavConfig() { return useContext(NavConfigContext); }
+
+// ── Access-gated route wrapper ────────────────────────────────────────────────
+function AccessGatedRoute({ slug, children }: { slug: string; children: React.ReactNode }) {
+  const { user, isLoading, loginWithRedirect } = useAuth();
+  const navConfig = useNavConfig();
+
+  // Still loading auth or navConfig — render children (avoid flash)
+  if (isLoading || navConfig === null) return <>{children}</>;
+
+  // Admins always have access
+  if (user?.role === 'Admin') return <>{children}</>;
+
+  const isHidden = navConfig.hiddenSlugs.includes(slug);
+  if (!isHidden) return <>{children}</>;
+
+  // Page is restricted — show access denied / login prompt
+  return (
+    <div className="flex flex-col items-center justify-center min-h-[60vh] px-4 text-center gap-4">
+      <div className="text-5xl">🔒</div>
+      <h2 className="text-xl font-bold text-foreground">Access Restricted</h2>
+      <p className="text-muted-foreground text-sm max-w-xs">
+        {user
+          ? "You don't have permission to view this page."
+          : 'Please sign in to access this page.'}
+      </p>
+      {!user && (
+        <Button onClick={() => loginWithRedirect({ redirectUrl: window.location.href })}>
+          Sign In
+        </Button>
+      )}
+    </div>
+  );
+}
 
 /** Birthday overlay — shown once per session for logged-in celebrants */
 function BirthdayGate() {
@@ -74,27 +113,31 @@ function AppContent() {
   const location = useLocation();
   const hasVerified = useRef(false);
   const [gateState, setGateState] = useState<GateState>('idle');
+  const [navConfig, setNavConfig] = useState<GetNavConfigOutputType | null>(null);
 
   const isApproved = user?.role === 'Member' || user?.role === 'Admin';
   const isOnRegisterPage = location.pathname === '/register';
+
+  // Fetch nav config whenever auth state changes
+  useEffect(() => {
+    if (isLoading) return;
+    getNavConfig({}).then(setNavConfig).catch(() => {});
+  }, [isLoading, user]);
 
   useEffect(() => {
     if (isLoading) return;
 
     if (!user) {
-      // Logged out — reset
       hasVerified.current = false;
       setGateState('idle');
       return;
     }
 
     if (isApproved) {
-      // Fully approved user — clear any gate state
       setGateState('idle');
       return;
     }
 
-    // Unapproved user — verify once
     if (hasVerified.current) return;
     hasVerified.current = true;
     setGateState('checking');
@@ -102,12 +145,10 @@ function AppContent() {
     verifyAndApproveMember({})
       .then(result => {
         if (result.approved) {
-          // Just got approved (e.g. pre-registered user clicked magic link)
           window.location.reload();
         } else if (result.message?.toLowerCase().includes('reject')) {
           setGateState('rejected');
         } else {
-          // No completed registration found → send to /register
           setGateState('needs-registration');
         }
       })
@@ -154,7 +195,6 @@ function AppContent() {
 
   // ── Route rendering ───────────────────────────────────────────────────────
 
-  // Approved user on /register → redirect to profile (registration no longer needed)
   if (isApproved && isOnRegisterPage) {
     return (
       <div className="min-h-screen text-foreground flex flex-col" style={{ backgroundColor: 'transparent' }}>
@@ -163,7 +203,6 @@ function AppContent() {
     );
   }
 
-  // Unapproved logged-in user → only /register is accessible
   if (gateState === 'needs-registration') {
     return (
       <>
@@ -184,7 +223,7 @@ function AppContent() {
 
   // ── Full app (public + approved members) ─────────────────────────────────
   return (
-    <>
+    <NavConfigContext.Provider value={navConfig}>
       <BirthdayGate />
       <PageBackground />
       <div className="min-h-screen text-foreground flex flex-col" style={{ backgroundColor: 'transparent' }}>
@@ -192,17 +231,17 @@ function AppContent() {
         <main className="flex-1">
           <Routes>
             <Route path="/" element={<HomePage />} />
-            <Route path="/events" element={<EventsPage />} />
-            <Route path="/events/:id" element={<EventDetailPage />} />
-            <Route path="/media" element={<MediaPage />} />
-            <Route path="/announcements" element={<AnnouncementsPage />} />
+            <Route path="/events" element={<AccessGatedRoute slug="events"><EventsPage /></AccessGatedRoute>} />
+            <Route path="/events/:id" element={<AccessGatedRoute slug="events"><EventDetailPage /></AccessGatedRoute>} />
+            <Route path="/media" element={<AccessGatedRoute slug="media"><MediaPage /></AccessGatedRoute>} />
+            <Route path="/announcements" element={<AccessGatedRoute slug="announcements"><AnnouncementsPage /></AccessGatedRoute>} />
+            <Route path="/stories" element={<AccessGatedRoute slug="stories"><StoriesPage /></AccessGatedRoute>} />
+            <Route path="/stories/submit" element={<AccessGatedRoute slug="stories"><SubmitStoryPage /></AccessGatedRoute>} />
+            <Route path="/members" element={<AccessGatedRoute slug="members"><MemberDirectoryPage /></AccessGatedRoute>} />
             <Route path="/admin" element={<AdminPage />} />
             <Route path="/admin/telemetry" element={<TelemetryPage />} />
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/profile" element={<ProfilePage />} />
-            <Route path="/stories" element={<StoriesPage />} />
-            <Route path="/stories/submit" element={<SubmitStoryPage />} />
-            <Route path="/members" element={<MemberDirectoryPage />} />
             <Route path="/forms/:formId" element={<FormPage />} />
             <Route path="/my-submissions" element={<MySubmissionsPage />} />
             <Route path="/pages/:slug" element={<CustomPageView />} />
@@ -222,7 +261,7 @@ function AppContent() {
         </footer>
         <Toaster />
       </div>
-    </>
+    </NavConfigContext.Provider>
   );
 }
 

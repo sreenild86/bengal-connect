@@ -4,10 +4,10 @@ import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Menu, X } from 'lucide-react';
 import { useState, useEffect, useMemo } from 'react';
-import { getMyProfile, getNavConfig, GetMyProfileOutputType, GetNavConfigOutputType } from 'zite-endpoints-sdk';
+import { getMyProfile, GetMyProfileOutputType } from 'zite-endpoints-sdk';
+import { useNavConfig } from '@/App';
 import NotificationBell from '@/components/NotificationBell';
 
-type NavConfig = GetNavConfigOutputType;
 
 const ALL_BASE_LINKS = [
   { slug: 'home', to: '/', label: 'Home' },
@@ -30,26 +30,18 @@ export default function Navbar() {
   const [open, setOpen] = useState(false);
   const [memberStatus, setMemberStatus] = useState<string | undefined>(undefined);
   const [memberFullName, setMemberFullName] = useState<string | undefined>(undefined);
-  const [navConfig, setNavConfig] = useState<NavConfig | null>(null);
+  const navConfigFromContext = useNavConfig();
 
   useEffect(() => {
     if (isLoading) return;
     if (user) {
-      Promise.all([getMyProfile({}), getNavConfig({})]).then(([profile, nav]) => {
+      getMyProfile({}).then((profile: GetMyProfileOutputType) => {
         setMemberStatus(profile.status);
         if (profile.fullName) setMemberFullName(profile.fullName);
-        setNavConfig(nav);
-      }).catch(() => {
-        getMyProfile({}).then((profile: GetMyProfileOutputType) => {
-          setMemberStatus(profile.status);
-          if (profile.fullName) setMemberFullName(profile.fullName);
-        }).catch(() => {});
-      });
+      }).catch(() => {});
     } else {
       setMemberStatus(undefined);
       setMemberFullName(undefined);
-      // Fetch nav config even for non-logged-in users to enforce public page visibility
-      getNavConfig({}).then(nav => setNavConfig(nav)).catch(() => {});
     }
   }, [user, isLoading]);
 
@@ -60,8 +52,8 @@ export default function Navbar() {
     ? memberFullName.trim().split(/\s+/)[0]
     : (user?.firstName || user?.email);
 
-  const hiddenSlugs = navConfig?.hiddenSlugs ?? [];
-  const customPageLinks = (navConfig?.customPages ?? []).map(p => ({
+  const hiddenSlugs = navConfigFromContext?.hiddenSlugs ?? [];
+  const customPageLinks = (navConfigFromContext?.customPages ?? []).map(p => ({
     to: `/pages/${p.slug}`,
     label: `${p.icon ? p.icon + ' ' : ''}${p.pageName}`,
   }));
