@@ -84,13 +84,13 @@ function ResponseValue({ value }: { value: string }) {
   );
 }
 
-const COLUMNS = ['submittedByName', 'submittedByEmail', 'submittedAt', 'formName', 'status'];
+const COLUMNS = ['submittedByName', 'status', 'submittedAt', 'submittedByEmail', 'formName'];
 const LABELS: Record<string, string> = {
   submittedByName: 'Member Name',
-  submittedByEmail: 'Email',
+  status: 'Status',
   submittedAt: 'Submitted At',
   formName: 'Form',
-  status: 'Status',
+  submittedByEmail: 'Email',
 };
 
 function SubmissionDetailDialog({ submission, open, onClose, onMarkReviewed }: {
