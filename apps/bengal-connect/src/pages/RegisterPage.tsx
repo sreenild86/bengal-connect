@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from 'zite-auth-sdk';
-import { registerMember, getFormFields, getMyProfile } from 'zite-endpoints-sdk';
+import { registerMember, getFormFields, getMyProfile, verifyAndApproveMember } from 'zite-endpoints-sdk';
 import type { GetFormFieldsOutputType } from 'zite-endpoints-sdk';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -103,7 +103,18 @@ export default function RegisterPage() {
         interests: interests.length > 0 ? interests : undefined,
         customFields: Object.keys(customValues).length > 0 ? customValues : undefined,
       });
-      setSubmitted(true);
+
+      // Immediately verify & auto-approve if all required fields are present
+      const verification = await verifyAndApproveMember({});
+      if (verification.approved) {
+        // Reload the page so auth context picks up the new "Member" role
+        window.location.href = '/profile';
+        return;
+      } else if (verification.needsRegistration && verification.missingField) {
+        toast.error(`"${verification.missingField}" is required. Please fill it in.`);
+      } else {
+        setSubmitted(true);
+      }
     } catch (err: any) {
       toast.error(err?.message ?? 'Registration failed. Please try again.');
     } finally {
