@@ -408,6 +408,9 @@ function RegistrationManager({ isAdmin }: { isAdmin: boolean }) {
             className="flex h-9 w-full rounded-md border border-input bg-transparent pl-8 pr-3 py-1 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" />
         </div>
         <div className="flex-1" />
+        <Button size="sm" variant="outline" className="gap-1.5 text-xs" onClick={() => load(selectedEventId)} disabled={loading}>
+          <RotateCcw size={13} className={loading ? 'animate-spin' : ''} /> Refresh
+        </Button>
         <Button size="sm" variant="outline" className="gap-1.5 text-xs" onClick={handleExport}
           disabled={exporting || selectedEventId === 'all' || approvedCount === 0}>
           <Download size={13} /> {exporting ? 'Exporting…' : 'Export Approved CSV'}
