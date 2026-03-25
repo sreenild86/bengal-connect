@@ -246,7 +246,7 @@ function TournamentManager({ tournament, sports, isAdmin, onBack }: { tournament
           <ParticipantsTab participants={participants} tournamentId={tournament.id} isAdmin={isAdmin} onRefresh={loadAll} />
         </TabsContent>
         <TabsContent value="teams">
-          <TeamsTab teams={details?.teams ?? []} tournamentId={tournament.id} onRefresh={loadAll} />
+          <TeamsTab teams={details?.teams ?? []} tournamentId={tournament.id} participants={participants.filter(p => p.status === 'Approved')} onRefresh={loadAll} />
         </TabsContent>
         <TabsContent value="fixtures">
           <FixturesTab fixtures={details?.fixtures ?? []} teams={details?.teams ?? []} tournamentId={tournament.id} onRefresh={loadAll} />
@@ -414,22 +414,66 @@ function ParticipantsTab({ participants, tournamentId, isAdmin, onRefresh }: { p
 }
 
 // ─── Teams Tab ────────────────────────────────────────────────────
-function TeamsTab({ teams, tournamentId, onRefresh }: { teams: Team[]; tournamentId: string; onRefresh: () => void }) {
+function TeamsTab({ teams, tournamentId, participants, onRefresh }: { teams: Team[]; tournamentId: string; participants: Participant[]; onRefresh: () => void }) {
   const [editing, setEditing] = useState<Team | null | 'new'>(null);
   const [deleting, setDeleting] = useState<Team | null>(null);
-  const [form, setForm] = useState({ teamName: '', playerNames: '', captain: '', wins: 0, losses: 0, points: 0 });
+  const [form, setForm] = useState({ teamName: '', selectedPlayerIds: [] as string[], captain: '', wins: 0, losses: 0, points: 0 });
   const [saving, setSaving] = useState(false);
+  const [playerSearch, setPlayerSearch] = useState('');
+
+  // Build a set of participant IDs already assigned to OTHER teams (not the one being edited)
+  const assignedToOtherTeams = new Set<string>();
+  const editingTeamPlayerNames = editing && editing !== 'new'
+    ? (editing as Team).playerNames.split(',').map(n => n.trim().toLowerCase()).filter(Boolean)
+    : [];
+  teams.forEach(t => {
+    if (editing !== 'new' && editing && t.id === (editing as Team).id) return;
+    const names = t.playerNames.split(',').map(n => n.trim().toLowerCase()).filter(Boolean);
+    participants.forEach(p => {
+      if (names.includes((p.memberName ?? '').toLowerCase())) assignedToOtherTeams.add(p.id);
+    });
+  });
 
   const openEdit = (t: Team | 'new') => {
     setEditing(t);
-    setForm(t === 'new' ? { teamName: '', playerNames: '', captain: '', wins: 0, losses: 0, points: 0 } : { teamName: t.teamName, playerNames: t.playerNames, captain: t.captain, wins: t.wins, losses: t.losses, points: t.points });
+    setPlayerSearch('');
+    if (t === 'new') {
+      setForm({ teamName: '', selectedPlayerIds: [], captain: '', wins: 0, losses: 0, points: 0 });
+    } else {
+      // Pre-select participants whose names match the team's playerNames
+      const existingNames = t.playerNames.split(',').map(n => n.trim().toLowerCase()).filter(Boolean);
+      const matchedIds = participants
+        .filter(p => existingNames.includes((p.memberName ?? '').toLowerCase()))
+        .map(p => p.id);
+      setForm({ teamName: t.teamName, selectedPlayerIds: matchedIds, captain: t.captain, wins: t.wins, losses: t.losses, points: t.points });
+    }
   };
+
+  const togglePlayer = (id: string) => {
+    setForm(p => ({
+      ...p,
+      selectedPlayerIds: p.selectedPlayerIds.includes(id)
+        ? p.selectedPlayerIds.filter(pid => pid !== id)
+        : [...p.selectedPlayerIds, id],
+    }));
+  };
+
+  const selectedParticipants = participants.filter(p => form.selectedPlayerIds.includes(p.id));
+  const playerNames = selectedParticipants.map(p => p.memberName).join(', ');
 
   const handleSave = async () => {
     if (!form.teamName.trim()) { toast.error('Team name required'); return; }
+    if (form.selectedPlayerIds.length === 0) { toast.error('Select at least one player'); return; }
     setSaving(true);
     try {
-      await adminSaveTournamentTeam({ id: editing !== 'new' ? (editing as Team).id : undefined, tournamentId, ...form });
+      await adminSaveTournamentTeam({
+        id: editing !== 'new' ? (editing as Team).id : undefined,
+        tournamentId,
+        teamName: form.teamName,
+        playerNames,
+        captain: form.captain,
+        wins: form.wins, losses: form.losses, points: form.points,
+      });
       toast.success('Team saved'); setEditing(null); onRefresh();
     } catch { toast.error('Failed'); } finally { setSaving(false); }
   };
@@ -439,6 +483,12 @@ function TeamsTab({ teams, tournamentId, onRefresh }: { teams: Team[]; tournamen
     try { await adminDeleteTournamentTeam({ id: deleting.id }); toast.success('Deleted'); onRefresh(); } catch { toast.error('Failed'); }
     setDeleting(null);
   };
+
+  const filteredParticipants = participants.filter(p => {
+    if (!playerSearch) return true;
+    const q = playerSearch.toLowerCase();
+    return (p.memberName ?? '').toLowerCase().includes(q) || (p.phone ?? '').includes(q);
+  });
 
   return (
     <div>
@@ -451,10 +501,19 @@ function TeamsTab({ teams, tournamentId, onRefresh }: { teams: Team[]; tournamen
         <div className="space-y-2">
           {teams.map(t => (
             <div key={t.id} className="flex items-center gap-3 p-3 rounded-xl border border-border bg-card">
-              <div className="flex-1">
+              <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                <Medal size={16} className="text-primary" />
+              </div>
+              <div className="flex-1 min-w-0">
                 <p className="font-semibold">{t.teamName}</p>
                 <p className="text-xs text-muted-foreground">Captain: {t.captain || '—'} · W:{t.wins} L:{t.losses} Pts:{t.points}</p>
-                {t.playerNames && <p className="text-xs text-muted-foreground mt-0.5">{t.playerNames}</p>}
+                {t.playerNames && (
+                  <div className="flex flex-wrap gap-1 mt-1.5">
+                    {t.playerNames.split(',').map((name, i) => (
+                      <span key={i} className="text-xs bg-muted px-2 py-0.5 rounded-full text-foreground">{name.trim()}</span>
+                    ))}
+                  </div>
+                )}
               </div>
               <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openEdit(t)}><Pencil size={12} /></Button>
               <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => setDeleting(t)}><Trash2 size={12} /></Button>
@@ -465,12 +524,93 @@ function TeamsTab({ teams, tournamentId, onRefresh }: { teams: Team[]; tournamen
 
       {editing !== null && (
         <Dialog open onOpenChange={o => !o && setEditing(null)}>
-          <DialogContent className="max-w-sm">
+          <DialogContent className="max-w-md max-h-[85vh] overflow-y-auto">
             <DialogHeader><DialogTitle>{editing === 'new' ? 'Add Team' : 'Edit Team'}</DialogTitle></DialogHeader>
-            <div className="space-y-3">
+            <div className="space-y-4">
               <Field label="Team Name *"><Input value={form.teamName} onChange={e => setForm(p => ({ ...p, teamName: e.target.value }))} /></Field>
-              <Field label="Captain"><Input value={form.captain} onChange={e => setForm(p => ({ ...p, captain: e.target.value }))} /></Field>
-              <Field label="Player Names (comma-separated)"><Textarea value={form.playerNames} onChange={e => setForm(p => ({ ...p, playerNames: e.target.value }))} rows={3} className="resize-none" /></Field>
+
+              {/* Player Picker */}
+              <div>
+                <label className="text-xs font-medium text-muted-foreground mb-1.5 block">
+                  Select Players from Approved Participants *
+                </label>
+                {selectedParticipants.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 mb-2">
+                    {selectedParticipants.map(p => (
+                      <span key={p.id} className="inline-flex items-center gap-1 text-xs bg-primary/10 text-primary font-medium px-2 py-1 rounded-full">
+                        {p.memberName}
+                        <button type="button" onClick={() => togglePlayer(p.id)} className="hover:text-destructive transition-colors">
+                          <XCircle size={12} />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                )}
+                <div className="relative mb-2">
+                  <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                  <input
+                    type="text"
+                    value={playerSearch}
+                    onChange={e => setPlayerSearch(e.target.value)}
+                    placeholder="Search by name or phone…"
+                    className="flex h-8 w-full rounded-md border border-input bg-transparent pl-8 pr-3 py-1 text-xs shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                  />
+                </div>
+                <div className="border border-border rounded-lg max-h-48 overflow-y-auto">
+                  {participants.length === 0 ? (
+                    <p className="text-xs text-muted-foreground text-center py-4">No approved participants yet. Approve participants first.</p>
+                  ) : filteredParticipants.length === 0 ? (
+                    <p className="text-xs text-muted-foreground text-center py-4">No matching participants</p>
+                  ) : (
+                    filteredParticipants.map(p => {
+                      const isSelected = form.selectedPlayerIds.includes(p.id);
+                      const isInOtherTeam = assignedToOtherTeams.has(p.id);
+                      return (
+                        <button
+                          key={p.id}
+                          type="button"
+                          disabled={isInOtherTeam && !isSelected}
+                          onClick={() => togglePlayer(p.id)}
+                          className={`w-full flex items-center gap-3 px-3 py-2 text-left text-sm border-b border-border last:border-b-0 transition-colors
+                            ${isSelected ? 'bg-primary/5' : 'hover:bg-muted/50'}
+                            ${isInOtherTeam && !isSelected ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}`}
+                        >
+                          <div className={`w-4 h-4 rounded border-2 flex items-center justify-center shrink-0 transition-colors
+                            ${isSelected ? 'bg-primary border-primary' : 'border-border'}`}>
+                            {isSelected && <CheckCircle2 size={10} className="text-primary-foreground" />}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="font-medium text-xs truncate">{p.memberName}</p>
+                            <p className="text-[10px] text-muted-foreground">
+                              {p.phone || 'No phone'}
+                              {(p as any).playingPosition ? ` · ${(p as any).playingPosition}` : ''}
+                              {isInOtherTeam && !isSelected ? ' · Already in another team' : ''}
+                            </p>
+                          </div>
+                        </button>
+                      );
+                    })
+                  )}
+                </div>
+                <p className="text-[10px] text-muted-foreground mt-1">{form.selectedPlayerIds.length} player{form.selectedPlayerIds.length !== 1 ? 's' : ''} selected</p>
+              </div>
+
+              {/* Captain picker from selected players */}
+              <Field label="Captain">
+                {selectedParticipants.length > 0 ? (
+                  <Select value={form.captain} onValueChange={v => setForm(p => ({ ...p, captain: v }))}>
+                    <SelectTrigger><SelectValue placeholder="Select captain" /></SelectTrigger>
+                    <SelectContent>
+                      {selectedParticipants.map(p => (
+                        <SelectItem key={p.id} value={p.memberName}>{p.memberName}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                ) : (
+                  <p className="text-xs text-muted-foreground border border-dashed border-border rounded-md px-3 py-2">Select players first to choose a captain</p>
+                )}
+              </Field>
+
               <div className="grid grid-cols-3 gap-2">
                 <Field label="Wins"><Input type="number" value={form.wins} onChange={e => setForm(p => ({ ...p, wins: Number(e.target.value) }))} /></Field>
                 <Field label="Losses"><Input type="number" value={form.losses} onChange={e => setForm(p => ({ ...p, losses: Number(e.target.value) }))} /></Field>
