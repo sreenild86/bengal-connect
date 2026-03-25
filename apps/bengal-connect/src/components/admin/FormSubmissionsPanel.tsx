@@ -222,7 +222,6 @@ export default function FormSubmissionsPanel() {
           rows={rows}
           columns={COLUMNS}
           labels={LABELS}
-          onEdit={row => setSelected(submissions.find(s => s.id === row.id) ?? null)}
           onDelete={handleDelete}
           extraActions={row => {
             const sub = submissions.find(s => s.id === row.id);

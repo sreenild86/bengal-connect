@@ -127,10 +127,6 @@ export default function StoriesAdminPanel() {
           rows={rows}
           columns={COLUMNS}
           labels={LABELS}
-          onEdit={row => {
-            const story = stories.find(s => s.id === row.id);
-            if (story) { setPreviewStory(story); setPreviewImgIndex(0); }
-          }}
           onDelete={doDelete}
           extraActions={row => {
             const story = stories.find(s => s.id === row.id);
