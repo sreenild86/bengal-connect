@@ -7,6 +7,15 @@ import { Button } from '@/components/ui/button';
 import { Trophy, Calendar, MapPin, Swords, Medal, Clock, BarChart3, RefreshCw, Zap, Users } from 'lucide-react';
 import { format } from 'date-fns';
 
+/** Parse an ISO datetime stored without proper TZ (local time saved as UTC) and format it as-is */
+function formatMatchDate(isoStr: string, fmt: string): string {
+  if (!isoStr) return '';
+  // Extract UTC components and treat them as local to avoid timezone shift
+  const d = new Date(isoStr);
+  const local = new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), d.getUTCHours(), d.getUTCMinutes());
+  return format(local, fmt);
+}
+
 type Tournament = GetTournamentsOutputType['tournaments'][0];
 type Details = GetTournamentDetailsOutputType;
 
@@ -20,10 +29,16 @@ export default function DetailedScoreboardPanel() {
   useEffect(() => {
     getTournaments({ includeAll: true }).then(r => {
       const active = r.tournaments.filter(t => t.status === 'In Progress' || t.status === 'Registration Closed' || t.status === 'Registration Open' || t.status === 'Completed');
+      // Sort: In Progress first, then by startDate descending (latest first)
+      const statusPriority: Record<string, number> = { 'In Progress': 0, 'Registration Open': 1, 'Registration Closed': 2, 'Completed': 3 };
+      active.sort((a, b) => {
+        const pa = statusPriority[a.status] ?? 9;
+        const pb = statusPriority[b.status] ?? 9;
+        if (pa !== pb) return pa - pb;
+        return (b.startDate || '').localeCompare(a.startDate || '');
+      });
       setTournaments(active);
-      const inProgress = active.find(t => t.status === 'In Progress');
-      if (inProgress) setSelectedId(inProgress.id);
-      else if (active.length > 0) setSelectedId(active[0].id);
+      if (active.length > 0) setSelectedId(active[0].id);
     }).finally(() => setLoading(false));
   }, []);
 
@@ -268,7 +283,7 @@ function MatchResultCard({ fixture: f }: { fixture: Fixture }) {
         </div>
         {f.matchDate && (
           <span className="text-[10px] text-muted-foreground shrink-0 flex items-center gap-1">
-            <Calendar size={9} /> {format(new Date(f.matchDate), 'MMM d')}
+            <Calendar size={9} /> {formatMatchDate(f.matchDate, 'MMM d, h:mm a')}
           </span>
         )}
       </div>
@@ -289,7 +304,7 @@ function UpcomingMatchCard({ fixture: f }: { fixture: Fixture }) {
         <div className="flex items-center gap-2 mt-0.5">
           {f.matchDate && (
             <span className="text-[10px] text-muted-foreground flex items-center gap-0.5">
-              <Clock size={9} /> {format(new Date(f.matchDate), 'MMM d, h:mm a')}
+              <Clock size={9} /> {formatMatchDate(f.matchDate, 'MMM d, h:mm a')}
             </span>
           )}
           {f.venue && (

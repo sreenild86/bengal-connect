@@ -7,6 +7,13 @@ import { Trophy, Calendar, MapPin, Users, Swords, Medal, Clock, BookOpen } from 
 import { Markdown } from '@/components/markdown';
 import { format } from 'date-fns';
 
+function formatMatchDate(isoStr: string, fmt: string): string {
+  if (!isoStr) return '';
+  const d = new Date(isoStr);
+  const local = new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), d.getUTCHours(), d.getUTCMinutes());
+  return format(local, fmt);
+}
+
 type Details = GetTournamentDetailsOutputType;
 
 export default function TournamentDetailView({ tournamentId, isLoggedIn }: { tournamentId: string; isLoggedIn: boolean }) {
@@ -83,7 +90,7 @@ export default function TournamentDetailView({ tournamentId, isLoggedIn }: { tou
                   </div>
                   {f.result && <p className="text-center text-xs text-primary font-semibold mt-2">{f.result}</p>}
                   <div className="flex justify-center gap-4 mt-2 text-xs text-muted-foreground">
-                    {f.matchDate && <span className="flex items-center gap-1"><Calendar size={10} /> {format(new Date(f.matchDate), 'MMM d, h:mm a')}</span>}
+                    {f.matchDate && <span className="flex items-center gap-1"><Calendar size={10} /> {formatMatchDate(f.matchDate, 'MMM d, h:mm a')}</span>}
                     {f.venue && <span className="flex items-center gap-1"><MapPin size={10} /> {f.venue}</span>}
                   </div>
                 </div>

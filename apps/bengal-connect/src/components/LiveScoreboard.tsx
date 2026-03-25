@@ -6,6 +6,13 @@ import { Trophy, MapPin, Clock, ChevronRight, Zap, CalendarDays } from 'lucide-r
 import { Button } from '@/components/ui/button';
 import { format } from 'date-fns';
 
+function formatMatchDate(isoStr: string, fmt: string): string {
+  if (!isoStr) return '';
+  const d = new Date(isoStr);
+  const local = new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), d.getUTCHours(), d.getUTCMinutes());
+  return format(local, fmt);
+}
+
 type Match = GetLiveScoreboardOutputType['liveMatches'][0];
 type Tournament = GetLiveScoreboardOutputType['tournament'];
 
@@ -146,7 +153,7 @@ function LiveMatchCard({ match }: { match: Match }) {
 
 function CompactMatchCard({ match, variant }: { match: Match; variant: 'upcoming' | 'completed' }) {
   const dateStr = match.matchDate
-    ? format(new Date(match.matchDate), 'MMM d, h:mm a')
+    ? formatMatchDate(match.matchDate, 'MMM d, h:mm a')
     : '';
 
   return (
