@@ -25,16 +25,38 @@ export default createEndpoint({
     // ERA sees only non-rejected; admins see all
     if (!isAdmin) filters.status = { not: 'Rejected' };
 
-    const [{ records: events }, { records: regs }] = await Promise.all([
-      Events.findAll({ limit: 500 }),
+    // ERA sees only Published & upcoming events; admins see all
+    const eventFilters: Record<string, unknown> = {};
+    if (!isAdmin) {
+      eventFilters.status = 'Published';
+    }
+
+    const [{ records: allEvents }, { records: regs }] = await Promise.all([
+      Events.findAll({ filters: eventFilters, limit: 500 }),
       EventRegistrations.findAll({ filters, limit: 2000 }),
     ]);
 
+    // For non-admins, also filter out completed (past) events
+    const now = new Date();
+    const events = isAdmin
+      ? allEvents
+      : allEvents.filter(e => {
+          if (!e.eventDate) return true; // no date set, show it
+          return new Date(e.eventDate) >= now;
+        });
+
     const evtMap = new Map(events.map(e => [e.id, e.eventTitle ?? '—']));
+
+    // For non-admins, only return registrations belonging to visible events
+    const visibleEventIds = new Set(events.map(e => e.id));
+    const visibleRegs = isAdmin ? regs : regs.filter(r => {
+      const eid = Array.isArray(r.event) ? r.event[0] : (r.event ?? '');
+      return eid && visibleEventIds.has(eid);
+    });
 
     return {
       events: events.map(e => ({ id: e.id, eventTitle: e.eventTitle ?? '—' })),
-      registrations: regs.map(r => {
+      registrations: visibleRegs.map(r => {
         const eid = Array.isArray(r.event) ? r.event[0] : (r.event ?? '');
         return {
           id: r.id, fullName: r.fullName ?? '', email: r.email ?? '', phone: r.phone ?? '',
