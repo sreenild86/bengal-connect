@@ -439,7 +439,21 @@ export default function ProfilePage() {
                 </div>
               )}
             </div>
-            <div className="rounded-xl border bg-green-50 border-green-200 text-green-800">
+            <div className="rounded-xl border bg-green-50 border-green-200 text-green-800 whitespace-pre-line">
+              1️⃣ Respect everyone — no bullying, hate speech, or personal attacks.
+              2️⃣ No spam, random links, or self-promotion without Admin permission.
+              3️⃣ No business promotions or advertisements without Admin approval.
+              4️⃣ Keep content appropriate and follow WhatsApp community guidelines.
+              5️⃣ Stay on topic — avoid unnecessary off-topic flooding.
+              6️⃣ Do not share anyone’s personal information without their consent.
+              7️⃣ No screenshots or forwarding group chats outside without permission.
+              8️⃣ Please avoid unnecessary drama or conflicts in the group.
+              9️⃣ Do not share fake news, rumors, or misleading information.
+              🔟 Respect different opinions, cultures, and perspectives.
+              1️⃣1️⃣ English/Bangla only (adjust if needed for your group).
+              1️⃣2️⃣ Admin decisions are final and made for the well-being of the group.
+              1️⃣3️⃣ Personal DMs are allowed only if both members are comfortable and give mutual consent. If someone keeps messaging you after you’ve said no, please inform the Admin with proof. The Admin will hear both sides fairly (gender equality applies) and take necessary action, including removal if required.
+              1️⃣4️⃣ Most importantly, have fun — but always respect boundaries.
             </div>
           </div>
         )}
