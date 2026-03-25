@@ -202,93 +202,138 @@ function MemberMultiSelectField({ value, onChange, memberNames }: { value: strin
   );
 }
 
-/* ── Upload Screenshot field ── */
+/* ── Upload Screenshot field (multi-image) ── */
+function parseImageUrls(value: string): string[] {
+  if (!value) return [];
+  try { const arr = JSON.parse(value); return Array.isArray(arr) ? arr : [value]; }
+  catch { return [value]; }
+}
+
 function UploadScreenshotField({ field, value, onChange }: {
   field: FormField; value: string; onChange: (v: string) => void;
 }) {
   const [uploading, setUploading] = useState(false);
+  const [uploadingCount, setUploadingCount] = useState(0);
   const [dragOver, setDragOver] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const handleFile = async (file: File) => {
-    if (!file.type.startsWith('image/')) {
-      return;
-    }
+  const urls = parseImageUrls(value);
+
+  const addUrls = (newUrls: string[]) => {
+    const merged = [...urls, ...newUrls];
+    onChange(JSON.stringify(merged));
+  };
+
+  const removeUrl = (idx: number) => {
+    const next = urls.filter((_, i) => i !== idx);
+    onChange(next.length ? JSON.stringify(next) : '');
+    if (inputRef.current) inputRef.current.value = '';
+  };
+
+  const handleFiles = async (files: File[]) => {
+    const images = files.filter(f => f.type.startsWith('image/'));
+    if (!images.length) return;
     setUploading(true);
+    setUploadingCount(images.length);
     try {
-      const { fileUrl } = await uploadFile({ data: file, filename: file.name });
-      onChange(fileUrl);
+      const results = await Promise.all(
+        images.map(f => uploadFile({ data: f, filename: f.name }))
+      );
+      addUrls(results.map(r => r.fileUrl));
     } catch {
-      // silently fail — toast is shown by parent
+      toast.error('Some images failed to upload. Please try again.');
     } finally {
       setUploading(false);
+      setUploadingCount(0);
     }
   };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) handleFile(file);
+    const files = Array.from(e.target.files ?? []);
+    if (files.length) handleFiles(files);
   };
 
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
     setDragOver(false);
-    const file = e.dataTransfer.files?.[0];
-    if (file) handleFile(file);
+    const files = Array.from(e.dataTransfer.files);
+    if (files.length) handleFiles(files);
   };
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
+      {/* Uploaded images grid */}
+      {urls.length > 0 && (
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          {urls.map((url, idx) => (
+            <div key={idx} className="relative group rounded-lg overflow-hidden border border-border aspect-square bg-muted/30">
+              <img
+                src={url}
+                alt={`Screenshot ${idx + 1}`}
+                className="w-full h-full object-cover"
+              />
+              <button
+                type="button"
+                onClick={() => removeUrl(idx)}
+                className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-background/80 backdrop-blur-sm border border-border flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-destructive hover:text-destructive-foreground hover:border-destructive"
+              >
+                <X size={12} />
+              </button>
+              <div className="absolute bottom-0 left-0 right-0 bg-background/60 backdrop-blur-sm text-xs text-center py-0.5 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity">
+                #{idx + 1}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Drop zone */}
       <div
         onClick={() => !uploading && inputRef.current?.click()}
         onDragOver={e => { e.preventDefault(); setDragOver(true); }}
         onDragLeave={() => setDragOver(false)}
         onDrop={handleDrop}
-        className={`relative flex flex-col items-center justify-center gap-2 border-2 border-dashed rounded-xl p-6 cursor-pointer transition-colors
+        className={`flex flex-col items-center justify-center gap-2 border-2 border-dashed rounded-xl p-5 cursor-pointer transition-colors
           ${dragOver ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50 hover:bg-muted/30'}
-          ${uploading ? 'pointer-events-none opacity-70' : ''}`}
+          ${uploading ? 'pointer-events-none opacity-60' : ''}`}
       >
         <input
           ref={inputRef}
           type="file"
           accept="image/*"
+          multiple
           className="hidden"
           onChange={handleInputChange}
-          required={field.required && !value}
+          required={field.required && urls.length === 0}
         />
         {uploading ? (
-          <>
-            <Loader2 size={28} className="text-primary animate-spin" />
-            <p className="text-sm text-muted-foreground">Uploading…</p>
-          </>
-        ) : value ? (
-          <>
-            <img src={value} alt="Uploaded screenshot" className="max-h-48 rounded-lg object-contain border border-border shadow-sm" />
-            <p className="text-xs text-muted-foreground">Click or drag to replace</p>
-          </>
+          <div className="flex flex-col items-center gap-2">
+            <Loader2 size={24} className="text-primary animate-spin" />
+            <p className="text-sm text-muted-foreground">
+              Uploading {uploadingCount} image{uploadingCount !== 1 ? 's' : ''}…
+            </p>
+          </div>
         ) : (
-          <>
-            <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center">
-              <Upload size={20} className="text-muted-foreground" />
+          <div className="flex flex-col items-center gap-2">
+            <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center">
+              <Upload size={18} className="text-muted-foreground" />
             </div>
             <div className="text-center">
               <p className="text-sm font-medium text-foreground">
-                {field.placeholder || 'Click to upload or drag & drop'}
+                {urls.length > 0 ? 'Add more images' : (field.placeholder || 'Click to upload or drag & drop')}
               </p>
-              <p className="text-xs text-muted-foreground mt-0.5">PNG, JPG, GIF, WebP · Max 25 MB</p>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                PNG, JPG, GIF, WebP · Multiple allowed · Max 25 MB each
+              </p>
             </div>
-          </>
+          </div>
         )}
       </div>
 
-      {value && (
-        <button
-          type="button"
-          onClick={() => { onChange(''); if (inputRef.current) inputRef.current.value = ''; }}
-          className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-destructive transition-colors"
-        >
-          <X size={12} /> Remove image
-        </button>
+      {urls.length > 0 && (
+        <p className="text-xs text-muted-foreground">
+          {urls.length} image{urls.length !== 1 ? 's' : ''} selected · Hover over an image to remove it
+        </p>
       )}
     </div>
   );

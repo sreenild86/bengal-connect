@@ -19,7 +19,7 @@ function parseResponses(raw?: string): Record<string, string> {
   try { return JSON.parse(raw) as Record<string, string>; } catch { return {}; }
 }
 
-function isImageUrl(value: string): boolean {
+function isSingleImageUrl(value: string): boolean {
   try {
     const url = new URL(value);
     return /\.(png|jpe?g|gif|webp|svg|bmp|avif)(\?.*)?$/i.test(url.pathname) ||
@@ -28,26 +28,53 @@ function isImageUrl(value: string): boolean {
   } catch { return false; }
 }
 
+function parseImageUrls(value: string): string[] | null {
+  if (!value) return null;
+  try {
+    const parsed = JSON.parse(value);
+    if (Array.isArray(parsed) && parsed.length > 0) return parsed as string[];
+  } catch {}
+  if (isSingleImageUrl(value)) return [value];
+  return null;
+}
+
 function ResponseValue({ value }: { value: string }) {
   if (!value) return <span className="italic text-muted-foreground">—</span>;
 
-  if (isImageUrl(value)) {
+  const imageUrls = parseImageUrls(value);
+
+  if (imageUrls) {
     return (
       <div className="space-y-2 mt-1">
-        <img
-          src={value}
-          alt="Uploaded screenshot"
-          className="max-w-full rounded-lg border border-border shadow-sm object-contain max-h-72"
-          onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
-        />
-        <a
-          href={value}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 text-xs text-primary hover:underline"
-        >
-          <ExternalLink size={11} />Open full size
-        </a>
+        <div className={`grid gap-2 ${imageUrls.length === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>
+          {imageUrls.map((url, idx) => (
+            <div key={idx} className="relative group">
+              <img
+                src={url}
+                alt={`Screenshot ${idx + 1}`}
+                className="w-full rounded-lg border border-border shadow-sm object-contain max-h-56 bg-muted/30"
+                onError={e => { (e.currentTarget as HTMLImageElement).parentElement!.style.display = 'none'; }}
+              />
+              <a
+                href={url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-background/80 backdrop-blur-sm border border-border flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-primary hover:text-primary-foreground hover:border-primary"
+                title="Open full size"
+              >
+                <ExternalLink size={11} />
+              </a>
+              {imageUrls.length > 1 && (
+                <span className="absolute bottom-1.5 left-1.5 text-xs bg-background/80 backdrop-blur-sm border border-border px-1.5 py-0.5 rounded-full text-muted-foreground">
+                  {idx + 1}/{imageUrls.length}
+                </span>
+              )}
+            </div>
+          ))}
+        </div>
+        {imageUrls.length > 1 && (
+          <p className="text-xs text-muted-foreground">{imageUrls.length} images uploaded</p>
+        )}
       </div>
     );
   }
@@ -107,7 +134,7 @@ function SubmissionDetailDialog({ submission, open, onClose, onMarkReviewed }: {
           ) : entries.map(([key, value]) => (
             <div key={key} className="rounded-lg border border-border bg-muted/30 px-4 py-3">
               <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1 flex items-center gap-1.5">
-                {isImageUrl(value) && <ImageIcon size={11} />}
+                {parseImageUrls(value) && <ImageIcon size={11} />}
                 {key.replace(/([A-Z])/g, ' $1').replace(/_/g, ' ').trim()}
               </p>
               <ResponseValue value={value} />
