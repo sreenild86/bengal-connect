@@ -15,8 +15,76 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
-import { Plus, Pencil, Trash2, Eye, Settings, FileText, LayoutGrid, GripVertical, Copy, Check, Music2 } from 'lucide-react';
+import { Plus, Pencil, Trash2, Eye, Settings, FileText, LayoutGrid, GripVertical, Copy, Check, Music2, Smile } from 'lucide-react';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import PageMediaManager from '@/components/admin/PageMediaManager';
+
+// ─── Emoji Picker ─────────────────────────────────────────────────────────────
+const EMOJI_GROUPS = [
+  { label: 'Community', emojis: ['👥','🤝','🏠','🏛️','🌐','🎪','🏟️','⭐','🌟','💫'] },
+  { label: 'Events',    emojis: ['🎉','🎊','🥳','🎈','🎁','🎗️','📅','🗓️','⏰','📍'] },
+  { label: 'Culture',   emojis: ['🎵','🎶','🎸','🥁','💃','🕺','🎨','🖼️','🎭','🎬'] },
+  { label: 'Food',      emojis: ['🍽️','🍛','🍜','🍲','🥘','🧆','🍰','🎂','🍵','☕'] },
+  { label: 'Nature',    emojis: ['🌿','🌺','🌸','🌼','🌳','🌻','🍀','🌱','🦋','🌈'] },
+  { label: 'People',    emojis: ['👤','👶','🧒','👦','👧','🧑','👩','👨','👴','👵'] },
+  { label: 'Objects',   emojis: ['📌','📎','🔖','📋','📝','✉️','📬','📢','🔔','💡'] },
+  { label: 'Symbols',   emojis: ['❤️','💛','💚','💙','💜','🏅','🥇','🔑','🌐','♾️'] },
+];
+
+function EmojiPickerPopover({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [custom, setCustom] = useState('');
+
+  const pick = (e: string) => { onChange(e); setOpen(false); };
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          className="w-14 h-10 text-2xl flex items-center justify-center rounded-lg border border-border bg-card hover:bg-muted/50 transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40"
+          title="Pick an icon"
+        >
+          {value || <Smile size={18} className="text-muted-foreground" />}
+        </button>
+      </PopoverTrigger>
+      <PopoverContent className="w-72 p-3" side="bottom" align="start">
+        <div className="space-y-3 max-h-64 overflow-y-auto pr-1">
+          {EMOJI_GROUPS.map(g => (
+            <div key={g.label}>
+              <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">{g.label}</p>
+              <div className="grid grid-cols-10 gap-0.5">
+                {g.emojis.map(e => (
+                  <button
+                    key={e}
+                    type="button"
+                    onClick={() => pick(e)}
+                    className={`text-lg w-6 h-6 flex items-center justify-center rounded hover:bg-muted transition-colors ${value === e ? 'bg-primary/10 ring-1 ring-primary/40' : ''}`}
+                  >
+                    {e}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="border-t border-border pt-2 mt-2 flex items-center gap-2">
+          <input
+            className="flex-1 h-8 rounded-md border border-border bg-background px-2 text-sm text-center focus:outline-none focus:ring-1 focus:ring-primary"
+            placeholder="Paste any emoji…"
+            value={custom}
+            onChange={e => setCustom(e.target.value)}
+            onKeyDown={e => { if (e.key === 'Enter' && custom) { pick(custom.trim()); setCustom(''); } }}
+          />
+          <Button size="sm" variant="outline" className="h-8 px-2 text-xs" disabled={!custom.trim()}
+            onClick={() => { pick(custom.trim()); setCustom(''); }}>
+            Use
+          </Button>
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
 
 type PageConfig = AdminGetPageConfigsOutputType['configs'][0];
 type PageField = AdminGetPageFieldsOutputType['fields'][0];
@@ -266,9 +334,9 @@ function CustomPageDialog({ initial, allRoles, onSave, onClose }: {
         <DialogHeader><DialogTitle>{initial ? 'Edit Custom Page' : 'Create Custom Page'}</DialogTitle></DialogHeader>
         <div className="space-y-3 pt-1">
           <div className="flex gap-2">
-            <div className="w-20">
+            <div className="shrink-0">
               <label className="text-xs font-medium mb-1 block text-muted-foreground uppercase tracking-wide">Icon</label>
-              <Input value={icon} onChange={e => setIcon(e.target.value)} className="text-xl text-center" maxLength={2} />
+              <EmojiPickerPopover value={icon} onChange={setIcon} />
             </div>
             <div className="flex-1">
               <label className="text-xs font-medium mb-1 block text-muted-foreground uppercase tracking-wide">Page Name *</label>
