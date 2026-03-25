@@ -114,24 +114,24 @@ export default function YoutubeVideosAdminPanel() {
           No videos yet. Add YouTube links above to showcase community videos on the home page.
         </div>
       ) : (
-        <div className="rounded-xl border overflow-hidden">
+        <div className="rounded-xl border overflow-hidden bg-card">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-muted/50">
+              <thead className="bg-muted/60">
                 <tr>
-                  <th className="text-left px-3 py-3 font-medium text-muted-foreground w-20">Thumb</th>
-                  <th className="text-left px-3 py-3 font-medium text-muted-foreground">Title</th>
-                  <th className="text-left px-3 py-3 font-medium text-muted-foreground hidden sm:table-cell">URL</th>
-                  <th className="text-left px-3 py-3 font-medium text-muted-foreground w-14">Order</th>
-                  <th className="text-left px-3 py-3 font-medium text-muted-foreground w-14">Active</th>
-                  <th className="text-right px-3 py-3 font-medium text-muted-foreground w-20">Actions</th>
+                  <th className="text-left px-3 py-3 font-semibold text-foreground text-xs uppercase tracking-wide w-20">Thumb</th>
+                  <th className="text-left px-3 py-3 font-semibold text-foreground text-xs uppercase tracking-wide">Title</th>
+                  <th className="text-left px-3 py-3 font-semibold text-foreground text-xs uppercase tracking-wide hidden sm:table-cell">URL</th>
+                  <th className="text-left px-3 py-3 font-semibold text-foreground text-xs uppercase tracking-wide w-14">Order</th>
+                  <th className="text-left px-3 py-3 font-semibold text-foreground text-xs uppercase tracking-wide w-14">Active</th>
+                  <th className="text-right px-3 py-3 font-semibold text-foreground text-xs uppercase tracking-wide w-20">Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {videos.map((v, i) => {
                   const vid = extractYoutubeId(v.youTubeUrl);
                   return (
-                    <tr key={v.id} className={`border-t ${i % 2 === 0 ? '' : 'bg-muted/20'}`}>
+                    <tr key={v.id} className={`border-t border-border ${i % 2 === 0 ? 'bg-card' : 'bg-muted/20'}`}>
                       <td className="px-3 py-2">
                         {vid ? (
                           <img src={`https://img.youtube.com/vi/${vid}/default.jpg`} alt={v.title} className="w-16 h-10 object-cover rounded-md border" />

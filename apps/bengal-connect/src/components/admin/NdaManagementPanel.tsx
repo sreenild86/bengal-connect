@@ -267,11 +267,11 @@ function AgreementsTable({ agreements, onRefresh }: { agreements: Agreement[]; o
           <p className="text-sm mt-1">Dispatch NDAs to Admins and Volunteers to get started</p>
         </div>
       ) : (
-        <div className="border border-border rounded-xl overflow-hidden">
+        <div className="border border-border rounded-xl overflow-hidden bg-card">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="bg-muted/40 border-b border-border">
+                <tr className="bg-muted/60 border-b border-border">
                   <th className="text-left px-4 py-2.5 font-semibold text-xs uppercase tracking-wider text-muted-foreground">Member</th>
                   <th className="text-left px-4 py-2.5 font-semibold text-xs uppercase tracking-wider text-muted-foreground hidden sm:table-cell">Role</th>
                   <th className="text-left px-4 py-2.5 font-semibold text-xs uppercase tracking-wider text-muted-foreground">Status</th>
@@ -281,7 +281,7 @@ function AgreementsTable({ agreements, onRefresh }: { agreements: Agreement[]; o
               </thead>
               <tbody>
                 {filtered.map((a, idx) => (
-                  <tr key={a.id} className={`border-b border-border last:border-0 transition-colors ${a.status === 'Signed' ? 'bg-blue-50/50' : idx % 2 === 0 ? 'bg-card' : 'bg-muted/10'}`}>
+                  <tr key={a.id} className={`border-b border-border last:border-0 transition-colors ${a.status === 'Signed' ? 'bg-blue-50/50' : idx % 2 === 0 ? 'bg-card' : 'bg-muted/20'}`}>
                     <td className="px-4 py-3">
                       <p className="font-medium text-foreground">{a.memberName}</p>
                       <p className="text-xs text-muted-foreground">{a.memberEmail}</p>

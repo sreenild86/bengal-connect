@@ -22,22 +22,22 @@ export default function SlidesAdminTable({ slides, onEdit, onDelete }: Props) {
   }
 
   return (
-    <div className="rounded-xl border overflow-hidden">
+    <div className="rounded-xl border overflow-hidden bg-card">
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
-          <thead className="bg-muted/50">
+          <thead className="bg-muted/60">
             <tr>
-              <th className="text-left px-3 py-3 font-medium text-muted-foreground w-16">Preview</th>
-              <th className="text-left px-3 py-3 font-medium text-muted-foreground">Label</th>
-              <th className="text-left px-3 py-3 font-medium text-muted-foreground">Caption</th>
-              <th className="text-left px-3 py-3 font-medium text-muted-foreground">Order</th>
-              <th className="text-left px-3 py-3 font-medium text-muted-foreground">Active</th>
-              <th className="text-right px-3 py-3 font-medium text-muted-foreground">Actions</th>
+              <th className="text-left px-3 py-3 font-semibold text-foreground text-xs uppercase tracking-wide w-16">Preview</th>
+              <th className="text-left px-3 py-3 font-semibold text-foreground text-xs uppercase tracking-wide">Label</th>
+              <th className="text-left px-3 py-3 font-semibold text-foreground text-xs uppercase tracking-wide">Caption</th>
+              <th className="text-left px-3 py-3 font-semibold text-foreground text-xs uppercase tracking-wide">Order</th>
+              <th className="text-left px-3 py-3 font-semibold text-foreground text-xs uppercase tracking-wide">Active</th>
+              <th className="text-right px-3 py-3 font-semibold text-foreground text-xs uppercase tracking-wide">Actions</th>
             </tr>
           </thead>
           <tbody>
             {slides.map((slide, i) => (
-              <tr key={slide.id} className={`border-t ${i % 2 === 0 ? '' : 'bg-muted/20'}`}>
+              <tr key={slide.id} className={`border-t border-border ${i % 2 === 0 ? 'bg-card' : 'bg-muted/20'}`}>
                 <td className="px-3 py-2">
                   {slide.imageUrl ? (
                     <img src={slide.imageUrl} alt={slide.label} className="w-14 h-10 object-cover rounded-md border" onError={e => (e.currentTarget.style.display = 'none')} />

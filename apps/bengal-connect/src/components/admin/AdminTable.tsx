@@ -313,16 +313,16 @@ export default function AdminTable({
       </div>
 
       {/* Table */}
-      <div className="rounded-xl border border-border overflow-hidden">
+      <div className="rounded-xl border border-border overflow-hidden bg-card">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-muted/50">
+            <thead className="bg-muted/60">
               {table.getHeaderGroups().map(hg => (
                 <tr key={hg.id}>
                   {hg.headers.map(h => (
                     <th
                       key={h.id}
-                      className={`px-4 py-3 font-medium text-muted-foreground ${h.id === 'actions' ? 'text-right w-28' : h.id === '_select' ? 'w-10' : 'text-left'}`}
+                      className={`px-4 py-3 font-semibold text-foreground text-xs uppercase tracking-wide ${h.id === 'actions' ? 'text-right w-28' : h.id === '_select' ? 'w-10' : 'text-left'}`}
                     >
                       {flexRender(h.column.columnDef.header, h.getContext())}
                     </th>
@@ -340,7 +340,7 @@ export default function AdminTable({
               ) : (
                 table.getRowModel().rows.map((row, i) => (
                   <Fragment key={row.id}>
-                    <tr className={`border-t border-border transition-colors ${i % 2 !== 0 ? 'bg-muted/20' : ''} hover:bg-muted/30 ${selectable && selectedIds && selectedIds.includes(row.original.id as string) ? 'bg-primary/5' : ''}`}>
+                    <tr className={`border-t border-border transition-colors ${i % 2 !== 0 ? 'bg-muted/20' : 'bg-card'} hover:bg-muted/30 ${selectable && selectedIds && selectedIds.includes(row.original.id as string) ? 'bg-primary/5' : ''}`}>
                       {row.getVisibleCells().map(cell => (
                         <td
                           key={cell.id}

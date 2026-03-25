@@ -90,17 +90,17 @@ export default function InfluencerRequestsPanel() {
           <p className="text-sm">{requests.length === 0 ? 'No influencer requests yet.' : 'No matching requests.'}</p>
         </div>
       ) : (
-        <div className="border border-border rounded-xl overflow-hidden">
+        <div className="border border-border rounded-xl overflow-hidden bg-card">
           <div className="overflow-x-auto">
             <Table>
               <TableHeader>
-                <TableRow className="bg-muted/40">
-                  <TableHead className="text-xs font-semibold">Member</TableHead>
-                  <TableHead className="text-xs font-semibold">Status</TableHead>
-                  <TableHead className="text-xs font-semibold">Instagram</TableHead>
-                  <TableHead className="text-xs font-semibold">YouTube</TableHead>
-                  <TableHead className="text-xs font-semibold">Requested</TableHead>
-                  <TableHead className="text-xs font-semibold text-right">Actions</TableHead>
+                <TableRow className="bg-muted/60">
+                  <TableHead className="text-xs font-semibold text-foreground uppercase tracking-wide">Member</TableHead>
+                  <TableHead className="text-xs font-semibold text-foreground uppercase tracking-wide">Status</TableHead>
+                  <TableHead className="text-xs font-semibold text-foreground uppercase tracking-wide">Instagram</TableHead>
+                  <TableHead className="text-xs font-semibold text-foreground uppercase tracking-wide">YouTube</TableHead>
+                  <TableHead className="text-xs font-semibold text-foreground uppercase tracking-wide">Requested</TableHead>
+                  <TableHead className="text-xs font-semibold text-foreground uppercase tracking-wide text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>

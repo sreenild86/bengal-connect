@@ -611,13 +611,13 @@ function PageVisibilityTab({ configs, customRoles, onRefresh }: {
       </div>
 
       {/* Desktop table layout */}
-      <div className="hidden md:block rounded-xl border border-border overflow-x-auto mb-4">
+      <div className="hidden md:block rounded-xl border border-border overflow-x-auto mb-4 bg-card">
         <table className="w-full text-sm">
-          <thead className="bg-muted/40">
+          <thead className="bg-muted/60">
             <tr>
-              <th className="px-4 py-3 text-left font-medium text-muted-foreground">Page</th>
+              <th className="px-4 py-3 text-left font-semibold text-foreground text-xs uppercase tracking-wide">Page</th>
               {roles.map(r => (
-                <th key={r} className="px-3 py-3 text-center font-medium text-muted-foreground min-w-[100px]">
+                <th key={r} className="px-3 py-3 text-center font-semibold text-foreground text-xs uppercase tracking-wide min-w-[100px]">
                   <span>{r}</span>
                   {ROLE_INFO[r] && <p className="text-[10px] font-normal text-muted-foreground/70 mt-0.5 whitespace-nowrap">{ROLE_INFO[r].desc}</p>}
                 </th>
@@ -626,7 +626,7 @@ function PageVisibilityTab({ configs, customRoles, onRefresh }: {
           </thead>
           <tbody>
             {BUILTIN_PAGES.map((page, i) => (
-              <tr key={page.slug} className={`border-t border-border ${i % 2 !== 0 ? 'bg-muted/10' : ''}`}>
+              <tr key={page.slug} className={`border-t border-border ${i % 2 !== 0 ? 'bg-muted/20' : 'bg-card'}`}>
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-2">
                     <span>{page.icon}</span>
