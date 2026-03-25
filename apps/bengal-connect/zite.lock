@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "generatedAt": "2026-06-25T19:34:13.618Z",
+  "generatedAt": "2026-06-26T05:22:30.116Z",
   "integrations": {
     "bengali-community": {
       "idMappings": {
@@ -289,7 +289,8 @@
             "instagramLink": "fqEHP2LecEe",
             "adminNotes": "fohJzvAniUm",
             "profilePhotoUrl": "fq4czpZBkZy",
-            "requestedAt": "f4Zjsaa2gBM"
+            "requestedAt": "f4Zjsaa2gBM",
+            "youTubeLink": "f3R7NBNewFo"
           }
         }
       }

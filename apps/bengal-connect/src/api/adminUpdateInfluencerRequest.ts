@@ -8,6 +8,7 @@ export default createEndpoint({
     status: z.enum(['Approved', 'Rejected', 'Pending']).optional(),
     adminNotes: z.string().optional(),
     clearInstagramLink: z.boolean().optional(),
+    clearYoutubeLink: z.boolean().optional(),
   }),
   outputSchema: z.object({ success: z.boolean() }),
   execute: async ({ input, context }) => {
@@ -19,6 +20,7 @@ export default createEndpoint({
     if (input.status) record.status = input.status;
     if (input.adminNotes !== undefined) record.adminNotes = input.adminNotes;
     if (input.clearInstagramLink) record.instagramLink = '';
+    if (input.clearYoutubeLink) record.youTubeLink = '';
 
     await InfluencerRequests.update({ id: input.id, record });
 

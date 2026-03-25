@@ -8,21 +8,22 @@ export default createEndpoint({
       id: z.string(),
       memberName: z.string(),
       instagramLink: z.string(),
+      youtubeLink: z.string(),
       profilePhotoUrl: z.string(),
     })),
   }),
   execute: async () => {
     const { records } = await InfluencerRequests.findAll({
-      filters: { status: 'Approved', instagramLink: { not: '' } },
+      filters: { status: 'Approved' },
     });
 
-    // Only return those with actual instagram links
     const influencers = records
-      .filter(r => r.instagramLink && r.instagramLink.trim() !== '')
+      .filter(r => (r.instagramLink && r.instagramLink.trim() !== '') || (r.youTubeLink && r.youTubeLink.trim() !== ''))
       .map(r => ({
         id: r.id,
         memberName: r.memberName ?? 'Unknown',
-        instagramLink: r.instagramLink!,
+        instagramLink: r.instagramLink ?? '',
+        youtubeLink: r.youTubeLink ?? '',
         profilePhotoUrl: r.profilePhotoUrl ?? '',
       }));
 

@@ -5,16 +5,20 @@ export default createEndpoint({
   authenticated: true,
   inputSchema: z.object({
     declaration: z.string().min(10),
+    instagramLink: z.string().optional(),
+    youtubeLink: z.string().optional(),
   }),
   outputSchema: z.object({ success: z.boolean(), message: z.string() }),
   execute: async ({ input, context }) => {
-    // Check if already requested
     const existing = await InfluencerRequests.findOne({ filters: { memberEmail: context.user.email } });
     if (existing) {
       return { success: false, message: 'You have already submitted an influencer request.' };
     }
 
-    // Get member profile photo
+    if (!input.instagramLink?.trim() && !input.youtubeLink?.trim()) {
+      return { success: false, message: 'Please provide at least one link (Instagram or YouTube).' };
+    }
+
     const member = await Members.findOne({ filters: { email: context.user.email } });
     const photoUrl = member?.profilePhoto?.[0]?.url ?? '';
 
@@ -26,9 +30,11 @@ export default createEndpoint({
         declaration: input.declaration,
         status: 'Pending',
         profilePhotoUrl: photoUrl,
+        instagramLink: input.instagramLink?.trim() || '',
+        youTubeLink: input.youtubeLink?.trim() || '',
       },
     });
 
-    return { success: true, message: 'Your influencer request has been submitted for admin review.' };
+    return { success: true, message: 'Your influencer request has been submitted with your links for admin review.' };
   },
 });

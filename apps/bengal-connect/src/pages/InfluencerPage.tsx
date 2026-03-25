@@ -7,9 +7,9 @@ import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
-import { Instagram, CheckCircle, Clock, XCircle, AlertTriangle, Sparkles } from 'lucide-react';
+import { Instagram, CheckCircle, Clock, XCircle, AlertTriangle, Sparkles, Pencil, Youtube } from 'lucide-react';
 
-const DECLARATION_TEXT = 'I hereby declare that the Instagram link I will provide is my own personal account. I understand that only valid Instagram profile links will be accepted and any misrepresentation may result in removal from the influencer directory.';
+const DECLARATION_TEXT = 'I hereby declare that the links I provide (Instagram / YouTube) are my own personal accounts. I understand that only valid profile/channel links will be accepted and any misrepresentation may result in removal from the influencer directory.';
 
 export default function InfluencerPage() {
   const { user, isLoading: authLoading, loginWithRedirect } = useAuth();
@@ -23,92 +23,105 @@ export default function InfluencerPage() {
   return (
     <div className="container mx-auto px-4 py-8 max-w-2xl">
       <div className="text-center mb-8">
-        <div className="inline-flex items-center gap-2 bg-gradient-to-r from-pink-500 via-purple-500 to-indigo-500 text-white px-4 py-1.5 rounded-full text-sm font-semibold mb-3">
-          <Instagram size={16} />
+        <div className="inline-flex items-center gap-2 bg-gradient-to-r from-primary via-accent to-secondary text-primary-foreground px-4 py-1.5 rounded-full text-sm font-semibold mb-3">
+          <Sparkles size={16} />
           Influencer Program
         </div>
         <h1 className="text-2xl font-bold text-foreground">BBB Influencer Directory</h1>
-        <p className="text-muted-foreground text-sm mt-1">Get featured as a community influencer with your Instagram profile</p>
+        <p className="text-muted-foreground text-sm mt-1">Get featured as a community influencer with your social profiles</p>
       </div>
       <InfluencerContent />
     </div>
   );
 }
 
+type Status = {
+  hasRequest: boolean;
+  status?: string;
+  instagramLink?: string;
+  youtubeLink?: string;
+  adminNotes?: string;
+  id?: string;
+};
+
 function InfluencerContent() {
   const [loading, setLoading] = useState(true);
-  const [status, setStatus] = useState<{ hasRequest: boolean; status?: string; instagramLink?: string; adminNotes?: string; id?: string } | null>(null);
+  const [data, setData] = useState<Status | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [igLink, setIgLink] = useState('');
-  const [savingLink, setSavingLink] = useState(false);
   const [agreed, setAgreed] = useState(false);
+  const [igLink, setIgLink] = useState('');
+  const [ytLink, setYtLink] = useState('');
+  const [editing, setEditing] = useState(false);
 
   const load = () => {
     setLoading(true);
-    getMyInfluencerStatus({}).then(setStatus).catch(() => toast.error('Failed to load status')).finally(() => setLoading(false));
+    getMyInfluencerStatus({}).then(d => {
+      setData(d);
+      setIgLink(d.instagramLink ?? '');
+      setYtLink(d.youtubeLink ?? '');
+    }).catch(() => toast.error('Failed to load status')).finally(() => setLoading(false));
   };
   useEffect(load, []);
 
-  const handleSubmitRequest = async () => {
+  const handleSubmitNew = async () => {
+    if (!igLink.trim() && !ytLink.trim()) { toast.error('Please provide at least one link.'); return; }
     setSubmitting(true);
     try {
-      const res = await submitInfluencerRequest({ declaration: DECLARATION_TEXT });
-      if (res.success) {
-        toast.success(res.message);
-        load();
-      } else {
-        toast.error(res.message);
-      }
+      const res = await submitInfluencerRequest({
+        declaration: DECLARATION_TEXT,
+        instagramLink: igLink.trim() || undefined,
+        youtubeLink: ytLink.trim() || undefined,
+      });
+      if (res.success) { toast.success(res.message); load(); }
+      else toast.error(res.message);
     } catch { toast.error('Failed to submit request'); }
     setSubmitting(false);
   };
 
-  const handleSaveLink = async () => {
-    if (!igLink.trim()) return;
-    setSavingLink(true);
+  const handleEditLinks = async () => {
+    if (!igLink.trim() && !ytLink.trim()) { toast.error('Please provide at least one link.'); return; }
+    setSubmitting(true);
     try {
-      await saveInfluencerInstagram({ instagramLink: igLink.trim() });
-      toast.success('Instagram link saved! You are now visible in the influencer directory.');
+      const res = await saveInfluencerInstagram({
+        instagramLink: igLink.trim() || undefined,
+        youtubeLink: ytLink.trim() || undefined,
+      });
+      toast.success(res.message);
+      setEditing(false);
       load();
     } catch (e: any) {
-      toast.error(e?.message || 'Failed to save Instagram link');
+      toast.error(e?.message || 'Failed to update links');
     }
-    setSavingLink(false);
+    setSubmitting(false);
   };
 
   if (loading) return <Skeleton className="h-64 rounded-xl" />;
 
-  // No request yet — show declaration form
-  if (!status?.hasRequest) {
+  // ── No request yet — initial submission form ──
+  if (!data?.hasRequest) {
     return (
       <Card className="border-border">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-lg"><Sparkles size={18} className="text-yellow-500" /> Request Influencer Status</CardTitle>
-          <CardDescription>Submit your self-declaration to be listed as a community influencer</CardDescription>
+          <CardTitle className="flex items-center gap-2 text-lg"><Sparkles size={18} className="text-accent-foreground" /> Request Influencer Status</CardTitle>
+          <CardDescription>Submit your declaration along with your profile links for admin approval</CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
-          <div className="bg-muted/50 border border-border rounded-lg p-4">
-            <h3 className="font-semibold text-sm text-foreground mb-2 flex items-center gap-2"><AlertTriangle size={14} className="text-amber-500" /> Self-Declaration & Acknowledgement</h3>
-            <p className="text-sm text-muted-foreground leading-relaxed">{DECLARATION_TEXT}</p>
-          </div>
-          <label className="flex items-start gap-3 cursor-pointer group">
-            <input type="checkbox" checked={agreed} onChange={e => setAgreed(e.target.checked)} className="mt-1 accent-primary w-4 h-4" />
-            <span className="text-sm text-foreground group-hover:text-primary transition-colors">I have read and agree to the above declaration. I confirm this is my own Instagram account.</span>
-          </label>
-          <Button onClick={handleSubmitRequest} disabled={!agreed || submitting} className="w-full gap-2">
-            {submitting ? <div className="w-4 h-4 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin" /> : <Instagram size={16} />}
-            {submitting ? 'Submitting…' : 'Submit Request for Admin Approval'}
+          <DeclarationBox />
+          <LinkInputs igLink={igLink} ytLink={ytLink} setIgLink={setIgLink} setYtLink={setYtLink} />
+          <AgreementCheckbox agreed={agreed} setAgreed={setAgreed} />
+          <Button onClick={handleSubmitNew} disabled={!agreed || submitting || (!igLink.trim() && !ytLink.trim())} className="w-full gap-2">
+            {submitting ? <Spinner /> : <Sparkles size={16} />}
+            {submitting ? 'Submitting…' : 'Submit Request with Links'}
           </Button>
         </CardContent>
       </Card>
     );
   }
 
-  // Has request — show status
-  const isPending = status.status === 'Pending';
-  const isApproved = status.status === 'Approved';
-  const isRejected = status.status === 'Rejected';
-  const hasLink = !!status.instagramLink;
+  // ── Has request — show status + links ──
+  const isPending = data.status === 'Pending';
+  const isApproved = data.status === 'Approved';
+  const isRejected = data.status === 'Rejected';
 
   return (
     <div className="space-y-5">
@@ -122,50 +135,128 @@ function InfluencerContent() {
             <div>
               <h3 className="font-semibold text-foreground">Request Status</h3>
               <Badge variant={isPending ? 'secondary' : isApproved ? 'default' : 'destructive'} className="mt-1">
-                {status.status}
+                {data.status}
               </Badge>
             </div>
           </div>
-          {isPending && <p className="text-sm text-muted-foreground">Your request is under review. The admin will approve or reject your influencer status.</p>}
+
+          {isPending && (
+            <p className="text-sm text-muted-foreground">Your request is under review. The admin will approve or reject your influencer status and links.</p>
+          )}
+
           {isRejected && (
             <div className="bg-destructive/10 border border-destructive/20 rounded-lg p-3 mt-2">
               <p className="text-sm text-destructive">Your request was rejected.</p>
-              {status.adminNotes && <p className="text-xs text-muted-foreground mt-1">Admin notes: {status.adminNotes}</p>}
+              {data.adminNotes && <p className="text-xs text-muted-foreground mt-1">Admin notes: {data.adminNotes}</p>}
             </div>
           )}
-          {isApproved && !hasLink && <p className="text-sm text-muted-foreground">Your request is approved! You can now submit your Instagram profile link below.</p>}
-          {isApproved && hasLink && (
-            <div className="bg-green-500/10 border border-green-500/20 rounded-lg p-3 mt-2">
-              <p className="text-sm text-green-700 dark:text-green-400 flex items-center gap-2">
-                <Instagram size={14} /> Your profile is live in the influencer directory!
+
+          {isApproved && (
+            <div className="bg-green-500/10 border border-green-500/20 rounded-lg p-3 mt-2 space-y-2">
+              <p className="text-sm text-green-700 dark:text-green-400 font-medium flex items-center gap-2">
+                <CheckCircle size={14} /> Your profile is live in the influencer directory!
               </p>
-              <a href={status.instagramLink} target="_blank" rel="noopener noreferrer" className="text-xs text-primary underline mt-1 block">{status.instagramLink}</a>
+              {data.instagramLink && (
+                <a href={data.instagramLink} target="_blank" rel="noopener noreferrer" className="text-xs text-primary underline flex items-center gap-1">
+                  <Instagram size={12} /> {data.instagramLink}
+                </a>
+              )}
+              {data.youtubeLink && (
+                <a href={data.youtubeLink} target="_blank" rel="noopener noreferrer" className="text-xs text-primary underline flex items-center gap-1">
+                  <Youtube size={12} /> {data.youtubeLink}
+                </a>
+              )}
+            </div>
+          )}
+
+          {/* Current links display for pending/rejected */}
+          {!isApproved && (data.instagramLink || data.youtubeLink) && (
+            <div className="mt-3 space-y-1">
+              <p className="text-xs font-medium text-muted-foreground">Submitted Links:</p>
+              {data.instagramLink && <p className="text-xs text-muted-foreground flex items-center gap-1"><Instagram size={11} /> {data.instagramLink}</p>}
+              {data.youtubeLink && <p className="text-xs text-muted-foreground flex items-center gap-1"><Youtube size={11} /> {data.youtubeLink}</p>}
             </div>
           )}
         </CardContent>
       </Card>
 
-      {/* Instagram link input — only if approved and no link yet */}
-      {isApproved && !hasLink && (
+      {/* Edit links card — for approved members */}
+      {isApproved && !editing && (
+        <Button variant="outline" onClick={() => setEditing(true)} className="w-full gap-2">
+          <Pencil size={15} /> Edit My Links
+        </Button>
+      )}
+
+      {editing && (
         <Card className="border-border border-primary/30">
           <CardHeader>
-            <CardTitle className="text-lg flex items-center gap-2"><Instagram size={18} className="text-pink-500" /> Submit Instagram Profile</CardTitle>
-            <CardDescription>Provide your Instagram profile URL to be listed publicly</CardDescription>
+            <CardTitle className="text-lg flex items-center gap-2"><Pencil size={18} /> Edit Links</CardTitle>
+            <CardDescription className="text-amber-600 dark:text-amber-400 font-medium">
+              ⚠️ Editing your links will reset your status to Pending. Admin must re-approve before your updated links go live.
+            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <Input
-              placeholder="https://instagram.com/yourusername"
-              value={igLink}
-              onChange={e => setIgLink(e.target.value)}
-            />
-            <p className="text-xs text-muted-foreground">Only valid Instagram profile links are accepted. This link will be publicly visible.</p>
-            <Button onClick={handleSaveLink} disabled={!igLink.trim() || savingLink} className="w-full gap-2">
-              {savingLink ? <div className="w-4 h-4 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin" /> : <CheckCircle size={16} />}
-              {savingLink ? 'Saving…' : 'Save Instagram Link'}
-            </Button>
+            <LinkInputs igLink={igLink} ytLink={ytLink} setIgLink={setIgLink} setYtLink={setYtLink} />
+            <div className="flex gap-2">
+              <Button onClick={handleEditLinks} disabled={submitting || (!igLink.trim() && !ytLink.trim())} className="flex-1 gap-2">
+                {submitting ? <Spinner /> : <CheckCircle size={15} />}
+                {submitting ? 'Submitting…' : 'Submit for Re-Approval'}
+              </Button>
+              <Button variant="outline" onClick={() => { setEditing(false); setIgLink(data.instagramLink ?? ''); setYtLink(data.youtubeLink ?? ''); }}>
+                Cancel
+              </Button>
+            </div>
           </CardContent>
         </Card>
       )}
     </div>
   );
+}
+
+// ── Reusable sub-components ──
+
+function DeclarationBox() {
+  return (
+    <div className="bg-muted/50 border border-border rounded-lg p-4">
+      <h3 className="font-semibold text-sm text-foreground mb-2 flex items-center gap-2">
+        <AlertTriangle size={14} className="text-amber-500" /> Self-Declaration & Acknowledgement
+      </h3>
+      <p className="text-sm text-muted-foreground leading-relaxed">{DECLARATION_TEXT}</p>
+    </div>
+  );
+}
+
+function LinkInputs({ igLink, ytLink, setIgLink, setYtLink }: { igLink: string; ytLink: string; setIgLink: (v: string) => void; setYtLink: (v: string) => void }) {
+  return (
+    <div className="space-y-3">
+      <div>
+        <label className="text-xs font-medium text-foreground flex items-center gap-1.5 mb-1.5">
+          <Instagram size={13} /> Instagram Profile Link
+        </label>
+        <Input placeholder="https://instagram.com/yourusername" value={igLink} onChange={e => setIgLink(e.target.value)} />
+      </div>
+      <div>
+        <label className="text-xs font-medium text-foreground flex items-center gap-1.5 mb-1.5">
+          <Youtube size={13} /> YouTube Channel Link
+        </label>
+        <Input placeholder="https://youtube.com/@yourchannel" value={ytLink} onChange={e => setYtLink(e.target.value)} />
+      </div>
+      <p className="text-xs text-muted-foreground">Provide at least one link. Both are optional individually.</p>
+    </div>
+  );
+}
+
+function AgreementCheckbox({ agreed, setAgreed }: { agreed: boolean; setAgreed: (v: boolean) => void }) {
+  return (
+    <label className="flex items-start gap-3 cursor-pointer group">
+      <input type="checkbox" checked={agreed} onChange={e => setAgreed(e.target.checked)} className="mt-1 accent-primary w-4 h-4" />
+      <span className="text-sm text-foreground group-hover:text-primary transition-colors">
+        I have read and agree to the above declaration. I confirm these are my own accounts.
+      </span>
+    </label>
+  );
+}
+
+function Spinner() {
+  return <div className="w-4 h-4 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin" />;
 }
