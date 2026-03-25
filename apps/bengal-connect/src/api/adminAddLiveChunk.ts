@@ -5,8 +5,8 @@ export default createEndpoint({
   authenticated: true,
   description: 'Appends an uploaded video chunk URL to the live stream queue',
   inputSchema: z.object({
-    chunkIndex: z.number(),
-    chunkUrl: z.string(),
+    chunkIndex: z.number().int().min(0),
+    chunkUrl: z.string().regex(/^https:\/\//, 'Chunk URL must use HTTPS').max(2000),
   }),
   outputSchema: z.object({ success: z.boolean() }),
   execute: async ({ input, context }) => {

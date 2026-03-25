@@ -5,8 +5,8 @@ export default createEndpoint({
   description: 'Allow approved members to create a media folder (auto-published)',
   authenticated: true,
   inputSchema: z.object({
-    folderName: z.string(),
-    description: z.string().optional(),
+    folderName: z.string().min(1).max(200),
+    description: z.string().max(1000).optional(),
   }),
   outputSchema: z.object({ success: z.boolean(), id: z.string() }),
   execute: async ({ input, context }) => {

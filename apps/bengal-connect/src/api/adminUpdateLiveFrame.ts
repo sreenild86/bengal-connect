@@ -5,7 +5,7 @@ export default createEndpoint({
   authenticated: true,
   description: 'Updates the current live frame URL so home page viewers see a near-live feed',
   inputSchema: z.object({
-    frameUrl: z.string(),
+    frameUrl: z.string().regex(/^https:\/\//, 'Frame URL must use HTTPS').max(2000),
   }),
   outputSchema: z.object({ success: z.boolean() }),
   execute: async ({ input, context }) => {

@@ -6,10 +6,10 @@ export default createEndpoint({
   authenticated: true,
   inputSchema: z.object({
     id: z.string().optional(),
-    title: z.string(),
-    content: z.string(),
+    title: z.string().min(1).max(300),
+    content: z.string().min(1).max(10000),
     category: z.enum(['Meetup', 'Event', 'General']),
-    location: z.string().optional(),
+    location: z.string().max(500).optional(),
     eventDate: z.string().optional(),
     status: z.enum(['Draft', 'Published']),
   }),

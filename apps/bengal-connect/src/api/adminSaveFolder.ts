@@ -6,8 +6,8 @@ export default createEndpoint({
   authenticated: true,
   inputSchema: z.object({
     id: z.string().optional(),
-    folderName: z.string(),
-    description: z.string().optional(),
+    folderName: z.string().min(1).max(200),
+    description: z.string().max(1000).optional(),
     eventId: z.string().optional(),
     status: z.enum(['Draft', 'Published']),
   }),

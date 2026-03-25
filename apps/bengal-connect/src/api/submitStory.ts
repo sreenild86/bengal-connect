@@ -1,7 +1,18 @@
 import { z } from 'zod';
 import { createEndpoint, Stories, ZiteError } from 'zite-integrations-backend-sdk';
 
-const httpsUrl = z.string().regex(/^https:\/\//, 'Image URLs must use HTTPS').max(2000);
+const ALLOWED_IMAGE_EXT = new Set(['jpg', 'jpeg', 'png', 'gif', 'webp', 'heic', 'heif', 'avif']);
+function extractExt(url: string): string {
+  return (url.split('?')[0].split('.').pop() ?? '').toLowerCase();
+}
+
+const httpsUrl = z
+  .string()
+  .regex(/^https:\/\//, 'Image URLs must use HTTPS')
+  .max(2000)
+  .refine(url => ALLOWED_IMAGE_EXT.has(extractExt(url)), {
+    message: 'Only image files are allowed: jpg, jpeg, png, gif, webp, heic, heif, avif',
+  });
 
 export default createEndpoint({
   description: 'Submit a new community story — enters Pending moderation queue',

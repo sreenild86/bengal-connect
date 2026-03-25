@@ -13,7 +13,10 @@ export default createEndpoint({
     profession: z.string().max(200).optional(),
     aboutMe: z.string().max(3000).optional(),
     interests: z.array(z.string().max(100)).max(30).optional(),
-    profilePhotoUrl: z.string().regex(/^https:\/\//).max(2000).optional(),
+    profilePhotoUrl: z.string().regex(/^https:\/\//).max(2000).refine(
+      url => new Set(['jpg', 'jpeg', 'png', 'gif', 'webp', 'heic', 'heif', 'avif']).has((url.split('?')[0].split('.').pop() ?? '').toLowerCase()),
+      { message: 'Profile photo must be an image file: jpg, jpeg, png, gif, webp, heic, heif, avif' }
+    ).optional(),
     customFields: z.record(z.string().max(5000)).optional(),
   }),
   outputSchema: z.object({ success: z.boolean(), isProfileComplete: z.boolean() }),

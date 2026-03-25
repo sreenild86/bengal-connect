@@ -1,28 +1,52 @@
 import { z } from 'zod';
 import { createEndpoint, Events, ZiteError } from 'zite-integrations-backend-sdk';
 
+const ALLOWED_IMAGE_EXT = new Set(['jpg', 'jpeg', 'png', 'gif', 'webp', 'heic', 'heif', 'avif']);
+
+function extractExt(url: string): string {
+  return (url.split('?')[0].split('.').pop() ?? '').toLowerCase();
+}
+
+function assertImageUrl(url: string, fieldName: string) {
+  if (!/^https:\/\//.test(url)) {
+    throw new ZiteError({ code: 'BAD_REQUEST', message: `${fieldName} must use HTTPS.` });
+  }
+  const ext = extractExt(url);
+  if (!ALLOWED_IMAGE_EXT.has(ext)) {
+    throw new ZiteError({
+      code: 'BAD_REQUEST',
+      message: `${fieldName}: ".${ext || 'unknown'}" is not allowed. Allowed image types: jpg, jpeg, png, gif, webp, heic, heif, avif.`,
+    });
+  }
+}
+
 export default createEndpoint({
   description: 'Admin: create or update an event',
   authenticated: true,
   inputSchema: z.object({
     id: z.string().optional(),
-    eventTitle: z.string(),
-    description: z.string().optional(),
-    location: z.string().optional(),
+    eventTitle: z.string().min(1).max(300),
+    description: z.string().max(10000).optional(),
+    location: z.string().max(500).optional(),
     eventDate: z.string().optional(),
     status: z.enum(['Draft', 'Published', 'Cancelled']),
-    coverImageUrl: z.string().optional(),
-    maxAttendees: z.number().optional(),
+    coverImageUrl: z.string().regex(/^https:\/\//, 'Must use HTTPS').max(2000).optional(),
+    maxAttendees: z.number().int().min(0).optional(),
     registrationFormId: z.string().optional(),
     visibility: z.enum(['Public', 'Members Only', 'Draft']).optional(),
   }),
   outputSchema: z.object({ success: z.boolean(), id: z.string() }),
   execute: async ({ input, context }) => {
     if (context.user.role !== 'Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
-    const record: any = {
-      eventTitle: input.eventTitle,
-      description: input.description,
-      location: input.location,
+
+    if (input.coverImageUrl) {
+      assertImageUrl(input.coverImageUrl, 'Cover image');
+    }
+
+    const record: Record<string, unknown> = {
+      eventTitle: input.eventTitle.trim(),
+      description: input.description?.trim(),
+      location: input.location?.trim(),
       eventDate: input.eventDate,
       status: input.status,
       coverImageUrl: input.coverImageUrl,

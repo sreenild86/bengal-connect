@@ -1,6 +1,13 @@
 import { z } from 'zod';
 import { createEndpoint, ZiteError, SiteSettings, MediaFolders, Media } from 'zite-integrations-backend-sdk';
 
+const ALLOWED_IMAGE_EXT = new Set(['jpg', 'jpeg', 'png', 'gif', 'webp', 'heic', 'heif', 'avif']);
+const ALLOWED_VIDEO_EXT = new Set(['mp4', 'webm', 'mov', 'avi', 'mkv', 'm4v']);
+
+function extractExt(url: string): string {
+  return (url.split('?')[0].split('.').pop() ?? '').toLowerCase();
+}
+
 async function upsertSetting(key: string, value: string) {
   const existing = await SiteSettings.findOne({ filters: { settingKey: key } });
   if (existing) {
@@ -15,15 +22,37 @@ export default createEndpoint({
   description: 'Admin starts or stops a live recording session',
   inputSchema: z.object({
     action: z.enum(['start', 'stop']),
-    mimeType: z.string().optional(),
-    videoUrl: z.string().optional(),
-    thumbnailUrl: z.string().optional(),
-    title: z.string().optional(),
+    mimeType: z.string().max(100).optional(),
+    videoUrl: z.string().regex(/^https:\/\//, 'Must use HTTPS').max(2000).optional(),
+    thumbnailUrl: z.string().regex(/^https:\/\//, 'Must use HTTPS').max(2000).optional(),
+    title: z.string().max(300).optional(),
   }),
   outputSchema: z.object({ success: z.boolean() }),
   execute: async ({ input, context }) => {
     if (context.user.role !== 'Admin') {
       throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
+    }
+
+    // Validate videoUrl extension
+    if (input.videoUrl) {
+      const ext = extractExt(input.videoUrl);
+      if (!ALLOWED_VIDEO_EXT.has(ext)) {
+        throw new ZiteError({
+          code: 'BAD_REQUEST',
+          message: `Video file ".${ext || 'unknown'}" is not allowed. Allowed video types: mp4, webm, mov, avi, mkv, m4v.`,
+        });
+      }
+    }
+
+    // Validate thumbnailUrl extension
+    if (input.thumbnailUrl) {
+      const ext = extractExt(input.thumbnailUrl);
+      if (!ALLOWED_IMAGE_EXT.has(ext)) {
+        throw new ZiteError({
+          code: 'BAD_REQUEST',
+          message: `Thumbnail ".${ext || 'unknown'}" is not allowed. Allowed image types: jpg, jpeg, png, gif, webp, heic, heif, avif.`,
+        });
+      }
     }
 
     if (input.action === 'start') {
@@ -58,7 +87,7 @@ export default createEndpoint({
           folderId = newFolder.id;
         }
 
-        const title = input.title || `Live Recording — ${new Date().toLocaleDateString('en-IN')}`;
+        const title = input.title?.trim() || `Live Recording — ${new Date().toLocaleDateString('en-IN')}`;
         await Media.create({
           record: {
             title,
