@@ -1,0 +1,188 @@
+import { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Play, X, ChevronLeft, ChevronRight, EyeOff, Image as ImageIcon } from 'lucide-react';
+
+export interface MediaItem {
+  id: string;
+  title?: string;
+  caption?: string;
+  mediaType?: string;
+  mediaUrl?: string;
+  status?: string;
+}
+
+interface Props {
+  items: MediaItem[];
+  isAdmin?: boolean;
+  onToggleMedia?: (id: string, status: 'Draft' | 'Published') => void;
+}
+
+function Lightbox({ items, index, onClose, onNav, isAdmin, onToggle }: {
+  items: MediaItem[];
+  index: number;
+  onClose: () => void;
+  onNav: (dir: number) => void;
+  isAdmin?: boolean;
+  onToggle?: (id: string, status: 'Draft' | 'Published') => void;
+}) {
+  const item = items[index];
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+      if (e.key === 'ArrowLeft') onNav(-1);
+      if (e.key === 'ArrowRight') onNav(1);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose, onNav]);
+
+  return (
+    <motion.div
+      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+      className="fixed inset-0 z-50 bg-black/95 flex flex-col"
+    >
+      {/* Top bar */}
+      <div className="flex items-center justify-between px-4 py-3 text-white/70 shrink-0">
+        <span className="text-sm font-medium">{index + 1} / {items.length}</span>
+        <button onClick={onClose} className="p-1.5 rounded-full hover:bg-white/10 text-white transition-colors">
+          <X size={20} />
+        </button>
+      </div>
+
+      {/* Media area */}
+      <div className="flex-1 flex items-center justify-center relative min-h-0 px-12 sm:px-16">
+        {items.length > 1 && (
+          <>
+            <button onClick={() => onNav(-1)} className="absolute left-2 sm:left-4 z-10 p-2 sm:p-3 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors">
+              <ChevronLeft size={20} />
+            </button>
+            <button onClick={() => onNav(1)} className="absolute right-2 sm:right-4 z-10 p-2 sm:p-3 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors">
+              <ChevronRight size={20} />
+            </button>
+          </>
+        )}
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={item.id}
+            initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.96 }} transition={{ duration: 0.18 }}
+            className="flex items-center justify-center w-full h-full"
+          >
+            {item.mediaType === 'Image' && item.mediaUrl ? (
+              <img src={item.mediaUrl} alt={item.title} className="max-w-full max-h-[65vh] rounded-xl object-contain shadow-2xl" />
+            ) : item.mediaType === 'Video' && item.mediaUrl ? (
+              <video src={item.mediaUrl} controls autoPlay className="max-w-full max-h-[65vh] rounded-xl shadow-2xl" />
+            ) : (
+              <div className="text-white/30 flex flex-col items-center gap-2">
+                <ImageIcon size={48} /> <span className="text-sm">No media</span>
+              </div>
+            )}
+          </motion.div>
+        </AnimatePresence>
+      </div>
+
+      {/* Caption + admin toggle */}
+      <div className="shrink-0 text-center px-6 py-3 space-y-2">
+        {(item.title || item.caption) && (
+          <div>
+            {item.title && <p className="text-white font-semibold text-sm">{item.title}</p>}
+            {item.caption && <p className="text-white/55 text-xs mt-0.5">{item.caption}</p>}
+          </div>
+        )}
+        {isAdmin && onToggle && (
+          <button
+            onClick={() => onToggle(item.id, item.status === 'Published' ? 'Draft' : 'Published')}
+            className={`text-xs px-3 py-1 rounded-full border transition-colors ${item.status === 'Published' ? 'border-primary/40 text-primary bg-primary/10' : 'border-white/20 text-white/50 bg-white/5'}`}
+          >
+            {item.status === 'Published' ? '✓ Live' : '○ Draft — tap to publish'}
+          </button>
+        )}
+      </div>
+
+      {/* Thumbnail strip */}
+      {items.length > 1 && (
+        <div className="shrink-0 flex gap-1.5 overflow-x-auto px-4 pb-4 justify-start sm:justify-center scrollbar-hide">
+          {items.map((it, i) => (
+            <button
+              key={it.id} onClick={() => onNav(i - index)}
+              className={`w-10 h-10 sm:w-12 sm:h-12 rounded-lg overflow-hidden shrink-0 border-2 transition-all ${i === index ? 'border-primary scale-110' : 'border-transparent opacity-40 hover:opacity-75'}`}
+            >
+              {it.mediaType === 'Image' && it.mediaUrl
+                ? <img src={it.mediaUrl} alt="" className="w-full h-full object-cover" />
+                : <div className="w-full h-full bg-white/10 flex items-center justify-center"><Play size={10} className="text-white/60" /></div>}
+            </button>
+          ))}
+        </div>
+      )}
+    </motion.div>
+  );
+}
+
+export default function MediaGrid({ items, isAdmin, onToggleMedia }: Props) {
+  const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
+
+  const handleNav = (dir: number) => {
+    setLightboxIdx(i => i === null ? 0 : (i + dir + items.length) % items.length);
+  };
+
+  if (items.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center py-20 gap-3 text-muted-foreground">
+        <ImageIcon size={44} className="opacity-25" />
+        <p className="text-sm">No media here yet.</p>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3">
+        {items.map((item, idx) => {
+          const isDraft = isAdmin && item.status !== 'Published';
+          return (
+            <button
+              key={item.id} onClick={() => setLightboxIdx(idx)}
+              className={`relative aspect-square overflow-hidden rounded-xl border border-border bg-muted group transition-all hover:scale-[1.02] hover:shadow-md active:scale-95 ${isDraft ? 'opacity-60' : ''}`}
+            >
+              {item.mediaType === 'Image' && item.mediaUrl ? (
+                <img src={item.mediaUrl} alt={item.title} className="w-full h-full object-cover" loading="lazy" />
+              ) : item.mediaType === 'Video' ? (
+                <div className="w-full h-full bg-muted flex flex-col items-center justify-center gap-1.5 text-muted-foreground">
+                  <Play size={26} />
+                  {item.title && <p className="text-xs px-2 text-center truncate w-full">{item.title}</p>}
+                </div>
+              ) : (
+                <div className="w-full h-full flex items-center justify-center text-muted-foreground/30">
+                  <ImageIcon size={24} />
+                </div>
+              )}
+              {isDraft && (
+                <div className="absolute top-1.5 left-1.5 bg-background/90 text-foreground text-xs px-1.5 py-0.5 rounded-full flex items-center gap-1 shadow-sm border border-border">
+                  <EyeOff size={9} /> Draft
+                </div>
+              )}
+              {item.title && (
+                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent p-2 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+                  <p className="text-white text-xs font-medium truncate">{item.title}</p>
+                </div>
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      <AnimatePresence>
+        {lightboxIdx !== null && (
+          <Lightbox
+            items={items} index={lightboxIdx}
+            onClose={() => setLightboxIdx(null)}
+            onNav={handleNav}
+            isAdmin={isAdmin}
+            onToggle={onToggleMedia}
+          />
+        )}
+      </AnimatePresence>
+    </>
+  );
+}
