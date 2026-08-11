@@ -139,6 +139,7 @@ import type { default as _LogApiErrorEp } from '../src/api/logApiError';
 import type { default as _LookupRegistrationByPhoneEp } from '../src/api/lookupRegistrationByPhone';
 import type { default as _MemberSaveFolderEp } from '../src/api/memberSaveFolder';
 import type { default as _MemberSaveMediaEp } from '../src/api/memberSaveMedia';
+import type { default as _MrvGetRecentMembersEp } from '../src/api/mrvGetRecentMembers';
 import type { default as _PublicChatEp } from '../src/api/publicChat';
 import type { default as _RegisterForEventEp } from '../src/api/registerForEvent';
 import type { default as _RegisterForEventEnhancedEp } from '../src/api/registerForEventEnhanced';
@@ -870,6 +871,11 @@ export type MemberSaveMediaInputType = NonNullable<_MemberSaveMediaCfg['inputSch
 export type MemberSaveMediaOutputType = Awaited<ReturnType<_MemberSaveMediaCfg['execute']>>;
 export const memberSaveMedia = createCaller<MemberSaveMediaInputType, MemberSaveMediaOutputType>('memberSaveMedia');
 
+type _MrvGetRecentMembersCfg = typeof _MrvGetRecentMembersEp;
+export type MrvGetRecentMembersInputType = NonNullable<_MrvGetRecentMembersCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_MrvGetRecentMembersCfg['execute']>[0]['input'];
+export type MrvGetRecentMembersOutputType = Awaited<ReturnType<_MrvGetRecentMembersCfg['execute']>>;
+export const mrvGetRecentMembers = createCaller<MrvGetRecentMembersInputType, MrvGetRecentMembersOutputType>('mrvGetRecentMembers');
+
 type _PublicChatCfg = typeof _PublicChatEp;
 export type PublicChatInputType = NonNullable<_PublicChatCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_PublicChatCfg['execute']>[0]['input'];
 export type PublicChatOutputType = Awaited<ReturnType<_PublicChatCfg['execute']>>;
@@ -1234,6 +1240,7 @@ export const api = {
   lookupRegistrationByPhone,
   memberSaveFolder,
   memberSaveMedia,
+  mrvGetRecentMembers,
   publicChat,
   registerForEvent,
   registerForEventEnhanced,

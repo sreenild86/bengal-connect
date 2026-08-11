@@ -104,12 +104,17 @@ export default function Navbar() {
     if (hasVolunteerAccess || isERA) {
       items.push({ to: '/events/approver', label: '📋 Event Approver' });
     }
+    // MRV - Member Registration View
+    const isMRV = customRoleNames.some(r => r.toLowerCase().includes('mrv'));
+    if (isAdmin || isMRV) {
+      items.push({ to: '/members/mrv', label: '👥 Member Registration View' });
+    }
     // Custom pages (from navConfig — already filtered by role on the backend)
     for (const cp of customPageLinks) {
       items.push({ to: cp.to, label: cp.label });
     }
     return items;
-  }, [hasVolunteerAccess, JSON.stringify(customPageLinks)]);
+  }, [hasVolunteerAccess, isAdmin, JSON.stringify(customRoleNames), JSON.stringify(customPageLinks)]);
 
   const showYourRole = !!user;
 
