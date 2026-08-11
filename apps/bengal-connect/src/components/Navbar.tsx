@@ -106,7 +106,7 @@ export default function Navbar() {
     }
     // MRV - Member Registration View
     const isMRV = customRoleNames.some(r => r.toLowerCase().includes('mrv'));
-    if (isAdmin || isMRV || hasVolunteerAccess) {
+    if (isAdmin || isMRV) {
       items.push({ to: '/members/mrv', label: '👥 Member Registration View' });
     }
     // Custom pages (from navConfig — already filtered by role on the backend)
