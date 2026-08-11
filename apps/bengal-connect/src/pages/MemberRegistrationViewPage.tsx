@@ -4,7 +4,7 @@ import { mrvGetRecentMembers } from 'zitejs/api';
 import type { MrvGetRecentMembersOutputType } from 'zitejs/api';
 import { Skeleton } from '@project/components/ui/skeleton';
 import { Badge } from '@project/components/ui/badge';
-import { Users } from 'lucide-react';
+import { Users, RefreshCw } from 'lucide-react';
 import { useDebouncedCallback } from 'use-debounce';
 import AdminTable from '@/components/admin/AdminTable';
 
@@ -99,13 +99,20 @@ export default function MemberRegistrationViewPage() {
         <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
           <Users size={20} className="text-primary" />
         </div>
-        <div>
+        <div className="flex-1">
           <h1 className="text-xl font-bold text-foreground">Member Registration View</h1>
           <p className="text-xs text-muted-foreground">
             Last 1 month — Approved members (read-only)
             {!loading && <Badge variant="secondary" className="ml-2 text-[10px]">{total} total</Badge>}
           </p>
         </div>
+        <button
+          onClick={() => { setSearch(''); fetchData(1, ''); }}
+          disabled={loading}
+          className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted active:bg-muted transition-colors disabled:opacity-40"
+        >
+          <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> Refresh
+        </button>
       </div>
 
       {loading && members.length === 0 ? (
