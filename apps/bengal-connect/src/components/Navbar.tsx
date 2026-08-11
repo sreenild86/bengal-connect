@@ -327,6 +327,11 @@ export default function Navbar() {
                     📋 Event Approver
                   </Link>
                 )}
+                {(isAdmin || customRoleNames.some(r => r.toLowerCase().includes('mrv'))) && (
+                  <Link to="/members/mrv" onClick={() => setOpen(false)} className="text-sm font-medium text-muted-foreground hover:text-primary pl-3">
+                    👥 Member Registration View
+                  </Link>
+                )}
                 {customPageLinks.map(cp => (
                   <Link key={cp.to} to={cp.to} onClick={() => setOpen(false)} className="text-sm font-medium text-muted-foreground hover:text-primary pl-3">
                     {cp.label}
