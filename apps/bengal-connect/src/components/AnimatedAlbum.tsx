@@ -107,7 +107,7 @@ export default function AnimatedAlbum({ embedded }: { embedded?: boolean }) {
 
   const gridEl = (
     <div className={`relative overflow-hidden ${embedded ? 'h-full w-full' : 'rounded-2xl bg-black/5 dark:bg-white/5'}`} style={embedded ? undefined : { minHeight: 360 }}>
-      <AlbumLayout layout={layout} items={displayItems} isVideo={isVideo} onClickItem={setPopup} />
+      <AlbumLayout layout={layout} items={displayItems} isVideo={isVideo} onClickItem={setPopup} fullHeight={!!embedded} />
       {/* Event label badge */}
       {currentGroupLabel && (
         <div className="absolute top-3 left-3 z-10 bg-black/50 backdrop-blur-sm text-white text-xs font-semibold px-3 py-1.5 rounded-full pointer-events-none">
@@ -174,35 +174,35 @@ function LightboxPopup({ popup, setPopup, items, isVideo }: { popup: MediaItem |
 }
 
 /* ─── Layout Renderer ─── */
-function AlbumLayout({ layout, items, isVideo, onClickItem }: { layout: Layout; items: MediaItem[]; isVideo: (i: MediaItem) => boolean; onClickItem: (i: MediaItem) => void; }) {
+function AlbumLayout({ layout, items, isVideo, onClickItem, fullHeight }: { layout: Layout; items: MediaItem[]; isVideo: (i: MediaItem) => boolean; onClickItem: (i: MediaItem) => void; fullHeight?: boolean; }) {
+  const h = fullHeight ? 'h-full' : 'h-[360px]';
   if (layout === 'duo' && items.length >= 2) {
-    return (<div className="grid grid-cols-2 gap-1 h-[360px]">{items.slice(0, 2).map((item, i) => (<AlbumCell key={item.id + '-' + i} item={item} isVideo={isVideo} onClick={() => onClickItem(item)} className="h-full" />))}</div>);
+    return (<div className={`grid grid-cols-2 gap-0 ${h}`}>{items.slice(0, 2).map((item, i) => (<AlbumCell key={item.id + '-' + i} item={item} isVideo={isVideo} onClick={() => onClickItem(item)} />))}</div>);
   }
   if (layout === 'grid4' && items.length >= 4) {
-    return (<div className="grid grid-cols-2 grid-rows-2 gap-1 h-[360px]">{items.slice(0, 4).map((item, i) => (<AlbumCell key={item.id + '-' + i} item={item} isVideo={isVideo} onClick={() => onClickItem(item)} className="h-full" />))}</div>);
+    return (<div className={`grid grid-cols-2 grid-rows-2 gap-0 ${h}`}>{items.slice(0, 4).map((item, i) => (<AlbumCell key={item.id + '-' + i} item={item} isVideo={isVideo} onClick={() => onClickItem(item)} />))}</div>);
   }
   if (layout === 'featured-left' && items.length >= 3) {
-    return (<div className="grid grid-cols-2 gap-1 h-[360px]"><AlbumCell item={items[0]} isVideo={isVideo} onClick={() => onClickItem(items[0])} className="h-full" /><div className="grid grid-rows-2 gap-1 h-full"><AlbumCell item={items[1]} isVideo={isVideo} onClick={() => onClickItem(items[1])} className="h-full" /><AlbumCell item={items[2]} isVideo={isVideo} onClick={() => onClickItem(items[2])} className="h-full" /></div></div>);
+    return (<div className={`grid grid-cols-2 gap-0 ${h}`}><AlbumCell item={items[0]} isVideo={isVideo} onClick={() => onClickItem(items[0])} /><div className="grid grid-rows-2 gap-0 h-full"><AlbumCell item={items[1]} isVideo={isVideo} onClick={() => onClickItem(items[1])} /><AlbumCell item={items[2]} isVideo={isVideo} onClick={() => onClickItem(items[2])} /></div></div>);
   }
   if (layout === 'featured-right' && items.length >= 3) {
-    return (<div className="grid grid-cols-2 gap-1 h-[360px]"><div className="grid grid-rows-2 gap-1 h-full"><AlbumCell item={items[0]} isVideo={isVideo} onClick={() => onClickItem(items[0])} className="h-full" /><AlbumCell item={items[1]} isVideo={isVideo} onClick={() => onClickItem(items[1])} className="h-full" /></div><AlbumCell item={items[2]} isVideo={isVideo} onClick={() => onClickItem(items[2])} className="h-full" /></div>);
+    return (<div className={`grid grid-cols-2 gap-0 ${h}`}><div className="grid grid-rows-2 gap-0 h-full"><AlbumCell item={items[0]} isVideo={isVideo} onClick={() => onClickItem(items[0])} /><AlbumCell item={items[1]} isVideo={isVideo} onClick={() => onClickItem(items[1])} /></div><AlbumCell item={items[2]} isVideo={isVideo} onClick={() => onClickItem(items[2])} /></div>);
   }
-  return (<div className="h-[360px]">{items[0] && <AlbumCell item={items[0]} isVideo={isVideo} onClick={() => onClickItem(items[0])} className="h-full" />}</div>);
+  return (<div className={h}>{items[0] && <AlbumCell item={items[0]} isVideo={isVideo} onClick={() => onClickItem(items[0])} />}</div>);
 }
 
 /* ─── Single Cell ─── */
-function AlbumCell({ item, isVideo, onClick, className }: { item: MediaItem; isVideo: (i: MediaItem) => boolean; onClick: () => void; className?: string; }) {
+function AlbumCell({ item, isVideo, onClick }: { item: MediaItem; isVideo: (i: MediaItem) => boolean; onClick: () => void; }) {
   return (
-    <motion.div className={`relative overflow-hidden cursor-pointer group ${className}`} initial={{ opacity: 0, scale: 1.05 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} transition={{ duration: 0.8, ease: 'easeOut' }} onClick={onClick}>
+    <motion.div className="relative overflow-hidden cursor-pointer group min-h-0" initial={{ opacity: 0, scale: 1.05 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} transition={{ duration: 0.8, ease: 'easeOut' }} onClick={onClick}>
       {isVideo(item) ? (
-        <video src={item.mediaUrl} muted loop autoPlay playsInline className="w-full h-full object-cover" />
+        <video src={item.mediaUrl} muted loop autoPlay playsInline className="absolute inset-0 w-full h-full object-cover" />
       ) : (
-        <img src={item.mediaUrl} alt={item.title || ''} className="w-full h-full object-cover transition-transform duration-[2000ms] group-hover:scale-110" loading="lazy" />
+        <img src={item.mediaUrl} alt={item.title || ''} className="absolute inset-0 w-full h-full object-cover transition-transform duration-[2000ms] group-hover:scale-110" loading="lazy" />
       )}
       <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end p-3">
         {(item.title || item.caption) && (<div>{item.title && <p className="text-white text-sm font-semibold drop-shadow">{item.title}</p>}{item.caption && <p className="text-white/70 text-xs drop-shadow">{item.caption}</p>}</div>)}
       </div>
-
     </motion.div>
   );
 }
