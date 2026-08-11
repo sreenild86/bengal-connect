@@ -138,10 +138,13 @@ function DispatchDialog({ onClose, onDone }: { onClose: () => void; onDone: () =
     finally { setDispatching(false); }
   };
 
+  const [showDispatched, setShowDispatched] = useState(false);
+  const alreadyDispatched = targets.filter(t => t.hasNda);
+
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
-      <DialogContent className="max-w-lg max-h-[80vh] flex flex-col">
-        <DialogHeader>
+      <DialogContent className="max-w-lg max-h-[90vh] sm:max-h-[80vh] flex flex-col p-4 sm:p-6 gap-0">
+        <DialogHeader className="pb-3">
           <DialogTitle className="flex items-center gap-2"><Send size={16} /> Dispatch NDA</DialogTitle>
         </DialogHeader>
 
@@ -167,12 +170,12 @@ function DispatchDialog({ onClose, onDone }: { onClose: () => void; onDone: () =
               <span className="text-xs text-muted-foreground">{selected.size} selected</span>
             </div>
 
-            <div className="flex-1 overflow-y-auto space-y-1.5 max-h-[40vh] pr-1">
+            <div className="flex-1 overflow-y-auto space-y-1.5 min-h-0 max-h-[35vh] sm:max-h-[40vh] pr-1">
               {filtered.map(t => (
                 <button
                   key={t.email}
                   onClick={() => toggle(t.email)}
-                  className={`w-full flex items-center gap-3 p-3 rounded-lg border transition-colors text-left ${
+                  className={`w-full flex items-center gap-2 sm:gap-3 p-2.5 sm:p-3 rounded-lg border transition-colors text-left ${
                     selected.has(t.email) ? 'border-primary/30 bg-primary/5' : 'border-border bg-card hover:bg-muted/30'
                   }`}
                 >
@@ -186,17 +189,26 @@ function DispatchDialog({ onClose, onDone }: { onClose: () => void; onDone: () =
               ))}
             </div>
 
-            {/* Already dispatched */}
-            {targets.some(t => t.hasNda) && (
+            {/* Already dispatched — collapsible */}
+            {alreadyDispatched.length > 0 && (
               <div className="mt-3 pt-3 border-t border-border">
-                <p className="text-xs text-muted-foreground mb-1.5">Already dispatched:</p>
-                <div className="flex flex-wrap gap-1.5">
-                  {targets.filter(t => t.hasNda).map(t => (
-                    <span key={t.email} className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-muted border border-border text-muted-foreground">
-                      {t.name} • {t.ndaStatus}
-                    </span>
-                  ))}
-                </div>
+                <button
+                  onClick={() => setShowDispatched(prev => !prev)}
+                  className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors w-full"
+                >
+                  <CheckCircle2 size={12} className="shrink-0" />
+                  <span>Already dispatched ({alreadyDispatched.length})</span>
+                  <span className="ml-auto text-[10px]">{showDispatched ? '▲ Hide' : '▼ Show'}</span>
+                </button>
+                {showDispatched && (
+                  <div className="flex flex-wrap gap-1.5 mt-2 max-h-[15vh] overflow-y-auto">
+                    {alreadyDispatched.map(t => (
+                      <span key={t.email} className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-muted border border-border text-muted-foreground">
+                        {t.name} • {t.ndaStatus}
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
 
