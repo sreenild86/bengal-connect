@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { useAuth } from '@project/components/lib/legacyAuth';
+import { useAuth } from 'zitejs/auth';
 import { mrvGetRecentMembers } from 'zitejs/api';
 import type { MrvGetRecentMembersOutputType } from 'zitejs/api';
 import { Skeleton } from '@project/components/ui/skeleton';
