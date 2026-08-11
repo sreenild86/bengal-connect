@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, DiscountCoupons, ZiteError } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 export default createEndpoint({
   authenticated: true,
@@ -14,11 +16,12 @@ export default createEndpoint({
     message: z.string(),
   }),
   execute: async ({ input, context }) => {
+    await enrichCurrentUser(context);
     if (context.user.role !== 'Super Admin') {
       throw new ZiteError({ code: 'FORBIDDEN', message: 'Super Admin only' });
     }
 
-    const coupon = await DiscountCoupons.findOne({ id: input.couponId });
+    const coupon = await zite.discountCoupons.findOne({ id: input.couponId });
     if (!coupon) {
       throw new ZiteError({ code: 'NOT_FOUND', message: 'Coupon not found' });
     }
@@ -26,7 +29,7 @@ export default createEndpoint({
       throw new ZiteError({ code: 'BAD_REQUEST', message: 'This coupon has already been used' });
     }
 
-    await DiscountCoupons.update({
+    await zite.discountCoupons.update({
       id: input.couponId,
       record: {
         assignedToName: input.memberName,

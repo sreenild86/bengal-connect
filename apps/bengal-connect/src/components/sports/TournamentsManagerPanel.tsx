@@ -4,19 +4,19 @@ import {
   adminGetTournamentParticipants, adminUpdateParticipantStatus, adminDeleteParticipant,
   adminSaveTournamentTeam, adminDeleteTournamentTeam,
   adminSaveTournamentFixture, getTournamentDetails, exportTournamentParticipants,
-} from 'zite-endpoints-sdk';
-import type { GetSportsOutputType, GetTournamentsOutputType, GetTournamentDetailsOutputType, AdminGetTournamentParticipantsOutputType } from 'zite-endpoints-sdk';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Skeleton } from '@/components/ui/skeleton';
+} from 'zitejs/api';
+import type { GetSportsOutputType, GetTournamentsOutputType, GetTournamentDetailsOutputType, AdminGetTournamentParticipantsOutputType } from 'zitejs/api';
+import { Button } from '@project/components/ui/button';
+import { Input } from '@project/components/ui/input';
+import { Textarea } from '@project/components/ui/textarea';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@project/components/ui/dialog';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@project/components/ui/alert-dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@project/components/ui/select';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@project/components/ui/tabs';
+import { Skeleton } from '@project/components/ui/skeleton';
 import { toast } from 'sonner';
 import { Plus, Pencil, Trash2, Users, Swords, Medal, CheckCircle2, XCircle, Trophy, Image, ExternalLink, Download, Search, RefreshCw, ChevronDown, ChevronUp, MapPin, Calendar, Archive } from 'lucide-react';
-import { adminArchivePastEvents } from 'zite-endpoints-sdk';
+import { adminArchivePastEvents } from 'zitejs/api';
 
 type Sport = GetSportsOutputType['sports'][0];
 type Tournament = GetTournamentsOutputType['tournaments'][0];

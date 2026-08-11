@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, FormSubmissions, Members, AdminActivityLog, ZiteError } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 export default createEndpoint({
   description: 'Volunteer: mark a form submission as Reviewed or New (no delete)',
@@ -10,12 +12,13 @@ export default createEndpoint({
   }),
   outputSchema: z.object({ success: z.boolean() }),
   execute: async ({ input, context }) => {
+    await enrichCurrentUser(context);
     const isAdminRole = context.user.role === 'Admin' || context.user.role === 'Super Admin';
     let actorName = [context.user.firstName, context.user.lastName].filter(Boolean).join(' ') || context.user.email;
     let actorRole = context.user.role ?? 'Member';
 
     if (!isAdminRole) {
-      const member = await Members.findOne({ filters: { email: context.user.email } });
+      const member = await zite.members.findOne({ filters: { email: context.user.email } });
       const customRoles = (member?.customRole ?? '').split(',').map(s => s.trim().toLowerCase());
       if (!customRoles.includes('volunteer')) {
         throw new ZiteError({ code: 'FORBIDDEN', message: 'Only Volunteers can update submission status' });
@@ -24,7 +27,7 @@ export default createEndpoint({
       actorRole = 'Volunteer';
     }
 
-    const existing = await FormSubmissions.findOne({ id: input.id });
+    const existing = await zite.formSubmissions.findOne({ id: input.id });
     if (!existing) throw new ZiteError({ code: 'NOT_FOUND', message: 'Submission not found' });
 
     const record: Record<string, unknown> = { status: input.status };
@@ -34,10 +37,10 @@ export default createEndpoint({
       record.reviewedAt = undefined;
     }
 
-    await FormSubmissions.update({ id: input.id, record });
+    await zite.formSubmissions.update({ id: input.id, record });
 
     // Log activity
-    await AdminActivityLog.create({
+    await zite.adminActivityLog.create({
       record: {
         action: `Submission ${input.status === 'Reviewed' ? 'Reviewed' : 'Reopened'}`,
         actorName,

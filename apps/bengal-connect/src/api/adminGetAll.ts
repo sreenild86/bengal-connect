@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, Events, Announcements, Media, ZiteError } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 const eventSchema = z.object({
   id: z.string(), eventTitle: z.string().optional(), description: z.string().optional(),
@@ -29,11 +31,12 @@ export default createEndpoint({
     media: z.array(mediaSchema),
   }),
   execute: async ({ context }) => {
+    await enrichCurrentUser(context);
     if (context.user.role !== 'Admin' && context.user.role !== 'Super Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
     const [eventsRes, announcementsRes, mediaRes] = await Promise.all([
-      Events.findAll({}),
-      Announcements.findAll({}),
-      Media.findAll({}),
+      zite.events.findAll({}),
+      zite.announcements.findAll({}),
+      zite.media.findAll({}),
     ]);
     return {
       events: eventsRes.records.map(e => ({ ...e, visibility: (e as any).visibility ?? 'Public' })),

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
-import { getCommunityRules } from 'zite-endpoints-sdk';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Skeleton } from '@/components/ui/skeleton';
+import { getCommunityRules } from 'zitejs/api';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@project/components/ui/card';
+import { Skeleton } from '@project/components/ui/skeleton';
 import { format } from 'date-fns';
 
 export default function CommunityRulesPage() {

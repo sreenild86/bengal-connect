@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, EventRegistrations, Events, Members, ZiteError } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 export default createEndpoint({
   description: 'Admin: get event registrations, optionally filtered by event',
@@ -28,18 +30,19 @@ export default createEndpoint({
     })),
   }),
   execute: async ({ input, context }) => {
+    await enrichCurrentUser(context);
     if (context.user.role !== 'Admin' && context.user.role !== 'Super Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
     const isSuperAdmin = context.user.role === 'Super Admin';
     let isTrusted = isSuperAdmin;
     if (!isTrusted) {
-      const mem = await Members.findOne({ filters: { email: context.user.email }, fields: ['customRole'] });
+      const mem = await zite.members.findOne({ filters: { email: context.user.email }, fields: ['customRole'] });
       const roles = (mem?.customRole ?? '').split(',').map(r => r.trim().toLowerCase());
       isTrusted = roles.includes('pda');
     }
 
     const [eventsRes, regsRes] = await Promise.all([
-      Events.findAll({ limit: 500 }),
-      EventRegistrations.findAll({
+      zite.events.findAll({ limit: 500 }),
+      zite.eventRegistrations.findAll({
         filters: input.eventId ? { event: input.eventId } : undefined,
         limit: 2000,
       }),

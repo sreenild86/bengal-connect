@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, InfluencerRequests, Members } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint } from 'zitejs/backend';
 
 export default createEndpoint({
   authenticated: true,
@@ -10,7 +12,8 @@ export default createEndpoint({
   }),
   outputSchema: z.object({ success: z.boolean(), message: z.string() }),
   execute: async ({ input, context }) => {
-    const existing = await InfluencerRequests.findOne({ filters: { memberEmail: context.user.email } });
+    await enrichCurrentUser(context);
+    const existing = await zite.influencerRequests.findOne({ filters: { memberEmail: context.user.email } });
     if (existing) {
       return { success: false, message: 'You have already submitted an influencer request.' };
     }
@@ -19,10 +22,10 @@ export default createEndpoint({
       return { success: false, message: 'Please provide at least one link (Instagram or YouTube).' };
     }
 
-    const member = await Members.findOne({ filters: { email: context.user.email } });
+    const member = await zite.members.findOne({ filters: { email: context.user.email } });
     const photoUrl = member?.profilePhoto?.[0]?.url ?? '';
 
-    await InfluencerRequests.create({
+    await zite.influencerRequests.create({
       record: {
         memberName: `${context.user.firstName ?? ''} ${context.user.lastName ?? ''}`.trim() || context.user.email,
         memberEmail: context.user.email,

@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getPublicEvents, getPublicAnnouncements, getHeroSlides, getMyProfile, getBirthdayData, getLiveScoreboard } from 'zite-endpoints-sdk';
-import type { GetPublicEventsOutputType, GetPublicAnnouncementsOutputType, GetHeroSlidesOutputType, GetBirthdayDataOutputType, GetLiveScoreboardOutputType } from 'zite-endpoints-sdk';
+import { getPublicEvents, getPublicAnnouncements, getHeroSlides, getMyProfile, getBirthdayData, getLiveScoreboard } from 'zitejs/api';
+import type { GetPublicEventsOutputType, GetPublicAnnouncementsOutputType, GetHeroSlidesOutputType, GetBirthdayDataOutputType, GetLiveScoreboardOutputType } from 'zitejs/api';
 import HomeBirthdayBanner from '@/components/HomeBirthdayBanner';
 import LiveVideoSection from '@/components/LiveVideoSection';
 import YoutubeVideoSection from '@/components/YoutubeVideoSection';
-import { useAuth } from 'zite-auth-sdk';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Skeleton } from '@/components/ui/skeleton';
+import { useAuth } from '@project/components/lib/legacyAuth';
+import { Button } from '@project/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@project/components/ui/card';
+import { Skeleton } from '@project/components/ui/skeleton';
 import { CalendarDays, MapPin, Bell, ChevronRight, Users, ChevronLeft, AlertCircle, X, Zap, Trophy, Clock } from 'lucide-react';
 import { format } from 'date-fns';
 

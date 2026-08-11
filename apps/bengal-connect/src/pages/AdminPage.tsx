@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useAuth } from 'zite-auth-sdk';
+import { useAuth } from '@project/components/lib/legacyAuth';
 import {
   adminGetAll, adminSaveEvent, adminDeleteEvent,
   adminSaveAnnouncement, adminDeleteAnnouncement,
@@ -7,12 +7,12 @@ import {
   adminGetSlides, adminSaveSlide, adminDeleteSlide,
   adminGetAllMedia,
   adminArchivePastEvents,
-} from 'zite-endpoints-sdk';
-import type { AdminGetAllOutputType, AdminGetSlidesOutputType, AdminGetAllMediaOutputType } from 'zite-endpoints-sdk';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
+} from 'zitejs/api';
+import type { AdminGetAllOutputType, AdminGetSlidesOutputType, AdminGetAllMediaOutputType } from 'zitejs/api';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@project/components/ui/tabs';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@project/components/ui/select';
+import { Button } from '@project/components/ui/button';
+import { Skeleton } from '@project/components/ui/skeleton';
 import { toast } from 'sonner';
 import EventForm from '@/components/admin/EventForm';
 import AnnouncementForm from '@/components/admin/AnnouncementForm';

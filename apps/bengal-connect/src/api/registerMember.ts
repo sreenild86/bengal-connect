@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint, Members, ZiteError } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 export default createEndpoint({
   description: 'Submit a new member registration — saves as Verifying status pending email verification',
@@ -48,7 +49,7 @@ export default createEndpoint({
     if (finalJoinedAs) allCustomFields['joinedAs'] = finalJoinedAs;
 
     // ── Check if email is associated with a rejected application ──────────
-    const existingByEmail = await Members.findOne({ filters: { email: input.email } });
+    const existingByEmail = await zite.members.findOne({ filters: { email: input.email } });
 
     if (existingByEmail?.status === 'Rejected') {
       throw new ZiteError({
@@ -58,7 +59,7 @@ export default createEndpoint({
     }
 
     // ── Check if phone number is associated with a rejected application ───
-    const existingByPhone = await Members.findOne({ filters: { phone: input.phone } });
+    const existingByPhone = await zite.members.findOne({ filters: { phone: input.phone } });
 
     if (existingByPhone?.status === 'Rejected') {
       throw new ZiteError({
@@ -82,7 +83,7 @@ export default createEndpoint({
 
     // If there's a stale "Verifying" record for this email, update it; otherwise create fresh
     if (existingByEmail && existingByEmail.status === 'Verifying') {
-      await Members.update({
+      await zite.members.update({
         id: existingByEmail.id,
         record: {
           fullName: input.fullName,
@@ -100,7 +101,7 @@ export default createEndpoint({
       return { success: true, id: existingByEmail.id };
     }
 
-    const record = await Members.create({
+    const record = await zite.members.create({
       record: {
         fullName: input.fullName,
         email: input.email,

@@ -12,21 +12,21 @@ import {
   type VisibilityState,
   type ExpandedState,
 } from '@tanstack/react-table';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Checkbox } from '@/components/ui/checkbox';
+import { Button } from '@project/components/ui/button';
+import { Input } from '@project/components/ui/input';
+import { Checkbox } from '@project/components/ui/checkbox';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader,
   AlertDialogTitle, AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
+} from '@project/components/ui/alert-dialog';
 import {
   DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent,
   DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+} from '@project/components/ui/dropdown-menu';
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from '@/components/ui/select';
+} from '@project/components/ui/select';
 import {
   Pencil, Trash2, ChevronDown, ChevronUp, ChevronsUpDown,
   Settings2, ChevronLeft, ChevronRight,

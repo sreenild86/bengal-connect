@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, Stories, ZiteError } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 const ALLOWED_IMAGE_EXT = new Set(['jpg', 'jpeg', 'png', 'gif', 'webp', 'heic', 'heif', 'avif']);
 function extractExt(url: string): string {
@@ -27,12 +29,13 @@ export default createEndpoint({
   }),
   outputSchema: z.object({ success: z.boolean() }),
   execute: async ({ input, context }) => {
-    const story = await Stories.findOne({ id: input.id });
+    await enrichCurrentUser(context);
+    const story = await zite.stories.findOne({ id: input.id });
     if (!story) throw new ZiteError({ code: 'NOT_FOUND', message: 'Story not found.' });
     if (story.authorUserId !== context.user.id) throw new ZiteError({ code: 'FORBIDDEN', message: 'You can only edit your own stories.' });
     if (story.status !== 'Pending') throw new ZiteError({ code: 'BAD_REQUEST', message: 'Only pending stories can be edited.' });
 
-    await Stories.update({
+    await zite.stories.update({
       id: input.id,
       record: {
         title: input.title.trim(),

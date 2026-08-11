@@ -1,10 +1,10 @@
 import { useRef, useState } from 'react';
-import { adminSummarizeChat } from 'zite-endpoints-sdk';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { Skeleton } from '@/components/ui/skeleton';
+import { adminSummarizeChat } from 'zitejs/api';
+import { Button } from '@project/components/ui/button';
+import { Input } from '@project/components/ui/input';
+import { Label } from '@project/components/ui/label';
+import { Textarea } from '@project/components/ui/textarea';
+import { Skeleton } from '@project/components/ui/skeleton';
 import {
   Upload, Sparkles, FileText, X, Calendar, RefreshCw,
   Copy, CheckCheck, MessageSquare, Users, Clock,

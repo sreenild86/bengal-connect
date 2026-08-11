@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, TournamentFixtures, TournamentTeams, Members, ZiteError } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 export default createEndpoint({
   authenticated: true,
@@ -19,8 +21,9 @@ export default createEndpoint({
   }),
   outputSchema: z.object({ success: z.boolean(), id: z.string() }),
   execute: async ({ input, context }) => {
+    await enrichCurrentUser(context);
     const isAdmin = context.user.role === 'Admin' || context.user.role === 'Super Admin';
-    const member = await Members.findOne({ filters: { email: context.user.email } });
+    const member = await zite.members.findOne({ filters: { email: context.user.email } });
     const customRoles = member?.customRole ? member.customRole.split(',').map(s => s.trim()).filter(Boolean) : [];
     const isOrganiser = customRoles.some(r => r.toLowerCase().includes('organiser') || r.toLowerCase().includes('organizer') || r.toUpperCase().includes('TO'));
     if (!isAdmin && !isOrganiser) throw new ZiteError({ code: 'FORBIDDEN', message: 'Access denied.' });
@@ -41,10 +44,10 @@ export default createEndpoint({
 
     let fixtureId: string;
     if (input.id) {
-      await TournamentFixtures.update({ id: input.id, record });
+      await zite.tournamentFixtures.update({ id: input.id, record });
       fixtureId = input.id;
     } else {
-      const r = await TournamentFixtures.create({ record });
+      const r = await zite.tournamentFixtures.create({ record });
       fixtureId = r.id;
     }
 
@@ -58,8 +61,8 @@ export default createEndpoint({
 /** Recalculate W/D/L, GF/GA, Points for all teams from completed fixtures */
 async function recalcTeamStats(tournamentId: string) {
   const [{ records: fixtures }, { records: teams }] = await Promise.all([
-    TournamentFixtures.findAll({ filters: { tournament: tournamentId }, limit: 500 }),
-    TournamentTeams.findAll({ filters: { tournament: tournamentId }, limit: 500 }),
+    zite.tournamentFixtures.findAll({ filters: { tournament: tournamentId }, limit: 500 }),
+    zite.tournamentTeams.findAll({ filters: { tournament: tournamentId }, limit: 500 }),
   ]);
 
   // Only count completed fixtures for stats
@@ -100,7 +103,7 @@ async function recalcTeamStats(tournamentId: string) {
   const updates = teams.map(t => {
     const s = stats.get(t.teamName ?? '');
     if (!s) return null;
-    return TournamentTeams.update({
+    return zite.tournamentTeams.update({
       id: t.id,
       record: {
         wins: s.wins,

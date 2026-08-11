@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { adminGetContactRequests, adminUpdateContactRequest } from 'zite-endpoints-sdk';
-import type { AdminGetContactRequestsOutputType } from 'zite-endpoints-sdk';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Textarea } from '@/components/ui/textarea';
+import { adminGetContactRequests, adminUpdateContactRequest } from 'zitejs/api';
+import type { AdminGetContactRequestsOutputType } from 'zitejs/api';
+import { Badge } from '@project/components/ui/badge';
+import { Button } from '@project/components/ui/button';
+import { Skeleton } from '@project/components/ui/skeleton';
+import { Textarea } from '@project/components/ui/textarea';
 import { toast } from 'sonner';
 import { CheckCircle2, XCircle, Clock, MessageSquare } from 'lucide-react';
 

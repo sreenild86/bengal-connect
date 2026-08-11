@@ -1,10 +1,10 @@
 import { useState, useEffect, useRef } from 'react';
 import { ThumbsUp, ThumbsDown, MessageCircle, Send, LogIn, Users } from 'lucide-react';
-import { useAuth } from 'zite-auth-sdk';
-import { getInteractions, toggleReaction, addComment } from 'zite-endpoints-sdk';
-import type { GetInteractionsOutputType } from 'zite-endpoints-sdk';
+import { useAuth } from '@project/components/lib/legacyAuth';
+import { getInteractions, toggleReaction, addComment } from 'zitejs/api';
+import type { GetInteractionsOutputType } from 'zitejs/api';
 import CommentItem from '@/components/CommentItem';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Popover, PopoverContent, PopoverTrigger } from '@project/components/ui/popover';
 
 type Comment = GetInteractionsOutputType['comments'][0];
 type Reactor = GetInteractionsOutputType['likedBy'][0];

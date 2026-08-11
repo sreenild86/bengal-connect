@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint, InfluencerRequests, Members, Users } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint } from 'zitejs/backend';
 
 export default createEndpoint({
   inputSchema: z.object({}),
@@ -15,9 +16,9 @@ export default createEndpoint({
   }),
   execute: async () => {
     const [{ records }, { records: adminUsers }, { records: members }] = await Promise.all([
-      InfluencerRequests.findAll({ filters: { status: 'Approved' } }),
-      Users.findAll({ filters: { role: { in: ['Admin', 'Super Admin'] } }, fields: ['email'] }),
-      Members.findAll({ filters: { status: 'Approved' }, fields: ['email', 'profilePhoto'], limit: 2000 }),
+      zite.influencerRequests.findAll({ filters: { status: 'Approved' } }),
+      zite.users.findAll({ filters: { role: { in: ['Admin', 'Super Admin'] } }, fields: ['email'] }),
+      zite.members.findAll({ filters: { status: 'Approved' }, fields: ['email', 'profilePhoto'], limit: 2000 }),
     ]);
 
     const adminEmails = new Set(adminUsers.map(u => (u.email ?? '').toLowerCase()));

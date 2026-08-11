@@ -1,15 +1,15 @@
 import { useState, useCallback } from 'react';
-import { superAdminGetCoupons, superAdminAssignCoupon } from 'zite-endpoints-sdk';
-import type { SuperAdminGetCouponsOutputType } from 'zite-endpoints-sdk';
-import { Card, CardContent } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { superAdminGetCoupons, superAdminAssignCoupon } from 'zitejs/api';
+import type { SuperAdminGetCouponsOutputType } from 'zitejs/api';
+import { Card, CardContent } from '@project/components/ui/card';
+import { Button } from '@project/components/ui/button';
+import { Input } from '@project/components/ui/input';
+import { Badge } from '@project/components/ui/badge';
+import { Skeleton } from '@project/components/ui/skeleton';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@project/components/ui/select';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
-} from '@/components/ui/dialog';
+} from '@project/components/ui/dialog';
 import { toast } from 'sonner';
 import { Search, RefreshCw, Download, Ticket, UserPlus, Tag, Calendar, Gift } from 'lucide-react';
 import { useDebouncedCallback } from 'use-debounce';

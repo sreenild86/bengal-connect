@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, Stories, Media, Reactions, Comments, Members, FormSubmissions, ChatMentions, ContactRequests } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint } from 'zitejs/backend';
 import { paginateAll } from '../lib/dbHelpers';
 
 export default createEndpoint({
@@ -24,18 +26,19 @@ export default createEndpoint({
     total: z.number(),
   }),
   execute: async ({ input, context }) => {
+    await enrichCurrentUser(context);
     const { email, id: userId } = context.user;
 
-    const member = await Members.findOne({ filters: { email } });
+    const member = await zite.members.findOne({ filters: { email } });
     const uploadedByKey = member?.fullName || email;
 
     const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
 
     const [storiesResult, mediaResult, mentionsResult, contactRequestsResult] = await Promise.all([
-      Stories.findAll({ filters: { authorUserId: userId }, limit: 200 }),
-      Media.findAll({ filters: { uploadedBy: uploadedByKey }, limit: 200 }),
-      ChatMentions.findAll({ filters: { mentionedUserEmail: email }, limit: 200 }),
-      ContactRequests.findAll({ filters: { requesterEmail: email, status: { in: ['Approved', 'Rejected'] } }, limit: 100 }),
+      zite.stories.findAll({ filters: { authorUserId: userId }, limit: 200 }),
+      zite.media.findAll({ filters: { uploadedBy: uploadedByKey }, limit: 200 }),
+      zite.chatMentions.findAll({ filters: { mentionedUserEmail: email }, limit: 200 }),
+      zite.contactRequests.findAll({ filters: { requesterEmail: email, status: { in: ['Approved', 'Rejected'] } }, limit: 100 }),
     ]);
 
     const storyIds = storiesResult.records.map(s => s.id);
@@ -46,8 +49,8 @@ export default createEndpoint({
 
     if (storyIds.length > 0) {
       const [storyReactions, storyCommentsRes] = await Promise.all([
-        Reactions.findAll({ filters: { targetType: 'Story', targetId: { in: storyIds } }, limit: 2000 }),
-        Comments.findAll({ filters: { targetType: 'Story', targetId: { in: storyIds } }, limit: 500 }),
+        zite.reactions.findAll({ filters: { targetType: 'Story', targetId: { in: storyIds } }, limit: 2000 }),
+        zite.comments.findAll({ filters: { targetType: 'Story', targetId: { in: storyIds } }, limit: 500 }),
       ]);
       const othersReactions = storyReactions.records.filter(r => r.userId !== userId);
       storyLikes = othersReactions.filter(r => r.reaction === 'Like').length;
@@ -57,8 +60,8 @@ export default createEndpoint({
 
     if (mediaIds.length > 0) {
       const [mediaReactions, mediaCommentsRes] = await Promise.all([
-        Reactions.findAll({ filters: { targetType: 'Gallery', targetId: { in: mediaIds } }, limit: 2000 }),
-        Comments.findAll({ filters: { targetType: 'Gallery', targetId: { in: mediaIds } }, limit: 500 }),
+        zite.reactions.findAll({ filters: { targetType: 'Gallery', targetId: { in: mediaIds } }, limit: 2000 }),
+        zite.comments.findAll({ filters: { targetType: 'Gallery', targetId: { in: mediaIds } }, limit: 500 }),
       ]);
       const othersReactions = mediaReactions.records.filter(r => r.userId !== userId);
       mediaLikes = othersReactions.filter(r => r.reaction === 'Like').length;
@@ -72,8 +75,8 @@ export default createEndpoint({
     const latestMentionSlug = sortedMentions[0]?.pageSlug ?? '';
 
     const [byUserId, byEmail] = await Promise.all([
-      userId ? FormSubmissions.findAll({ filters: { submittedByUserId: userId, status: 'Reviewed' }, limit: 100 }) : Promise.resolve({ records: [] }),
-      FormSubmissions.findAll({ filters: { submittedByEmail: email, status: 'Reviewed' }, limit: 100 }),
+      userId ? zite.formSubmissions.findAll({ filters: { submittedByUserId: userId, status: 'Reviewed' }, limit: 100 }) : Promise.resolve({ records: [] }),
+      zite.formSubmissions.findAll({ filters: { submittedByEmail: email, status: 'Reviewed' }, limit: 100 }),
     ]);
     const seen = new Set<string>();
     const allSubs = [...byUserId.records, ...byEmail.records].filter(r => {
@@ -96,7 +99,7 @@ export default createEndpoint({
     }
 
     const allMembers = await paginateAll(({ offset, limit }) =>
-      Members.findAll({
+      zite.members.findAll({
         filters: { status: 'Approved' },
         fields: ['fullName', 'dateOfBirth', 'email'],
         limit,

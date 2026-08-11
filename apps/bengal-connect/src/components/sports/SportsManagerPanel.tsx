@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
-import { getSports, adminSaveSport, adminDeleteSport } from 'zite-endpoints-sdk';
-import type { GetSportsOutputType } from 'zite-endpoints-sdk';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Switch } from '@/components/ui/switch';
+import { getSports, adminSaveSport, adminDeleteSport } from 'zitejs/api';
+import type { GetSportsOutputType } from 'zitejs/api';
+import { Button } from '@project/components/ui/button';
+import { Input } from '@project/components/ui/input';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@project/components/ui/dialog';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@project/components/ui/alert-dialog';
+import { Skeleton } from '@project/components/ui/skeleton';
+import { Switch } from '@project/components/ui/switch';
 import { toast } from 'sonner';
 import { Plus, Pencil, Trash2 } from 'lucide-react';
 

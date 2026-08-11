@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { getPublicAnnouncements } from 'zite-endpoints-sdk';
-import type { GetPublicAnnouncementsOutputType } from 'zite-endpoints-sdk';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Skeleton } from '@/components/ui/skeleton';
+import { getPublicAnnouncements } from 'zitejs/api';
+import type { GetPublicAnnouncementsOutputType } from 'zitejs/api';
+import { Card, CardContent, CardHeader, CardTitle } from '@project/components/ui/card';
+import { Skeleton } from '@project/components/ui/skeleton';
 import { CalendarDays, MapPin } from 'lucide-react';
 import { format } from 'date-fns';
 

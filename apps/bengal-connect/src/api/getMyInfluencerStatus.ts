@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, InfluencerRequests } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint } from 'zitejs/backend';
 
 export default createEndpoint({
   authenticated: true,
@@ -13,7 +15,8 @@ export default createEndpoint({
     id: z.string().optional(),
   }),
   execute: async ({ context }) => {
-    const req = await InfluencerRequests.findOne({ filters: { memberEmail: context.user.email } });
+    await enrichCurrentUser(context);
+    const req = await zite.influencerRequests.findOne({ filters: { memberEmail: context.user.email } });
     if (!req) return { hasRequest: false };
     return {
       hasRequest: true,

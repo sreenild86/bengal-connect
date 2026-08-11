@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
-import { useAuth } from 'zite-auth-sdk';
-import { getMyInfluencerStatus, submitInfluencerRequest, saveInfluencerInstagram } from 'zite-endpoints-sdk';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Badge } from '@/components/ui/badge';
+import { useAuth } from '@project/components/lib/legacyAuth';
+import { getMyInfluencerStatus, submitInfluencerRequest, saveInfluencerInstagram } from 'zitejs/api';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@project/components/ui/card';
+import { Button } from '@project/components/ui/button';
+import { Input } from '@project/components/ui/input';
+import { Skeleton } from '@project/components/ui/skeleton';
+import { Badge } from '@project/components/ui/badge';
 import { toast } from 'sonner';
 import { Instagram, CheckCircle, Clock, XCircle, AlertTriangle, Sparkles, Pencil, Youtube } from 'lucide-react';
 

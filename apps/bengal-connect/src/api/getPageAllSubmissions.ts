@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, PageConfigs, PageFields, Members, FormSubmissions } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint } from 'zitejs/backend';
 
 function parseRoles(raw?: string): string[] {
   try { return JSON.parse(raw ?? '[]') as string[]; } catch { return []; }
@@ -33,7 +35,8 @@ export default createEndpoint({
     hasAccess: z.boolean(),
   }),
   execute: async ({ input, context }) => {
-    const pageResult = await PageConfigs.findOne({ filters: { slug: input.slug } });
+    await enrichCurrentUser(context);
+    const pageResult = await zite.pageConfigs.findOne({ filters: { slug: input.slug } });
     if (!pageResult || !pageResult.active) return { pageId: '', submissions: [], hasAccess: false };
 
     const allowedRoles = parseRoles(pageResult.allowedRoles);
@@ -44,7 +47,7 @@ export default createEndpoint({
       if ((context.user.role === 'Admin' || context.user.role === 'Super Admin')) {
         hasAccess = true;
       } else {
-        const viewer = await Members.findOne({ filters: { email: context.user.email } });
+        const viewer = await zite.members.findOne({ filters: { email: context.user.email } });
         const viewerRoles = [context.user.role ?? 'Member'];
         if (viewer?.customRole) {
           viewer.customRole.split(',').map((s: string) => s.trim()).filter(Boolean).forEach((r: string) => viewerRoles.push(r));
@@ -55,11 +58,11 @@ export default createEndpoint({
     if (!hasAccess) return { pageId: pageResult.id, submissions: [], hasAccess: false };
 
     // Get page fields for mapping
-    const fieldsResult = await PageFields.findAll({ filters: { pageId: pageResult.id }, limit: 100 });
+    const fieldsResult = await zite.pageFields.findAll({ filters: { pageId: pageResult.id }, limit: 100 });
     const pageFields = fieldsResult.records.sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
 
     // Get all submissions for this page
-    const subsResult = await FormSubmissions.findAll({ filters: { formId: pageResult.id }, limit: 200 });
+    const subsResult = await zite.formSubmissions.findAll({ filters: { formId: pageResult.id }, limit: 200 });
     const rawSubs = subsResult.records.sort((a, b) =>
       new Date(b.submittedAt ?? '').getTime() - new Date(a.submittedAt ?? '').getTime()
     );
@@ -68,7 +71,7 @@ export default createEndpoint({
     const emails = [...new Set(rawSubs.map(s => s.submittedByEmail).filter(Boolean))] as string[];
     const memberMap = new Map<string, { name: string; photoUrl: string }>();
     if (emails.length > 0) {
-      const membersResult = await Members.findAll({ limit: 500 });
+      const membersResult = await zite.members.findAll({ limit: 500 });
       membersResult.records.forEach(m => {
         if (m.email) {
           memberMap.set(m.email, {

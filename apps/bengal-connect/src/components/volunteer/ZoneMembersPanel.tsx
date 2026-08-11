@@ -1,11 +1,11 @@
 import { useEffect, useState, useCallback } from 'react';
-import { volunteerGetZones, volunteerGetZoneMembers, volunteerGetMemberPhone, volunteerTrackPhoneView } from 'zite-endpoints-sdk';
-import type { VolunteerGetZonesOutputType, VolunteerGetZoneMembersOutputType } from 'zite-endpoints-sdk';
-import { Input } from '@/components/ui/input';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { volunteerGetZones, volunteerGetZoneMembers, volunteerGetMemberPhone, volunteerTrackPhoneView } from 'zitejs/api';
+import type { VolunteerGetZonesOutputType, VolunteerGetZoneMembersOutputType } from 'zitejs/api';
+import { Input } from '@project/components/ui/input';
+import { Skeleton } from '@project/components/ui/skeleton';
+import { Badge } from '@project/components/ui/badge';
+import { Button } from '@project/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@project/components/ui/select';
 import { toast } from 'sonner';
 import {
   Search, MapPin, Users, Droplets, Phone, RefreshCw, ArrowLeft, Eye, Loader2,

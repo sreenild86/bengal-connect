@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, VolunteerUpdates, Members, Events, Tournaments, ZiteError } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 export default createEndpoint({
   description: 'Get all volunteer updates, with optional category filter',
@@ -26,11 +28,12 @@ export default createEndpoint({
     volunteerName: z.string(),
   }),
   execute: async ({ input, context }) => {
+    await enrichCurrentUser(context);
     const isAdminRole = context.user.role === 'Admin' || context.user.role === 'Super Admin';
     let volunteerName = [context.user.firstName, context.user.lastName].filter(Boolean).join(' ') || context.user.email;
 
     if (!isAdminRole) {
-      const member = await Members.findOne({ filters: { email: context.user.email } });
+      const member = await zite.members.findOne({ filters: { email: context.user.email } });
       const customRoles = (member?.customRole ?? '').split(',').map(s => s.trim().toLowerCase());
       if (!customRoles.includes('volunteer')) {
         throw new ZiteError({ code: 'FORBIDDEN', message: 'Only Volunteers, Admins, or Super Admins can access this page' });
@@ -45,9 +48,9 @@ export default createEndpoint({
     }
 
     const [{ records }, { records: eventRecords }, { records: tournamentRecords }] = await Promise.all([
-      VolunteerUpdates.findAll({ filters, limit: 200 }),
-      Events.findAll({ limit: 200, fields: ['id', 'eventTitle'] }),
-      Tournaments.findAll({ limit: 200, fields: ['id', 'tournamentName'] }),
+      zite.volunteerUpdates.findAll({ filters, limit: 200 }),
+      zite.events.findAll({ limit: 200, fields: ['id', 'eventTitle'] }),
+      zite.tournaments.findAll({ limit: 200, fields: ['id', 'tournamentName'] }),
     ]);
 
     const updates = records

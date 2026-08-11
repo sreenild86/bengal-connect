@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, Tournaments, Members, ZiteError, AdminActivityLog } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 export default createEndpoint({
   authenticated: true,
@@ -18,9 +20,10 @@ export default createEndpoint({
   }),
   outputSchema: z.object({ success: z.boolean(), id: z.string() }),
   execute: async ({ input, context }) => {
+    await enrichCurrentUser(context);
     const isAdmin = context.user.role === 'Admin' || context.user.role === 'Super Admin';
     // Check if user has a sport organiser role
-    const member = await Members.findOne({ filters: { email: context.user.email } });
+    const member = await zite.members.findOne({ filters: { email: context.user.email } });
     const customRoles = member?.customRole ? member.customRole.split(',').map(s => s.trim()).filter(Boolean) : [];
     const isOrganiser = customRoles.some(r => r.toLowerCase().includes('organiser') || r.toLowerCase().includes('organizer') || r.toUpperCase().includes('TO'));
     if (!isAdmin && !isOrganiser) throw new ZiteError({ code: 'FORBIDDEN', message: 'Only admins or sport organisers can manage tournaments.' });
@@ -42,15 +45,15 @@ export default createEndpoint({
 
     let id: string;
     if (input.id) {
-      await Tournaments.update({ id: input.id, record });
+      await zite.tournaments.update({ id: input.id, record });
       id = input.id;
     } else {
-      const r = await Tournaments.create({ record });
+      const r = await zite.tournaments.create({ record });
       id = r.id;
     }
 
     // Log activity
-    await AdminActivityLog.create({
+    await zite.adminActivityLog.create({
       record: {
         action: input.id ? 'Updated Tournament' : 'Created Tournament',
         details: `${input.tournamentName} (${input.month} ${input.year})`,

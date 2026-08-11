@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react';
-import { getSiteSettings, adminSaveSiteSettings } from 'zite-endpoints-sdk';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Slider } from '@/components/ui/slider';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Badge } from '@/components/ui/badge';
+import { getSiteSettings, adminSaveSiteSettings } from 'zitejs/api';
+import { Button } from '@project/components/ui/button';
+import { Input } from '@project/components/ui/input';
+import { Label } from '@project/components/ui/label';
+import { Slider } from '@project/components/ui/slider';
+import { Skeleton } from '@project/components/ui/skeleton';
+import { Badge } from '@project/components/ui/badge';
 import { ImageIcon, Upload, Trash2, Globe, Home, CalendarDays, Megaphone, Image, UserPlus, GalleryHorizontal } from 'lucide-react';
 import { toast } from 'sonner';
-import { uploadFile } from 'zite-file-upload-sdk';
+import { uploadFile } from 'zitejs/upload';
 import type { PageBackgrounds, PageBgConfig } from '@/components/PageBackground';
 
 const SETTING_KEY = 'page_backgrounds';

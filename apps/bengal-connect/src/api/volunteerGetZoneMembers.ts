@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, Members, ZiteError } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 import { paginateAll } from '../lib/dbHelpers';
 
 export default createEndpoint({
@@ -17,9 +19,10 @@ export default createEndpoint({
     })),
   }),
   execute: async ({ input, context }) => {
+    await enrichCurrentUser(context);
     const role = context.user.role;
     if (role !== 'Admin' && role !== 'Super Admin') {
-      const member = await Members.findOne({ filters: { email: context.user.email, status: 'Approved' } });
+      const member = await zite.members.findOne({ filters: { email: context.user.email, status: 'Approved' } });
       const customRoles = (member?.customRole ?? '').split(',').map(s => s.trim().toLowerCase());
       if (!member || !customRoles.includes('volunteer')) {
         throw new ZiteError({ code: 'FORBIDDEN', message: 'Volunteer access required' });
@@ -35,7 +38,7 @@ export default createEndpoint({
 
     // Paginate through all approved members
     const allMembers = await paginateAll(({ offset, limit }) =>
-      Members.findAll({
+      zite.members.findAll({
         filters: { status: 'Approved' },
         limit,
         offset,

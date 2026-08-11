@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, Members } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint } from 'zitejs/backend';
 
 export default createEndpoint({
   description: 'Create or update the current user\'s member profile',
@@ -21,8 +23,9 @@ export default createEndpoint({
   }),
   outputSchema: z.object({ success: z.boolean(), isProfileComplete: z.boolean() }),
   execute: async ({ input, context }) => {
+    await enrichCurrentUser(context);
     const { email } = context.user;
-    const existing = await Members.findOne({ filters: { email } });
+    const existing = await zite.members.findOne({ filters: { email } });
 
     // Fields set at registration time that can never be overwritten via profile save
     const IMMUTABLE_CUSTOM_KEYS = ['joinedAs', 'inBbbWhatsApp'];
@@ -57,9 +60,9 @@ export default createEndpoint({
     };
 
     if (existing) {
-      await Members.update({ id: existing.id, record });
+      await zite.members.update({ id: existing.id, record });
     } else {
-      await Members.create({
+      await zite.members.create({
         record: {
           ...record,
           email,

@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { adminGetHistory, adminGetArchivedRegistrations, adminDeleteHistory } from 'zite-endpoints-sdk';
-import type { AdminGetHistoryOutputType, AdminGetArchivedRegistrationsOutputType } from 'zite-endpoints-sdk';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { adminGetHistory, adminGetArchivedRegistrations, adminDeleteHistory } from 'zitejs/api';
+import type { AdminGetHistoryOutputType, AdminGetArchivedRegistrationsOutputType } from 'zitejs/api';
+import { Button } from '@project/components/ui/button';
+import { Card, CardContent } from '@project/components/ui/card';
+import { Skeleton } from '@project/components/ui/skeleton';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@project/components/ui/dialog';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@project/components/ui/alert-dialog';
 import { Archive, Download, Eye, Trash2, CalendarDays, MapPin, Users, RefreshCw, Trophy, TicketCheck } from 'lucide-react';
 import { format } from 'date-fns';
 import { toast } from 'sonner';

@@ -1,18 +1,18 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import {
   superAdminGetErrorLogs, superAdminClearErrorLogs,
-} from 'zite-endpoints-sdk';
-import type { SuperAdminGetErrorLogsOutputType } from 'zite-endpoints-sdk';
-import { Card, CardContent } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Skeleton } from '@/components/ui/skeleton';
+} from 'zitejs/api';
+import type { SuperAdminGetErrorLogsOutputType } from 'zitejs/api';
+import { Card, CardContent } from '@project/components/ui/card';
+import { Button } from '@project/components/ui/button';
+import { Badge } from '@project/components/ui/badge';
+import { Input } from '@project/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@project/components/ui/select';
+import { Skeleton } from '@project/components/ui/skeleton';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
+} from '@project/components/ui/alert-dialog';
 import {
   RefreshCw, Search, Trash2, ChevronLeft, ChevronRight,
   AlertTriangle, AlertCircle, Info, Terminal, Pause, Play, Circle,

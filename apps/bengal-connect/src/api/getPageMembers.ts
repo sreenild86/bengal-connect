@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, PageConfigs, Members } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint } from 'zitejs/backend';
 import { paginateAll } from '../lib/dbHelpers';
 
 function parseRoles(raw?: string): string[] {
@@ -25,7 +27,8 @@ export default createEndpoint({
     pageId: z.string(),
   }),
   execute: async ({ input, context }) => {
-    const pageResult = await PageConfigs.findOne({ filters: { slug: input.slug } });
+    await enrichCurrentUser(context);
+    const pageResult = await zite.pageConfigs.findOne({ filters: { slug: input.slug } });
     if (!pageResult || !pageResult.active) return { members: [], hasAccess: false, pageId: '' };
 
     const allowedRoles = parseRoles(pageResult.allowedRoles);
@@ -36,7 +39,7 @@ export default createEndpoint({
       if ((context.user.role === 'Admin' || context.user.role === 'Super Admin')) {
         hasAccess = true;
       } else {
-        const viewer = await Members.findOne({ filters: { email: context.user.email } });
+        const viewer = await zite.members.findOne({ filters: { email: context.user.email } });
         const viewerRoles = [context.user.role ?? 'Member'];
         if (viewer?.customRole) {
           viewer.customRole.split(',').map((s: string) => s.trim()).filter(Boolean).forEach((r: string) => viewerRoles.push(r));
@@ -50,7 +53,7 @@ export default createEndpoint({
 
     // Paginate through all approved members (handles >2000)
     const allMembers = await paginateAll(({ offset, limit }) =>
-      Members.findAll({
+      zite.members.findAll({
         filters: { status: 'Approved' },
         limit,
         offset,

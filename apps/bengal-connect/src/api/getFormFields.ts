@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint, FormFields, Forms } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint } from 'zitejs/backend';
 
 const fieldSchema = z.object({
   id: z.string(),
@@ -33,20 +34,20 @@ export default createEndpoint({
     let visibility: 'Public' | 'Members Only' | 'Draft' = 'Public';
 
     if (!resolvedFormId && input.formType) {
-      const form = await Forms.findOne({ filters: { formType: input.formType } });
+      const form = await zite.forms.findOne({ filters: { formType: input.formType } });
       if (!form) return { fields: [], visibility: 'Draft' as const };
       resolvedFormId = form.id;
       submitLabel = (form as any).submitLabel ?? undefined;
       visibility = ((form as any).visibility ?? 'Public') as 'Public' | 'Members Only' | 'Draft';
     } else if (resolvedFormId) {
-      const form = await Forms.findOne({ id: resolvedFormId });
+      const form = await zite.forms.findOne({ id: resolvedFormId });
       submitLabel = form ? ((form as any).submitLabel ?? undefined) : undefined;
       visibility = form ? (((form as any).visibility ?? 'Public') as 'Public' | 'Members Only' | 'Draft') : 'Draft';
     }
 
     if (!resolvedFormId) return { fields: [], visibility: 'Draft' as const };
 
-    const result = await FormFields.findAll({ filters: { formId: resolvedFormId, active: true }, limit: 200 });
+    const result = await zite.formFields.findAll({ filters: { formId: resolvedFormId, active: true }, limit: 200 });
     return {
       formId: resolvedFormId,
       submitLabel,

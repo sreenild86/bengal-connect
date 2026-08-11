@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, ContactRequests, ZiteError } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 export default createEndpoint({
   authenticated: true,
@@ -19,11 +21,12 @@ export default createEndpoint({
     })),
   }),
   execute: async ({ context }) => {
+    await enrichCurrentUser(context);
     if (context.user.role !== 'Admin' && context.user.role !== 'Super Admin') {
       throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
     }
 
-    const { records } = await ContactRequests.findAll({ limit: 200 });
+    const { records } = await zite.contactRequests.findAll({ limit: 200 });
 
     return {
       requests: records.map(r => ({

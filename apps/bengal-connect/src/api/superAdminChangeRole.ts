@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, Users, AdminActivityLog, ZiteError } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 export default createEndpoint({
   description: 'Super Admin only: change a user role (Member ↔ Admin). Cannot change Super Admin roles.',
@@ -10,13 +12,14 @@ export default createEndpoint({
   }),
   outputSchema: z.object({ success: z.boolean(), message: z.string() }),
   execute: async ({ input, context }) => {
+    await enrichCurrentUser(context);
     // ─── LAYER 1: Context role check ───
     if (context.user.role !== 'Super Admin') {
       throw new ZiteError({ code: 'FORBIDDEN', message: 'Only Super Admins can change user roles' });
     }
 
     // ─── LAYER 2: Re-verify caller is STILL Super Admin in DB (prevents stale token attacks) ───
-    const callerUser = await Users.findOne({ id: context.user.id });
+    const callerUser = await zite.users.findOne({ id: context.user.id });
     if (!callerUser || callerUser.role !== 'Super Admin') {
       throw new ZiteError({ code: 'FORBIDDEN', message: 'Caller is not a verified Super Admin' });
     }
@@ -27,13 +30,13 @@ export default createEndpoint({
     }
 
     // ─── LAYER 4: Fetch target and block ANY change to a Super Admin ───
-    const targetUser = await Users.findOne({ id: input.userId });
+    const targetUser = await zite.users.findOne({ id: input.userId });
     if (!targetUser) throw new ZiteError({ code: 'NOT_FOUND', message: 'User not found' });
 
     if (targetUser.role === 'Super Admin') {
       // Log the failed attempt
       const actorName = [context.user.firstName, context.user.lastName].filter(Boolean).join(' ') || context.user.email;
-      await AdminActivityLog.create({
+      await zite.adminActivityLog.create({
         record: {
           action: 'BLOCKED: Super Admin Role Change Attempt',
           actorName,
@@ -54,11 +57,11 @@ export default createEndpoint({
     }
 
     const oldRole = targetUser.role ?? 'Member';
-    await Users.update({ id: input.userId, record: { role: input.newRole } });
+    await zite.users.update({ id: input.userId, record: { role: input.newRole } });
 
     // Log the successful activity
     const actorName = [context.user.firstName, context.user.lastName].filter(Boolean).join(' ') || context.user.email;
-    await AdminActivityLog.create({
+    await zite.adminActivityLog.create({
       record: {
         action: 'Role Changed',
         actorName,

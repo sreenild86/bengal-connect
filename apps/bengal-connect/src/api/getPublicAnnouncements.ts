@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint, Announcements } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint } from 'zitejs/backend';
 
 export default createEndpoint({
   description: 'Get published announcements',
@@ -16,7 +17,7 @@ export default createEndpoint({
     })),
   }),
   execute: async () => {
-    const { records } = await Announcements.findAll({ filters: { status: 'Published' } });
+    const { records } = await zite.announcements.findAll({ filters: { status: 'Published' } });
     return { announcements: records };
   },
 });

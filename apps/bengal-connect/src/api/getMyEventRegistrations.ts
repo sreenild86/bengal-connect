@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, EventRegistrations, Events } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint } from 'zitejs/backend';
 
 export default createEndpoint({
   authenticated: true,
@@ -16,14 +18,15 @@ export default createEndpoint({
     })),
   }),
   execute: async ({ context }) => {
-    const { records: regs } = await EventRegistrations.findAll({
+    await enrichCurrentUser(context);
+    const { records: regs } = await zite.eventRegistrations.findAll({
       filters: { email: context.user.email },
       limit: 200,
     });
 
     if (regs.length === 0) return { registrations: [] };
 
-    const { records: events } = await Events.findAll({ limit: 500 });
+    const { records: events } = await zite.events.findAll({ limit: 500 });
     const evtMap = new Map(events.map(e => [e.id, e]));
 
     return {

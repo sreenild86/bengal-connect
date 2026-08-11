@@ -1,23 +1,26 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, TournamentParticipants, TournamentTeams, ZiteError, AdminActivityLog } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 export default createEndpoint({
   authenticated: true,
   inputSchema: z.object({ id: z.string() }),
   outputSchema: z.object({ success: z.boolean() }),
   execute: async ({ input, context }) => {
+    await enrichCurrentUser(context);
     if (context.user.role !== 'Admin' && context.user.role !== 'Super Admin') {
       throw new ZiteError({ code: 'FORBIDDEN', message: 'Only admins can delete participants.' });
     }
 
-    const participant = await TournamentParticipants.findOne({ id: input.id });
+    const participant = await zite.tournamentParticipants.findOne({ id: input.id });
     if (!participant) throw new ZiteError({ code: 'NOT_FOUND', message: 'Participant not found.' });
 
     // Remove participant from their assigned team if applicable
     if (participant.assignedTeam) {
       const tournamentId = Array.isArray(participant.tournament) ? participant.tournament[0] : participant.tournament;
       if (tournamentId) {
-        const { records: teams } = await TournamentTeams.findAll({
+        const { records: teams } = await zite.tournamentTeams.findAll({
           filters: { tournament: tournamentId },
         });
         for (const team of teams) {
@@ -28,16 +31,16 @@ export default createEndpoint({
             if (team.captain === participant.memberName) {
               updates.captain = '';
             }
-            await TournamentTeams.update({ id: team.id, record: updates });
+            await zite.tournamentTeams.update({ id: team.id, record: updates });
             break;
           }
         }
       }
     }
 
-    await TournamentParticipants.delete({ id: input.id });
+    await zite.tournamentParticipants.delete({ id: input.id });
 
-    await AdminActivityLog.create({
+    await zite.adminActivityLog.create({
       record: {
         action: 'Deleted Tournament Participant',
         details: `Removed ${participant.memberName ?? 'Unknown'} from tournament`,

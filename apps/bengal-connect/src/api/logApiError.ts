@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint, ErrorLogs } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint } from 'zitejs/backend';
 
 export default createEndpoint({
   description: 'Log an API error/exception to the Error Logs table. Not authenticated so frontend errors can be captured too.',
@@ -15,7 +16,7 @@ export default createEndpoint({
   }),
   outputSchema: z.object({ success: z.boolean() }),
   execute: async ({ input }) => {
-    await ErrorLogs.create({
+    await zite.errorLogs.create({
       record: {
         endpoint: input.endpoint,
         errorMessage: input.errorMessage,

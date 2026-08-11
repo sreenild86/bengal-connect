@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, Members, ContactRequests, ZiteError } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 export default createEndpoint({
   authenticated: true,
@@ -10,20 +12,21 @@ export default createEndpoint({
   }),
   outputSchema: z.object({ success: z.boolean(), message: z.string() }),
   execute: async ({ input, context }) => {
+    await enrichCurrentUser(context);
     const userRole = context.user.role ?? '';
     if (userRole !== 'Member' && userRole !== 'Admin' && userRole !== 'Super Admin') {
       throw new ZiteError({ code: 'FORBIDDEN', message: 'Members only' });
     }
 
     // Get target member info
-    const target = await Members.findOne({ id: input.targetMemberId, fields: ['fullName', 'profession'] });
+    const target = await zite.members.findOne({ id: input.targetMemberId, fields: ['fullName', 'profession'] });
     if (!target) throw new ZiteError({ code: 'NOT_FOUND', message: 'Member not found' });
 
     // Get requester member info
-    const requester = await Members.findOne({ filters: { email: context.user.email }, fields: ['fullName'] });
+    const requester = await zite.members.findOne({ filters: { email: context.user.email }, fields: ['fullName'] });
 
     // Check for existing pending request for same target
-    const existing = await ContactRequests.findOne({
+    const existing = await zite.contactRequests.findOne({
       filters: {
         requesterEmail: context.user.email,
         targetMemberId: input.targetMemberId,
@@ -34,7 +37,7 @@ export default createEndpoint({
       return { success: false, message: 'You already have a pending request for this member. Please wait for admin review.' };
     }
 
-    await ContactRequests.create({
+    await zite.contactRequests.create({
       record: {
         requesterName: requester?.fullName ?? context.user.firstName ?? context.user.email,
         requesterEmail: context.user.email,

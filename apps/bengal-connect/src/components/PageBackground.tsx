@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { getSiteSettings } from 'zite-endpoints-sdk';
+import { getSiteSettings } from 'zitejs/api';
 
 export type PageBgConfig = {
   url: string;
@@ -35,12 +35,16 @@ export default function PageBackground() {
   const [backgrounds, setBackgrounds] = useState<PageBackgrounds>({});
 
   useEffect(() => {
-    getSiteSettings({}).then(res => {
-      const raw = res.settings[SETTING_KEY];
-      if (raw) {
-        try { setBackgrounds(JSON.parse(raw)); } catch { /* ignore */ }
-      }
-    }).catch(() => {});
+    // Delay 600ms to avoid competing with critical page-load requests
+    const t = setTimeout(() => {
+      getSiteSettings({}).then(res => {
+        const raw = res.settings[SETTING_KEY];
+        if (raw) {
+          try { setBackgrounds(JSON.parse(raw)); } catch { /* ignore */ }
+        }
+      }).catch(() => {});
+    }, 600);
+    return () => clearTimeout(t);
   }, []);
 
   const pageKey = routeToPageKey(location.pathname);

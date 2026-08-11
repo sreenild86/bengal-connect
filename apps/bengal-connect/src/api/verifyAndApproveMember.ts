@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, Members, Users } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint } from 'zitejs/backend';
 
 export default createEndpoint({
   description: 'Called after email verification — validates required fields then approves the member.',
@@ -13,19 +15,20 @@ export default createEndpoint({
     missingField: z.string().optional(),
   }),
   execute: async ({ context }) => {
+    await enrichCurrentUser(context);
     const { email, firstName, lastName } = context.user;
 
     const syncUserRole = async (memberName?: string) => {
       const nameParts = (memberName ?? `${firstName ?? ''} ${lastName ?? ''}`).trim().split(/\s+/);
       const fName = firstName || nameParts[0] || '';
       const lName = lastName || (nameParts.slice(1).join(' ') || undefined);
-      await Users.bulkCreate({
+      await zite.users.bulkCreate({
         records: [{ email, firstName: fName, lastName: lName, role: 'Member' }],
         matchOn: ['email'],
       });
     };
 
-    const member = await Members.findOne({ filters: { email } });
+    const member = await zite.members.findOne({ filters: { email } });
 
     if (!member || member.status === 'Pending') {
       return {
@@ -68,7 +71,7 @@ export default createEndpoint({
 
       // All required fields present — approve
       await Promise.all([
-        Members.update({ id: member.id, record: { status: 'Approved' } }),
+        zite.members.update({ id: member.id, record: { status: 'Approved' } }),
         syncUserRole(member.fullName),
       ]);
       return { approved: true, alreadyApproved: false, message: 'Email verified! Your membership is now approved.' };

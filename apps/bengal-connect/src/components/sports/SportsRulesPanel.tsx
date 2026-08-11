@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
-import { getSports, adminGetSportsRules, adminSaveSportsRules } from 'zite-endpoints-sdk';
-import type { GetSportsOutputType } from 'zite-endpoints-sdk';
-import { Button } from '@/components/ui/button';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Skeleton } from '@/components/ui/skeleton';
+import { getSports, adminGetSportsRules, adminSaveSportsRules } from 'zitejs/api';
+import type { GetSportsOutputType } from 'zitejs/api';
+import { Button } from '@project/components/ui/button';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@project/components/ui/tabs';
+import { Skeleton } from '@project/components/ui/skeleton';
 import { toast } from 'sonner';
 import { BookOpen, CheckCircle2, Clock, Save, ShieldCheck } from 'lucide-react';
-import { MarkdownEditor } from '@/components/markdown-editor';
-import { Markdown } from '@/components/markdown';
+import { MarkdownEditor } from '@project/components/markdown-editor';
+import { Markdown } from '@project/components/markdown';
 
 type Sport = GetSportsOutputType['sports'][0];
 

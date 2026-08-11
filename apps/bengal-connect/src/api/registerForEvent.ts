@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint, EventRegistrations, Events, FormFields } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint } from 'zitejs/backend';
 
 export default createEndpoint({
   description: 'Register for an event with dynamic form field values',
@@ -10,7 +11,7 @@ export default createEndpoint({
   }),
   outputSchema: z.object({ success: z.boolean(), message: z.string() }),
   execute: async ({ input }) => {
-    const event = await Events.findOne({ id: input.eventId });
+    const event = await zite.events.findOne({ id: input.eventId });
     if (!event) throw new Error('Event not found');
 
     const { fieldValues } = input;
@@ -20,7 +21,7 @@ export default createEndpoint({
 
     // If not found by standard key, try to find from form fields by type
     if (!email && event.registrationFormId) {
-      const formFieldsRes = await FormFields.findAll({
+      const formFieldsRes = await zite.formFields.findAll({
         filters: { formId: event.registrationFormId, fieldType: 'Email' },
         limit: 5,
       });
@@ -53,7 +54,7 @@ export default createEndpoint({
 
     // Check for duplicate registration (only if we have email)
     if (email) {
-      const existingRes = await EventRegistrations.findAll({
+      const existingRes = await zite.eventRegistrations.findAll({
         filters: { email },
         limit: 100,
       });
@@ -74,7 +75,7 @@ export default createEndpoint({
       if (!standardKeys.has(k) && v) customData[k] = String(v);
     }
 
-    await EventRegistrations.create({
+    await zite.eventRegistrations.create({
       record: {
         fullName,
         email: email || undefined,

@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint, SiteSettings, MediaFolders, Media } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint } from 'zitejs/backend';
 
 export default createEndpoint({
   description: 'Returns live session status, streaming chunks, and last recorded video',
@@ -18,7 +19,7 @@ export default createEndpoint({
   }),
   execute: async () => {
     // Read all settings
-    const { records } = await SiteSettings.findAll({});
+    const { records } = await zite.siteSettings.findAll({});
     const map: Record<string, string> = {};
     for (const r of records) {
       if (r.settingKey) map[r.settingKey] = r.settingValue ?? '';
@@ -33,7 +34,7 @@ export default createEndpoint({
     liveChunks.sort((a, b) => a.index - b.index);
 
     // Get latest live video from the folder (source of truth — handles deletions)
-    const { records: folders } = await MediaFolders.findAll({
+    const { records: folders } = await zite.mediaFolders.findAll({
       filters: { folderName: 'Live Event Videos' },
       limit: 1,
     });
@@ -43,7 +44,7 @@ export default createEndpoint({
     let liveVideoTitle = '';
 
     if (folders.length > 0) {
-      const { records: media } = await Media.findAll({
+      const { records: media } = await zite.media.findAll({
         filters: { folder: folders[0].id },
         limit: 500,
       });

@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { useAuth } from 'zite-auth-sdk';
-import { getMyNda, signNda } from 'zite-endpoints-sdk';
-import type { GetMyNdaOutputType } from 'zite-endpoints-sdk';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
+import { useAuth } from '@project/components/lib/legacyAuth';
+import { getMyNda, signNda } from 'zitejs/api';
+import type { GetMyNdaOutputType } from 'zitejs/api';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@project/components/ui/dialog';
+import { Button } from '@project/components/ui/button';
+import { Checkbox } from '@project/components/ui/checkbox';
 import { toast } from 'sonner';
 import { FileText, CheckCircle2, Clock, ShieldCheck, Loader2 } from 'lucide-react';
 

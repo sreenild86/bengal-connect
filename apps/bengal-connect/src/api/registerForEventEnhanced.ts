@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, EventRegistrations, Events, Members, DiscountCoupons, ZiteError } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 export default createEndpoint({
   authenticated: true,
@@ -13,10 +15,11 @@ export default createEndpoint({
   }),
   outputSchema: z.object({ success: z.boolean(), entryPassId: z.string() }),
   execute: async ({ input, context }) => {
-    const member = await Members.findOne({ filters: { email: context.user.email, status: 'Approved' } });
+    await enrichCurrentUser(context);
+    const member = await zite.members.findOne({ filters: { email: context.user.email, status: 'Approved' } });
     if (!member) throw new ZiteError({ code: 'FORBIDDEN', message: 'Only approved members can register for events.' });
 
-    const event = await Events.findOne({ id: input.eventId });
+    const event = await zite.events.findOne({ id: input.eventId });
     if (!event) throw new ZiteError({ code: 'NOT_FOUND', message: 'Event not found.' });
 
     // Allow Published and Upcoming events
@@ -46,14 +49,14 @@ export default createEndpoint({
     }
 
     // Check existing (allow re-registration if rejected)
-    const { records: existing } = await EventRegistrations.findAll({
+    const { records: existing } = await zite.eventRegistrations.findAll({
       filters: { email: context.user.email, event: input.eventId },
       limit: 10,
     });
     const prev = existing[0];
     if (prev) {
       if (prev.status === 'Rejected') {
-        await EventRegistrations.delete({ id: prev.id });
+        await zite.eventRegistrations.delete({ id: prev.id });
       } else {
         throw new ZiteError({ code: 'CONFLICT', message: 'You have already registered for this event.' });
       }
@@ -61,7 +64,7 @@ export default createEndpoint({
 
     // Check max attendees
     if (event.maxAttendees && event.maxAttendees > 0) {
-      const { records: all } = await EventRegistrations.findAll({
+      const { records: all } = await zite.eventRegistrations.findAll({
         filters: { event: input.eventId, status: { not: 'Rejected' } },
         limit: 2000,
         fields: ['id'],
@@ -75,7 +78,7 @@ export default createEndpoint({
     let validCoupon: any = null;
     if (input.couponCode) {
       const code = input.couponCode.trim().toUpperCase();
-      const coupon = await DiscountCoupons.findOne({ filters: { couponCode: code } });
+      const coupon = await zite.discountCoupons.findOne({ filters: { couponCode: code } });
       if (!coupon) throw new ZiteError({ code: 'BAD_REQUEST', message: 'Invalid coupon code.' });
       if (coupon.status === 'Used') throw new ZiteError({ code: 'BAD_REQUEST', message: 'This coupon has already been used.' });
       validCoupon = coupon;
@@ -86,7 +89,7 @@ export default createEndpoint({
     const discountAmount = validCoupon ? (validCoupon.discountAmount ?? 250) : 0;
     const amountPaid = (849 * input.numberOfPeople) - discountAmount;
 
-    await EventRegistrations.create({
+    await zite.eventRegistrations.create({
       record: {
         fullName: member.fullName ?? context.user.firstName ?? '',
         email: context.user.email,
@@ -107,7 +110,7 @@ export default createEndpoint({
 
     // Mark coupon as used
     if (validCoupon) {
-      await DiscountCoupons.update({
+      await zite.discountCoupons.update({
         id: validCoupon.id,
         record: {
           status: 'Used',

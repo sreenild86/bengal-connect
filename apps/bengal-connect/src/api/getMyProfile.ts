@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, Members, CustomRoles } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint } from 'zitejs/backend';
 
 export default createEndpoint({
   description: "Get the current user's member profile. Returns null profile if not yet registered.",
@@ -27,12 +29,13 @@ export default createEndpoint({
     joinedAs: z.string().optional(),
   }),
   execute: async ({ context }) => {
+    await enrichCurrentUser(context);
     const { email, role } = context.user;
     const isAdmin = role === 'Admin' || role === 'Super Admin';
 
     const [member, rolesResult] = await Promise.all([
-      Members.findOne({ filters: { email } }),
-      CustomRoles.findAll({ limit: 200 }),
+      zite.members.findOne({ filters: { email } }),
+      zite.customRoles.findAll({ limit: 200 }),
     ]);
 
     const validRoleMap = new Map(rolesResult.records.map(r => [r.roleName ?? '', r.color ?? 'blue']));

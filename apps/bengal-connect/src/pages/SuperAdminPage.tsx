@@ -1,24 +1,24 @@
 import { useState, useEffect, useCallback } from 'react';
-import { useAuth } from 'zite-auth-sdk';
+import { useAuth } from '@project/components/lib/legacyAuth';
 import {
   superAdminGetUsers, superAdminGetActivities, superAdminGetStats,
   superAdminChangeRole,
-} from 'zite-endpoints-sdk';
+} from 'zitejs/api';
 import type {
   SuperAdminGetUsersOutputType, SuperAdminGetActivitiesOutputType,
   SuperAdminGetStatsOutputType,
-} from 'zite-endpoints-sdk';
-import { Card, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Button } from '@/components/ui/button';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Input } from '@/components/ui/input';
+} from 'zitejs/api';
+import { Card, CardContent } from '@project/components/ui/card';
+import { Badge } from '@project/components/ui/badge';
+import { Skeleton } from '@project/components/ui/skeleton';
+import { Button } from '@project/components/ui/button';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@project/components/ui/tabs';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@project/components/ui/select';
+import { Input } from '@project/components/ui/input';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
+} from '@project/components/ui/alert-dialog';
 import { toast } from 'sonner';
 import {
   ShieldCheck, Users, UserCog, Activity, Search,

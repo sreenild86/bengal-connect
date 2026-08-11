@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
-import { adminGetStories, adminModerateStory, adminDeleteStory } from 'zite-endpoints-sdk';
-import type { AdminGetStoriesOutputType } from 'zite-endpoints-sdk';
-import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { adminGetStories, adminModerateStory, adminDeleteStory } from 'zitejs/api';
+import type { AdminGetStoriesOutputType } from 'zitejs/api';
+import { Button } from '@project/components/ui/button';
+import { Textarea } from '@project/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@project/components/ui/select';
+import { Skeleton } from '@project/components/ui/skeleton';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@project/components/ui/dialog';
 import { toast } from 'sonner';
 import { CheckCircle2, XCircle, Eye, ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react';
 import { format } from 'date-fns';

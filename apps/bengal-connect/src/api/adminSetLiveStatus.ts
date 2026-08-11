@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, ZiteError, SiteSettings, MediaFolders, Media } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 const ALLOWED_IMAGE_EXT = new Set(['jpg', 'jpeg', 'png', 'gif', 'webp', 'heic', 'heif', 'avif']);
 const ALLOWED_VIDEO_EXT = new Set(['mp4', 'webm', 'mov', 'avi', 'mkv', 'm4v']);
@@ -9,11 +11,11 @@ function extractExt(url: string): string {
 }
 
 async function upsertSetting(key: string, value: string) {
-  const existing = await SiteSettings.findOne({ filters: { settingKey: key } });
+  const existing = await zite.siteSettings.findOne({ filters: { settingKey: key } });
   if (existing) {
-    await SiteSettings.update({ id: existing.id, record: { settingValue: value } });
+    await zite.siteSettings.update({ id: existing.id, record: { settingValue: value } });
   } else {
-    await SiteSettings.create({ record: { settingKey: key, settingValue: value } });
+    await zite.siteSettings.create({ record: { settingKey: key, settingValue: value } });
   }
 }
 
@@ -29,6 +31,7 @@ export default createEndpoint({
   }),
   outputSchema: z.object({ success: z.boolean() }),
   execute: async ({ input, context }) => {
+    await enrichCurrentUser(context);
     if (context.user.role !== 'Admin' && context.user.role !== 'Super Admin') {
       throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
     }
@@ -68,7 +71,7 @@ export default createEndpoint({
       await upsertSetting('liveCurrentFrameUrl', '');
 
       if (input.videoUrl) {
-        const { records: folders } = await MediaFolders.findAll({
+        const { records: folders } = await zite.mediaFolders.findAll({
           filters: { folderName: 'Live Event Videos' },
           limit: 1,
         });
@@ -77,7 +80,7 @@ export default createEndpoint({
         if (folders.length > 0) {
           folderId = folders[0].id;
         } else {
-          const newFolder = await MediaFolders.create({
+          const newFolder = await zite.mediaFolders.create({
             record: {
               folderName: 'Live Event Videos',
               description: 'Auto-saved live event recordings',
@@ -88,7 +91,7 @@ export default createEndpoint({
         }
 
         const title = input.title?.trim() || `Live Recording — ${new Date().toLocaleDateString('en-IN')}`;
-        await Media.create({
+        await zite.media.create({
           record: {
             title,
             mediaType: 'Video',

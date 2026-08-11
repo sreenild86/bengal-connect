@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint, Tournaments, TournamentFixtures, Sports } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint } from 'zitejs/backend';
 
 const matchSchema = z.object({
   id: z.string(),
@@ -33,7 +34,7 @@ export default createEndpoint({
   }),
   execute: async () => {
     // Find active tournaments
-    const { records: tournaments } = await Tournaments.findAll({
+    const { records: tournaments } = await zite.tournaments.findAll({
       filters: { status: { in: ['In Progress', 'Registration Closed', 'Registration Open'] } },
       limit: 10,
     });
@@ -45,7 +46,7 @@ export default createEndpoint({
     // Fetch fixtures for ALL active tournaments to find the one with live matches
     const allFixtures = await Promise.all(
       tournaments.map(async (t) => {
-        const { records } = await TournamentFixtures.findAll({
+        const { records } = await zite.tournamentFixtures.findAll({
           filters: { tournament: t.id },
           limit: 100,
         });
@@ -80,7 +81,7 @@ export default createEndpoint({
     let sportName = '';
     let sportEmoji = '🏆';
     if (sportId) {
-      const sport = await Sports.findOne({ id: sportId });
+      const sport = await zite.sports.findOne({ id: sportId });
       if (sport) {
         sportName = sport.sportName ?? '';
         sportEmoji = sport.emoji ?? '🏆';

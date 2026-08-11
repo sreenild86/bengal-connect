@@ -1,17 +1,17 @@
 import { useEffect, useState, useCallback } from 'react';
-import { useAuth } from 'zite-auth-sdk';
+import { useAuth } from '@project/components/lib/legacyAuth';
 import {
   eraGetEventRegistrations, eraUpdateRegistrationStatus,
   eraDeleteEventParticipant, eraExportEventRegistrations,
   eraCheckInParticipant, eraCheckInByPhone,
-} from 'zite-endpoints-sdk';
-import type { EraGetEventRegistrationsOutputType, EraCheckInParticipantOutputType } from 'zite-endpoints-sdk';
-import { Button } from '@/components/ui/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Skeleton } from '@/components/ui/skeleton';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+} from 'zitejs/api';
+import type { EraGetEventRegistrationsOutputType, EraCheckInParticipantOutputType } from 'zitejs/api';
+import { Button } from '@project/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@project/components/ui/select';
+import { Skeleton } from '@project/components/ui/skeleton';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@project/components/ui/alert-dialog';
 import { toast } from 'sonner';
-import { Input } from '@/components/ui/input';
+import { Input } from '@project/components/ui/input';
 import { CalendarDays, CheckCircle2, XCircle, Trash2, Download, Search, Users, Settings, Image, ExternalLink, ScanLine, ClipboardList, AlertTriangle, RotateCcw, IndianRupee, QrCode, Phone } from 'lucide-react';
 import EventBudgetPanel from '@/components/EventBudgetPanel';
 

@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, Forms, FormFields, ZiteError } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 const CORE_MEMBER_FIELDS = [
   { fieldLabel: 'Full Name', fieldKey: 'fullName', fieldType: 'Short Text', placeholder: 'Arjun Bandyopadhyay', required: true, isCore: true, active: true, sortOrder: 1 },
@@ -29,24 +31,25 @@ export default createEndpoint({
     })),
   }),
   execute: async ({ context }) => {
+    await enrichCurrentUser(context);
     if (context.user.role !== 'Admin' && context.user.role !== 'Super Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
 
-    let memberForm = await Forms.findOne({ filters: { formType: 'Member Registration' } });
+    let memberForm = await zite.forms.findOne({ filters: { formType: 'Member Registration' } });
     if (!memberForm) {
-      memberForm = await Forms.create({
+      memberForm = await zite.forms.create({
         record: { formName: 'Member Registration', formType: 'Member Registration', active: true, description: 'Default form for new community member registrations.' },
       });
     }
 
     const memberFormId = memberForm.id;
-    const existingFields = await FormFields.findAll({ filters: { formId: memberFormId }, limit: 200 });
+    const existingFields = await zite.formFields.findAll({ filters: { formId: memberFormId }, limit: 200 });
     const existingKeys = new Set(existingFields.records.map(f => f.fieldKey));
     const missingFields = CORE_MEMBER_FIELDS.filter(f => !existingKeys.has(f.fieldKey));
     if (missingFields.length > 0) {
-      await FormFields.bulkCreate({ records: missingFields.map(f => ({ ...f, formId: memberFormId })) });
+      await zite.formFields.bulkCreate({ records: missingFields.map(f => ({ ...f, formId: memberFormId })) });
     }
 
-    const result = await Forms.findAll({ limit: 200 });
+    const result = await zite.forms.findAll({ limit: 200 });
     return {
       forms: result.records.map(f => ({
         id: f.id,

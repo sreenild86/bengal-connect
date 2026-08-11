@@ -1,21 +1,24 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, EventRegistrations, Events, Members, ZiteError } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 export default createEndpoint({
   authenticated: true,
   inputSchema: z.object({ eventId: z.string() }),
   outputSchema: z.object({ csvData: z.string(), eventTitle: z.string() }),
   execute: async ({ input, context }) => {
+    await enrichCurrentUser(context);
     const isAdmin = context.user.role === 'Admin' || context.user.role === 'Super Admin';
-    const member = await Members.findOne({ filters: { email: context.user.email } });
+    const member = await zite.members.findOne({ filters: { email: context.user.email } });
     const roles = (member?.customRole ?? '').split(',').map(s => s.trim().toLowerCase());
     const isERA = roles.some(r => r.includes('era') || r.includes('event'));
     if (!isAdmin && !isERA) throw new ZiteError({ code: 'FORBIDDEN', message: 'Access denied.' });
 
-    const event = await Events.findOne({ id: input.eventId });
+    const event = await zite.events.findOne({ id: input.eventId });
     if (!event) throw new ZiteError({ code: 'NOT_FOUND', message: 'Event not found.' });
 
-    const { records } = await EventRegistrations.findAll({
+    const { records } = await zite.eventRegistrations.findAll({
       filters: { event: input.eventId, status: 'Approved' },
       limit: 2000,
     });

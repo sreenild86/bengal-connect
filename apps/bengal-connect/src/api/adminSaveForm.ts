@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, Forms, ZiteError } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 export default createEndpoint({
   description: 'Create or update a form definition',
@@ -15,6 +17,7 @@ export default createEndpoint({
   }),
   outputSchema: z.object({ success: z.boolean(), id: z.string() }),
   execute: async ({ input, context }) => {
+    await enrichCurrentUser(context);
     if (context.user.role !== 'Admin' && context.user.role !== 'Super Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
     const record: any = {
       formName: input.formName,
@@ -25,10 +28,10 @@ export default createEndpoint({
       visibility: input.visibility ?? 'Public',
     };
     if (input.id) {
-      await Forms.update({ id: input.id, record });
+      await zite.forms.update({ id: input.id, record });
       return { success: true, id: input.id };
     }
-    const created = await Forms.create({ record });
+    const created = await zite.forms.create({ record });
     return { success: true, id: created.id };
   },
 });

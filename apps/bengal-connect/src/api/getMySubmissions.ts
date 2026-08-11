@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, FormSubmissions } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint } from 'zitejs/backend';
 
 export default createEndpoint({
   description: 'Get form submissions made by the currently logged-in member',
@@ -20,14 +22,15 @@ export default createEndpoint({
     reviewedCount: z.number(),
   }),
   execute: async ({ context }) => {
+    await enrichCurrentUser(context);
     const { email, id: userId } = context.user;
 
     // Fetch by userId (new submissions) and email (legacy/guest submissions)
     const [byUserId, byEmail] = await Promise.all([
       userId
-        ? FormSubmissions.findAll({ filters: { submittedByUserId: userId }, limit: 200 })
+        ? zite.formSubmissions.findAll({ filters: { submittedByUserId: userId }, limit: 200 })
         : Promise.resolve({ records: [] }),
-      FormSubmissions.findAll({ filters: { submittedByEmail: email }, limit: 200 }),
+      zite.formSubmissions.findAll({ filters: { submittedByEmail: email }, limit: 200 }),
     ]);
 
     // Merge and deduplicate by ID

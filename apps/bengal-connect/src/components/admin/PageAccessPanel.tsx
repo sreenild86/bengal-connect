@@ -2,21 +2,21 @@ import { useEffect, useState, useCallback } from 'react';
 import {
   adminGetPageConfigs, adminSavePageConfig, adminDeletePageConfig,
   adminGetPageFields, adminSavePageField, adminDeletePageField, adminGetRoles,
-} from 'zite-endpoints-sdk';
-import type { AdminGetPageConfigsOutputType, AdminGetPageFieldsOutputType } from 'zite-endpoints-sdk';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Switch } from '@/components/ui/switch';
+} from 'zitejs/api';
+import type { AdminGetPageConfigsOutputType, AdminGetPageFieldsOutputType } from 'zitejs/api';
+import { Button } from '@project/components/ui/button';
+import { Input } from '@project/components/ui/input';
+import { Textarea } from '@project/components/ui/textarea';
+import { Checkbox } from '@project/components/ui/checkbox';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@project/components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@project/components/ui/select';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@project/components/ui/alert-dialog';
+import { Skeleton } from '@project/components/ui/skeleton';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@project/components/ui/tabs';
+import { Switch } from '@project/components/ui/switch';
 import { toast } from 'sonner';
 import { Plus, Pencil, Trash2, Eye, Settings, FileText, LayoutGrid, GripVertical, Copy, Check, Music2, Smile } from 'lucide-react';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Popover, PopoverContent, PopoverTrigger } from '@project/components/ui/popover';
 import PageMediaManager from '@/components/admin/PageMediaManager';
 
 // ─── Emoji Picker ─────────────────────────────────────────────────────────────

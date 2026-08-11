@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useAuth } from 'zite-auth-sdk';
+import { useAuth } from '@project/components/lib/legacyAuth';
 import { HandHeart, MapPin } from 'lucide-react';
 import ZoneMembersPanel from '@/components/volunteer/ZoneMembersPanel';
 

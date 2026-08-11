@@ -1,11 +1,11 @@
 import { useState, useMemo } from 'react';
-import { adminGetMembers, adminToggleWhatsApp, adminUpdateMemberStatus } from 'zite-endpoints-sdk';
-import type { AdminGetMembersOutputType } from 'zite-endpoints-sdk';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
-import { Switch } from '@/components/ui/switch';
-import { Skeleton } from '@/components/ui/skeleton';
+import { adminGetMembers, adminToggleWhatsApp, adminUpdateMemberStatus } from 'zitejs/api';
+import type { AdminGetMembersOutputType } from 'zitejs/api';
+import { Button } from '@project/components/ui/button';
+import { Input } from '@project/components/ui/input';
+import { Badge } from '@project/components/ui/badge';
+import { Switch } from '@project/components/ui/switch';
+import { Skeleton } from '@project/components/ui/skeleton';
 import { RefreshCw, Search, Phone, Users, UserCheck, UserX, Copy, CheckCheck } from 'lucide-react';
 import { toast } from 'sonner';
 

@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, Members, ZiteError } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 import { paginateAll } from '../lib/dbHelpers';
 
 export default createEndpoint({
@@ -36,12 +38,13 @@ export default createEndpoint({
     totalPages: z.number(),
   }),
   execute: async ({ context, input }) => {
+    await enrichCurrentUser(context);
     if (context.user.role !== 'Admin' && context.user.role !== 'Super Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
 
     const isSuperAdmin = context.user.role === 'Super Admin';
     let isTrusted = isSuperAdmin;
     if (!isTrusted) {
-      const member = await Members.findOne({ filters: { email: context.user.email }, fields: ['customRole'] });
+      const member = await zite.members.findOne({ filters: { email: context.user.email }, fields: ['customRole'] });
       const roles = (member?.customRole ?? '').split(',').map(r => r.trim().toLowerCase());
       isTrusted = roles.includes('pda');
     }
@@ -57,15 +60,15 @@ export default createEndpoint({
       filters.status = statusFilter;
     }
 
-    let allRecords: Awaited<ReturnType<typeof Members.findAll>>['records'];
+    let allRecords: Awaited<ReturnType<typeof zite.members.findAll>>['records'];
 
     if (search) {
       // Search by name using DB-level contains, then post-filter for email/phone
       const byName = await paginateAll(({ offset, limit }) =>
-        Members.findAll({ filters: { ...filters, fullName: { contains: search } }, limit, offset })
+        zite.members.findAll({ filters: { ...filters, fullName: { contains: search } }, limit, offset })
       );
       const byEmail = await paginateAll(({ offset, limit }) =>
-        Members.findAll({ filters: { ...filters, email: { contains: search } }, limit, offset })
+        zite.members.findAll({ filters: { ...filters, email: { contains: search } }, limit, offset })
       );
 
       // Deduplicate
@@ -80,7 +83,7 @@ export default createEndpoint({
     } else {
       // No search — paginate through all matching records
       allRecords = await paginateAll(({ offset, limit }) =>
-        Members.findAll({ filters, limit, offset })
+        zite.members.findAll({ filters, limit, offset })
       );
     }
 

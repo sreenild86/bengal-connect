@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, DiscountCoupons, Members, ZiteError } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 export default createEndpoint({
   authenticated: true,
@@ -30,6 +32,7 @@ export default createEndpoint({
     })),
   }),
   execute: async ({ input, context }) => {
+    await enrichCurrentUser(context);
     if (context.user.role !== 'Super Admin') {
       throw new ZiteError({ code: 'FORBIDDEN', message: 'Super Admin only' });
     }
@@ -40,8 +43,8 @@ export default createEndpoint({
     }
 
     const [{ records: coupons }, { records: allMembers }] = await Promise.all([
-      DiscountCoupons.findAll({ filters, limit: 500 }),
-      Members.findAll({
+      zite.discountCoupons.findAll({ filters, limit: 500 }),
+      zite.members.findAll({
         filters: { status: 'Approved' },
         limit: 2000,
         fields: ['fullName', 'email', 'phone', 'customRole'],

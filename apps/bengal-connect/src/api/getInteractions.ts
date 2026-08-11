@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint, Reactions, Comments, Users } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint } from 'zitejs/backend';
 
 const reactorSchema = z.object({
   userId: z.string(),
@@ -37,8 +38,8 @@ export default createEndpoint({
     const { targetType, targetId, userId } = input;
 
     const [targetReactionsResult, commentsResult] = await Promise.all([
-      Reactions.findAll({ filters: { targetType, targetId }, limit: 2000 }),
-      Comments.findAll({ filters: { targetType, targetId }, limit: 500 }),
+      zite.reactions.findAll({ filters: { targetType, targetId }, limit: 2000 }),
+      zite.comments.findAll({ filters: { targetType, targetId }, limit: 500 }),
     ]);
 
     const targetReactions = targetReactionsResult.records;
@@ -54,7 +55,7 @@ export default createEndpoint({
     const allUserIds = [...new Set(targetReactions.map(r => r.userId).filter(Boolean))] as string[];
     let userMap: Record<string, string> = {};
     if (allUserIds.length > 0) {
-      const usersResult = await Users.findAll({
+      const usersResult = await zite.users.findAll({
         filters: { id: { in: allUserIds } },
         limit: 500,
       });
@@ -81,7 +82,7 @@ export default createEndpoint({
     let commentReactions: typeof targetReactions = [];
     if (comments.length > 0) {
       const commentIds = comments.map(c => c.id);
-      const res = await Reactions.findAll({
+      const res = await zite.reactions.findAll({
         filters: { targetType: 'Comment', targetId: { in: commentIds } },
         limit: 2000,
       });

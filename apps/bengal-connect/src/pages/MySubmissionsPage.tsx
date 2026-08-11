@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState, Fragment } from 'react';
-import { useAuth } from 'zite-auth-sdk';
+import { useAuth } from '@project/components/lib/legacyAuth';
 import { useNavigate } from 'react-router-dom';
-import { getMySubmissions, GetMySubmissionsOutputType } from 'zite-endpoints-sdk';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { getMySubmissions, GetMySubmissionsOutputType } from 'zitejs/api';
+import { Button } from '@project/components/ui/button';
+import { Input } from '@project/components/ui/input';
+import { Skeleton } from '@project/components/ui/skeleton';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@project/components/ui/dialog';
 import {
   useReactTable, getCoreRowModel, getSortedRowModel, getFilteredRowModel,
   getPaginationRowModel, flexRender, type ColumnDef, type SortingState,

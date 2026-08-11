@@ -1,0 +1,4766 @@
+{
+  "tables": [
+    {
+      "id": "tdCDLo9YYiF",
+      "sdkName": "users",
+      "primaryFieldId": "fjN8MGg28pY",
+      "fields": [
+        {
+          "id": "fjN8MGg28pY",
+          "sdkName": "email",
+          "definition": {
+            "name": "Email",
+            "type": "email",
+            "template": {}
+          }
+        },
+        {
+          "id": "f1X7RmPW55T",
+          "sdkName": "firstName",
+          "definition": {
+            "name": "First name",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f16z5oS5CaY",
+          "sdkName": "lastName",
+          "definition": {
+            "name": "Last name",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fm18YjvqF44",
+          "sdkName": "role",
+          "definition": {
+            "name": "Role",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "h9Y3",
+                  "label": "Admin",
+                  "color": "blue"
+                },
+                {
+                  "value": "7RCi",
+                  "label": "Member",
+                  "color": "green"
+                },
+                {
+                  "value": "87Vi",
+                  "label": "Super Admin",
+                  "color": "purple"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fxqgErLB4L5",
+          "sdkName": "joinedAt",
+          "definition": {
+            "name": "Joined at",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "tneNHtDEbnL",
+      "sdkName": "members",
+      "primaryFieldId": "fdhHkVG8iAE",
+      "fields": [
+        {
+          "id": "fdhHkVG8iAE",
+          "sdkName": "fullName",
+          "definition": {
+            "name": "Full Name",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fcbHweXtuKN",
+          "sdkName": "email",
+          "definition": {
+            "name": "Email",
+            "type": "email",
+            "template": {}
+          }
+        },
+        {
+          "id": "fakGjnfcuGw",
+          "sdkName": "phone",
+          "definition": {
+            "name": "Phone",
+            "type": "phone_number",
+            "template": {}
+          }
+        },
+        {
+          "id": "f4RLZ9THpoy",
+          "sdkName": "dateOfBirth",
+          "definition": {
+            "name": "Date of Birth",
+            "type": "date",
+            "template": {
+              "dateFormat": "local"
+            }
+          }
+        },
+        {
+          "id": "foqMDtuNBNH",
+          "sdkName": "hometown",
+          "definition": {
+            "name": "Hometown",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fa23zJw6iYy",
+          "sdkName": "neighborhoodInBengaluru",
+          "definition": {
+            "name": "Neighborhood in Bengaluru",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fpHnsuHUmtC",
+          "sdkName": "profession",
+          "definition": {
+            "name": "Profession",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fmxERndwrDg",
+          "sdkName": "aboutMe",
+          "definition": {
+            "name": "About Me",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fxavrQLDw7a",
+          "sdkName": "interests",
+          "definition": {
+            "name": "Interests",
+            "type": "multiple_select",
+            "template": {
+              "options": [
+                {
+                  "value": "t2jL",
+                  "label": "Music",
+                  "color": "purple"
+                },
+                {
+                  "value": "jpTx",
+                  "label": "Dance",
+                  "color": "pink"
+                },
+                {
+                  "value": "m35U",
+                  "label": "Food & Cooking",
+                  "color": "orange"
+                },
+                {
+                  "value": "2HEk",
+                  "label": "Sports",
+                  "color": "blue"
+                },
+                {
+                  "value": "getg",
+                  "label": "Literature",
+                  "color": "teal"
+                },
+                {
+                  "value": "gMD2",
+                  "label": "Art & Culture",
+                  "color": "indigo"
+                },
+                {
+                  "value": "g1du",
+                  "label": "Travel",
+                  "color": "sky"
+                },
+                {
+                  "value": "9Byz",
+                  "label": "Volunteering",
+                  "color": "emerald"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fm9JyQ3957D",
+          "sdkName": "profilePhoto",
+          "definition": {
+            "name": "Profile Photo",
+            "type": "attachments",
+            "template": {}
+          }
+        },
+        {
+          "id": "fcqNkJhPKct",
+          "sdkName": "status",
+          "definition": {
+            "name": "Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "cMKR",
+                  "label": "Pending",
+                  "color": "yellow"
+                },
+                {
+                  "value": "a9V3",
+                  "label": "Approved",
+                  "color": "emerald"
+                },
+                {
+                  "value": "qr7Q",
+                  "label": "Rejected",
+                  "color": "red"
+                },
+                {
+                  "value": "qtaJ",
+                  "label": "Verifying",
+                  "color": "purple"
+                }
+              ],
+              "defaultValue": "cMKR",
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "f9UVymb4tRw",
+          "sdkName": "registeredAt",
+          "definition": {
+            "name": "Registered At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "fdGBBMizzoF",
+          "sdkName": "customResponses",
+          "definition": {
+            "name": "Custom Responses",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "foM3gGbL5Kx",
+          "sdkName": "whatsAppMember",
+          "definition": {
+            "name": "WhatsApp Member",
+            "type": "checkbox",
+            "template": {
+              "defaultValue": false
+            }
+          }
+        },
+        {
+          "id": "f7ddmPfiQFi",
+          "sdkName": "customRole",
+          "definition": {
+            "name": "Custom Role",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fg1aqh2Ljei",
+          "sdkName": "reminderSentAt",
+          "definition": {
+            "name": "Reminder Sent At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "fo4RZeasGvR",
+          "sdkName": "bloodGroup",
+          "definition": {
+            "name": "Blood Group",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "2QNM",
+                  "label": "A+",
+                  "color": "red"
+                },
+                {
+                  "value": "b4kw",
+                  "label": "A-",
+                  "color": "pink"
+                },
+                {
+                  "value": "aMbf",
+                  "label": "B+",
+                  "color": "blue"
+                },
+                {
+                  "value": "drP9",
+                  "label": "B-",
+                  "color": "sky"
+                },
+                {
+                  "value": "gc1X",
+                  "label": "O+",
+                  "color": "green"
+                },
+                {
+                  "value": "mjXB",
+                  "label": "O-",
+                  "color": "emerald"
+                },
+                {
+                  "value": "3BqE",
+                  "label": "AB+",
+                  "color": "purple"
+                },
+                {
+                  "value": "ozJf",
+                  "label": "AB-",
+                  "color": "violet"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fkvAwRnVXLk",
+          "sdkName": "specialTags",
+          "definition": {
+            "name": "Special Tags",
+            "type": "multiple_select",
+            "template": {
+              "options": [
+                {
+                  "value": "7vMk",
+                  "label": "Cricket Champions",
+                  "color": "blue"
+                },
+                {
+                  "value": "m1tR",
+                  "label": "Cricket Runners",
+                  "color": "sky"
+                },
+                {
+                  "value": "sr2q",
+                  "label": "Badminton Finalists",
+                  "color": "green"
+                },
+                {
+                  "value": "xd7A",
+                  "label": "Event Performers",
+                  "color": "purple"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "taAqE1kdhw7",
+      "sdkName": "forms",
+      "primaryFieldId": "fbSKBmWe8jM",
+      "fields": [
+        {
+          "id": "fbSKBmWe8jM",
+          "sdkName": "formName",
+          "definition": {
+            "name": "Form Name",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fbrRRRdz4nA",
+          "sdkName": "description",
+          "definition": {
+            "name": "Description",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f3giuWpnnrS",
+          "sdkName": "formType",
+          "definition": {
+            "name": "Form Type",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "dbgs",
+                  "label": "Member Registration",
+                  "color": "blue"
+                },
+                {
+                  "value": "236p",
+                  "label": "Event Registration",
+                  "color": "green"
+                },
+                {
+                  "value": "hRa9",
+                  "label": "Custom",
+                  "color": "purple"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fac4mkLQHVv",
+          "sdkName": "active",
+          "definition": {
+            "name": "Active",
+            "type": "checkbox",
+            "template": {
+              "defaultValue": true
+            }
+          }
+        },
+        {
+          "id": "faVQ9u8CnX2",
+          "sdkName": "submitLabel",
+          "definition": {
+            "name": "Submit Label",
+            "type": "single_line_text",
+            "template": {
+              "defaultValue": "Submit"
+            }
+          }
+        },
+        {
+          "id": "f3NVBjUQpmK",
+          "sdkName": "visibility",
+          "definition": {
+            "name": "Visibility",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "ce2P",
+                  "label": "Public",
+                  "color": "green"
+                },
+                {
+                  "value": "x6dK",
+                  "label": "Members Only",
+                  "color": "blue"
+                },
+                {
+                  "value": "9yqS",
+                  "label": "Draft",
+                  "color": "gray"
+                }
+              ],
+              "defaultValue": "ce2P",
+              "disableColors": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "tos7D8g4wXN",
+      "sdkName": "formFields",
+      "primaryFieldId": "fmFdftMZUKj",
+      "fields": [
+        {
+          "id": "fmFdftMZUKj",
+          "sdkName": "fieldLabel",
+          "definition": {
+            "name": "Field Label",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fwQq9FkF7cd",
+          "sdkName": "fieldKey",
+          "definition": {
+            "name": "Field Key",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f48mKEHEbZT",
+          "sdkName": "fieldType",
+          "definition": {
+            "name": "Field Type",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "1zLc",
+                  "label": "Short Text",
+                  "color": "blue"
+                },
+                {
+                  "value": "2hao",
+                  "label": "Email",
+                  "color": "sky"
+                },
+                {
+                  "value": "tkG3",
+                  "label": "Phone",
+                  "color": "teal"
+                },
+                {
+                  "value": "8wvF",
+                  "label": "Date",
+                  "color": "purple"
+                },
+                {
+                  "value": "eDLb",
+                  "label": "Long Text",
+                  "color": "orange"
+                },
+                {
+                  "value": "hY1L",
+                  "label": "Dropdown Select",
+                  "color": "green"
+                },
+                {
+                  "value": "1u3q",
+                  "label": "Multi Select",
+                  "color": "emerald"
+                },
+                {
+                  "value": "sWYB",
+                  "label": "Upload Screenshot",
+                  "color": "gray"
+                },
+                {
+                  "value": "7Eii",
+                  "label": "Number",
+                  "color": "red"
+                },
+                {
+                  "value": "jCfc",
+                  "label": "Member Multi Select",
+                  "color": "yellow"
+                },
+                {
+                  "value": "hXgA",
+                  "label": "Radio Select",
+                  "color": "pink"
+                },
+                {
+                  "value": "emp5",
+                  "label": "Upload Audio/Video",
+                  "color": "lime"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "f2ZiANPcbPn",
+          "sdkName": "placeholder",
+          "definition": {
+            "name": "Placeholder",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "faEoh71cX8i",
+          "sdkName": "options",
+          "definition": {
+            "name": "Options",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fkCZywVkUum",
+          "sdkName": "required",
+          "definition": {
+            "name": "Required",
+            "type": "checkbox",
+            "template": {}
+          }
+        },
+        {
+          "id": "ffapJaM6j85",
+          "sdkName": "active",
+          "definition": {
+            "name": "Active",
+            "type": "checkbox",
+            "template": {
+              "defaultValue": true
+            }
+          }
+        },
+        {
+          "id": "fw8Ttfv6ii5",
+          "sdkName": "isCore",
+          "definition": {
+            "name": "Is Core",
+            "type": "checkbox",
+            "template": {}
+          }
+        },
+        {
+          "id": "fk9JDFjzLQR",
+          "sdkName": "sortOrder",
+          "definition": {
+            "name": "Sort Order",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 1
+            }
+          }
+        },
+        {
+          "id": "fizQH1jAELY",
+          "sdkName": "formId",
+          "definition": {
+            "name": "Form ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f7KfDW3yM1u",
+          "sdkName": "condition",
+          "definition": {
+            "name": "Condition",
+            "type": "long_text",
+            "template": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "tdLDfZ9w86m",
+      "sdkName": "events",
+      "primaryFieldId": "fxvPT3CmqWA",
+      "fields": [
+        {
+          "id": "fxvPT3CmqWA",
+          "sdkName": "eventTitle",
+          "definition": {
+            "name": "Event title",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fhb6vRuQLvz",
+          "sdkName": "description",
+          "definition": {
+            "name": "Description",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fpDUit6HMAj",
+          "sdkName": "location",
+          "definition": {
+            "name": "Location",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fdYdLJVGSwr",
+          "sdkName": "eventDate",
+          "definition": {
+            "name": "Event date",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "ftL54ZFijpy",
+          "sdkName": "status",
+          "definition": {
+            "name": "Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "93KX",
+                  "label": "Draft",
+                  "color": "gray"
+                },
+                {
+                  "value": "u8He",
+                  "label": "Upcoming",
+                  "color": "orange"
+                },
+                {
+                  "value": "unWn",
+                  "label": "Published",
+                  "color": "green"
+                },
+                {
+                  "value": "f26K",
+                  "label": "Cancelled",
+                  "color": "red"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fuUdpMh22wY",
+          "sdkName": "coverImageUrl",
+          "definition": {
+            "name": "Cover image URL",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "frcKb6R2X4v",
+          "sdkName": "maxAttendees",
+          "definition": {
+            "name": "Max attendees",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 1
+            }
+          }
+        },
+        {
+          "id": "fuuiwXKqZUL",
+          "sdkName": "createdAt",
+          "definition": {
+            "name": "Created at",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "ftT33KDnQHH",
+          "sdkName": "eventRegistrations",
+          "definition": {
+            "name": "Event registrations",
+            "type": "linked_record",
+            "template": {
+              "tableId": "ttiL2uABYuG",
+              "isInverse": true,
+              "allowMultiple": false,
+              "inverseFieldId": "f1hs4quXvxp"
+            }
+          }
+        },
+        {
+          "id": "fkTNFKFTAEe",
+          "sdkName": "mediaFolders",
+          "definition": {
+            "name": "Media Folders",
+            "type": "linked_record",
+            "template": {
+              "tableId": "tbhSgrz1RoJ",
+              "isInverse": true,
+              "allowMultiple": false,
+              "inverseFieldId": "fbSNBaKUQPA"
+            }
+          }
+        },
+        {
+          "id": "fp5tQSbYPYf",
+          "sdkName": "registrationFormId",
+          "definition": {
+            "name": "Registration Form ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fm1P2tNLMCp",
+          "sdkName": "visibility",
+          "definition": {
+            "name": "Visibility",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "qVSB",
+                  "label": "Public",
+                  "color": "green"
+                },
+                {
+                  "value": "odei",
+                  "label": "Members Only",
+                  "color": "blue"
+                },
+                {
+                  "value": "hbtt",
+                  "label": "Draft",
+                  "color": "gray"
+                }
+              ],
+              "defaultValue": "qVSB",
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "ffY5DvYbdRj",
+          "sdkName": "allowedRoles",
+          "definition": {
+            "name": "Allowed Roles",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "faKMVABN6Xi",
+          "sdkName": "soldOut",
+          "definition": {
+            "name": "Sold Out",
+            "type": "checkbox",
+            "template": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "ttiL2uABYuG",
+      "sdkName": "eventRegistrations",
+      "primaryFieldId": "fp4MLGiwNwb",
+      "fields": [
+        {
+          "id": "fp4MLGiwNwb",
+          "sdkName": "fullName",
+          "definition": {
+            "name": "Full name",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f1PvMjVAAVZ",
+          "sdkName": "email",
+          "definition": {
+            "name": "Email",
+            "type": "email",
+            "template": {}
+          }
+        },
+        {
+          "id": "fwbojdgyEkQ",
+          "sdkName": "phone",
+          "definition": {
+            "name": "Phone",
+            "type": "phone_number",
+            "template": {}
+          }
+        },
+        {
+          "id": "f1hs4quXvxp",
+          "sdkName": "event",
+          "definition": {
+            "name": "Event",
+            "type": "linked_record",
+            "template": {
+              "tableId": "tdLDfZ9w86m",
+              "isInverse": false,
+              "allowMultiple": false,
+              "inverseFieldId": "ftT33KDnQHH"
+            }
+          }
+        },
+        {
+          "id": "f7ixPmdA7Cu",
+          "sdkName": "registeredAt",
+          "definition": {
+            "name": "Registered at",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "fwS9YUQqENg",
+          "sdkName": "status",
+          "definition": {
+            "name": "Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "1tfJ",
+                  "label": "Confirmed",
+                  "color": "blue"
+                },
+                {
+                  "value": "fv8H",
+                  "label": "Waitlisted",
+                  "color": "orange"
+                },
+                {
+                  "value": "jF3u",
+                  "label": "Cancelled",
+                  "color": "gray"
+                },
+                {
+                  "value": "6Rwo",
+                  "label": "Pending",
+                  "color": "yellow"
+                },
+                {
+                  "value": "evht",
+                  "label": "Approved",
+                  "color": "green"
+                },
+                {
+                  "value": "gPdv",
+                  "label": "Rejected",
+                  "color": "red"
+                },
+                {
+                  "value": "dSvL",
+                  "label": "Checked In",
+                  "color": "emerald"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "f493DDhMVi3",
+          "sdkName": "customResponses",
+          "definition": {
+            "name": "Custom Responses",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "ft79HmFm2kD",
+          "sdkName": "paymentScreenshot",
+          "definition": {
+            "name": "Payment Screenshot",
+            "type": "attachments",
+            "template": {}
+          }
+        },
+        {
+          "id": "f3SKAuqrsdT",
+          "sdkName": "foodPreference",
+          "definition": {
+            "name": "Food Preference",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "vK6f",
+                  "label": "Veg",
+                  "color": "green"
+                },
+                {
+                  "value": "hX8Y",
+                  "label": "Non-Veg",
+                  "color": "red"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fu9VfqHXvot",
+          "sdkName": "numberOfPeople",
+          "definition": {
+            "name": "Number Of People",
+            "type": "number",
+            "template": {
+              "defaultValue": 1,
+              "numberFormat": "local",
+              "decimalPlaces": 0
+            }
+          }
+        },
+        {
+          "id": "f3223Ec77bc",
+          "sdkName": "entryPassId",
+          "definition": {
+            "name": "Entry Pass ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fj6RzVYPnP4",
+          "sdkName": "companionNames",
+          "definition": {
+            "name": "Companion Names",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fufoVcPxAx8",
+          "sdkName": "registrationType",
+          "definition": {
+            "name": "Registration Type",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "17Ys",
+                  "label": "Member",
+                  "color": "blue"
+                },
+                {
+                  "value": "3gtj",
+                  "label": "Guest",
+                  "color": "orange"
+                }
+              ],
+              "defaultValue": "17Ys",
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fwmQTBbfwWz",
+          "sdkName": "couponApplied",
+          "definition": {
+            "name": "Coupon Applied",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fiJA3VzvWZ3",
+          "sdkName": "amountPaid",
+          "definition": {
+            "name": "Amount Paid",
+            "type": "currency",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 0,
+              "currencySymbol": "₹"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "tbhSgrz1RoJ",
+      "sdkName": "mediaFolders",
+      "primaryFieldId": "f3qv8uTF2vB",
+      "fields": [
+        {
+          "id": "f3qv8uTF2vB",
+          "sdkName": "folderName",
+          "definition": {
+            "name": "Folder name",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f9qr6KAR4J9",
+          "sdkName": "description",
+          "definition": {
+            "name": "Description",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fbSNBaKUQPA",
+          "sdkName": "event",
+          "definition": {
+            "name": "Event",
+            "type": "linked_record",
+            "template": {
+              "tableId": "tdLDfZ9w86m",
+              "isInverse": false,
+              "allowMultiple": false,
+              "inverseFieldId": "fkTNFKFTAEe"
+            }
+          }
+        },
+        {
+          "id": "f1D9HCjUoRC",
+          "sdkName": "status",
+          "definition": {
+            "name": "Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "r2N1",
+                  "label": "Draft",
+                  "color": "gray"
+                },
+                {
+                  "value": "3ubo",
+                  "label": "Published",
+                  "color": "green"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fxxHR76WNd8",
+          "sdkName": "createdAt",
+          "definition": {
+            "name": "Created at",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "f57RvNGXDGN",
+          "sdkName": "media",
+          "definition": {
+            "name": "Media",
+            "type": "linked_record",
+            "template": {
+              "tableId": "tjseP55tBqV",
+              "isInverse": true,
+              "allowMultiple": false,
+              "inverseFieldId": "fnTy5uQvypK"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "tjseP55tBqV",
+      "sdkName": "media",
+      "primaryFieldId": "f1iudgr1f61",
+      "fields": [
+        {
+          "id": "f1iudgr1f61",
+          "sdkName": "title",
+          "definition": {
+            "name": "Title",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "foC6aCo76Sw",
+          "sdkName": "caption",
+          "definition": {
+            "name": "Caption",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f2WM4KSConL",
+          "sdkName": "mediaType",
+          "definition": {
+            "name": "Media type",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "sGAr",
+                  "label": "Image",
+                  "color": "blue"
+                },
+                {
+                  "value": "djPh",
+                  "label": "Video",
+                  "color": "purple"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fbemgh46Uef",
+          "sdkName": "mediaUrl",
+          "definition": {
+            "name": "Media URL",
+            "type": "url",
+            "template": {}
+          }
+        },
+        {
+          "id": "fbT5unsbW6v",
+          "sdkName": "status",
+          "definition": {
+            "name": "Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "e7M7",
+                  "label": "Draft",
+                  "color": "gray"
+                },
+                {
+                  "value": "g3bX",
+                  "label": "Published",
+                  "color": "green"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fbWuGyVz6fq",
+          "sdkName": "uploadedAt",
+          "definition": {
+            "name": "Uploaded at",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "fnTy5uQvypK",
+          "sdkName": "folder",
+          "definition": {
+            "name": "Folder",
+            "type": "linked_record",
+            "template": {
+              "tableId": "tbhSgrz1RoJ",
+              "isInverse": false,
+              "allowMultiple": false,
+              "inverseFieldId": "f57RvNGXDGN"
+            }
+          }
+        },
+        {
+          "id": "fvzdjx5ksQ1",
+          "sdkName": "uploadedBy",
+          "definition": {
+            "name": "Uploaded by",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fhFukXs9A5o",
+          "sdkName": "visibility",
+          "definition": {
+            "name": "Visibility",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "nLe1",
+                  "label": "Public",
+                  "color": "green"
+                },
+                {
+                  "value": "aSsJ",
+                  "label": "Members Only",
+                  "color": "blue"
+                }
+              ],
+              "defaultValue": "nLe1",
+              "disableColors": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "tmTWqumrYtJ",
+      "sdkName": "announcements",
+      "primaryFieldId": "ftNpvGHdyxD",
+      "fields": [
+        {
+          "id": "ftNpvGHdyxD",
+          "sdkName": "title",
+          "definition": {
+            "name": "Title",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f67JCq8nmsJ",
+          "sdkName": "content",
+          "definition": {
+            "name": "Content",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fasL9g444St",
+          "sdkName": "category",
+          "definition": {
+            "name": "Category",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "t75c",
+                  "label": "Meetup",
+                  "color": "green"
+                },
+                {
+                  "value": "hMCe",
+                  "label": "Event",
+                  "color": "blue"
+                },
+                {
+                  "value": "2WFL",
+                  "label": "General",
+                  "color": "gray"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fjgRLXXt8Mf",
+          "sdkName": "location",
+          "definition": {
+            "name": "Location",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fpfCF58FdWW",
+          "sdkName": "eventDate",
+          "definition": {
+            "name": "Event date",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "ffyds9eC6AW",
+          "sdkName": "status",
+          "definition": {
+            "name": "Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "uJ18",
+                  "label": "Draft",
+                  "color": "gray"
+                },
+                {
+                  "value": "eqeN",
+                  "label": "Published",
+                  "color": "green"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fr4Gg5vJpe9",
+          "sdkName": "createdAt",
+          "definition": {
+            "name": "Created at",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "t8Y4zijUTRY",
+      "sdkName": "heroSlides",
+      "primaryFieldId": "ffiUbffg1Bm",
+      "fields": [
+        {
+          "id": "ffiUbffg1Bm",
+          "sdkName": "label",
+          "definition": {
+            "name": "Label",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f62w29M7agr",
+          "sdkName": "caption",
+          "definition": {
+            "name": "Caption",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "frV1Nts6La7",
+          "sdkName": "imageUrl",
+          "definition": {
+            "name": "Image URL",
+            "type": "url",
+            "template": {}
+          }
+        },
+        {
+          "id": "fsW6ufEja9P",
+          "sdkName": "sortOrder",
+          "definition": {
+            "name": "Sort order",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 1
+            }
+          }
+        },
+        {
+          "id": "ffBLPDPXTsK",
+          "sdkName": "active",
+          "definition": {
+            "name": "Active",
+            "type": "checkbox",
+            "template": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "twv62RZ3fUS",
+      "sdkName": "siteSettings",
+      "primaryFieldId": "f5dZpJFzhnY",
+      "fields": [
+        {
+          "id": "f5dZpJFzhnY",
+          "sdkName": "settingKey",
+          "definition": {
+            "name": "Setting Key",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fo2Vkgpi6Ds",
+          "sdkName": "settingValue",
+          "definition": {
+            "name": "Setting Value",
+            "type": "long_text",
+            "template": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "tjWcCTFzCEy",
+      "sdkName": "stories",
+      "primaryFieldId": "f23xYtQ7HFU",
+      "fields": [
+        {
+          "id": "f23xYtQ7HFU",
+          "sdkName": "title",
+          "definition": {
+            "name": "Title",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f6gs4Jc4gdk",
+          "sdkName": "content",
+          "definition": {
+            "name": "Content",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fhy194suGcL",
+          "sdkName": "imageUrLs",
+          "definition": {
+            "name": "Image URLs",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f3SCMZXT1mr",
+          "sdkName": "authorName",
+          "definition": {
+            "name": "Author Name",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fjmqLjTvrkJ",
+          "sdkName": "authorEmail",
+          "definition": {
+            "name": "Author Email",
+            "type": "email",
+            "template": {}
+          }
+        },
+        {
+          "id": "f59i7kVY8QH",
+          "sdkName": "authorUserId",
+          "definition": {
+            "name": "Author User ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "ftxbbAAW9zn",
+          "sdkName": "category",
+          "definition": {
+            "name": "Category",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "t4oJ",
+                  "label": "Personal",
+                  "color": "purple"
+                },
+                {
+                  "value": "jXap",
+                  "label": "Community",
+                  "color": "blue"
+                },
+                {
+                  "value": "w12X",
+                  "label": "Culture",
+                  "color": "orange"
+                },
+                {
+                  "value": "cevm",
+                  "label": "Food & Cooking",
+                  "color": "tangerine"
+                },
+                {
+                  "value": "7pAR",
+                  "label": "Travel",
+                  "color": "teal"
+                },
+                {
+                  "value": "h4QZ",
+                  "label": "Other",
+                  "color": "gray"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fuTkz8fQtUj",
+          "sdkName": "status",
+          "definition": {
+            "name": "Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "fXHw",
+                  "label": "Pending",
+                  "color": "yellow"
+                },
+                {
+                  "value": "6dgH",
+                  "label": "Published",
+                  "color": "green"
+                },
+                {
+                  "value": "jBhX",
+                  "label": "Rejected",
+                  "color": "red"
+                }
+              ],
+              "defaultValue": "fXHw",
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fd3KzcbuUGK",
+          "sdkName": "submittedAt",
+          "definition": {
+            "name": "Submitted At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "f4gZW63xqy7",
+          "sdkName": "adminNote",
+          "definition": {
+            "name": "Admin Note",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fk5K6YKJh3x",
+          "sdkName": "anonymous",
+          "definition": {
+            "name": "Anonymous",
+            "type": "checkbox",
+            "template": {
+              "defaultValue": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "trhM7ZRSKu5",
+      "sdkName": "reactions",
+      "primaryFieldId": "f6zGweyf4uf",
+      "fields": [
+        {
+          "id": "f6zGweyf4uf",
+          "sdkName": "reactionKey",
+          "definition": {
+            "name": "Reaction Key",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fjRcM3aeXUp",
+          "sdkName": "reaction",
+          "definition": {
+            "name": "Reaction",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "vXGf",
+                  "label": "Like",
+                  "color": "green"
+                },
+                {
+                  "value": "eUYn",
+                  "label": "Dislike",
+                  "color": "red"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fud7ysSJbth",
+          "sdkName": "targetType",
+          "definition": {
+            "name": "Target Type",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "xyRJ",
+                  "label": "Story",
+                  "color": "purple"
+                },
+                {
+                  "value": "n9DY",
+                  "label": "Gallery",
+                  "color": "orange"
+                },
+                {
+                  "value": "qSyF",
+                  "label": "Comment",
+                  "color": "blue"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "f8Kj6wm4tRL",
+          "sdkName": "targetId",
+          "definition": {
+            "name": "Target ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "foByEToKsdd",
+          "sdkName": "userId",
+          "definition": {
+            "name": "User ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f7v6crPhnoH",
+          "sdkName": "createdAt",
+          "definition": {
+            "name": "Created At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "t76e4JuZjRG",
+      "sdkName": "comments",
+      "primaryFieldId": "f6K58Q8vYFT",
+      "fields": [
+        {
+          "id": "f6K58Q8vYFT",
+          "sdkName": "content",
+          "definition": {
+            "name": "Content",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fgEDhTzYS8K",
+          "sdkName": "targetType",
+          "definition": {
+            "name": "Target Type",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "7zia",
+                  "label": "Story",
+                  "color": "purple"
+                },
+                {
+                  "value": "ceZD",
+                  "label": "Gallery",
+                  "color": "orange"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "f8eVUvsbKGC",
+          "sdkName": "targetId",
+          "definition": {
+            "name": "Target ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f4DKzc1ugka",
+          "sdkName": "authorId",
+          "definition": {
+            "name": "Author ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "ftGLZFxZdDs",
+          "sdkName": "authorName",
+          "definition": {
+            "name": "Author Name",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fsaEFkkDAdM",
+          "sdkName": "createdAt",
+          "definition": {
+            "name": "Created At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "t9aexXpksQE",
+      "sdkName": "formSubmissions",
+      "primaryFieldId": "foXKGkxFmnu",
+      "fields": [
+        {
+          "id": "foXKGkxFmnu",
+          "sdkName": "formName",
+          "definition": {
+            "name": "Form Name",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fgY1cscZdgw",
+          "sdkName": "formId",
+          "definition": {
+            "name": "Form ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fju6zwZu4Fh",
+          "sdkName": "responses",
+          "definition": {
+            "name": "Responses",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f3D12As6fM3",
+          "sdkName": "submittedByEmail",
+          "definition": {
+            "name": "Submitted By Email",
+            "type": "email",
+            "template": {}
+          }
+        },
+        {
+          "id": "fqRe9ZuZFKF",
+          "sdkName": "submittedAt",
+          "definition": {
+            "name": "Submitted At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "frxkztuKa5Z",
+          "sdkName": "status",
+          "definition": {
+            "name": "Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "sZvq",
+                  "label": "New",
+                  "color": "blue"
+                },
+                {
+                  "value": "222q",
+                  "label": "Reviewed",
+                  "color": "green"
+                }
+              ],
+              "defaultValue": "sZvq",
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fw8nFDwXc4y",
+          "sdkName": "submittedByUserId",
+          "definition": {
+            "name": "Submitted By User ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f8u2pXtHp8D",
+          "sdkName": "reviewedAt",
+          "definition": {
+            "name": "Reviewed At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "f53gMFa3GCM",
+          "sdkName": "adminNote",
+          "definition": {
+            "name": "Admin Note",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fksNxeZFeaU",
+          "sdkName": "noteUpdatedAt",
+          "definition": {
+            "name": "Note Updated At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "f6YnK6gLNbQ",
+          "sdkName": "locked",
+          "definition": {
+            "name": "Locked",
+            "type": "checkbox",
+            "template": {
+              "defaultValue": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "t6z2Qr4YqJK",
+      "sdkName": "customRoles",
+      "primaryFieldId": "f8SSyLvVz12",
+      "fields": [
+        {
+          "id": "f8SSyLvVz12",
+          "sdkName": "roleName",
+          "definition": {
+            "name": "Role Name",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "faKcdBGVDJZ",
+          "sdkName": "description",
+          "definition": {
+            "name": "Description",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fqWMThqNtXd",
+          "sdkName": "color",
+          "definition": {
+            "name": "Color",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "gwpx",
+                  "label": "Red",
+                  "color": "red"
+                },
+                {
+                  "value": "u8Xa",
+                  "label": "Orange",
+                  "color": "orange"
+                },
+                {
+                  "value": "iVEG",
+                  "label": "Yellow",
+                  "color": "yellow"
+                },
+                {
+                  "value": "nm5C",
+                  "label": "Green",
+                  "color": "green"
+                },
+                {
+                  "value": "bS9Y",
+                  "label": "Teal",
+                  "color": "teal"
+                },
+                {
+                  "value": "iQjY",
+                  "label": "Blue",
+                  "color": "blue"
+                },
+                {
+                  "value": "t6Jf",
+                  "label": "Purple",
+                  "color": "purple"
+                },
+                {
+                  "value": "3TLM",
+                  "label": "Pink",
+                  "color": "pink"
+                },
+                {
+                  "value": "2YYM",
+                  "label": "Gray",
+                  "color": "gray"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "trYNvC7SKEV",
+      "sdkName": "pageConfigs",
+      "primaryFieldId": "fuMc7dzCysq",
+      "fields": [
+        {
+          "id": "fuMc7dzCysq",
+          "sdkName": "pageName",
+          "definition": {
+            "name": "Page Name",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f97651mXC5m",
+          "sdkName": "slug",
+          "definition": {
+            "name": "Slug",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f5J8eim8Ywc",
+          "sdkName": "description",
+          "definition": {
+            "name": "Description",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "ftbtoggbFqn",
+          "sdkName": "allowedRoles",
+          "definition": {
+            "name": "Allowed Roles",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f3SkUCTc7Z9",
+          "sdkName": "isCustomPage",
+          "definition": {
+            "name": "Is Custom Page",
+            "type": "checkbox",
+            "template": {}
+          }
+        },
+        {
+          "id": "fonQfEf7Mmd",
+          "sdkName": "active",
+          "definition": {
+            "name": "Active",
+            "type": "checkbox",
+            "template": {
+              "defaultValue": true
+            }
+          }
+        },
+        {
+          "id": "fnwreWckxRZ",
+          "sdkName": "icon",
+          "definition": {
+            "name": "Icon",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fvfdYeXzZqR",
+          "sdkName": "sortOrder",
+          "definition": {
+            "name": "Sort Order",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 1
+            }
+          }
+        },
+        {
+          "id": "fpiGM3MmoTc",
+          "sdkName": "layout",
+          "definition": {
+            "name": "Layout",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "eTF4",
+                  "label": "Default",
+                  "color": "purple"
+                },
+                {
+                  "value": "ceb9",
+                  "label": "Two Column",
+                  "color": "orange"
+                },
+                {
+                  "value": "tpdR",
+                  "label": "Card Grid",
+                  "color": "blue"
+                },
+                {
+                  "value": "ekKF",
+                  "label": "Hero Banner",
+                  "color": "gray"
+                },
+                {
+                  "value": "j1kB",
+                  "label": "Minimal",
+                  "color": "red"
+                },
+                {
+                  "value": "oh9V",
+                  "label": "two_column",
+                  "color": "yellow"
+                },
+                {
+                  "value": "g4Nq",
+                  "label": "member_directory",
+                  "color": "green"
+                }
+              ],
+              "defaultValue": "eTF4",
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fibZqribZey",
+          "sdkName": "mediaFiles",
+          "definition": {
+            "name": "Media Files",
+            "type": "long_text",
+            "template": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "tgPKr2YU7Vr",
+      "sdkName": "pageFields",
+      "primaryFieldId": "faEB5e7k7x4",
+      "fields": [
+        {
+          "id": "faEB5e7k7x4",
+          "sdkName": "fieldLabel",
+          "definition": {
+            "name": "Field Label",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fsF59yTVYpC",
+          "sdkName": "pageId",
+          "definition": {
+            "name": "Page ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fwHKrwGZGjK",
+          "sdkName": "fieldType",
+          "definition": {
+            "name": "Field Type",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "6wAG",
+                  "label": "Short Text",
+                  "color": "purple"
+                },
+                {
+                  "value": "dyym",
+                  "label": "Long Text",
+                  "color": "orange"
+                },
+                {
+                  "value": "nvsE",
+                  "label": "Number",
+                  "color": "blue"
+                },
+                {
+                  "value": "aajP",
+                  "label": "Checkbox",
+                  "color": "gray"
+                },
+                {
+                  "value": "bnon",
+                  "label": "Dropdown",
+                  "color": "red"
+                },
+                {
+                  "value": "gnBn",
+                  "label": "Date",
+                  "color": "yellow"
+                },
+                {
+                  "value": "h9pD",
+                  "label": "Email",
+                  "color": "green"
+                },
+                {
+                  "value": "ueXM",
+                  "label": "Phone",
+                  "color": "pink"
+                },
+                {
+                  "value": "8GfF",
+                  "label": "long_text",
+                  "color": "lime"
+                },
+                {
+                  "value": "rKSX",
+                  "label": "upload_audio_video",
+                  "color": "tangerine"
+                },
+                {
+                  "value": "29QS",
+                  "label": "link",
+                  "color": "emerald"
+                },
+                {
+                  "value": "wYFJ",
+                  "label": "upload_screenshots",
+                  "color": "sky"
+                },
+                {
+                  "value": "fvdH",
+                  "label": "short_text",
+                  "color": "teal"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fw5AkSWhjDL",
+          "sdkName": "fieldKey",
+          "definition": {
+            "name": "Field Key",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f5eBWfhVVYG",
+          "sdkName": "placeholder",
+          "definition": {
+            "name": "Placeholder",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fj4F1qaXYGt",
+          "sdkName": "options",
+          "definition": {
+            "name": "Options",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f9hj98qbENQ",
+          "sdkName": "required",
+          "definition": {
+            "name": "Required",
+            "type": "checkbox",
+            "template": {}
+          }
+        },
+        {
+          "id": "fj7UKNPcAaH",
+          "sdkName": "sortOrder",
+          "definition": {
+            "name": "Sort Order",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 1
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "tnizaj9Bbgw",
+      "sdkName": "pageChatMessages",
+      "primaryFieldId": "fgptyQr9Lvv",
+      "fields": [
+        {
+          "id": "fgptyQr9Lvv",
+          "sdkName": "messageContent",
+          "definition": {
+            "name": "Message Content",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fsQg4cromeX",
+          "sdkName": "pageId",
+          "definition": {
+            "name": "Page ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f5pYDmc1acD",
+          "sdkName": "senderEmail",
+          "definition": {
+            "name": "Sender Email",
+            "type": "email",
+            "template": {}
+          }
+        },
+        {
+          "id": "faRCas3gyZY",
+          "sdkName": "senderName",
+          "definition": {
+            "name": "Sender Name",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f9SEXH7P3iR",
+          "sdkName": "senderPhotoUrl",
+          "definition": {
+            "name": "Sender Photo URL",
+            "type": "url",
+            "template": {}
+          }
+        },
+        {
+          "id": "f92UAdfmvjS",
+          "sdkName": "senderUserId",
+          "definition": {
+            "name": "Sender User ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fjVSYKHqmzd",
+          "sdkName": "sentAt",
+          "definition": {
+            "name": "Sent At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "tvsgNSnR5F5",
+      "sdkName": "chatMentions",
+      "primaryFieldId": "faiJ61g25k1",
+      "fields": [
+        {
+          "id": "faiJ61g25k1",
+          "sdkName": "mentionedUserEmail",
+          "definition": {
+            "name": "Mentioned User Email",
+            "type": "email",
+            "template": {}
+          }
+        },
+        {
+          "id": "fw7QUfFfFNa",
+          "sdkName": "mentionedUserId",
+          "definition": {
+            "name": "Mentioned User ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f4y8SQjnN2s",
+          "sdkName": "senderName",
+          "definition": {
+            "name": "Sender Name",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f89ReupBckh",
+          "sdkName": "messagePreview",
+          "definition": {
+            "name": "Message Preview",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f6oVUtkUsRG",
+          "sdkName": "pageSlug",
+          "definition": {
+            "name": "Page Slug",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fk4uJZ4PbxP",
+          "sdkName": "sentAt",
+          "definition": {
+            "name": "Sent At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "thMmoVJCKi5",
+      "sdkName": "youTubeVideos",
+      "primaryFieldId": "fnneg9cchqT",
+      "fields": [
+        {
+          "id": "fnneg9cchqT",
+          "sdkName": "title",
+          "definition": {
+            "name": "Title",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fvnFtzekzzi",
+          "sdkName": "youTubeUrl",
+          "definition": {
+            "name": "YouTube URL",
+            "type": "url",
+            "template": {}
+          }
+        },
+        {
+          "id": "fpQzLqAUuNH",
+          "sdkName": "description",
+          "definition": {
+            "name": "Description",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fdgJoEE5ic6",
+          "sdkName": "sortOrder",
+          "definition": {
+            "name": "Sort Order",
+            "type": "number",
+            "template": {
+              "defaultValue": 10,
+              "numberFormat": "local",
+              "decimalPlaces": 1
+            }
+          }
+        },
+        {
+          "id": "fczXtiw8VEe",
+          "sdkName": "active",
+          "definition": {
+            "name": "Active",
+            "type": "checkbox",
+            "template": {
+              "defaultValue": true
+            }
+          }
+        },
+        {
+          "id": "fdAbNZe5qGy",
+          "sdkName": "addedOn",
+          "definition": {
+            "name": "Added On",
+            "type": "created_at",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "twtqaQPcCgx",
+      "sdkName": "adminActivityLog",
+      "primaryFieldId": "fx5cZEzN99h",
+      "fields": [
+        {
+          "id": "fx5cZEzN99h",
+          "sdkName": "action",
+          "definition": {
+            "name": "Action",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fagxb6ZtF4b",
+          "sdkName": "actorName",
+          "definition": {
+            "name": "Actor Name",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "foutND2QR2W",
+          "sdkName": "actorEmail",
+          "definition": {
+            "name": "Actor Email",
+            "type": "email",
+            "template": {}
+          }
+        },
+        {
+          "id": "f2A9yYehi54",
+          "sdkName": "targetType",
+          "definition": {
+            "name": "Target Type",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fg6c3ts1ZE1",
+          "sdkName": "targetName",
+          "definition": {
+            "name": "Target Name",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fiNTrYJiA4M",
+          "sdkName": "details",
+          "definition": {
+            "name": "Details",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fhATNBDSBKX",
+          "sdkName": "performedAt",
+          "definition": {
+            "name": "Performed At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "fawxQEdbEN7",
+          "sdkName": "actorRole",
+          "definition": {
+            "name": "Actor Role",
+            "type": "single_line_text",
+            "template": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "tk22YxWrYjS",
+      "sdkName": "ndaAgreements",
+      "primaryFieldId": "f3VDDPE6zdy",
+      "fields": [
+        {
+          "id": "f3VDDPE6zdy",
+          "sdkName": "memberName",
+          "definition": {
+            "name": "Member Name",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "frq4Ama8N8r",
+          "sdkName": "memberEmail",
+          "definition": {
+            "name": "Member Email",
+            "type": "email",
+            "template": {}
+          }
+        },
+        {
+          "id": "frMij3LXShZ",
+          "sdkName": "status",
+          "definition": {
+            "name": "Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "8Fan",
+                  "label": "Pending",
+                  "color": "yellow"
+                },
+                {
+                  "value": "dqLB",
+                  "label": "Signed",
+                  "color": "blue"
+                },
+                {
+                  "value": "rwc1",
+                  "label": "Approved",
+                  "color": "green"
+                },
+                {
+                  "value": "eHED",
+                  "label": "Rejected",
+                  "color": "red"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fkaHpnXaRmp",
+          "sdkName": "dispatchedAt",
+          "definition": {
+            "name": "Dispatched At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "f3Gp6YNavK1",
+          "sdkName": "signedAt",
+          "definition": {
+            "name": "Signed At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "fhBC2vM6UKr",
+          "sdkName": "approvedAt",
+          "definition": {
+            "name": "Approved At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "fwVttyEA3Bh",
+          "sdkName": "approvedBy",
+          "definition": {
+            "name": "Approved By",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fmacLjGr8Ap",
+          "sdkName": "memberRole",
+          "definition": {
+            "name": "Member Role",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fqbduvSRu69",
+          "sdkName": "memberId",
+          "definition": {
+            "name": "Member ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "tdZchVjtpoX",
+      "sdkName": "errorLogs",
+      "primaryFieldId": "ffpMzyjur63",
+      "fields": [
+        {
+          "id": "ffpMzyjur63",
+          "sdkName": "endpoint",
+          "definition": {
+            "name": "Endpoint",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fdacX9DCVcQ",
+          "sdkName": "errorMessage",
+          "definition": {
+            "name": "Error Message",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fpukyA3YT7m",
+          "sdkName": "stackTrace",
+          "definition": {
+            "name": "Stack Trace",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fdF3DtZJvEx",
+          "sdkName": "severity",
+          "definition": {
+            "name": "Severity",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "oWTF",
+                  "label": "Error",
+                  "color": "red"
+                },
+                {
+                  "value": "8A6F",
+                  "label": "Warning",
+                  "color": "yellow"
+                },
+                {
+                  "value": "dgR7",
+                  "label": "Info",
+                  "color": "blue"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "feTcSELmogG",
+          "sdkName": "userEmail",
+          "definition": {
+            "name": "User Email",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fqJkCJTZQpE",
+          "sdkName": "requestInput",
+          "definition": {
+            "name": "Request Input",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fk2Xi1ZrbpS",
+          "sdkName": "httpStatus",
+          "definition": {
+            "name": "HTTP Status",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "frvyjRT2FGJ",
+          "sdkName": "occurredAt",
+          "definition": {
+            "name": "Occurred At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "f627uWY8kcK",
+          "sdkName": "userAgent",
+          "definition": {
+            "name": "User Agent",
+            "type": "single_line_text",
+            "template": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "t1PMwnxLkLj",
+      "sdkName": "contactRequests",
+      "primaryFieldId": "fgB2xHsujU1",
+      "fields": [
+        {
+          "id": "fgB2xHsujU1",
+          "sdkName": "requesterName",
+          "definition": {
+            "name": "Requester Name",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "ffj5R9mjq4v",
+          "sdkName": "requesterEmail",
+          "definition": {
+            "name": "Requester Email",
+            "type": "email",
+            "template": {}
+          }
+        },
+        {
+          "id": "fcrKPyadsfP",
+          "sdkName": "targetMemberName",
+          "definition": {
+            "name": "Target Member Name",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fpudZEk4RHR",
+          "sdkName": "targetMemberId",
+          "definition": {
+            "name": "Target Member ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f2wAR18135A",
+          "sdkName": "targetProfession",
+          "definition": {
+            "name": "Target Profession",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fpZWHtZbSu4",
+          "sdkName": "reason",
+          "definition": {
+            "name": "Reason",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fr4dMo9qcjg",
+          "sdkName": "status",
+          "definition": {
+            "name": "Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "dvSq",
+                  "label": "Pending",
+                  "color": "yellow"
+                },
+                {
+                  "value": "8n3t",
+                  "label": "Approved",
+                  "color": "green"
+                },
+                {
+                  "value": "wQp9",
+                  "label": "Rejected",
+                  "color": "red"
+                }
+              ],
+              "defaultValue": "dvSq",
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fvd8BW4rDZ2",
+          "sdkName": "adminNotes",
+          "definition": {
+            "name": "Admin Notes",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fkjp88V56Z2",
+          "sdkName": "requestedAt",
+          "definition": {
+            "name": "Requested At",
+            "type": "created_at",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "tcPaNDBqAC5",
+      "sdkName": "influencerRequests",
+      "primaryFieldId": "f1mUHdQvof8",
+      "fields": [
+        {
+          "id": "f1mUHdQvof8",
+          "sdkName": "memberName",
+          "definition": {
+            "name": "Member Name",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fhUGRb51Uiv",
+          "sdkName": "memberEmail",
+          "definition": {
+            "name": "Member Email",
+            "type": "email",
+            "template": {}
+          }
+        },
+        {
+          "id": "f9BHvbProHK",
+          "sdkName": "memberId",
+          "definition": {
+            "name": "Member ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fikYMUyVvSH",
+          "sdkName": "declaration",
+          "definition": {
+            "name": "Declaration",
+            "type": "long_text",
+            "template": {
+              "defaultValue": "I hereby declare that the Instagram link I will provide is my own personal account. I understand that only valid Instagram profile links will be accepted and any misrepresentation may result in removal from the influencer directory."
+            }
+          }
+        },
+        {
+          "id": "fqcEK9sqiWE",
+          "sdkName": "status",
+          "definition": {
+            "name": "Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "rG8o",
+                  "label": "Pending",
+                  "color": "yellow"
+                },
+                {
+                  "value": "nNye",
+                  "label": "Approved",
+                  "color": "green"
+                },
+                {
+                  "value": "4LDf",
+                  "label": "Rejected",
+                  "color": "red"
+                }
+              ],
+              "defaultValue": "rG8o",
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fqEHP2LecEe",
+          "sdkName": "instagramLink",
+          "definition": {
+            "name": "Instagram Link",
+            "type": "url",
+            "template": {}
+          }
+        },
+        {
+          "id": "fohJzvAniUm",
+          "sdkName": "adminNotes",
+          "definition": {
+            "name": "Admin Notes",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fq4czpZBkZy",
+          "sdkName": "profilePhotoUrl",
+          "definition": {
+            "name": "Profile Photo URL",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f4Zjsaa2gBM",
+          "sdkName": "requestedAt",
+          "definition": {
+            "name": "Requested At",
+            "type": "created_at",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "f3R7NBNewFo",
+          "sdkName": "youTubeLink",
+          "definition": {
+            "name": "YouTube Link",
+            "type": "url",
+            "template": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "tuCts32CsFq",
+      "sdkName": "sports",
+      "primaryFieldId": "f7bDsWs42kS",
+      "fields": [
+        {
+          "id": "f7bDsWs42kS",
+          "sdkName": "sportName",
+          "definition": {
+            "name": "Sport Name",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fwtA3aNLZPt",
+          "sdkName": "emoji",
+          "definition": {
+            "name": "Emoji",
+            "type": "single_line_text",
+            "template": {
+              "defaultValue": "🏏"
+            }
+          }
+        },
+        {
+          "id": "fhZTNAd7Ucf",
+          "sdkName": "active",
+          "definition": {
+            "name": "Active",
+            "type": "checkbox",
+            "template": {
+              "defaultValue": true
+            }
+          }
+        },
+        {
+          "id": "fhjDUqaGbBA",
+          "sdkName": "sortOrder",
+          "definition": {
+            "name": "Sort Order",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 0
+            }
+          }
+        },
+        {
+          "id": "feveWTJj3eX",
+          "sdkName": "createdAt",
+          "definition": {
+            "name": "Created At",
+            "type": "created_at",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "f6cU1Mn7Eos",
+          "sdkName": "tournaments",
+          "definition": {
+            "name": "Tournaments",
+            "type": "linked_record",
+            "template": {
+              "tableId": "t8oowRFw4Xg",
+              "isInverse": true,
+              "allowMultiple": false,
+              "inverseFieldId": "fcPfrwcY322"
+            }
+          }
+        },
+        {
+          "id": "fgX4GvLU4JU",
+          "sdkName": "rules",
+          "definition": {
+            "name": "Rules",
+            "type": "rich_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fwKw247jWV1",
+          "sdkName": "rulesStatus",
+          "definition": {
+            "name": "Rules Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "4XCC",
+                  "label": "Draft",
+                  "color": "gray"
+                },
+                {
+                  "value": "2126",
+                  "label": "Pending Approval",
+                  "color": "orange"
+                },
+                {
+                  "value": "9z9G",
+                  "label": "Approved",
+                  "color": "green"
+                }
+              ],
+              "defaultValue": "4XCC",
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "f1EXVaUUsMb",
+          "sdkName": "rulesUpdatedBy",
+          "definition": {
+            "name": "Rules Updated By",
+            "type": "single_line_text",
+            "template": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "t8oowRFw4Xg",
+      "sdkName": "tournaments",
+      "primaryFieldId": "f3uy5FY9auW",
+      "fields": [
+        {
+          "id": "f3uy5FY9auW",
+          "sdkName": "tournamentName",
+          "definition": {
+            "name": "Tournament Name",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fcPfrwcY322",
+          "sdkName": "sport",
+          "definition": {
+            "name": "Sport",
+            "type": "linked_record",
+            "template": {
+              "tableId": "tuCts32CsFq",
+              "isInverse": false,
+              "allowMultiple": false,
+              "inverseFieldId": "f6cU1Mn7Eos"
+            }
+          }
+        },
+        {
+          "id": "fd1w8BqC22N",
+          "sdkName": "year",
+          "definition": {
+            "name": "Year",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 0
+            }
+          }
+        },
+        {
+          "id": "fjT6DUQ82M3",
+          "sdkName": "month",
+          "definition": {
+            "name": "Month",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "ffZmGyq9YcB",
+          "sdkName": "status",
+          "definition": {
+            "name": "Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "8LHQ",
+                  "label": "Draft",
+                  "color": "gray"
+                },
+                {
+                  "value": "omC2",
+                  "label": "Registration Open",
+                  "color": "blue"
+                },
+                {
+                  "value": "dM1R",
+                  "label": "Registration Closed",
+                  "color": "orange"
+                },
+                {
+                  "value": "jFXb",
+                  "label": "In Progress",
+                  "color": "green"
+                },
+                {
+                  "value": "uMVe",
+                  "label": "Completed",
+                  "color": "purple"
+                }
+              ],
+              "defaultValue": "8LHQ",
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fhNibNafjtL",
+          "sdkName": "description",
+          "definition": {
+            "name": "Description",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fvtQiV1tNVh",
+          "sdkName": "maxParticipants",
+          "definition": {
+            "name": "Max Participants",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 0
+            }
+          }
+        },
+        {
+          "id": "fkxCNVqfTBa",
+          "sdkName": "organiserEmail",
+          "definition": {
+            "name": "Organiser Email",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fm5VuH678UB",
+          "sdkName": "organiserName",
+          "definition": {
+            "name": "Organiser Name",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fpn6TMcnbGz",
+          "sdkName": "venue",
+          "definition": {
+            "name": "Venue",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fpPttazkshv",
+          "sdkName": "startDate",
+          "definition": {
+            "name": "Start Date",
+            "type": "date",
+            "template": {
+              "dateFormat": "local"
+            }
+          }
+        },
+        {
+          "id": "fioLcSb4K8A",
+          "sdkName": "endDate",
+          "definition": {
+            "name": "End Date",
+            "type": "date",
+            "template": {
+              "dateFormat": "local"
+            }
+          }
+        },
+        {
+          "id": "f72bAU6dMTb",
+          "sdkName": "createdAt",
+          "definition": {
+            "name": "Created At",
+            "type": "created_at",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "fueCWPirkbh",
+          "sdkName": "tournamentParticipants",
+          "definition": {
+            "name": "Tournament Participants",
+            "type": "linked_record",
+            "template": {
+              "tableId": "tfznHYDdetk",
+              "isInverse": true,
+              "allowMultiple": false,
+              "inverseFieldId": "fi6TXtDdvML"
+            }
+          }
+        },
+        {
+          "id": "fpNHNwyKPig",
+          "sdkName": "tournamentTeams",
+          "definition": {
+            "name": "Tournament Teams",
+            "type": "linked_record",
+            "template": {
+              "tableId": "thrQjWyb1Vv",
+              "isInverse": true,
+              "allowMultiple": false,
+              "inverseFieldId": "fchJZViSb1F"
+            }
+          }
+        },
+        {
+          "id": "f6WkzfS3mPc",
+          "sdkName": "tournamentFixtures",
+          "definition": {
+            "name": "Tournament Fixtures",
+            "type": "linked_record",
+            "template": {
+              "tableId": "twR39FkPtpj",
+              "isInverse": true,
+              "allowMultiple": false,
+              "inverseFieldId": "f471Fe2wWdN"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "tfznHYDdetk",
+      "sdkName": "tournamentParticipants",
+      "primaryFieldId": "fiixdd9xy49",
+      "fields": [
+        {
+          "id": "fiixdd9xy49",
+          "sdkName": "memberName",
+          "definition": {
+            "name": "Member Name",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fwmEv1EFbWa",
+          "sdkName": "memberEmail",
+          "definition": {
+            "name": "Member Email",
+            "type": "email",
+            "template": {}
+          }
+        },
+        {
+          "id": "fhbPbTFvB3z",
+          "sdkName": "phone",
+          "definition": {
+            "name": "Phone",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fmXqD7ubrvn",
+          "sdkName": "location",
+          "definition": {
+            "name": "Location",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fi6TXtDdvML",
+          "sdkName": "tournament",
+          "definition": {
+            "name": "Tournament",
+            "type": "linked_record",
+            "template": {
+              "tableId": "t8oowRFw4Xg",
+              "isInverse": false,
+              "allowMultiple": false,
+              "inverseFieldId": "fueCWPirkbh"
+            }
+          }
+        },
+        {
+          "id": "ffJQ2HhZros",
+          "sdkName": "status",
+          "definition": {
+            "name": "Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "2J24",
+                  "label": "Pending",
+                  "color": "yellow"
+                },
+                {
+                  "value": "mZ6E",
+                  "label": "Approved",
+                  "color": "green"
+                },
+                {
+                  "value": "isem",
+                  "label": "Rejected",
+                  "color": "red"
+                }
+              ],
+              "defaultValue": "2J24",
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fpjJtYszWRR",
+          "sdkName": "entryPassId",
+          "definition": {
+            "name": "Entry Pass ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fdezXwoz2Qk",
+          "sdkName": "assignedTeam",
+          "definition": {
+            "name": "Assigned Team",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fgBog8y2uBv",
+          "sdkName": "registeredAt",
+          "definition": {
+            "name": "Registered At",
+            "type": "created_at",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "f1fw5JNJDkW",
+          "sdkName": "paymentScreenshot",
+          "definition": {
+            "name": "Payment Screenshot",
+            "type": "attachments",
+            "template": {}
+          }
+        },
+        {
+          "id": "f4HxCKYfoRr",
+          "sdkName": "playingPosition",
+          "definition": {
+            "name": "Playing Position",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fsQZpZ71c8K",
+          "sdkName": "level",
+          "definition": {
+            "name": "Level",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "aVwK",
+                  "label": "Beginner",
+                  "color": "blue"
+                },
+                {
+                  "value": "uore",
+                  "label": "Amateur",
+                  "color": "green"
+                },
+                {
+                  "value": "b3dQ",
+                  "label": "Intermediate",
+                  "color": "orange"
+                },
+                {
+                  "value": "inyq",
+                  "label": "Advanced",
+                  "color": "red"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "thrQjWyb1Vv",
+      "sdkName": "tournamentTeams",
+      "primaryFieldId": "fs7qw65PtA6",
+      "fields": [
+        {
+          "id": "fs7qw65PtA6",
+          "sdkName": "teamName",
+          "definition": {
+            "name": "Team Name",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fchJZViSb1F",
+          "sdkName": "tournament",
+          "definition": {
+            "name": "Tournament",
+            "type": "linked_record",
+            "template": {
+              "tableId": "t8oowRFw4Xg",
+              "isInverse": false,
+              "allowMultiple": false,
+              "inverseFieldId": "fpNHNwyKPig"
+            }
+          }
+        },
+        {
+          "id": "fn63beNd1Zm",
+          "sdkName": "playerNames",
+          "definition": {
+            "name": "Player Names",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f6kFRuJnuDD",
+          "sdkName": "captain",
+          "definition": {
+            "name": "Captain",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f8WmoKXfcaE",
+          "sdkName": "wins",
+          "definition": {
+            "name": "Wins",
+            "type": "number",
+            "template": {
+              "defaultValue": 0,
+              "numberFormat": "local",
+              "decimalPlaces": 0
+            }
+          }
+        },
+        {
+          "id": "f6a7L1ZjNFe",
+          "sdkName": "losses",
+          "definition": {
+            "name": "Losses",
+            "type": "number",
+            "template": {
+              "defaultValue": 0,
+              "numberFormat": "local",
+              "decimalPlaces": 0
+            }
+          }
+        },
+        {
+          "id": "fcCwJKBK6vK",
+          "sdkName": "points",
+          "definition": {
+            "name": "Points",
+            "type": "number",
+            "template": {
+              "defaultValue": 0,
+              "numberFormat": "local",
+              "decimalPlaces": 0
+            }
+          }
+        },
+        {
+          "id": "f67vyW7Ywpv",
+          "sdkName": "createdAt",
+          "definition": {
+            "name": "Created At",
+            "type": "created_at",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "f5gEVZTrEhx",
+          "sdkName": "group",
+          "definition": {
+            "name": "Group",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "kzmo",
+                  "label": "Group A",
+                  "color": "blue"
+                },
+                {
+                  "value": "sLCU",
+                  "label": "Group B",
+                  "color": "orange"
+                },
+                {
+                  "value": "nzQf",
+                  "label": "Group C",
+                  "color": "green"
+                },
+                {
+                  "value": "7Sme",
+                  "label": "Group D",
+                  "color": "purple"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fqeFdujbZuj",
+          "sdkName": "draws",
+          "definition": {
+            "name": "Draws",
+            "type": "number",
+            "template": {
+              "defaultValue": 0,
+              "numberFormat": "local",
+              "decimalPlaces": 0
+            }
+          }
+        },
+        {
+          "id": "fo5EJGhE6us",
+          "sdkName": "goalsFor",
+          "definition": {
+            "name": "Goals For",
+            "type": "number",
+            "template": {
+              "defaultValue": 0,
+              "numberFormat": "local",
+              "decimalPlaces": 0
+            }
+          }
+        },
+        {
+          "id": "f4Vj1JCNCzd",
+          "sdkName": "goalsAgainst",
+          "definition": {
+            "name": "Goals Against",
+            "type": "number",
+            "template": {
+              "defaultValue": 0,
+              "numberFormat": "local",
+              "decimalPlaces": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "twR39FkPtpj",
+      "sdkName": "tournamentFixtures",
+      "primaryFieldId": "ftUmABF7o2f",
+      "fields": [
+        {
+          "id": "ftUmABF7o2f",
+          "sdkName": "matchTitle",
+          "definition": {
+            "name": "Match Title",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f471Fe2wWdN",
+          "sdkName": "tournament",
+          "definition": {
+            "name": "Tournament",
+            "type": "linked_record",
+            "template": {
+              "tableId": "t8oowRFw4Xg",
+              "isInverse": false,
+              "allowMultiple": false,
+              "inverseFieldId": "f6WkzfS3mPc"
+            }
+          }
+        },
+        {
+          "id": "ffR5MA5GpC6",
+          "sdkName": "teamA",
+          "definition": {
+            "name": "Team A",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fpYPsnRVvvN",
+          "sdkName": "teamB",
+          "definition": {
+            "name": "Team B",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fpsFXsJwn4J",
+          "sdkName": "matchDate",
+          "definition": {
+            "name": "Match Date",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "f9KTrKdB7wa",
+          "sdkName": "venue",
+          "definition": {
+            "name": "Venue",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fomAVmWE18p",
+          "sdkName": "scoreA",
+          "definition": {
+            "name": "Score A",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fpoqgskoc3e",
+          "sdkName": "scoreB",
+          "definition": {
+            "name": "Score B",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fjTahbR85co",
+          "sdkName": "status",
+          "definition": {
+            "name": "Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "nVhV",
+                  "label": "Upcoming",
+                  "color": "blue"
+                },
+                {
+                  "value": "9R2W",
+                  "label": "Live",
+                  "color": "green"
+                },
+                {
+                  "value": "nfAk",
+                  "label": "Completed",
+                  "color": "gray"
+                }
+              ],
+              "defaultValue": "nVhV",
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fcQGRVS5EbK",
+          "sdkName": "result",
+          "definition": {
+            "name": "Result",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f7YkcrnAbEk",
+          "sdkName": "matchNumber",
+          "definition": {
+            "name": "Match Number",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 0
+            }
+          }
+        },
+        {
+          "id": "f7sC566GttV",
+          "sdkName": "createdAt",
+          "definition": {
+            "name": "Created At",
+            "type": "created_at",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "tgztUdgjzQL",
+      "sdkName": "budgetExpenses",
+      "primaryFieldId": "fi4QKzMrZ5X",
+      "fields": [
+        {
+          "id": "fi4QKzMrZ5X",
+          "sdkName": "title",
+          "definition": {
+            "name": "Title",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fsomwRyE23o",
+          "sdkName": "description",
+          "definition": {
+            "name": "Description",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fcfnyr7qEhR",
+          "sdkName": "amount",
+          "definition": {
+            "name": "Amount",
+            "type": "currency",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 2,
+              "currencySymbol": "₹"
+            }
+          }
+        },
+        {
+          "id": "fpdjBhZkV98",
+          "sdkName": "type",
+          "definition": {
+            "name": "Type",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "1YDd",
+                  "label": "Budget",
+                  "color": "blue"
+                },
+                {
+                  "value": "1smC",
+                  "label": "Expense",
+                  "color": "red"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "f3XJPoEn2pb",
+          "sdkName": "category",
+          "definition": {
+            "name": "Category",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "rbHh",
+                  "label": "Venue",
+                  "color": "purple"
+                },
+                {
+                  "value": "6Hdw",
+                  "label": "Food & Catering",
+                  "color": "orange"
+                },
+                {
+                  "value": "6czY",
+                  "label": "Transport",
+                  "color": "sky"
+                },
+                {
+                  "value": "p3Qe",
+                  "label": "Equipment",
+                  "color": "green"
+                },
+                {
+                  "value": "tW6u",
+                  "label": "Prizes & Awards",
+                  "color": "yellow"
+                },
+                {
+                  "value": "aV7U",
+                  "label": "Marketing",
+                  "color": "pink"
+                },
+                {
+                  "value": "sBtN",
+                  "label": "Miscellaneous",
+                  "color": "gray"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fqhdFCvxyqx",
+          "sdkName": "relatedTo",
+          "definition": {
+            "name": "Related To",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "kT2n",
+                  "label": "Event",
+                  "color": "blue"
+                },
+                {
+                  "value": "r4k1",
+                  "label": "Sports / Tournament",
+                  "color": "green"
+                },
+                {
+                  "value": "mY8F",
+                  "label": "General",
+                  "color": "gray"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fpaZMvwaYqT",
+          "sdkName": "referenceName",
+          "definition": {
+            "name": "Reference Name",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fw7viKSanrr",
+          "sdkName": "date",
+          "definition": {
+            "name": "Date",
+            "type": "date",
+            "template": {
+              "dateFormat": "local"
+            }
+          }
+        },
+        {
+          "id": "fsLnLfu2L6F",
+          "sdkName": "status",
+          "definition": {
+            "name": "Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "3QWs",
+                  "label": "Planned",
+                  "color": "blue"
+                },
+                {
+                  "value": "btwB",
+                  "label": "Approved",
+                  "color": "green"
+                },
+                {
+                  "value": "bTH7",
+                  "label": "Spent",
+                  "color": "red"
+                },
+                {
+                  "value": "fCvi",
+                  "label": "Cancelled",
+                  "color": "gray"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fvFkjfBXhnC",
+          "sdkName": "createdAt",
+          "definition": {
+            "name": "Created At",
+            "type": "created_at",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "fg6x5BsRcpM",
+          "sdkName": "approvalStatus",
+          "definition": {
+            "name": "Approval Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "gHSj",
+                  "label": "Pending Approval",
+                  "color": "yellow"
+                },
+                {
+                  "value": "b37X",
+                  "label": "Approved",
+                  "color": "green"
+                },
+                {
+                  "value": "aByT",
+                  "label": "Rejected",
+                  "color": "red"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fgVHXjiG6gL",
+          "sdkName": "submittedBy",
+          "definition": {
+            "name": "Submitted By",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f4wEvcoHwWB",
+          "sdkName": "approvedBy",
+          "definition": {
+            "name": "Approved By",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "faUYaHsJjFF",
+          "sdkName": "rejectionReason",
+          "definition": {
+            "name": "Rejection Reason",
+            "type": "long_text",
+            "template": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "txt4bnCGh9u",
+      "sdkName": "volunteerUpdates",
+      "primaryFieldId": "fx3HraJuau6",
+      "fields": [
+        {
+          "id": "fx3HraJuau6",
+          "sdkName": "title",
+          "definition": {
+            "name": "Title",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fjR8ogvJEaY",
+          "sdkName": "content",
+          "definition": {
+            "name": "Content",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f2WaNNNzUwE",
+          "sdkName": "category",
+          "definition": {
+            "name": "Category",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "5uUS",
+                  "label": "Event",
+                  "color": "purple"
+                },
+                {
+                  "value": "8PTJ",
+                  "label": "Tournament",
+                  "color": "orange"
+                },
+                {
+                  "value": "9Vkw",
+                  "label": "General",
+                  "color": "blue"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "f1J2JkUZMMM",
+          "sdkName": "relatedEventOrTournament",
+          "definition": {
+            "name": "Related Event Or Tournament",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f9qNZACUJ4o",
+          "sdkName": "postedByName",
+          "definition": {
+            "name": "Posted By Name",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "ff6GrXfzTXa",
+          "sdkName": "postedByEmail",
+          "definition": {
+            "name": "Posted By Email",
+            "type": "email",
+            "template": {}
+          }
+        },
+        {
+          "id": "f6j3DryV7As",
+          "sdkName": "priority",
+          "definition": {
+            "name": "Priority",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "6icq",
+                  "label": "Normal",
+                  "color": "gray"
+                },
+                {
+                  "value": "qe2r",
+                  "label": "Important",
+                  "color": "orange"
+                },
+                {
+                  "value": "jS3o",
+                  "label": "Urgent",
+                  "color": "red"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fxgnZJJXNCx",
+          "sdkName": "createdAt",
+          "definition": {
+            "name": "Created At",
+            "type": "created_at",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "fqd6F18T5MA",
+          "sdkName": "updatedAt",
+          "definition": {
+            "name": "Updated At",
+            "type": "updated_at",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "t4cxsxJtDAS",
+      "sdkName": "discountCoupons",
+      "primaryFieldId": "fkcdZ466aB4",
+      "fields": [
+        {
+          "id": "fkcdZ466aB4",
+          "sdkName": "couponCode",
+          "definition": {
+            "name": "Coupon Code",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fgmBeNH3YRM",
+          "sdkName": "discountAmount",
+          "definition": {
+            "name": "Discount Amount",
+            "type": "currency",
+            "template": {
+              "defaultValue": 250,
+              "numberFormat": "local",
+              "decimalPlaces": 2,
+              "currencySymbol": "₹"
+            }
+          }
+        },
+        {
+          "id": "fpwTtrU65Mu",
+          "sdkName": "status",
+          "definition": {
+            "name": "Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "dRgL",
+                  "label": "Active",
+                  "color": "green"
+                },
+                {
+                  "value": "5yvP",
+                  "label": "Used",
+                  "color": "red"
+                }
+              ],
+              "defaultValue": "dRgL",
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fmnmjRsTq9y",
+          "sdkName": "assignedToName",
+          "definition": {
+            "name": "Assigned To Name",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f4hQGwMzRKw",
+          "sdkName": "assignedToEmail",
+          "definition": {
+            "name": "Assigned To Email",
+            "type": "email",
+            "template": {}
+          }
+        },
+        {
+          "id": "fjpfrUQozea",
+          "sdkName": "sport",
+          "definition": {
+            "name": "Sport",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fptP274UJ8x",
+          "sdkName": "usedByName",
+          "definition": {
+            "name": "Used By Name",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fj5radJYngb",
+          "sdkName": "usedByEmail",
+          "definition": {
+            "name": "Used By Email",
+            "type": "email",
+            "template": {}
+          }
+        },
+        {
+          "id": "fr4xyG5uitW",
+          "sdkName": "usedAt",
+          "definition": {
+            "name": "Used At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "fhuTDjTyt9o",
+          "sdkName": "createdAt",
+          "definition": {
+            "name": "Created At",
+            "type": "created_at",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "fogYsnm7wCv",
+          "sdkName": "event",
+          "definition": {
+            "name": "Event",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fiWFYpKf9sZ",
+          "sdkName": "validUntil",
+          "definition": {
+            "name": "Valid Until",
+            "type": "date",
+            "template": {
+              "dateFormat": "european"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "tuW5CaVepPw",
+      "sdkName": "couponEligibleMembers",
+      "primaryFieldId": "fp9H4RRpVJX",
+      "fields": [
+        {
+          "id": "fp9H4RRpVJX",
+          "sdkName": "name",
+          "definition": {
+            "name": "Name",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fxcNSATJJya",
+          "sdkName": "email",
+          "definition": {
+            "name": "Email",
+            "type": "email",
+            "template": {}
+          }
+        },
+        {
+          "id": "fqremB6mocX",
+          "sdkName": "phone",
+          "definition": {
+            "name": "Phone",
+            "type": "phone_number",
+            "template": {}
+          }
+        },
+        {
+          "id": "favmG8ZtBcr",
+          "sdkName": "category",
+          "definition": {
+            "name": "Category",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "wQFG",
+                  "label": "Player",
+                  "color": "blue"
+                },
+                {
+                  "value": "ewyn",
+                  "label": "Event Performer",
+                  "color": "purple"
+                },
+                {
+                  "value": "2md6",
+                  "label": "Normal Member",
+                  "color": "green"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fuGonCrob1p",
+          "sdkName": "source",
+          "definition": {
+            "name": "Source",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f4R86mxh4a1",
+          "sdkName": "eventOrTournament",
+          "definition": {
+            "name": "Event Or Tournament",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "faixyWrb6iS",
+          "sdkName": "couponAssigned",
+          "definition": {
+            "name": "Coupon Assigned",
+            "type": "checkbox",
+            "template": {}
+          }
+        },
+        {
+          "id": "f5httx7PH3X",
+          "sdkName": "assignedCouponCode",
+          "definition": {
+            "name": "Assigned Coupon Code",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fv8h43tMDVv",
+          "sdkName": "addedAt",
+          "definition": {
+            "name": "Added At",
+            "type": "created_at",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "tqVUYBBYuwz",
+      "sdkName": "eventHistory",
+      "primaryFieldId": "fuXiUerFCwC",
+      "fields": [
+        {
+          "id": "fuXiUerFCwC",
+          "sdkName": "title",
+          "definition": {
+            "name": "Title",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fdWDWu8wQCS",
+          "sdkName": "type",
+          "definition": {
+            "name": "Type",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "7XyR",
+                  "label": "Event",
+                  "color": "blue"
+                },
+                {
+                  "value": "ikzy",
+                  "label": "Tournament",
+                  "color": "purple"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "f3QhtVceSgw",
+          "sdkName": "eventDate",
+          "definition": {
+            "name": "Event Date",
+            "type": "date",
+            "template": {
+              "dateFormat": "local"
+            }
+          }
+        },
+        {
+          "id": "fcvaLgJpcqj",
+          "sdkName": "location",
+          "definition": {
+            "name": "Location",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f1C2EnZsorM",
+          "sdkName": "archivedAt",
+          "definition": {
+            "name": "Archived At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "fcFpooAy2sL",
+          "sdkName": "registrationCount",
+          "definition": {
+            "name": "Registration Count",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 0
+            }
+          }
+        },
+        {
+          "id": "faGjhZ2Q3oE",
+          "sdkName": "registrationData",
+          "definition": {
+            "name": "Registration Data",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fjyJoby9qBT",
+          "sdkName": "sourceId",
+          "definition": {
+            "name": "Source ID",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "faYZ7JPUtke",
+          "sdkName": "csvDownloadUrl",
+          "definition": {
+            "name": "CSV Download URL",
+            "type": "single_line_text",
+            "template": {}
+          }
+        }
+      ]
+    }
+  ]
+}

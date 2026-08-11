@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getLiveScoreboard } from 'zite-endpoints-sdk';
-import type { GetLiveScoreboardOutputType } from 'zite-endpoints-sdk';
+import { getLiveScoreboard } from 'zitejs/api';
+import type { GetLiveScoreboardOutputType } from 'zitejs/api';
 import { Trophy, MapPin, Clock, ChevronRight, Zap, CalendarDays } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@project/components/ui/button';
 import { format } from 'date-fns';
 
 function formatMatchDate(isoStr: string, fmt: string): string {

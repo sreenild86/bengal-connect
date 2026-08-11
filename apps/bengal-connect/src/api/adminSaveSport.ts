@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, Sports, ZiteError } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 export default createEndpoint({
   authenticated: true,
@@ -12,14 +14,15 @@ export default createEndpoint({
   }),
   outputSchema: z.object({ success: z.boolean(), id: z.string() }),
   execute: async ({ input, context }) => {
+    await enrichCurrentUser(context);
     if (context.user.role !== 'Admin' && context.user.role !== 'Super Admin') {
       throw new ZiteError({ code: 'FORBIDDEN', message: 'Admin access required.' });
     }
     if (input.id) {
-      await Sports.update({ id: input.id, record: { sportName: input.sportName, emoji: input.emoji ?? '🏅', active: input.active ?? true, sortOrder: input.sortOrder ?? 0 } });
+      await zite.sports.update({ id: input.id, record: { sportName: input.sportName, emoji: input.emoji ?? '🏅', active: input.active ?? true, sortOrder: input.sortOrder ?? 0 } });
       return { success: true, id: input.id };
     }
-    const r = await Sports.create({ record: { sportName: input.sportName, emoji: input.emoji ?? '🏅', active: input.active ?? true, sortOrder: input.sortOrder ?? 0 } });
+    const r = await zite.sports.create({ record: { sportName: input.sportName, emoji: input.emoji ?? '🏅', active: input.active ?? true, sortOrder: input.sortOrder ?? 0 } });
     return { success: true, id: r.id };
   },
 });

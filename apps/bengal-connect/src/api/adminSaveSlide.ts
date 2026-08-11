@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, HeroSlides, ZiteError } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 const ALLOWED_IMAGE_EXT = new Set(['jpg', 'jpeg', 'png', 'gif', 'webp', 'heic', 'heif', 'avif']);
 
@@ -33,6 +35,7 @@ export default createEndpoint({
   }),
   outputSchema: z.object({ success: z.boolean(), id: z.string() }),
   execute: async ({ input, context }) => {
+    await enrichCurrentUser(context);
     if (context.user.role !== 'Admin' && context.user.role !== 'Super Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
 
     assertImageUrl(input.imageUrl, 'Slide image');
@@ -45,10 +48,10 @@ export default createEndpoint({
       active: input.active,
     };
     if (input.id) {
-      await HeroSlides.update({ id: input.id, record });
+      await zite.heroSlides.update({ id: input.id, record });
       return { success: true, id: input.id };
     }
-    const created = await HeroSlides.create({ record });
+    const created = await zite.heroSlides.create({ record });
     return { success: true, id: created.id };
   },
 });

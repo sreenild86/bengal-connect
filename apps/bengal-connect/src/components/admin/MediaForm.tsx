@@ -1,13 +1,13 @@
 import { useState } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import type { AdminSaveMediaInputType } from 'zite-endpoints-sdk';
-import type { AdminGetAllMediaOutputType } from 'zite-endpoints-sdk';
-import { uploadFile } from 'zite-file-upload-sdk';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@project/components/ui/dialog';
+import { Button } from '@project/components/ui/button';
+import { Input } from '@project/components/ui/input';
+import { Label } from '@project/components/ui/label';
+import { Textarea } from '@project/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@project/components/ui/select';
+import type { AdminSaveMediaInputType } from 'zitejs/api';
+import type { AdminGetAllMediaOutputType } from 'zitejs/api';
+import { uploadFile } from 'zitejs/upload';
 import { UploadCloud, Loader2, ShieldAlert } from 'lucide-react';
 import { toast } from 'sonner';
 

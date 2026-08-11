@@ -1,18 +1,18 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from 'zite-auth-sdk';
+import { useAuth } from '@project/components/lib/legacyAuth';
 import {
   registerMember, getFormFields, getMyProfile,
   verifyAndApproveMember, getApprovedMemberNames,
   getCommunityRules,
-} from 'zite-endpoints-sdk';
-import type { GetFormFieldsOutputType, GetApprovedMemberNamesOutputType } from 'zite-endpoints-sdk';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Skeleton } from '@/components/ui/skeleton';
+} from 'zitejs/api';
+import type { GetFormFieldsOutputType, GetApprovedMemberNamesOutputType } from 'zitejs/api';
+import { Button } from '@project/components/ui/button';
+import { Input } from '@project/components/ui/input';
+import { Label } from '@project/components/ui/label';
+import { Textarea } from '@project/components/ui/textarea';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@project/components/ui/card';
+import { Skeleton } from '@project/components/ui/skeleton';
 import { CheckCircle2, Mail, AlertCircle, ShieldAlert } from 'lucide-react';
 import { CommunityRulesAgreement } from '@/components/CommunityRulesCard';
 import { toast } from 'sonner';

@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint, Members, EventRegistrations, Users, CustomRoles, ZiteError } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 export default createEndpoint({
   authenticated: true,
@@ -23,9 +24,9 @@ export default createEndpoint({
   }),
   execute: async ({ input }) => {
     const [m, rolesResult, adminUsers] = await Promise.all([
-      Members.findOne({ id: input.memberId }),
-      CustomRoles.findAll({ limit: 200 }),
-      Users.findAll({ filters: { role: { in: ['Admin', 'Super Admin'] } }, limit: 500, fields: ['email'] }),
+      zite.members.findOne({ id: input.memberId }),
+      zite.customRoles.findAll({ limit: 200 }),
+      zite.users.findAll({ filters: { role: { in: ['Admin', 'Super Admin'] } }, limit: 500, fields: ['email'] }),
     ]);
 
     if (!m || m.status !== 'Approved') {
@@ -44,7 +45,7 @@ export default createEndpoint({
 
     let eventCount = 0;
     if (m.fullName) {
-      const { records } = await EventRegistrations.findAll({
+      const { records } = await zite.eventRegistrations.findAll({
         filters: { fullName: m.fullName },
         limit: 2000,
         fields: ['id'],

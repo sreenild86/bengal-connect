@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint, PageConfigs, Members } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint } from 'zitejs/backend';
 import { paginateAll } from '../lib/dbHelpers';
 
 const MEMBER_DIRECTORY_SLUG = 'member-directory';
@@ -18,7 +19,7 @@ export default createEndpoint({
   execute: async ({ input }) => {
     // Paginate through all approved members
     const approved = await paginateAll(({ offset, limit }) =>
-      Members.findAll({
+      zite.members.findAll({
         filters: { status: 'Approved' },
         fields: ['id', 'fullName', 'customRole'],
         limit,
@@ -38,7 +39,7 @@ export default createEndpoint({
     }
 
     // Custom page — look up allowed roles
-    const page = await PageConfigs.findOne({ filters: { slug: input.slug } });
+    const page = await zite.pageConfigs.findOne({ filters: { slug: input.slug } });
     const allowedRoles = parseRoles(page?.allowedRoles);
 
     const isUnrestricted =

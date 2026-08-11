@@ -1,11 +1,11 @@
 import { useState, useCallback, useEffect } from 'react';
-import { adminGetMembers, adminUpdateMemberStatus, adminDeleteMember, adminRunStaleCheck } from 'zite-endpoints-sdk';
-import type { AdminGetMembersOutputType, AdminRunStaleCheckOutputType } from 'zite-endpoints-sdk';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Textarea } from '@/components/ui/textarea';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogClose } from '@/components/ui/dialog';
+import { adminGetMembers, adminUpdateMemberStatus, adminDeleteMember, adminRunStaleCheck } from 'zitejs/api';
+import type { AdminGetMembersOutputType, AdminRunStaleCheckOutputType } from 'zitejs/api';
+import { Button } from '@project/components/ui/button';
+import { Badge } from '@project/components/ui/badge';
+import { Textarea } from '@project/components/ui/textarea';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@project/components/ui/alert-dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogClose } from '@project/components/ui/dialog';
 import { CheckCircle2, XCircle, Clock, Trash2, RefreshCw, Download, Mail, Send, X, ShieldAlert, BellRing, PlayCircle } from 'lucide-react';
 import { format } from 'date-fns';
 import { toast } from 'sonner';

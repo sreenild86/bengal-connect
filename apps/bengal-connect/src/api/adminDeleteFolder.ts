@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, MediaFolders, Media, ZiteError } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 export default createEndpoint({
   description: 'Admin: delete a media folder, optionally with all its media',
@@ -10,20 +12,21 @@ export default createEndpoint({
   }),
   outputSchema: z.object({ success: z.boolean(), mediaDeleted: z.number() }),
   execute: async ({ input, context }) => {
+    await enrichCurrentUser(context);
     if (context.user.role !== 'Admin' && context.user.role !== 'Super Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
 
     let mediaDeleted = 0;
     if (input.withMedia) {
-      const mediaRes = await Media.findAll({ limit: 2000 });
+      const mediaRes = await zite.media.findAll({ limit: 2000 });
       const folderMedia = mediaRes.records.filter(m => {
         const fId = Array.isArray(m.folder) ? m.folder[0] : m.folder;
         return fId === input.id;
       });
-      await Promise.all(folderMedia.map(m => Media.delete({ id: m.id })));
+      await Promise.all(folderMedia.map(m => zite.media.delete({ id: m.id })));
       mediaDeleted = folderMedia.length;
     }
 
-    await MediaFolders.delete({ id: input.id });
+    await zite.mediaFolders.delete({ id: input.id });
     return { success: true, mediaDeleted };
   },
 });

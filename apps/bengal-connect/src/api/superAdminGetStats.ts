@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, Users, Members, ZiteError } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 import { paginateAll } from '../lib/dbHelpers';
 
 export default createEndpoint({
@@ -13,6 +15,7 @@ export default createEndpoint({
     pendingMembers: z.number(),
   }),
   execute: async ({ context }) => {
+    await enrichCurrentUser(context);
     if (context.user.role !== 'Super Admin') {
       throw new ZiteError({ code: 'FORBIDDEN', message: 'Super Admins only' });
     }
@@ -20,10 +23,10 @@ export default createEndpoint({
     // Paginate through all users and members to get accurate counts
     const [allUsers, allMembers] = await Promise.all([
       paginateAll(({ offset, limit }) =>
-        Users.findAll({ fields: ['id', 'role'], limit, offset })
+        zite.users.findAll({ fields: ['id', 'role'], limit, offset })
       ),
       paginateAll(({ offset, limit }) =>
-        Members.findAll({ fields: ['id', 'status'], limit, offset })
+        zite.members.findAll({ fields: ['id', 'status'], limit, offset })
       ),
     ]);
 

@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, PageConfigs, ZiteError } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 const mediaFileSchema = z.object({
   id: z.string(),
@@ -27,8 +29,9 @@ export default createEndpoint({
   inputSchema: z.object({}),
   outputSchema: z.object({ configs: z.array(configShape) }),
   execute: async ({ context }) => {
+    await enrichCurrentUser(context);
     if (context.user.role !== 'Admin' && context.user.role !== 'Super Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
-    const result = await PageConfigs.findAll({ limit: 500 });
+    const result = await zite.pageConfigs.findAll({ limit: 500 });
     return {
       configs: result.records.map(r => ({
         id: r.id,

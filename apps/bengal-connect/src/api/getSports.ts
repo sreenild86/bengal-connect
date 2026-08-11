@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint, Sports } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint } from 'zitejs/backend';
 
 export default createEndpoint({
   inputSchema: z.object({}),
@@ -15,7 +16,7 @@ export default createEndpoint({
     })),
   }),
   execute: async () => {
-    const { records } = await Sports.findAll({ filters: { active: true }, limit: 100 });
+    const { records } = await zite.sports.findAll({ filters: { active: true }, limit: 100 });
     return {
       sports: records
         .map(r => ({

@@ -1,11 +1,11 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Play, X, ChevronLeft, ChevronRight, EyeOff, Image as ImageIcon, User, Trash2, Check, Lock } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@project/components/ui/button';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
+} from '@project/components/ui/alert-dialog';
 import InteractionPanel from '@/components/InteractionPanel';
 
 export interface MediaItem {

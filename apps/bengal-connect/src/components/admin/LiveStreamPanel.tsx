@@ -1,10 +1,10 @@
 import { useRef, useState, useCallback, useEffect } from 'react';
 import Webcam from 'react-webcam';
-import { uploadFile } from 'zite-file-upload-sdk';
-import { adminSetLiveStatus, adminAddLiveChunk, getLiveStatus } from 'zite-endpoints-sdk';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Separator } from '@/components/ui/separator';
+import { uploadFile } from 'zitejs/upload';
+import { adminSetLiveStatus, adminAddLiveChunk, getLiveStatus } from 'zitejs/api';
+import { Button } from '@project/components/ui/button';
+import { Badge } from '@project/components/ui/badge';
+import { Separator } from '@project/components/ui/separator';
 import { toast } from 'sonner';
 import { Radio, Square, Video, AlertCircle, CheckCircle2 } from 'lucide-react';
 import LiveVideosManager from '@/components/admin/LiveVideosManager';

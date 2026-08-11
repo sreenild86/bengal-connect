@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, AdminActivityLog, Members } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint } from 'zitejs/backend';
 
 export default createEndpoint({
   description: 'Track when a volunteer views a member phone number',
@@ -11,16 +13,17 @@ export default createEndpoint({
   }),
   outputSchema: z.object({ success: z.boolean() }),
   execute: async ({ input, context }) => {
+    await enrichCurrentUser(context);
     const actorName = [context.user.firstName, context.user.lastName].filter(Boolean).join(' ') || context.user.email;
 
     // Determine actor role
     let actorRole = context.user.role ?? 'Member';
     if (actorRole === 'Member') {
-      const member = await Members.findOne({ filters: { email: context.user.email }, fields: ['customRole'] });
+      const member = await zite.members.findOne({ filters: { email: context.user.email }, fields: ['customRole'] });
       if (member?.customRole) actorRole = member.customRole;
     }
 
-    await AdminActivityLog.create({
+    await zite.adminActivityLog.create({
       record: {
         action: 'Viewed Phone Number',
         actorName,

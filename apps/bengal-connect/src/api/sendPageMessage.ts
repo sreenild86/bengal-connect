@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, PageConfigs, Members, PageChatMessages, ChatMentions, ZiteError } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 const MEMBER_DIRECTORY_SLUG = 'member-directory';
 const MEMBER_DIRECTORY_PAGE_ID = '__member-directory__';
@@ -28,11 +30,12 @@ export default createEndpoint({
     }),
   }),
   execute: async ({ input, context }) => {
+    await enrichCurrentUser(context);
     const trimmed = input.content.trim();
     if (!trimmed) throw new ZiteError({ code: 'BAD_REQUEST', message: 'Message cannot be empty' });
     if (trimmed.length > 2000) throw new ZiteError({ code: 'BAD_REQUEST', message: 'Message is too long (max 2000 characters)' });
 
-    const member = await Members.findOne({ filters: { email: context.user.email } });
+    const member = await zite.members.findOne({ filters: { email: context.user.email } });
 
     let pageId: string;
 
@@ -42,7 +45,7 @@ export default createEndpoint({
       if (!hasAccess) throw new ZiteError({ code: 'FORBIDDEN', message: 'Only approved members can chat here' });
       pageId = MEMBER_DIRECTORY_PAGE_ID;
     } else {
-      const page = await PageConfigs.findOne({ filters: { slug: input.slug } });
+      const page = await zite.pageConfigs.findOne({ filters: { slug: input.slug } });
       if (!page || !page.active) throw new ZiteError({ code: 'NOT_FOUND', message: 'Page not found' });
 
       const allowedRoles = parseRoles(page.allowedRoles);
@@ -67,7 +70,7 @@ export default createEndpoint({
     const senderPhotoUrl = member?.profilePhoto?.[0]?.url ?? '';
     const sentAt = new Date().toISOString();
 
-    const created = await PageChatMessages.create({
+    const created = await zite.pageChatMessages.create({
       record: {
         messageContent: trimmed,
         pageId,
@@ -82,7 +85,7 @@ export default createEndpoint({
     // Create mention records for tagged members (skip self-mentions)
     const mentionedIds = (input.mentionedUserIds ?? []).filter(id => id !== context.user.id);
     if (mentionedIds.length > 0) {
-      const { records: mentionedMembers } = await Members.findAll({
+      const { records: mentionedMembers } = await zite.members.findAll({
         filters: { id: { in: mentionedIds } },
         limit: 50,
       });
@@ -98,7 +101,7 @@ export default createEndpoint({
           sentAt,
         }));
       if (mentionRecords.length > 0) {
-        await ChatMentions.bulkCreate({ records: mentionRecords });
+        await zite.chatMentions.bulkCreate({ records: mentionRecords });
       }
     }
 

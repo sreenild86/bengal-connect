@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, createContext, useContext } from 'react';
 import { BrowserRouter, Routes, Route, Link, Navigate, useLocation } from 'react-router-dom';
-import { useAuth } from 'zite-auth-sdk';
-import { Toaster } from '@/components/ui/sonner';
+import { useAuth } from '@project/components/lib/legacyAuth';
+import { Toaster } from '@project/components/ui/sonner';
 import Navbar from '@/components/Navbar';
 import HomePage from '@/pages/HomePage';
 import EventsPage from '@/pages/EventsPage';
@@ -30,9 +30,9 @@ import PageBackground from '@/components/PageBackground';
 import PublicChatbot from '@/components/PublicChatbot';
 import BirthdayOverlay from '@/components/BirthdayOverlay';
 import NdaBanner from '@/components/NdaBanner';
-import { getBirthdayData, getMyProfile, verifyAndApproveMember, getNavConfig, cleanupOldMessages, logApiError } from 'zite-endpoints-sdk';
-import type { GetNavConfigOutputType } from 'zite-endpoints-sdk';
-import { Button } from '@/components/ui/button';
+import { getBirthdayData, getMyProfile, verifyAndApproveMember, getNavConfig, cleanupOldMessages, logApiError } from 'zitejs/api';
+import type { GetNavConfigOutputType } from 'zitejs/api';
+import { Button } from '@project/components/ui/button';
 
 type GateState = 'idle' | 'checking' | 'needs-registration' | 'rejected';
 
@@ -174,7 +174,9 @@ function AppContent() {
     const key = user?.id ?? '__anon__';
     if (lastNavFetchKey.current === key) return;
     lastNavFetchKey.current = key;
-    getNavConfig({}).then(setNavConfig).catch(() => {});
+    // Delay slightly to avoid piling onto other page-load requests
+    const t = setTimeout(() => getNavConfig({ email: user?.email }).then(setNavConfig).catch(() => {}), 300);
+    return () => clearTimeout(t);
   }, [isLoading, user]);
 
   // Run chat cleanup once on app load — delayed 10s so it doesn't compete with critical requests

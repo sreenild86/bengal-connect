@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, FormSubmissions } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint } from 'zitejs/backend';
 
 export default createEndpoint({
   authenticated: true,
@@ -10,7 +12,8 @@ export default createEndpoint({
   }),
   outputSchema: z.object({ success: z.boolean() }),
   execute: async ({ input, context }) => {
-    await FormSubmissions.create({
+    await enrichCurrentUser(context);
+    await zite.formSubmissions.create({
       record: {
         formName: input.pageName,
         formId: input.pageId,

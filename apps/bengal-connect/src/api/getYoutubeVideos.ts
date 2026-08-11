@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint, YouTubeVideos } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint } from 'zitejs/backend';
 
 export default createEndpoint({
   description: 'Get all active YouTube videos sorted by sortOrder for the home page',
@@ -15,7 +16,7 @@ export default createEndpoint({
     })),
   }),
   execute: async () => {
-    const { records } = await YouTubeVideos.findAll({
+    const { records } = await zite.youTubeVideos.findAll({
       filters: { active: true },
       limit: 50,
     });

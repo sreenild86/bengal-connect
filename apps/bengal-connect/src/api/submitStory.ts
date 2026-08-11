@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, Stories, ZiteError } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 const ALLOWED_IMAGE_EXT = new Set(['jpg', 'jpeg', 'png', 'gif', 'webp', 'heic', 'heif', 'avif']);
 function extractExt(url: string): string {
@@ -26,10 +28,11 @@ export default createEndpoint({
   }),
   outputSchema: z.object({ success: z.boolean(), id: z.string() }),
   execute: async ({ input, context }) => {
+    await enrichCurrentUser(context);
     if (!input.title?.trim()) throw new ZiteError({ code: 'BAD_REQUEST', message: 'Title is required.' });
     if (!input.content?.trim()) throw new ZiteError({ code: 'BAD_REQUEST', message: 'Story content is required.' });
 
-    const record = await Stories.create({
+    const record = await zite.stories.create({
       record: {
         title: input.title.trim(),
         content: input.content.trim(),

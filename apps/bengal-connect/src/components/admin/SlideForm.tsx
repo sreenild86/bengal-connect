@@ -1,13 +1,13 @@
 import { useState } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Switch } from '@/components/ui/switch';
-import { uploadFile } from 'zite-file-upload-sdk';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@project/components/ui/dialog';
+import { Button } from '@project/components/ui/button';
+import { Input } from '@project/components/ui/input';
+import { Label } from '@project/components/ui/label';
+import { Switch } from '@project/components/ui/switch';
+import { uploadFile } from 'zitejs/upload';
 import { UploadCloud, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
-import type { AdminSaveSlideInputType, AdminGetSlidesOutputType } from 'zite-endpoints-sdk';
+import type { AdminSaveSlideInputType, AdminGetSlidesOutputType } from 'zitejs/api';
 
 type Slide = AdminGetSlidesOutputType['slides'][0];
 

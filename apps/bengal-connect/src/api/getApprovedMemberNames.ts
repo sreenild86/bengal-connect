@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint, Members } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint } from 'zitejs/backend';
 import { paginateAll } from '../lib/dbHelpers';
 
 export default createEndpoint({
@@ -15,7 +16,7 @@ export default createEndpoint({
   execute: async () => {
     // Paginate through all approved members (handles >2000)
     const allMembers = await paginateAll(({ offset, limit }) =>
-      Members.findAll({
+      zite.members.findAll({
         filters: { status: 'Approved' },
         fields: ['id', 'fullName'],
         limit,

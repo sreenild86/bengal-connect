@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, Events, EventRegistrations, Tournaments, TournamentParticipants, EventHistory, ZiteError } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 export default createEndpoint({
   description: 'Archive a single completed event or tournament: extract registrations to JSON, save in EventHistory, delete registrations from DB',
@@ -14,6 +16,7 @@ export default createEndpoint({
     registrationsArchived: z.number(),
   }),
   execute: async ({ input, context }) => {
+    await enrichCurrentUser(context);
     if (context.user.role !== 'Admin' && context.user.role !== 'Super Admin') {
       throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
     }
@@ -25,11 +28,11 @@ export default createEndpoint({
 
     // --- Archive a single EVENT ---
     if (input.eventId) {
-      const event = await Events.findOne({ id: input.eventId });
+      const event = await zite.events.findOne({ id: input.eventId });
       if (!event) throw new ZiteError({ code: 'NOT_FOUND', message: 'Event not found' });
 
       // Check if already archived
-      const existing = await EventHistory.findOne({ filters: { sourceId: event.id } });
+      const existing = await zite.eventHistory.findOne({ filters: { sourceId: event.id } });
       if (existing) throw new ZiteError({ code: 'CONFLICT', message: 'This event is already archived.' });
 
       // Fetch all registrations
@@ -37,7 +40,7 @@ export default createEndpoint({
       let offset = 0;
       let hasMore = true;
       while (hasMore) {
-        const batch = await EventRegistrations.findAll({
+        const batch = await zite.eventRegistrations.findAll({
           filters: { event: event.id },
           offset,
           limit: 500,
@@ -63,7 +66,7 @@ export default createEndpoint({
         customResponses: r.customResponses ?? '',
       }));
 
-      await EventHistory.create({
+      await zite.eventHistory.create({
         record: {
           title: event.eventTitle ?? 'Untitled Event',
           type: 'Event',
@@ -78,7 +81,7 @@ export default createEndpoint({
 
       // Delete registrations from DB
       for (const reg of allRegs) {
-        await EventRegistrations.delete({ id: reg.id });
+        await zite.eventRegistrations.delete({ id: reg.id });
       }
 
       return { success: true, title: event.eventTitle ?? 'Event', registrationsArchived: allRegs.length };
@@ -86,17 +89,17 @@ export default createEndpoint({
 
     // --- Archive a single TOURNAMENT ---
     if (input.tournamentId) {
-      const tournament = await Tournaments.findOne({ id: input.tournamentId });
+      const tournament = await zite.tournaments.findOne({ id: input.tournamentId });
       if (!tournament) throw new ZiteError({ code: 'NOT_FOUND', message: 'Tournament not found' });
 
-      const existing = await EventHistory.findOne({ filters: { sourceId: tournament.id } });
+      const existing = await zite.eventHistory.findOne({ filters: { sourceId: tournament.id } });
       if (existing) throw new ZiteError({ code: 'CONFLICT', message: 'This tournament is already archived.' });
 
       const allParts: any[] = [];
       let offset = 0;
       let hasMore = true;
       while (hasMore) {
-        const batch = await TournamentParticipants.findAll({
+        const batch = await zite.tournamentParticipants.findAll({
           filters: { tournament: tournament.id },
           offset,
           limit: 500,
@@ -119,7 +122,7 @@ export default createEndpoint({
         level: p.level ?? '',
       }));
 
-      await EventHistory.create({
+      await zite.eventHistory.create({
         record: {
           title: tournament.tournamentName ?? 'Untitled Tournament',
           type: 'Tournament',
@@ -133,7 +136,7 @@ export default createEndpoint({
       });
 
       for (const p of allParts) {
-        await TournamentParticipants.delete({ id: p.id });
+        await zite.tournamentParticipants.delete({ id: p.id });
       }
 
       return { success: true, title: tournament.tournamentName ?? 'Tournament', registrationsArchived: allParts.length };

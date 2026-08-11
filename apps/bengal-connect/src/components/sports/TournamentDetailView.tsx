@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { getTournamentDetails } from 'zite-endpoints-sdk';
-import type { GetTournamentDetailsOutputType } from 'zite-endpoints-sdk';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { getTournamentDetails } from 'zitejs/api';
+import type { GetTournamentDetailsOutputType } from 'zitejs/api';
+import { Skeleton } from '@project/components/ui/skeleton';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@project/components/ui/tabs';
 import { Trophy, Calendar, MapPin, Users, Swords, Medal, Clock, BookOpen } from 'lucide-react';
-import { Markdown } from '@/components/markdown';
+import { Markdown } from '@project/components/markdown';
 import { format } from 'date-fns';
 
 function formatMatchDate(isoStr: string, fmt: string): string {

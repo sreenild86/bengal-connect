@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, ContactRequests } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint } from 'zitejs/backend';
 
 export default createEndpoint({
   authenticated: true,
@@ -17,7 +19,8 @@ export default createEndpoint({
     })),
   }),
   execute: async ({ context }) => {
-    const { records } = await ContactRequests.findAll({
+    await enrichCurrentUser(context);
+    const { records } = await zite.contactRequests.findAll({
       filters: { requesterEmail: context.user.email },
       limit: 50,
     });

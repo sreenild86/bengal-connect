@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, Members, Users, ZiteError } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 const REMINDER_DAYS = 30;            // days in Verifying before reminder
 const DELETE_AFTER_REMINDER_DAYS = 2; // days after reminder before deletion
@@ -16,6 +18,7 @@ export default createEndpoint({
     usersDeleted:     z.number(),
   }),
   execute: async ({ context }) => {
+    await enrichCurrentUser(context);
     if (context.user.role !== 'Admin' && context.user.role !== 'Super Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
 
     const now = new Date();
@@ -23,7 +26,7 @@ export default createEndpoint({
     const deleteCutoff   = new Date(now.getTime() - DELETE_AFTER_REMINDER_DAYS * 24 * 60 * 60 * 1000);
 
     // Fetch all members currently stuck in Verifying
-    const { records } = await Members.findAll({ filters: { status: 'Verifying' }, limit: 500 });
+    const { records } = await zite.members.findAll({ filters: { status: 'Verifying' }, limit: 500 });
 
     const reminderMembers: { name: string; email: string; daysSince: number }[] = [];
     const deletedMembers:  { name: string; email: string }[] = [];
@@ -35,14 +38,14 @@ export default createEndpoint({
       const reminderDate = new Date(member.reminderSentAt);
       if (reminderDate >= deleteCutoff) continue; // reminder sent < 2 days ago, not yet
 
-      await Members.delete({ id: member.id });
+      await zite.members.delete({ id: member.id });
       deletedMembers.push({ name: member.fullName ?? 'Unknown', email: member.email ?? '' });
 
       // Also delete the linked auth user so they can re-register cleanly
       if (member.email) {
-        const user = await Users.findOne({ filters: { email: member.email } });
+        const user = await zite.users.findOne({ filters: { email: member.email } });
         if (user) {
-          await Users.delete({ id: user.id });
+          await zite.users.delete({ id: user.id });
           usersDeleted++;
         }
       }
@@ -62,7 +65,7 @@ export default createEndpoint({
       const daysSince = Math.floor((now.getTime() - registeredAt.getTime()) / (1000 * 60 * 60 * 24));
 
       // Mark reminder timestamp so deletion check triggers in 2 days
-      await Members.update({ id: member.id, record: { reminderSentAt: now.toISOString() } });
+      await zite.members.update({ id: member.id, record: { reminderSentAt: now.toISOString() } });
 
       reminderMembers.push({ name: member.fullName ?? 'Unknown', email: member.email ?? '', daysSince });
 

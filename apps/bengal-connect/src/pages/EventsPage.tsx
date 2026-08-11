@@ -1,18 +1,18 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useAuth } from 'zite-auth-sdk';
-import { getPublicEvents } from 'zite-endpoints-sdk';
-import type { GetPublicEventsOutputType } from 'zite-endpoints-sdk';
-import { getMyEventRegistrations } from 'zite-endpoints-sdk';
-import type { GetMyEventRegistrationsOutputType } from 'zite-endpoints-sdk';
-import { Card, CardContent } from '@/components/ui/card';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Badge } from '@/components/ui/badge';
+import { useAuth } from '@project/components/lib/legacyAuth';
+import { getPublicEvents } from 'zitejs/api';
+import type { GetPublicEventsOutputType } from 'zitejs/api';
+import { getMyEventRegistrations } from 'zitejs/api';
+import type { GetMyEventRegistrationsOutputType } from 'zitejs/api';
+import { Card, CardContent } from '@project/components/ui/card';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@project/components/ui/dialog';
+import { Skeleton } from '@project/components/ui/skeleton';
+import { Badge } from '@project/components/ui/badge';
 import { CalendarDays, MapPin, Users, Lock, Ticket, QrCode, CheckCircle2, Clock, XCircle } from 'lucide-react';
 import { format } from 'date-fns';
-import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
+import { Input } from '@project/components/ui/input';
+import { Button } from '@project/components/ui/button';
 
 type Event = GetPublicEventsOutputType['events'][0];
 

@@ -1,22 +1,22 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from 'zite-auth-sdk';
+import { useAuth } from '@project/components/lib/legacyAuth';
 import {
   getMyProfile, saveMyProfile, getFormFields, getApprovedMemberNames,
   getCommunityRules,
-} from 'zite-endpoints-sdk';
-import type { GetMyProfileOutputType, GetFormFieldsOutputType, GetApprovedMemberNamesOutputType } from 'zite-endpoints-sdk';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Skeleton } from '@/components/ui/skeleton';
+} from 'zitejs/api';
+import type { GetMyProfileOutputType, GetFormFieldsOutputType, GetApprovedMemberNamesOutputType } from 'zitejs/api';
+import { Button } from '@project/components/ui/button';
+import { Input } from '@project/components/ui/input';
+import { Label } from '@project/components/ui/label';
+import { Textarea } from '@project/components/ui/textarea';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@project/components/ui/card';
+import { Badge } from '@project/components/ui/badge';
+import { Skeleton } from '@project/components/ui/skeleton';
 import { CheckCircle2, AlertCircle, User, Camera } from 'lucide-react';
 import { RoleTag, AdminTag } from '@/components/RoleTag';
 import { toast } from 'sonner';
-import { uploadFile } from 'zite-file-upload-sdk';
+import { uploadFile } from 'zitejs/upload';
 
 type Profile = GetMyProfileOutputType;
 type FormField = GetFormFieldsOutputType['fields'][0];

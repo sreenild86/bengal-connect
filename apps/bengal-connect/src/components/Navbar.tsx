@@ -1,14 +1,14 @@
 import { Link, useLocation } from 'react-router-dom';
-import { useAuth } from 'zite-auth-sdk';
-import { Button } from '@/components/ui/button';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { useAuth } from '@project/components/lib/legacyAuth';
+import { Button } from '@project/components/ui/button';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@project/components/ui/dropdown-menu';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
+} from '@project/components/ui/alert-dialog';
 import { Menu, X, TriangleAlert, ChevronDown, HandHeart, ClipboardList, MapPin } from 'lucide-react';
 import { useState, useEffect, useMemo } from 'react';
-import { getMyProfile, deleteMyAccount, GetMyProfileOutputType } from 'zite-endpoints-sdk';
+import { getMyProfile, deleteMyAccount, GetMyProfileOutputType } from 'zitejs/api';
 import { useNavConfig } from '@/App';
 import NotificationBell from '@/components/NotificationBell';
 import { toast } from 'sonner';

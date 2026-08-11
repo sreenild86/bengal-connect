@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef, useCallback, useMemo } from 'react';
-import { getPublicInfluencers } from 'zite-endpoints-sdk';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { getPublicInfluencers } from 'zitejs/api';
+import { Skeleton } from '@project/components/ui/skeleton';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@project/components/ui/tabs';
 import { Instagram, ExternalLink, Youtube, Sparkles, ShieldCheck } from 'lucide-react';
 
 type Influencer = { id: string; memberName: string; instagramLink: string; youtubeLink: string; profilePhotoUrl: string; isAdmin: boolean };

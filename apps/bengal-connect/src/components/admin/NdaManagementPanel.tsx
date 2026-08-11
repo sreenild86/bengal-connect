@@ -2,26 +2,26 @@ import { useEffect, useState, useCallback } from 'react';
 import {
   superAdminGetNda, superAdminSaveNdaContent, superAdminDispatchNda,
   superAdminApproveNda, superAdminGetNdaTargets, superAdminDeleteNda,
-} from 'zite-endpoints-sdk';
-import type { SuperAdminGetNdaOutputType, SuperAdminGetNdaTargetsOutputType } from 'zite-endpoints-sdk';
-import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
-import { Badge } from '@/components/ui/badge';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+} from 'zitejs/api';
+import type { SuperAdminGetNdaOutputType, SuperAdminGetNdaTargetsOutputType } from 'zitejs/api';
+import { Button } from '@project/components/ui/button';
+import { Textarea } from '@project/components/ui/textarea';
+import { Badge } from '@project/components/ui/badge';
+import { Skeleton } from '@project/components/ui/skeleton';
+import { Checkbox } from '@project/components/ui/checkbox';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@project/components/ui/tabs';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@project/components/ui/dialog';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
+} from '@project/components/ui/alert-dialog';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import {
   FileText, Send, CheckCircle2, XCircle, Clock, RefreshCw,
   Save, Shield, Users, Search, Loader2, Trash2,
 } from 'lucide-react';
-import { Input } from '@/components/ui/input';
+import { Input } from '@project/components/ui/input';
 
 type Agreement = SuperAdminGetNdaOutputType['agreements'][0];
 type Target = SuperAdminGetNdaTargetsOutputType['targets'][0];

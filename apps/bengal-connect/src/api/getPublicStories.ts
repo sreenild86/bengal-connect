@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint, Stories } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint } from 'zitejs/backend';
 
 const StorySchema = z.object({
   id: z.string(),
@@ -24,7 +25,7 @@ export default createEndpoint({
     const filters: Record<string, unknown> = { status: 'Published' };
     if (input.category && input.category !== 'All') filters.category = input.category;
 
-    const result = await Stories.findAll({
+    const result = await zite.stories.findAll({
       filters,
       offset: input.offset ?? 0,
       limit: input.limit ?? 20,

@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, InfluencerRequests, ZiteError } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 export default createEndpoint({
   authenticated: true,
@@ -10,7 +12,8 @@ export default createEndpoint({
   }),
   outputSchema: z.object({ success: z.boolean(), message: z.string() }),
   execute: async ({ input, context }) => {
-    const req = await InfluencerRequests.findOne({ filters: { memberEmail: context.user.email } });
+    await enrichCurrentUser(context);
+    const req = await zite.influencerRequests.findOne({ filters: { memberEmail: context.user.email } });
     if (!req) throw new ZiteError({ code: 'NOT_FOUND', message: 'No influencer request found.' });
 
     if (!input.instagramLink?.trim() && !input.youtubeLink?.trim()) {
@@ -34,7 +37,7 @@ export default createEndpoint({
     }
 
     // Update links and reset status to Pending for re-approval
-    await InfluencerRequests.update({
+    await zite.influencerRequests.update({
       id: req.id,
       record: {
         instagramLink: input.instagramLink?.trim() || '',

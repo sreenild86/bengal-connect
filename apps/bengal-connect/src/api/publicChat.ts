@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint, Events, Announcements } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint } from 'zitejs/backend';
 import OpenAI from 'openai';
 
 const client = new OpenAI({ apiKey: process.env.ZITE_OPENAI_ACCESS_TOKEN });
@@ -67,8 +68,8 @@ export default createEndpoint({
   execute: async ({ input, stream }) => {
     // Fetch public context (events + announcements) — lightweight
     const [eventsRes, announcementsRes] = await Promise.all([
-      Events.findAll({ filters: { status: 'Published' }, limit: 10, fields: ['eventTitle', 'description', 'location', 'eventDate'] }),
-      Announcements.findAll({ filters: { status: 'Published' }, limit: 5, fields: ['title', 'content'] }),
+      zite.events.findAll({ filters: { status: 'Published' }, limit: 10, fields: ['eventTitle', 'description', 'location', 'eventDate'] }),
+      zite.announcements.findAll({ filters: { status: 'Published' }, limit: 5, fields: ['title', 'content'] }),
     ]);
 
     const contextParts: string[] = [];

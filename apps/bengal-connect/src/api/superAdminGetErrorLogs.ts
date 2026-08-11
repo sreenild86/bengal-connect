@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, ErrorLogs, ZiteError } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 export default createEndpoint({
   description: 'Super Admin: fetch recent error logs with pagination and filters',
@@ -32,6 +34,7 @@ export default createEndpoint({
     uniqueUsers: z.array(z.string()),
   }),
   execute: async ({ context, input }) => {
+    await enrichCurrentUser(context);
     if (context.user.role !== 'Super Admin') {
       throw new ZiteError({ code: 'FORBIDDEN', message: 'Super Admins only' });
     }
@@ -43,7 +46,7 @@ export default createEndpoint({
     const filters: Record<string, unknown> = {};
     if (input.severity) filters.severity = input.severity;
 
-    const { records } = await ErrorLogs.findAll({
+    const { records } = await zite.errorLogs.findAll({
       filters,
       limit: 2000,
     });

@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint, HeroSlides } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint } from 'zitejs/backend';
 
 // Reliable Wikimedia Commons image URLs for Kolkata landmarks (used as defaults)
 const DEFAULT_SLIDES = [
@@ -52,7 +53,7 @@ export default createEndpoint({
     usingDefaults: z.boolean(),
   }),
   execute: async () => {
-    const { records } = await HeroSlides.findAll({ filters: { active: true } });
+    const { records } = await zite.heroSlides.findAll({ filters: { active: true } });
     if (records.length > 0) {
       const sorted = [...records].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
       return { slides: sorted, usingDefaults: false };

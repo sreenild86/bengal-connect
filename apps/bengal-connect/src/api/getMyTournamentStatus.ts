@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, TournamentParticipants, Tournaments, Sports } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint } from 'zitejs/backend';
 
 export default createEndpoint({
   authenticated: true,
@@ -22,7 +24,8 @@ export default createEndpoint({
     })),
   }),
   execute: async ({ context }) => {
-    const { records } = await TournamentParticipants.findAll({
+    await enrichCurrentUser(context);
+    const { records } = await zite.tournamentParticipants.findAll({
       filters: { memberEmail: context.user.email },
       limit: 200,
     });
@@ -35,8 +38,8 @@ export default createEndpoint({
     }).filter(Boolean))] as string[];
 
     const [{ records: tournaments }, { records: sports }] = await Promise.all([
-      Tournaments.findAll({ limit: 500 }),
-      Sports.findAll({ limit: 100 }),
+      zite.tournaments.findAll({ limit: 500 }),
+      zite.sports.findAll({ limit: 100 }),
     ]);
 
     const tournamentMap = new Map(tournaments.map(t => [t.id, t]));

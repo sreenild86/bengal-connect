@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
-import { getSiteSettings, adminSaveSiteSettings, getBirthdayData } from 'zite-endpoints-sdk';
-import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-import { Switch } from '@/components/ui/switch';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Card, CardContent } from '@/components/ui/card';
-import { Skeleton } from '@/components/ui/skeleton';
+import { getSiteSettings, adminSaveSiteSettings, getBirthdayData } from 'zitejs/api';
+import { Button } from '@project/components/ui/button';
+import { Label } from '@project/components/ui/label';
+import { Switch } from '@project/components/ui/switch';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@project/components/ui/select';
+import { Card, CardContent } from '@project/components/ui/card';
+import { Skeleton } from '@project/components/ui/skeleton';
 import { toast } from 'sonner';
 import { Cake, Eye, Save, Loader2, Users } from 'lucide-react';
 import BirthdayOverlay from '@/components/BirthdayOverlay';

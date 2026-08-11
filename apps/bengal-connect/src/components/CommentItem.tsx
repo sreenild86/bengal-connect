@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { ThumbsUp, ThumbsDown, Trash2 } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
-import { toggleReaction, deleteComment } from 'zite-endpoints-sdk';
-import type { GetInteractionsOutputType } from 'zite-endpoints-sdk';
+import { toggleReaction, deleteComment } from 'zitejs/api';
+import type { GetInteractionsOutputType } from 'zitejs/api';
 
 type Comment = GetInteractionsOutputType['comments'][0];
 

@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint, Events, Members, EventRegistrations } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint } from 'zitejs/backend';
 
 export default createEndpoint({
   description: 'Get published events (public and members-only). Also returns Upcoming events if the logged-in member has a matching role. Sold-out events show as "Sold Out" unless the viewer is an eligible role member who has not registered yet.',
@@ -26,18 +27,18 @@ export default createEndpoint({
   }),
   execute: async ({ input }) => {
     // Always get Published events
-    const { records: published } = await Events.findAll({ filters: { status: 'Published' } });
+    const { records: published } = await zite.events.findAll({ filters: { status: 'Published' } });
 
     // Also get Upcoming events and filter by member role
     let upcomingVisible: typeof published = [];
-    let member: Awaited<ReturnType<typeof Members.findOne>> | undefined;
+    let member: Awaited<ReturnType<typeof zite.members.findOne>> | undefined;
     let memberRoles: string[] = [];
 
     if (input.userEmail) {
-      member = await Members.findOne({ filters: { email: input.userEmail, status: 'Approved' } });
+      member = await zite.members.findOne({ filters: { email: input.userEmail, status: 'Approved' } });
       if (member) {
         memberRoles = (member.customRole ?? '').split(',').map(s => s.trim()).filter(Boolean);
-        const { records: upcoming } = await Events.findAll({ filters: { status: 'Upcoming' } });
+        const { records: upcoming } = await zite.events.findAll({ filters: { status: 'Upcoming' } });
         upcomingVisible = upcoming.filter(e => {
           const allowed = ((e as any).allowedRoles ?? '').split(',').map((s: string) => s.trim()).filter(Boolean);
           if (allowed.length === 0) return false;
@@ -51,7 +52,7 @@ export default createEndpoint({
     // For sold-out logic, check user's registrations
     let userRegEventIds = new Set<string>();
     if (input.userEmail) {
-      const { records: userRegs } = await EventRegistrations.findAll({
+      const { records: userRegs } = await zite.eventRegistrations.findAll({
         filters: { email: input.userEmail, status: { not: 'Rejected' } },
         limit: 500,
         fields: ['event'],

@@ -1,16 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
-import { useAuth } from 'zite-auth-sdk';
-import { getFormById, submitForm, updateMySubmission, getApprovedMemberNames } from 'zite-endpoints-sdk';
-import type { GetFormByIdOutputType } from 'zite-endpoints-sdk';
-import { uploadFile } from 'zite-file-upload-sdk';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
-import { Label } from '@/components/ui/label';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Badge } from '@/components/ui/badge';
+import { useAuth } from '@project/components/lib/legacyAuth';
+import { getFormById, submitForm, updateMySubmission, getApprovedMemberNames } from 'zitejs/api';
+import type { GetFormByIdOutputType } from 'zitejs/api';
+import { uploadFile } from 'zitejs/upload';
+import { Button } from '@project/components/ui/button';
+import { Input } from '@project/components/ui/input';
+import { Textarea } from '@project/components/ui/textarea';
+import { Label } from '@project/components/ui/label';
+import { Checkbox } from '@project/components/ui/checkbox';
+import { Skeleton } from '@project/components/ui/skeleton';
+import { Badge } from '@project/components/ui/badge';
 import { CheckCircle2, Lock, FileX, ClipboardList, Search, ChevronDown, X, GitBranch, Upload, ImageIcon, Loader2 } from 'lucide-react';
 
 /* ── Condition evaluation ── */

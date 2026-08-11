@@ -1,10 +1,10 @@
 import { useEffect, useState, useRef, useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import { useAuth } from 'zite-auth-sdk';
-import { getPublicStories } from 'zite-endpoints-sdk';
-import type { GetPublicStoriesOutputType } from 'zite-endpoints-sdk';
-import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
+import { useAuth } from '@project/components/lib/legacyAuth';
+import { getPublicStories } from 'zitejs/api';
+import type { GetPublicStoriesOutputType } from 'zitejs/api';
+import { Button } from '@project/components/ui/button';
+import { Skeleton } from '@project/components/ui/skeleton';
 import { PenLine, BookOpen, ChevronLeft, ChevronRight } from 'lucide-react';
 import { format } from 'date-fns';
 import { motion, AnimatePresence } from 'framer-motion';

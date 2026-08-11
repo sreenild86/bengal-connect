@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, PageConfigs, Members, PageChatMessages } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint } from 'zitejs/backend';
 
 const MEMBER_DIRECTORY_SLUG = 'member-directory';
 const MEMBER_DIRECTORY_PAGE_ID = '__member-directory__';
@@ -28,6 +30,7 @@ export default createEndpoint({
     pageId: z.string(),
   }),
   execute: async ({ input, context }) => {
+    await enrichCurrentUser(context);
     const callerUserId = context?.user?.id ?? null;
     const callerEmail = context?.user?.email ?? null;
 
@@ -57,12 +60,12 @@ export default createEndpoint({
 
       let hasAccess = (context.user.role === 'Admin' || context.user.role === 'Super Admin');
       if (!hasAccess) {
-        const member = await Members.findOne({ filters: { email: context.user.email } });
+        const member = await zite.members.findOne({ filters: { email: context.user.email } });
         hasAccess = member?.status === 'Approved';
       }
       if (!hasAccess) return { messages: [], hasAccess: false, pageId: MEMBER_DIRECTORY_PAGE_ID };
 
-      const { records } = await PageChatMessages.findAll({
+      const { records } = await zite.pageChatMessages.findAll({
         filters: { pageId: MEMBER_DIRECTORY_PAGE_ID },
         limit: input.limit ?? 200,
       });
@@ -73,7 +76,7 @@ export default createEndpoint({
       return { messages, hasAccess: true, pageId: MEMBER_DIRECTORY_PAGE_ID };
     }
 
-    const page = await PageConfigs.findOne({ filters: { slug: input.slug } });
+    const page = await zite.pageConfigs.findOne({ filters: { slug: input.slug } });
     if (!page || !page.active) return { messages: [], hasAccess: false, pageId: '' };
 
     const allowedRoles = parseRoles(page.allowedRoles);
@@ -84,7 +87,7 @@ export default createEndpoint({
       if (context.user.role === 'Admin' || context.user.role === 'Super Admin') {
         hasAccess = true;
       } else {
-        const viewer = await Members.findOne({ filters: { email: context.user.email } });
+        const viewer = await zite.members.findOne({ filters: { email: context.user.email } });
         const viewerRoles = [context.user.role ?? 'Member'];
         if (viewer?.customRole) {
           viewer.customRole.split(',').map((s: string) => s.trim()).filter(Boolean).forEach((r: string) => viewerRoles.push(r));
@@ -94,7 +97,7 @@ export default createEndpoint({
     }
     if (!hasAccess) return { messages: [], hasAccess: false, pageId: page.id };
 
-    const { records } = await PageChatMessages.findAll({
+    const { records } = await zite.pageChatMessages.findAll({
       filters: { pageId: page.id },
       limit: input.limit ?? 200,
     });

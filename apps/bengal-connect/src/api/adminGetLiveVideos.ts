@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, ZiteError, MediaFolders, Media } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 export default createEndpoint({
   authenticated: true,
@@ -14,17 +16,18 @@ export default createEndpoint({
     })),
   }),
   execute: async ({ context }) => {
+    await enrichCurrentUser(context);
     if (context.user.role !== 'Admin' && context.user.role !== 'Super Admin') {
       throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
     }
-    const { records: folders } = await MediaFolders.findAll({
+    const { records: folders } = await zite.mediaFolders.findAll({
       filters: { folderName: 'Live Event Videos' },
       limit: 1,
     });
     if (folders.length === 0) return { videos: [] };
 
     const folderId = folders[0].id;
-    const { records } = await Media.findAll({ filters: { folder: folderId }, limit: 100 });
+    const { records } = await zite.media.findAll({ filters: { folder: folderId }, limit: 100 });
 
     return {
       videos: records.map(m => ({

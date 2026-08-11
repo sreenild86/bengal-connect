@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, Comments, Members } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint } from 'zitejs/backend';
 
 export default createEndpoint({
   description: 'Add a comment to a story or gallery item',
@@ -20,10 +22,11 @@ export default createEndpoint({
     userReaction: z.null(),
   }),
   execute: async ({ input, context }) => {
+    await enrichCurrentUser(context);
     const { id: userId, email } = context.user;
 
     // Try to get the member's full name
-    const member = await Members.findOne({ filters: { email } });
+    const member = await zite.members.findOne({ filters: { email } });
     const authorName =
       member?.fullName ||
       (context.user.firstName
@@ -31,7 +34,7 @@ export default createEndpoint({
         : email);
 
     const createdAt = new Date().toISOString();
-    const comment = await Comments.create({
+    const comment = await zite.comments.create({
       record: {
         content: input.content.trim(),
         targetType: input.targetType,

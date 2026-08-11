@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { getMyTournamentStatus } from 'zite-endpoints-sdk';
-import type { GetMyTournamentStatusOutputType } from 'zite-endpoints-sdk';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { getMyTournamentStatus } from 'zitejs/api';
+import type { GetMyTournamentStatusOutputType } from 'zitejs/api';
+import { Skeleton } from '@project/components/ui/skeleton';
+import { Button } from '@project/components/ui/button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@project/components/ui/dialog';
 import { Ticket, CheckCircle2, Clock, XCircle, ChevronRight, QrCode } from 'lucide-react';
 
 type Participation = GetMyTournamentStatusOutputType['participations'][0];

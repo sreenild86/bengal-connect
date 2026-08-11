@@ -1,12 +1,15 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, NdaAgreements, ZiteError } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 export default createEndpoint({
   authenticated: true,
   inputSchema: z.object({ agreementId: z.string() }),
   outputSchema: z.object({ success: z.boolean() }),
   execute: async ({ input, context }) => {
-    const agreement = await NdaAgreements.findOne({ id: input.agreementId });
+    await enrichCurrentUser(context);
+    const agreement = await zite.ndaAgreements.findOne({ id: input.agreementId });
     if (!agreement)
       throw new ZiteError({ code: 'NOT_FOUND', message: 'Agreement not found' });
 
@@ -17,7 +20,7 @@ export default createEndpoint({
     if (agreement.status !== 'Pending')
       throw new ZiteError({ code: 'BAD_REQUEST', message: 'Agreement is not in pending state' });
 
-    await NdaAgreements.update({
+    await zite.ndaAgreements.update({
       id: input.agreementId,
       record: { status: 'Signed', signedAt: new Date().toISOString() },
     });

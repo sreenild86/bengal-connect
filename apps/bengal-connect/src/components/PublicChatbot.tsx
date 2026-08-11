@@ -1,8 +1,8 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
-import { useAuth } from 'zite-auth-sdk';
+import { useAuth } from '@project/components/lib/legacyAuth';
 import { MessageCircle, X, Send, Bot, Sparkles, Search, ArrowLeft, UserRoundSearch, CheckCircle2, ScrollText, ClipboardList, Clock, XCircle } from 'lucide-react';
-import { publicChat, chatSearchProfession, requestContactPermission, getMyContactRequests } from 'zite-endpoints-sdk';
-import type { ChatSearchProfessionOutputType, GetMyContactRequestsOutputType } from 'zite-endpoints-sdk';
+import { publicChat, chatSearchProfession, requestContactPermission, getMyContactRequests } from 'zitejs/api';
+import type { ChatSearchProfessionOutputType, GetMyContactRequestsOutputType } from 'zitejs/api';
 import { toast } from 'sonner';
 
 type Message = { role: 'user' | 'assistant'; content: string };

@@ -1,13 +1,13 @@
 import { useEffect, useState, useMemo } from 'react';
-import { adminGetInfluencerRequests, adminUpdateInfluencerRequest } from 'zite-endpoints-sdk';
-import type { AdminGetInfluencerRequestsOutputType } from 'zite-endpoints-sdk';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Input } from '@/components/ui/input';
+import { adminGetInfluencerRequests, adminUpdateInfluencerRequest } from 'zitejs/api';
+import type { AdminGetInfluencerRequestsOutputType } from 'zitejs/api';
+import { Button } from '@project/components/ui/button';
+import { Badge } from '@project/components/ui/badge';
+import { Skeleton } from '@project/components/ui/skeleton';
+import { Input } from '@project/components/ui/input';
 import { toast } from 'sonner';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@project/components/ui/alert-dialog';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@project/components/ui/table';
 import { CheckCircle, XCircle, Instagram, ExternalLink, Trash2, RotateCcw, RefreshCw, Youtube, Search } from 'lucide-react';
 
 type Request = AdminGetInfluencerRequestsOutputType['requests'][0];

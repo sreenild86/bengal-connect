@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, Members, ZiteError } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 import { paginateAll } from '../lib/dbHelpers';
 
 export default createEndpoint({
@@ -18,13 +20,14 @@ export default createEndpoint({
     })),
   }),
   execute: async ({ input, context }) => {
+    await enrichCurrentUser(context);
     if (context.user.role !== 'Admin' && context.user.role !== 'Super Admin')
       throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
 
     const isSuperAdmin = context.user.role === 'Super Admin';
     let isTrusted = isSuperAdmin;
     if (!isTrusted) {
-      const mem = await Members.findOne({ filters: { email: context.user.email }, fields: ['customRole'] });
+      const mem = await zite.members.findOne({ filters: { email: context.user.email }, fields: ['customRole'] });
       const roles = (mem?.customRole ?? '').split(',').map(r => r.trim().toLowerCase());
       isTrusted = roles.includes('pda');
     }
@@ -34,12 +37,12 @@ export default createEndpoint({
 
     // Use DB-level `contains` on fullName and email to narrow results
     const [byName, byEmail] = await Promise.all([
-      Members.findAll({
+      zite.members.findAll({
         filters: { status: 'Approved', fullName: { contains: q } },
         limit: 200,
         fields: ['fullName', 'email', 'phone', 'customRole'],
       }),
-      Members.findAll({
+      zite.members.findAll({
         filters: { status: 'Approved', email: { contains: q } },
         limit: 200,
         fields: ['fullName', 'email', 'phone', 'customRole'],
@@ -61,7 +64,7 @@ export default createEndpoint({
     let matched = allRecords;
     if (digits.length > 0 && matched.length < limit) {
       // If we don't have enough matches yet, also search by phone
-      const byPhone = await Members.findAll({
+      const byPhone = await zite.members.findAll({
         filters: { status: 'Approved', phone: { contains: digits } },
         limit: 100,
         fields: ['fullName', 'email', 'phone', 'customRole'],

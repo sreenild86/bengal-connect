@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, Members, Users, CustomRoles } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint } from 'zitejs/backend';
 import { paginateAll } from '../lib/dbHelpers';
 
 const PAGE_SIZE = 48;
@@ -30,6 +32,7 @@ export default createEndpoint({
     availableRoles: z.array(z.object({ name: z.string(), color: z.string() })),
   }),
   execute: async ({ input, context }) => {
+    await enrichCurrentUser(context);
     const search = input.search?.toLowerCase().trim() ?? '';
     const offset = input.offset ?? 0;
     const roleFilter = input.roleFilter?.trim() ?? '';
@@ -37,8 +40,8 @@ export default createEndpoint({
     const isAdmin = (context.user.role === 'Admin' || context.user.role === 'Super Admin');
 
     const [rolesResult, adminUsersResult] = await Promise.all([
-      CustomRoles.findAll({ limit: 200 }),
-      Users.findAll({ filters: { role: { in: ['Admin', 'Super Admin'] } }, limit: 500, fields: ['email'] }),
+      zite.customRoles.findAll({ limit: 200 }),
+      zite.users.findAll({ filters: { role: { in: ['Admin', 'Super Admin'] } }, limit: 500, fields: ['email'] }),
     ]);
 
     const validRoleMap = new Map(rolesResult.records.map(r => [r.roleName ?? '', r.color ?? 'blue']));
@@ -65,19 +68,19 @@ export default createEndpoint({
     // Use DB-level `contains` filter on fullName when searching,
     // then post-filter for hometown/profession matches.
     // When no search, paginate through all approved members.
-    let allRecords: Awaited<ReturnType<typeof Members.findAll>>['records'];
+    let allRecords: Awaited<ReturnType<typeof zite.members.findAll>>['records'];
 
     if (search) {
       // Query DB with contains filter on fullName to narrow result set
       const [byName, byHometown, byProfession] = await Promise.all([
         paginateAll(({ offset: o, limit: l }) =>
-          Members.findAll({ filters: { status: 'Approved', fullName: { contains: search } }, limit: l, offset: o, fields: ['fullName', 'hometown', 'profession', 'profilePhoto', 'email', 'customRole'] })
+          zite.members.findAll({ filters: { status: 'Approved', fullName: { contains: search } }, limit: l, offset: o, fields: ['fullName', 'hometown', 'profession', 'profilePhoto', 'email', 'customRole'] })
         ),
         paginateAll(({ offset: o, limit: l }) =>
-          Members.findAll({ filters: { status: 'Approved', hometown: { contains: search } }, limit: l, offset: o, fields: ['fullName', 'hometown', 'profession', 'profilePhoto', 'email', 'customRole'] })
+          zite.members.findAll({ filters: { status: 'Approved', hometown: { contains: search } }, limit: l, offset: o, fields: ['fullName', 'hometown', 'profession', 'profilePhoto', 'email', 'customRole'] })
         ),
         paginateAll(({ offset: o, limit: l }) =>
-          Members.findAll({ filters: { status: 'Approved', profession: { contains: search } }, limit: l, offset: o, fields: ['fullName', 'hometown', 'profession', 'profilePhoto', 'email', 'customRole'] })
+          zite.members.findAll({ filters: { status: 'Approved', profession: { contains: search } }, limit: l, offset: o, fields: ['fullName', 'hometown', 'profession', 'profilePhoto', 'email', 'customRole'] })
         ),
       ]);
 
@@ -93,7 +96,7 @@ export default createEndpoint({
     } else {
       // No search — paginate through all approved members
       allRecords = await paginateAll(({ offset: o, limit: l }) =>
-        Members.findAll({ filters: { status: 'Approved' }, limit: l, offset: o, fields: ['fullName', 'hometown', 'profession', 'profilePhoto', 'email', 'customRole'] })
+        zite.members.findAll({ filters: { status: 'Approved' }, limit: l, offset: o, fields: ['fullName', 'hometown', 'profession', 'profilePhoto', 'email', 'customRole'] })
       );
     }
 

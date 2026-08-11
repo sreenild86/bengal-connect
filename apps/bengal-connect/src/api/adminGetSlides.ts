@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, HeroSlides, ZiteError } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 export default createEndpoint({
   description: 'Admin: get all hero slides',
@@ -16,8 +18,9 @@ export default createEndpoint({
     })),
   }),
   execute: async ({ context }) => {
+    await enrichCurrentUser(context);
     if (context.user.role !== 'Admin' && context.user.role !== 'Super Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
-    const { records } = await HeroSlides.findAll({});
+    const { records } = await zite.heroSlides.findAll({});
     const sorted = [...records].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
     return { slides: sorted };
   },

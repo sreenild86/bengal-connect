@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, Media, ZiteError } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 // Explicitly allowed gallery file extensions.
 // SVG is intentionally excluded — it can embed JavaScript.
@@ -26,6 +28,7 @@ export default createEndpoint({
   }),
   outputSchema: z.object({ success: z.boolean(), id: z.string() }),
   execute: async ({ input, context }) => {
+    await enrichCurrentUser(context);
     if (context.user.role !== 'Admin' && context.user.role !== 'Super Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
 
     // Validate file extension against the allowlist
@@ -49,10 +52,10 @@ export default createEndpoint({
       visibility: input.visibility ?? 'Public',
     };
     if (input.id) {
-      await Media.update({ id: input.id, record });
+      await zite.media.update({ id: input.id, record });
       return { success: true, id: input.id };
     }
-    const created = await Media.create({ record: { ...record, uploadedAt: new Date().toISOString() } });
+    const created = await zite.media.create({ record: { ...record, uploadedAt: new Date().toISOString() } });
     return { success: true, id: created.id };
   },
 });

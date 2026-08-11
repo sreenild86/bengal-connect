@@ -1,11 +1,11 @@
 import { useState, useRef } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { uploadFile } from 'zite-file-upload-sdk';
-import { memberSaveMedia, adminSaveMedia } from 'zite-endpoints-sdk';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@project/components/ui/dialog';
+import { Button } from '@project/components/ui/button';
+import { Input } from '@project/components/ui/input';
+import { Label } from '@project/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@project/components/ui/select';
+import { uploadFile } from 'zitejs/upload';
+import { memberSaveMedia, adminSaveMedia } from 'zitejs/api';
 import { toast } from 'sonner';
 import { Upload, Play, X, CheckCircle2, Loader2, AlertCircle, AlertTriangle, ShieldAlert, Globe, Lock } from 'lucide-react';
 

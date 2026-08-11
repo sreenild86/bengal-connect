@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { getLiveStatus, GetLiveStatusOutputType } from 'zite-endpoints-sdk';
+import { getLiveStatus, GetLiveStatusOutputType } from 'zitejs/api';
 import { Link } from 'react-router-dom';
 import { Radio, Play, ChevronRight, Wifi, WifiOff } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Button } from '@project/components/ui/button';
+import { Skeleton } from '@project/components/ui/skeleton';
 
 type LiveStatus = GetLiveStatusOutputType;
 type Chunk = { index: number; url: string };
@@ -135,7 +135,7 @@ function LivePlayer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Poll for new chunks every 3 s
+  // Poll for new chunks every 6 s
   useEffect(() => {
     const t = setInterval(async () => {
       try {
@@ -147,7 +147,7 @@ function LivePlayer({
           }
         });
       } catch {}
-    }, 3000);
+    }, 6000);
     return () => clearInterval(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onChunksPoll]);
@@ -272,10 +272,10 @@ export default function LiveVideoSection() {
   };
 
   useEffect(() => {
-    // Delay initial load by 700ms so it doesn't compete with critical page-load requests
-    const init = setTimeout(refresh, 700);
-    // Poll every 10s to detect live start/stop
-    const poll = setInterval(refresh, 10000);
+    // Delay initial load by 2.5s so it doesn't compete with critical page-load requests
+    const init = setTimeout(refresh, 2500);
+    // Poll every 60s to detect live start/stop (keeps rate-limit headroom)
+    const poll = setInterval(refresh, 60000);
     return () => { clearTimeout(init); clearInterval(poll); };
   }, []);
 

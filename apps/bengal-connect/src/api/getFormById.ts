@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint, Forms, FormFields } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint } from 'zitejs/backend';
 
 export default createEndpoint({
   description: 'Load a form and its active fields by ID for public rendering',
@@ -27,10 +28,10 @@ export default createEndpoint({
     })),
   }),
   execute: async ({ input }) => {
-    const form = await Forms.findOne({ id: input.formId });
+    const form = await zite.forms.findOne({ id: input.formId });
     if (!form) return { form: null, fields: [] };
 
-    const { records } = await FormFields.findAll({
+    const { records } = await zite.formFields.findAll({
       filters: { formId: input.formId, active: true },
       limit: 200,
     });

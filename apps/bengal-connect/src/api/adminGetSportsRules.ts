@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, Sports, Members, ZiteError } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 export default createEndpoint({
   authenticated: true,
@@ -10,13 +12,14 @@ export default createEndpoint({
     rulesUpdatedBy: z.string(),
   }),
   execute: async ({ input, context }) => {
+    await enrichCurrentUser(context);
     const isAdmin = context.user.role === 'Admin' || context.user.role === 'Super Admin';
-    const member = await Members.findOne({ filters: { email: context.user.email } });
+    const member = await zite.members.findOne({ filters: { email: context.user.email } });
     const customRoles = member?.customRole ? member.customRole.split(',').map(s => s.trim()).filter(Boolean) : [];
     const isOrganiser = customRoles.some(r => r.toLowerCase().includes('organiser') || r.toLowerCase().includes('organizer') || r.toUpperCase().includes('TO'));
     if (!isAdmin && !isOrganiser) throw new ZiteError({ code: 'FORBIDDEN', message: 'Access denied.' });
 
-    const sport = await Sports.findOne({ id: input.sportId });
+    const sport = await zite.sports.findOne({ id: input.sportId });
     if (!sport) throw new ZiteError({ code: 'NOT_FOUND', message: 'Sport not found.' });
 
     return {

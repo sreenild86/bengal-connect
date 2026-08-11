@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, FormSubmissions, Forms, Members, PageConfigs, ZiteError } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 export default createEndpoint({
   description: 'Volunteer: get form submissions for review (read-only, no delete)',
@@ -26,13 +28,14 @@ export default createEndpoint({
     volunteerName: z.string(),
   }),
   execute: async ({ input, context }) => {
+    await enrichCurrentUser(context);
     // Allow Admins, Super Admins, or Volunteers
     const isAdminRole = context.user.role === 'Admin' || context.user.role === 'Super Admin';
     let volunteerName = [context.user.firstName, context.user.lastName].filter(Boolean).join(' ') || context.user.email;
 
     if (!isAdminRole) {
       // Check if user is a Volunteer via their member custom role
-      const member = await Members.findOne({ filters: { email: context.user.email } });
+      const member = await zite.members.findOne({ filters: { email: context.user.email } });
       const customRoles = (member?.customRole ?? '').split(',').map(s => s.trim().toLowerCase());
       if (!customRoles.includes('volunteer')) {
         throw new ZiteError({ code: 'FORBIDDEN', message: 'Only Volunteers, Admins, or Super Admins can access this page' });
@@ -44,7 +47,7 @@ export default createEndpoint({
     if (input.status && input.status !== 'all') filters.status = input.status;
 
     // Exclude Custom Page submissions
-    const { records: pageConfigRecords } = await PageConfigs.findAll({ limit: 500, fields: ['id'] });
+    const { records: pageConfigRecords } = await zite.pageConfigs.findAll({ limit: 500, fields: ['id'] });
     const pageConfigIds = pageConfigRecords.map(p => p.id);
 
     if (input.formId) {
@@ -54,9 +57,9 @@ export default createEndpoint({
     }
 
     const [{ records }, { records: formRecords }, { records: members }] = await Promise.all([
-      FormSubmissions.findAll({ filters, limit: 500 }),
-      Forms.findAll({ limit: 100 }),
-      Members.findAll({ limit: 2000, fields: ['email', 'fullName'] }),
+      zite.formSubmissions.findAll({ filters, limit: 500 }),
+      zite.forms.findAll({ limit: 100 }),
+      zite.members.findAll({ limit: 2000, fields: ['email', 'fullName'] }),
     ]);
 
     const memberMap = new Map(members.map(m => [m.email?.toLowerCase(), m.fullName]));

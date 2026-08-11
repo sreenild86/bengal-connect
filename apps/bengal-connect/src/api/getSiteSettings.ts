@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint, SiteSettings } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint } from 'zitejs/backend';
 
 export default createEndpoint({
   description: 'Get all site settings (public)',
@@ -9,7 +10,7 @@ export default createEndpoint({
     settings: z.record(z.string(), z.string()),
   }),
   execute: async () => {
-    const { records } = await SiteSettings.findAll({});
+    const { records } = await zite.siteSettings.findAll({});
     const settings: Record<string, string> = {};
     for (const r of records) {
       if (r.settingKey) settings[r.settingKey] = r.settingValue ?? '';

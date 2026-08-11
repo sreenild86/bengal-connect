@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, NdaAgreements, Members, ZiteError } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 export default createEndpoint({
   authenticated: true,
@@ -9,10 +11,11 @@ export default createEndpoint({
   }),
   outputSchema: z.object({ success: z.boolean() }),
   execute: async ({ input, context }) => {
+    await enrichCurrentUser(context);
     if (context.user.role !== 'Super Admin')
       throw new ZiteError({ code: 'FORBIDDEN', message: 'Super Admin only' });
 
-    const agreement = await NdaAgreements.findOne({ id: input.agreementId });
+    const agreement = await zite.ndaAgreements.findOne({ id: input.agreementId });
     if (!agreement)
       throw new ZiteError({ code: 'NOT_FOUND', message: 'Agreement not found' });
 
@@ -26,26 +29,26 @@ export default createEndpoint({
 
     if (input.action === 'approve') {
       // Update agreement status
-      await NdaAgreements.update({
+      await zite.ndaAgreements.update({
         id: input.agreementId,
         record: { status: 'Approved', approvedAt: now, approvedBy: approverName },
       });
 
       // Auto-assign PDA role to member
       if (agreement.memberEmail) {
-        const member = await Members.findOne({ filters: { email: agreement.memberEmail.toLowerCase() } });
+        const member = await zite.members.findOne({ filters: { email: agreement.memberEmail.toLowerCase() } });
         if (member) {
           const existingRoles = member.customRole
             ? member.customRole.split(',').map(s => s.trim()).filter(Boolean)
             : [];
           if (!existingRoles.some(r => r.toLowerCase() === 'pda')) {
             existingRoles.push('PDA');
-            await Members.update({ id: member.id, record: { customRole: existingRoles.join(',') } });
+            await zite.members.update({ id: member.id, record: { customRole: existingRoles.join(',') } });
           }
         }
       }
     } else {
-      await NdaAgreements.update({
+      await zite.ndaAgreements.update({
         id: input.agreementId,
         record: { status: 'Rejected', approvedAt: now, approvedBy: approverName },
       });

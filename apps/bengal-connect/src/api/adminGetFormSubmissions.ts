@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, FormSubmissions, Forms, Members, PageConfigs, ZiteError } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 export default createEndpoint({
   description: 'Get form submissions for admin review, optionally filtered by formId',
@@ -31,13 +33,14 @@ export default createEndpoint({
     hasMore: z.boolean(),
   }),
   execute: async ({ input, context }) => {
+    await enrichCurrentUser(context);
     if (context.user.role !== 'Admin' && context.user.role !== 'Super Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
 
     const filters: Record<string, unknown> = {};
     if (input.status && input.status !== 'all') filters.status = input.status;
 
     // Fetch PageConfig IDs to exclude Custom Page submissions
-    const { records: pageConfigRecords } = await PageConfigs.findAll({ limit: 500, fields: ['id'] });
+    const { records: pageConfigRecords } = await zite.pageConfigs.findAll({ limit: 500, fields: ['id'] });
     const pageConfigIds = pageConfigRecords.map(p => p.id);
 
     if (input.formId) {
@@ -49,9 +52,9 @@ export default createEndpoint({
     }
 
     const [{ records, hasMore }, { records: formRecords }, { records: members }] = await Promise.all([
-      FormSubmissions.findAll({ filters, limit: input.limit ?? 100, offset: input.offset ?? 0 }),
-      Forms.findAll({ limit: 100 }),
-      Members.findAll({ limit: 2000, fields: ['email', 'fullName'] }),
+      zite.formSubmissions.findAll({ filters, limit: input.limit ?? 100, offset: input.offset ?? 0 }),
+      zite.forms.findAll({ limit: 100 }),
+      zite.members.findAll({ limit: 2000, fields: ['email', 'fullName'] }),
     ]);
 
     const memberMap = new Map(members.map(m => [m.email?.toLowerCase(), m.fullName]));

@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, NdaAgreements, SiteSettings, ZiteError } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 export default createEndpoint({
   authenticated: true,
@@ -15,10 +17,11 @@ export default createEndpoint({
     }).optional(),
   }),
   execute: async ({ context }) => {
+    await enrichCurrentUser(context);
     const email = context.user.email.toLowerCase();
 
     // Check if user has a pending NDA
-    const { records } = await NdaAgreements.findAll({
+    const { records } = await zite.ndaAgreements.findAll({
       filters: { memberEmail: email },
       limit: 1,
     });
@@ -30,7 +33,7 @@ export default createEndpoint({
     const agreement = records[0];
 
     // Get NDA content
-    const settings = await SiteSettings.findOne({ filters: { settingKey: 'nda_content' } });
+    const settings = await zite.siteSettings.findOne({ filters: { settingKey: 'nda_content' } });
 
     return {
       ndaContent: settings?.settingValue ?? '',

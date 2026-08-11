@@ -1,13 +1,13 @@
 import { useState, useEffect, useCallback } from 'react';
-import { getCommunityRules, saveCommunityRules } from 'zite-endpoints-sdk';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
-import { Skeleton } from '@/components/ui/skeleton';
+import { getCommunityRules, saveCommunityRules } from 'zitejs/api';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@project/components/ui/card';
+import { Button } from '@project/components/ui/button';
+import { Textarea } from '@project/components/ui/textarea';
+import { Skeleton } from '@project/components/ui/skeleton';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
+} from '@project/components/ui/alert-dialog';
 import { Plus, Trash2, GripVertical, Save, RotateCcw, Eye, Edit3, ArrowUp, ArrowDown } from 'lucide-react';
 import { toast } from 'sonner';
 import { format } from 'date-fns';

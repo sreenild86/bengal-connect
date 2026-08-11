@@ -1,20 +1,20 @@
 import { useEffect, useState, useCallback } from 'react';
 import {
   volunteerGetUpdates, volunteerSaveUpdate, volunteerDeleteUpdate,
-} from 'zite-endpoints-sdk';
-import type { VolunteerGetUpdatesOutputType } from 'zite-endpoints-sdk';
-import { Card, CardContent } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Badge } from '@/components/ui/badge';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+} from 'zitejs/api';
+import type { VolunteerGetUpdatesOutputType } from 'zitejs/api';
+import { Card, CardContent } from '@project/components/ui/card';
+import { Button } from '@project/components/ui/button';
+import { Input } from '@project/components/ui/input';
+import { Textarea } from '@project/components/ui/textarea';
+import { Skeleton } from '@project/components/ui/skeleton';
+import { Badge } from '@project/components/ui/badge';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@project/components/ui/select';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@project/components/ui/dialog';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
+} from '@project/components/ui/alert-dialog';
 import { toast } from 'sonner';
 import {
   Plus, Pencil, Trash2, RefreshCw, Search, Megaphone,

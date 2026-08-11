@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, Reactions } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint } from 'zitejs/backend';
 
 export default createEndpoint({
   description: 'Toggle a like or dislike on a story, gallery item, or comment',
@@ -15,21 +17,22 @@ export default createEndpoint({
     userReaction: z.string().nullable(),
   }),
   execute: async ({ input, context }) => {
+    await enrichCurrentUser(context);
     const userId = context.user.id;
     const reactionKey = `${userId}:${input.targetType}:${input.targetId}`;
 
-    const existing = await Reactions.findOne({ filters: { reactionKey } });
+    const existing = await zite.reactions.findOne({ filters: { reactionKey } });
 
     if (existing) {
       if (existing.reaction === input.reaction) {
         // Same reaction → toggle off
-        await Reactions.delete({ id: existing.id });
+        await zite.reactions.delete({ id: existing.id });
       } else {
         // Different reaction → switch
-        await Reactions.update({ id: existing.id, record: { reaction: input.reaction } });
+        await zite.reactions.update({ id: existing.id, record: { reaction: input.reaction } });
       }
     } else {
-      await Reactions.create({
+      await zite.reactions.create({
         record: {
           reactionKey,
           reaction: input.reaction,
@@ -41,7 +44,7 @@ export default createEndpoint({
       });
     }
 
-    const all = await Reactions.findAll({
+    const all = await zite.reactions.findAll({
       filters: { targetType: input.targetType, targetId: input.targetId },
       limit: 2000,
     });

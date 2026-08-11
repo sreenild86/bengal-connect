@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, Users, Members, NdaAgreements, ZiteError } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 export default createEndpoint({
   authenticated: true,
@@ -14,19 +16,20 @@ export default createEndpoint({
     })),
   }),
   execute: async ({ context }) => {
+    await enrichCurrentUser(context);
     if (context.user.role !== 'Super Admin')
       throw new ZiteError({ code: 'FORBIDDEN', message: 'Super Admin only' });
 
     // Fetch only Admin and Super Admin users (not all users)
     const [adminUsers, superAdminUsers, volunteerMembers, ndasResult] = await Promise.all([
-      Users.findAll({ filters: { role: 'Admin' }, limit: 500 }),
-      Users.findAll({ filters: { role: 'Super Admin' }, limit: 500 }),
-      Members.findAll({
+      zite.users.findAll({ filters: { role: 'Admin' }, limit: 500 }),
+      zite.users.findAll({ filters: { role: 'Super Admin' }, limit: 500 }),
+      zite.members.findAll({
         filters: { status: 'Approved', customRole: { contains: 'Volunteer' } },
         limit: 500,
         fields: ['email', 'fullName', 'customRole'],
       }),
-      NdaAgreements.findAll({ limit: 2000, fields: ['memberEmail', 'status'] }),
+      zite.ndaAgreements.findAll({ limit: 2000, fields: ['memberEmail', 'status'] }),
     ]);
 
     const ndaByEmail = new Map<string, string>();

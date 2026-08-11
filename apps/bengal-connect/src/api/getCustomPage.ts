@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, PageConfigs, PageFields, Members } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint } from 'zitejs/backend';
 
 function parseRoles(raw?: string): string[] {
   try { return JSON.parse(raw ?? '[]') as string[]; } catch { return []; }
@@ -44,7 +46,8 @@ export default createEndpoint({
     hasAccess: z.boolean(),
   }),
   execute: async ({ input, context }) => {
-    const pageResult = await PageConfigs.findOne({ filters: { slug: input.slug } });
+    await enrichCurrentUser(context);
+    const pageResult = await zite.pageConfigs.findOne({ filters: { slug: input.slug } });
     if (!pageResult || !pageResult.active) return { page: null, fields: [], hasAccess: false };
 
     const allowedRoles = parseRoles(pageResult.allowedRoles);
@@ -73,7 +76,7 @@ export default createEndpoint({
       const userRoles = new Set<string>(['Public', 'Member']);
       if (userRole) userRoles.add(userRole);
       try {
-        const member = await Members.findOne({ filters: { email: user.email } });
+        const member = await zite.members.findOne({ filters: { email: user.email } });
         if (member?.customRole) {
           member.customRole.split(',').map((s: string) => s.trim()).filter(Boolean).forEach((r: string) => userRoles.add(r));
         }
@@ -83,7 +86,7 @@ export default createEndpoint({
 
     if (!hasAccess) return { page, fields: [], hasAccess: false };
 
-    const fieldsResult = await PageFields.findAll({ filters: { pageId: pageResult.id }, limit: 100 });
+    const fieldsResult = await zite.pageFields.findAll({ filters: { pageId: pageResult.id }, limit: 100 });
     const fields = fieldsResult.records
       .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
       .map(f => ({

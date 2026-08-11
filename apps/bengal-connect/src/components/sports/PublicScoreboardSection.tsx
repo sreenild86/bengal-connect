@@ -1,8 +1,8 @@
 import { useEffect, useState, useCallback } from 'react';
-import { getTournaments, getTournamentDetails } from 'zite-endpoints-sdk';
-import type { GetTournamentsOutputType, GetTournamentDetailsOutputType } from 'zite-endpoints-sdk';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Skeleton } from '@/components/ui/skeleton';
+import { getTournaments, getTournamentDetails } from 'zitejs/api';
+import type { GetTournamentsOutputType, GetTournamentDetailsOutputType } from 'zitejs/api';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@project/components/ui/select';
+import { Skeleton } from '@project/components/ui/skeleton';
 import { BarChart3, Trophy } from 'lucide-react';
 import { ScoreboardContent } from './DetailedScoreboardPanel';
 

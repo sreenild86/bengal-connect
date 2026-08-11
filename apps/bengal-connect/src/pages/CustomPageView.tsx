@@ -1,27 +1,27 @@
 import { useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { useAuth } from 'zite-auth-sdk';
+import { useAuth } from '@project/components/lib/legacyAuth';
 import {
   getCustomPage, submitCustomPageForm, getPageUploads, getPageMembers,
   getPageMemberContent, getPageAllSubmissions, updateMySubmission, deleteMySubmission,
   adminDeleteSubmission, adminLockSubmission,
-} from 'zite-endpoints-sdk';
+} from 'zitejs/api';
 import type {
   GetCustomPageOutputType, GetPageUploadsOutputType, GetPageMembersOutputType,
   GetPageMemberContentOutputType, GetPageAllSubmissionsOutputType,
-} from 'zite-endpoints-sdk';
-import { uploadFile } from 'zite-file-upload-sdk';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+} from 'zitejs/api';
+import { uploadFile } from 'zitejs/upload';
+import { Button } from '@project/components/ui/button';
+import { Input } from '@project/components/ui/input';
+import { Textarea } from '@project/components/ui/textarea';
+import { Checkbox } from '@project/components/ui/checkbox';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@project/components/ui/select';
+import { Skeleton } from '@project/components/ui/skeleton';
+import { Avatar, AvatarFallback, AvatarImage } from '@project/components/ui/avatar';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
+} from '@project/components/ui/alert-dialog';
 import { toast } from 'sonner';
 import {
   CheckCircle2, Lock, LogIn, Music, Video, Upload, X, FileAudio, FileVideo,

@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint, Tournaments, Sports, TournamentTeams, TournamentFixtures, TournamentParticipants } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint } from 'zitejs/backend';
 
 const tournamentSchema = z.object({
   id: z.string(),
@@ -37,12 +38,12 @@ export default createEndpoint({
     if (!input.includeAll) filters.status = { not: 'Draft' };
 
     const [{ records }, { records: sports }, { records: teams }, { records: fixtures }, { records: participants }] = await Promise.all([
-      Tournaments.findAll({ filters, limit: 500 }),
-      Sports.findAll({ limit: 100, fields: ['sportName', 'emoji'] }),
+      zite.tournaments.findAll({ filters, limit: 500 }),
+      zite.sports.findAll({ limit: 100, fields: ['sportName', 'emoji'] }),
       // Only fetch the tournament link field for counting — not full records
-      TournamentTeams.findAll({ limit: 2000, fields: ['tournament'] }),
-      TournamentFixtures.findAll({ limit: 2000, fields: ['tournament'] }),
-      TournamentParticipants.findAll({ limit: 2000, fields: ['tournament'] }),
+      zite.tournamentTeams.findAll({ limit: 2000, fields: ['tournament'] }),
+      zite.tournamentFixtures.findAll({ limit: 2000, fields: ['tournament'] }),
+      zite.tournamentParticipants.findAll({ limit: 2000, fields: ['tournament'] }),
     ]);
 
     const sportMap = new Map(sports.map(s => [s.id, s]));

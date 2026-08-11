@@ -1,10 +1,10 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { useAuth } from 'zite-auth-sdk';
-import { getPageMessages, sendPageMessage, adminDeletePageMessage, getPageChatMembers } from 'zite-endpoints-sdk';
-import type { GetPageMessagesOutputType, GetPageChatMembersOutputType } from 'zite-endpoints-sdk';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Button } from '@/components/ui/button';
+import { useAuth } from '@project/components/lib/legacyAuth';
+import { getPageMessages, sendPageMessage, adminDeletePageMessage, getPageChatMembers } from 'zitejs/api';
+import type { GetPageMessagesOutputType, GetPageChatMembersOutputType } from 'zitejs/api';
+import { Avatar, AvatarFallback, AvatarImage } from '@project/components/ui/avatar';
+import { Skeleton } from '@project/components/ui/skeleton';
+import { Button } from '@project/components/ui/button';
 import { Send, Trash2, MessageCircle, LogIn, AtSign, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { motion, AnimatePresence } from 'framer-motion';

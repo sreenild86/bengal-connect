@@ -1,7 +1,7 @@
-import { Button } from '@/components/ui/button';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { Button } from '@project/components/ui/button';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@project/components/ui/alert-dialog';
 import { Pencil, Trash2, CheckCircle2, XCircle } from 'lucide-react';
-import type { AdminGetSlidesOutputType } from 'zite-endpoints-sdk';
+import type { AdminGetSlidesOutputType } from 'zitejs/api';
 
 type Slide = AdminGetSlidesOutputType['slides'][0];
 

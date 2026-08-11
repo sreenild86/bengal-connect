@@ -1,13 +1,13 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
-import { useAuth } from 'zite-auth-sdk';
-import { getMemberDirectory, getMemberProfile, getMyProfile, getPageChatMembers } from 'zite-endpoints-sdk';
-import type { GetMemberDirectoryOutputType, GetMemberProfileOutputType } from 'zite-endpoints-sdk';
+import { useAuth } from '@project/components/lib/legacyAuth';
+import { getMemberDirectory, getMemberProfile, getMyProfile, getPageChatMembers } from 'zitejs/api';
+import type { GetMemberDirectoryOutputType, GetMemberProfileOutputType } from 'zitejs/api';
 import { Link } from 'react-router-dom';
-import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Badge } from '@/components/ui/badge';
+import { Input } from '@project/components/ui/input';
+import { Button } from '@project/components/ui/button';
+import { Skeleton } from '@project/components/ui/skeleton';
+import { Avatar, AvatarFallback, AvatarImage } from '@project/components/ui/avatar';
+import { Badge } from '@project/components/ui/badge';
 import {
   MapPin, Briefcase, Search, Users, Building2, Heart,
   CalendarDays, UserCircle2, ChevronRight, ArrowLeft, Ticket, Filter, X, MessageCircle, AtSign,

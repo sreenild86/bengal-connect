@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, MediaFolders, Members, ZiteError } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 export default createEndpoint({
   description: 'Allow approved members to create a media folder (auto-published)',
@@ -10,11 +12,12 @@ export default createEndpoint({
   }),
   outputSchema: z.object({ success: z.boolean(), id: z.string() }),
   execute: async ({ input, context }) => {
-    const member = await Members.findOne({ filters: { email: context.user.email } });
+    await enrichCurrentUser(context);
+    const member = await zite.members.findOne({ filters: { email: context.user.email } });
     if (!member || member.status !== 'Approved') {
       throw new ZiteError({ code: 'FORBIDDEN', message: 'Only approved members can create folders' });
     }
-    const created = await MediaFolders.create({
+    const created = await zite.mediaFolders.create({
       record: {
         folderName: input.folderName,
         description: input.description,

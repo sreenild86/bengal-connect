@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, VolunteerUpdates, Members, ZiteError } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 export default createEndpoint({
   description: 'Create or update a volunteer update',
@@ -14,11 +16,12 @@ export default createEndpoint({
   }),
   outputSchema: z.object({ success: z.boolean(), id: z.string() }),
   execute: async ({ input, context }) => {
+    await enrichCurrentUser(context);
     const isAdminRole = context.user.role === 'Admin' || context.user.role === 'Super Admin';
     let posterName = [context.user.firstName, context.user.lastName].filter(Boolean).join(' ') || context.user.email;
 
     if (!isAdminRole) {
-      const member = await Members.findOne({ filters: { email: context.user.email } });
+      const member = await zite.members.findOne({ filters: { email: context.user.email } });
       const customRoles = (member?.customRole ?? '').split(',').map(s => s.trim().toLowerCase());
       if (!customRoles.includes('volunteer')) {
         throw new ZiteError({ code: 'FORBIDDEN', message: 'Only Volunteers can post updates' });
@@ -28,12 +31,12 @@ export default createEndpoint({
 
     if (input.id) {
       // Only allow editing own updates (or admin)
-      const existing = await VolunteerUpdates.findOne({ id: input.id });
+      const existing = await zite.volunteerUpdates.findOne({ id: input.id });
       if (!existing) throw new ZiteError({ code: 'NOT_FOUND', message: 'Update not found' });
       if (!isAdminRole && existing.postedByEmail !== context.user.email) {
         throw new ZiteError({ code: 'FORBIDDEN', message: 'You can only edit your own updates' });
       }
-      await VolunteerUpdates.update({
+      await zite.volunteerUpdates.update({
         id: input.id,
         record: {
           title: input.title,
@@ -46,7 +49,7 @@ export default createEndpoint({
       return { success: true, id: input.id };
     }
 
-    const created = await VolunteerUpdates.create({
+    const created = await zite.volunteerUpdates.create({
       record: {
         title: input.title,
         content: input.content,

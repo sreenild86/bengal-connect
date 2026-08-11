@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, Media, MediaFolders, ZiteError } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 export default createEndpoint({
   description: 'Admin: get all media including drafts, with folder info',
@@ -22,8 +24,9 @@ export default createEndpoint({
     })),
   }),
   execute: async ({ context }) => {
+    await enrichCurrentUser(context);
     if (context.user.role !== 'Admin' && context.user.role !== 'Super Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
-    const [mediaRes, foldersRes] = await Promise.all([Media.findAll({}), MediaFolders.findAll({})]);
+    const [mediaRes, foldersRes] = await Promise.all([zite.media.findAll({}), zite.mediaFolders.findAll({})]);
     const media = mediaRes.records.map(m => ({
       ...m,
       folderId: m.folder ? (Array.isArray(m.folder) ? m.folder[0] : m.folder) : undefined,

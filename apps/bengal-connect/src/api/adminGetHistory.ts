@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, EventHistory, ZiteError } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 export default createEndpoint({
   description: 'Get all archived event/tournament history records',
@@ -18,11 +20,12 @@ export default createEndpoint({
     })),
   }),
   execute: async ({ context }) => {
+    await enrichCurrentUser(context);
     if (context.user.role !== 'Admin' && context.user.role !== 'Super Admin') {
       throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
     }
 
-    const { records } = await EventHistory.findAll({
+    const { records } = await zite.eventHistory.findAll({
       limit: 500,
       fields: ['title', 'type', 'eventDate', 'location', 'archivedAt', 'registrationCount', 'sourceId'],
     });

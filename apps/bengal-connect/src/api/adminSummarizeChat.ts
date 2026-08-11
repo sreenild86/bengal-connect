@@ -1,5 +1,6 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, ZiteError } from 'zite-integrations-backend-sdk';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 import OpenAI from 'openai';
 
 // WhatsApp export line patterns:
@@ -51,6 +52,7 @@ export default createEndpoint({
   }),
   outputSchema: z.object({ summary: z.string(), messageCount: z.number(), dateRange: z.string() }),
   execute: async ({ input, context, stream }) => {
+    await enrichCurrentUser(context);
     if (context.user.role !== 'Admin' && context.user.role !== 'Super Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
 
     const lines = input.chatText.split('\n');

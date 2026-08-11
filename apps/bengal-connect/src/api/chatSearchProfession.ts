@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, Members, ZiteError } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 export default createEndpoint({
   authenticated: true,
@@ -15,6 +17,7 @@ export default createEndpoint({
     })),
   }),
   execute: async ({ input, context }) => {
+    await enrichCurrentUser(context);
     // Only approved members (non-admin) can use this
     const userRole = context.user.role ?? '';
     if (userRole !== 'Member' && userRole !== 'Admin' && userRole !== 'Super Admin') {
@@ -22,7 +25,7 @@ export default createEndpoint({
     }
 
     const q = input.query.trim();
-    const { records } = await Members.findAll({
+    const { records } = await zite.members.findAll({
       filters: { status: 'Approved', profession: { contains: q } },
       limit: 20,
       fields: ['fullName', 'profession', 'email', 'neighborhoodInBengaluru', 'hometown'],

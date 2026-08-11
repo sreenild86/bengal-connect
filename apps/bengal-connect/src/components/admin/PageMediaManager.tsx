@@ -1,10 +1,10 @@
 import { useState, useRef } from 'react';
-import { adminSavePageConfig } from 'zite-endpoints-sdk';
-import type { AdminGetPageConfigsOutputType } from 'zite-endpoints-sdk';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { adminSavePageConfig } from 'zitejs/api';
+import type { AdminGetPageConfigsOutputType } from 'zitejs/api';
+import { Button } from '@project/components/ui/button';
+import { Input } from '@project/components/ui/input';
 import { toast } from 'sonner';
-import { uploadFile } from 'zite-file-upload-sdk';
+import { uploadFile } from 'zitejs/upload';
 import { Trash2, Music, Video, Upload, Play, ExternalLink } from 'lucide-react';
 
 type PageConfig = AdminGetPageConfigsOutputType['configs'][0];

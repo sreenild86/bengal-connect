@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, CustomRoles, Members, ZiteError } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 import { paginateAll } from '../lib/dbHelpers';
 
 export default createEndpoint({
@@ -16,18 +18,19 @@ export default createEndpoint({
     })),
   }),
   execute: async ({ context }) => {
+    await enrichCurrentUser(context);
     if (context.user.role !== 'Admin' && context.user.role !== 'Super Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
 
     const isSuperAdmin = context.user.role === 'Super Admin';
     let isTrusted = isSuperAdmin;
     if (!isTrusted) {
-      const mem = await Members.findOne({ filters: { email: context.user.email }, fields: ['customRole'] });
+      const mem = await zite.members.findOne({ filters: { email: context.user.email }, fields: ['customRole'] });
       const roles = (mem?.customRole ?? '').split(',').map(r => r.trim().toLowerCase());
       isTrusted = roles.includes('pda');
     }
 
     // Fetch roles
-    const rolesResult = await CustomRoles.findAll({ limit: 200 });
+    const rolesResult = await zite.customRoles.findAll({ limit: 200 });
     const roleNames = rolesResult.records.map(r => r.roleName ?? '').filter(Boolean);
 
     // Only fetch members who have a customRole set, by searching for each role name
@@ -40,7 +43,7 @@ export default createEndpoint({
 
     // Fetch members for each role using contains filter (much faster than fetching all)
     const roleSearches = roleNames.map(roleName =>
-      Members.findAll({
+      zite.members.findAll({
         filters: { status: 'Approved', customRole: { contains: roleName } },
         limit: 500,
         fields: ['fullName', 'email', 'phone', 'customRole'],

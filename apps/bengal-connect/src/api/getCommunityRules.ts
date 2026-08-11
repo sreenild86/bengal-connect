@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint, SiteSettings } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint } from 'zitejs/backend';
 
 const DEFAULT_RULES = [
   "Go through the guidelines that are mentioned in the main groups and any other sub-groups before joining.",
@@ -36,7 +37,7 @@ export default createEndpoint({
     updatedAt: z.string().optional(),
   }),
   execute: async () => {
-    const setting = await SiteSettings.findOne({ filters: { settingKey: 'community_rules' } });
+    const setting = await zite.siteSettings.findOne({ filters: { settingKey: 'community_rules' } });
     if (!setting?.settingValue) {
       return { rules: DEFAULT_RULES };
     }

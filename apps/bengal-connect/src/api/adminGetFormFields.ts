@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, FormFields, ZiteError } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 const fieldSchema = z.object({
   id: z.string(),
@@ -22,8 +24,9 @@ export default createEndpoint({
   inputSchema: z.object({ formId: z.string() }),
   outputSchema: z.object({ fields: z.array(fieldSchema) }),
   execute: async ({ input, context }) => {
+    await enrichCurrentUser(context);
     if (context.user.role !== 'Admin' && context.user.role !== 'Super Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
-    const result = await FormFields.findAll({ filters: { formId: input.formId }, limit: 200 });
+    const result = await zite.formFields.findAll({ filters: { formId: input.formId }, limit: 200 });
     return {
       fields: result.records
         .sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99))

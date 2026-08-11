@@ -1,5 +1,7 @@
 import { z } from 'zod';
-import { createEndpoint, MediaFolders, Media, Events, MediaRecordType } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import type { MediaRecordType } from 'zitejs/db';
+import { createEndpoint } from 'zitejs/backend';
 
 const mediaSchema = z.object({
   id: z.string(),
@@ -40,8 +42,8 @@ export default createEndpoint({
   }),
   execute: async ({ input }) => {
     const [foldersRes, eventsRes] = await Promise.all([
-      MediaFolders.findAll({ filters: { status: 'Published' } }),
-      Events.findAll({ fields: ['id', 'eventTitle'] }),
+      zite.mediaFolders.findAll({ filters: { status: 'Published' } }),
+      zite.events.findAll({ fields: ['id', 'eventTitle'] }),
     ]);
 
     const eventsMap = Object.fromEntries(eventsRes.records.map(e => [e.id, e.eventTitle]));
@@ -56,7 +58,7 @@ export default createEndpoint({
         mediaFilters.folder = input.folderId;
       }
       // Visibility filtering happens after fetch to handle null/undefined as Public
-      const page = await Media.findAll({
+      const page = await zite.media.findAll({
         filters: mediaFilters,
         offset,
         limit: 2000,

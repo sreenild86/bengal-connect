@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint, DiscountCoupons, ZiteError } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 export default createEndpoint({
   description: 'Validate a discount coupon code for event registration',
@@ -12,7 +13,7 @@ export default createEndpoint({
     message: z.string(),
   }),
   execute: async ({ input }) => {
-    const coupon = await DiscountCoupons.findOne({
+    const coupon = await zite.discountCoupons.findOne({
       filters: { couponCode: input.couponCode.trim().toUpperCase() },
     });
 

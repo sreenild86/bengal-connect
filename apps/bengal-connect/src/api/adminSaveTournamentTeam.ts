@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, TournamentTeams, TournamentParticipants, Members, ZiteError } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 export default createEndpoint({
   authenticated: true,
@@ -19,8 +21,9 @@ export default createEndpoint({
   }),
   outputSchema: z.object({ success: z.boolean(), id: z.string() }),
   execute: async ({ input, context }) => {
+    await enrichCurrentUser(context);
     const isAdmin = context.user.role === 'Admin' || context.user.role === 'Super Admin';
-    const member = await Members.findOne({ filters: { email: context.user.email } });
+    const member = await zite.members.findOne({ filters: { email: context.user.email } });
     const customRoles = member?.customRole ? member.customRole.split(',').map(s => s.trim()).filter(Boolean) : [];
     const isOrganiser = customRoles.some(r => r.toLowerCase().includes('organiser') || r.toLowerCase().includes('organizer') || r.toUpperCase().includes('TO'));
     if (!isAdmin && !isOrganiser) throw new ZiteError({ code: 'FORBIDDEN', message: 'Access denied.' });
@@ -41,10 +44,10 @@ export default createEndpoint({
 
     let teamId: string;
     if (input.id) {
-      await TournamentTeams.update({ id: input.id, record });
+      await zite.tournamentTeams.update({ id: input.id, record });
       teamId = input.id;
     } else {
-      const r = await TournamentTeams.create({ record });
+      const r = await zite.tournamentTeams.create({ record });
       teamId = r.id;
     }
 
@@ -52,14 +55,14 @@ export default createEndpoint({
     if (input.playerNames) {
       const playerList = input.playerNames.split(',').map(n => n.trim().toLowerCase()).filter(Boolean);
       if (playerList.length > 0) {
-        const { records: participants } = await TournamentParticipants.findAll({
+        const { records: participants } = await zite.tournamentParticipants.findAll({
           filters: { tournament: input.tournamentId, status: 'Approved' },
           limit: 500,
         });
         for (const p of participants) {
           const pName = (p.memberName ?? '').trim().toLowerCase();
           if (pName && playerList.includes(pName)) {
-            await TournamentParticipants.update({ id: p.id, record: { assignedTeam: input.teamName } });
+            await zite.tournamentParticipants.update({ id: p.id, record: { assignedTeam: input.teamName } });
           }
         }
       }

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { useAuth } from 'zite-auth-sdk';
-import { getSports } from 'zite-endpoints-sdk';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Skeleton } from '@/components/ui/skeleton';
+import { useAuth } from '@project/components/lib/legacyAuth';
+import { getSports } from 'zitejs/api';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@project/components/ui/select';
+import { Skeleton } from '@project/components/ui/skeleton';
 import { Settings, Medal, BookOpen, BarChart3, Trophy } from 'lucide-react';
 import SportsManagerPanel from '@/components/sports/SportsManagerPanel';
 import TournamentsManagerPanel from '@/components/sports/TournamentsManagerPanel';

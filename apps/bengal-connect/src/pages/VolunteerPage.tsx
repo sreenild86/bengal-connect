@@ -1,16 +1,16 @@
 import { useEffect, useState } from 'react';
-import { useAuth } from 'zite-auth-sdk';
-import { volunteerGetSubmissions, volunteerUpdateStatus, volunteerSendNote } from 'zite-endpoints-sdk';
-import type { VolunteerGetSubmissionsOutputType } from 'zite-endpoints-sdk';
-import { Card, CardContent } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Badge } from '@/components/ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useAuth } from '@project/components/lib/legacyAuth';
+import { volunteerGetSubmissions, volunteerUpdateStatus, volunteerSendNote } from 'zitejs/api';
+import type { VolunteerGetSubmissionsOutputType } from 'zitejs/api';
+import { Card, CardContent } from '@project/components/ui/card';
+import { Button } from '@project/components/ui/button';
+import { Skeleton } from '@project/components/ui/skeleton';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@project/components/ui/select';
+import { Input } from '@project/components/ui/input';
+import { Textarea } from '@project/components/ui/textarea';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@project/components/ui/dialog';
+import { Badge } from '@project/components/ui/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@project/components/ui/tabs';
 import { toast } from 'sonner';
 import {
   ClipboardList, Eye, CheckCircle2, Clock, RefreshCw,

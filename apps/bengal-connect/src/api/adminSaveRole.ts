@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, CustomRoles, ZiteError } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 export default createEndpoint({
   authenticated: true,
@@ -11,13 +13,14 @@ export default createEndpoint({
   }),
   outputSchema: z.object({ success: z.boolean(), id: z.string() }),
   execute: async ({ input, context }) => {
+    await enrichCurrentUser(context);
     if (context.user.role !== 'Admin' && context.user.role !== 'Super Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
     const record = { roleName: input.name, description: input.description, color: input.color };
     if (input.id) {
-      await CustomRoles.update({ id: input.id, record });
+      await zite.customRoles.update({ id: input.id, record });
       return { success: true, id: input.id };
     }
-    const created = await CustomRoles.create({ record });
+    const created = await zite.customRoles.create({ record });
     return { success: true, id: created.id };
   },
 });

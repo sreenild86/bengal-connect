@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint, Members, SiteSettings } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint } from 'zitejs/backend';
 import { paginateAll } from '../lib/dbHelpers';
 
 export default createEndpoint({
@@ -15,7 +16,7 @@ export default createEndpoint({
     colorScheme: z.string(),
   }),
   execute: async ({ input }) => {
-    const { records: settingRecords } = await SiteSettings.findAll({});
+    const { records: settingRecords } = await zite.siteSettings.findAll({});
     const settings: Record<string, string> = {};
     for (const r of settingRecords) {
       if (r.settingKey) settings[r.settingKey] = r.settingValue ?? '';
@@ -38,7 +39,7 @@ export default createEndpoint({
 
     // Paginate through ALL approved members (handles >2000)
     const members = await paginateAll(({ offset, limit }) =>
-      Members.findAll({
+      zite.members.findAll({
         filters: { status: 'Approved' },
         fields: ['fullName', 'dateOfBirth'],
         limit,

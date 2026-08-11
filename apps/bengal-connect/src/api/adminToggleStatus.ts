@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, Media, MediaFolders, ZiteError } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 export default createEndpoint({
   description: 'Admin: toggle publish status of a media item or folder',
@@ -11,11 +13,12 @@ export default createEndpoint({
   }),
   outputSchema: z.object({ success: z.boolean() }),
   execute: async ({ input, context }) => {
+    await enrichCurrentUser(context);
     if (context.user.role !== 'Admin' && context.user.role !== 'Super Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
     if (input.type === 'media') {
-      await Media.update({ id: input.id, record: { status: input.status } });
+      await zite.media.update({ id: input.id, record: { status: input.status } });
     } else {
-      await MediaFolders.update({ id: input.id, record: { status: input.status } });
+      await zite.mediaFolders.update({ id: input.id, record: { status: input.status } });
     }
     return { success: true };
   },

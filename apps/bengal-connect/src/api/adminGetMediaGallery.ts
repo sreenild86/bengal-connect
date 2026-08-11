@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, MediaFolders, Media, Events, ZiteError } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 const mediaSchema = z.object({
   id: z.string(),
@@ -34,19 +36,20 @@ export default createEndpoint({
     allEvents: z.array(z.object({ id: z.string(), eventTitle: z.string().optional() })),
   }),
   execute: async ({ context }) => {
+    await enrichCurrentUser(context);
     if (context.user.role !== 'Admin' && context.user.role !== 'Super Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
 
     const [foldersRes, eventsRes] = await Promise.all([
-      MediaFolders.findAll({}),
-      Events.findAll({}),
+      zite.mediaFolders.findAll({}),
+      zite.events.findAll({}),
     ]);
 
     // Paginate through all media records
-    const allMediaRecords: Awaited<ReturnType<typeof Media.findAll>>['records'] = [];
+    const allMediaRecords: Awaited<ReturnType<typeof zite.media.findAll>>['records'] = [];
     let offset = 0;
     let hasMore = true;
     while (hasMore) {
-      const page = await Media.findAll({ offset, limit: 2000 });
+      const page = await zite.media.findAll({ offset, limit: 2000 });
       allMediaRecords.push(...page.records);
       hasMore = page.hasMore;
       offset += page.records.length;

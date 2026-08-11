@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, FormSubmissions, ZiteError } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 export default createEndpoint({
   description: 'Admin sends a feedback / thank-you note on a form submission',
@@ -10,9 +12,10 @@ export default createEndpoint({
   }),
   outputSchema: z.object({ success: z.boolean() }),
   execute: async ({ input, context }) => {
+    await enrichCurrentUser(context);
     if (context.user.role !== 'Admin' && context.user.role !== 'Super Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
 
-    const existing = await FormSubmissions.findOne({ id: input.id });
+    const existing = await zite.formSubmissions.findOne({ id: input.id });
     if (!existing) throw new ZiteError({ code: 'NOT_FOUND', message: 'Submission not found' });
 
     const now = new Date().toISOString();
@@ -27,7 +30,7 @@ export default createEndpoint({
       record.reviewedAt = now;
     }
 
-    await FormSubmissions.update({ id: input.id, record });
+    await zite.formSubmissions.update({ id: input.id, record });
     return { success: true };
   },
 });

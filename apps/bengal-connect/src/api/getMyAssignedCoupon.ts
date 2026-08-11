@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, DiscountCoupons } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint } from 'zitejs/backend';
 
 export default createEndpoint({
   authenticated: true,
@@ -12,7 +14,8 @@ export default createEndpoint({
     message: z.string(),
   }),
   execute: async ({ context }) => {
-    const { records } = await DiscountCoupons.findAll({
+    await enrichCurrentUser(context);
+    const { records } = await zite.discountCoupons.findAll({
       filters: {
         assignedToEmail: context.user.email,
         status: 'Active',

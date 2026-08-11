@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, Stories, ZiteError } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 const StorySchema = z.object({
   id: z.string(),
@@ -21,12 +23,13 @@ export default createEndpoint({
   inputSchema: z.object({ status: z.string().optional() }),
   outputSchema: z.object({ stories: z.array(StorySchema) }),
   execute: async ({ input, context }) => {
+    await enrichCurrentUser(context);
     if (context.user.role !== 'Admin' && context.user.role !== 'Super Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only.' });
 
     const filters: Record<string, unknown> = {};
     if (input.status && input.status !== 'All') filters.status = input.status;
 
-    const result = await Stories.findAll({ filters, limit: 500 });
+    const result = await zite.stories.findAll({ filters, limit: 500 });
 
     const stories = result.records.map(r => ({
       id: r.id,

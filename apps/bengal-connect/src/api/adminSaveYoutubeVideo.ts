@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, YouTubeVideos, ZiteError } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 // Only accept legitimate YouTube URLs — reject any other domain
 const YOUTUBE_REGEX = /^https:\/\/(www\.)?(youtube\.com\/(watch\?.*v=|embed\/|shorts\/)|youtu\.be\/)[\w\-]{11}/;
@@ -17,10 +19,11 @@ export default createEndpoint({
   }),
   outputSchema: z.object({ success: z.boolean(), id: z.string() }),
   execute: async ({ input, context }) => {
+    await enrichCurrentUser(context);
     if (context.user.role !== 'Admin' && context.user.role !== 'Super Admin') throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
 
     if (input.id) {
-      await YouTubeVideos.update({
+      await zite.youTubeVideos.update({
         id: input.id,
         record: {
           title: input.title.trim(),
@@ -32,7 +35,7 @@ export default createEndpoint({
       });
       return { success: true, id: input.id };
     } else {
-      const created = await YouTubeVideos.create({
+      const created = await zite.youTubeVideos.create({
         record: {
           title: input.title.trim(),
           youTubeUrl: input.youTubeUrl,

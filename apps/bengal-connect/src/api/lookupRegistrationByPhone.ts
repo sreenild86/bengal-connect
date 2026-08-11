@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint, EventRegistrations, Events } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint } from 'zitejs/backend';
 
 export default createEndpoint({
   description: 'Look up event registration by phone number to view QR code',
@@ -21,7 +22,7 @@ export default createEndpoint({
     }).optional(),
   }),
   execute: async ({ input }) => {
-    const { records } = await EventRegistrations.findAll({
+    const { records } = await zite.eventRegistrations.findAll({
       filters: { phone: input.phone, event: input.eventId },
       limit: 1,
     });
@@ -31,7 +32,7 @@ export default createEndpoint({
     }
 
     const reg = records[0];
-    const event = await Events.findOne({ id: input.eventId });
+    const event = await zite.events.findOne({ id: input.eventId });
 
     return {
       found: true,

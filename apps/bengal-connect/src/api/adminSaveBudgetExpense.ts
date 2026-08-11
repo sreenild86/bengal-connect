@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, BudgetExpenses, ZiteError } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 export default createEndpoint({
   authenticated: true,
@@ -18,6 +20,7 @@ export default createEndpoint({
   }),
   outputSchema: z.object({ success: z.boolean(), id: z.string(), approvalStatus: z.string() }),
   execute: async ({ input, context }) => {
+    await enrichCurrentUser(context);
     const isAdmin = context.user.role === 'Admin' || context.user.role === 'Super Admin';
     const submitterName = [context.user.firstName, context.user.lastName].filter(Boolean).join(' ') || context.user.email;
 
@@ -36,7 +39,7 @@ export default createEndpoint({
     if (input.id) {
       // Editing — non-admins can only edit their own pending entries
       if (!isAdmin) {
-        const existing = await BudgetExpenses.findOne({ id: input.id });
+        const existing = await zite.budgetExpenses.findOne({ id: input.id });
         if (!existing) throw new ZiteError({ code: 'NOT_FOUND', message: 'Entry not found' });
         if (existing.submittedBy !== submitterName && existing.submittedBy !== context.user.email) {
           throw new ZiteError({ code: 'FORBIDDEN', message: 'You can only edit your own entries' });
@@ -49,7 +52,7 @@ export default createEndpoint({
         record.approvedBy = '';
         record.rejectionReason = '';
       }
-      await BudgetExpenses.update({ id: input.id, record });
+      await zite.budgetExpenses.update({ id: input.id, record });
       return { success: true, id: input.id, approvalStatus: isAdmin ? (record.approvalStatus || 'Approved') : 'Pending Approval' };
     }
 
@@ -62,7 +65,7 @@ export default createEndpoint({
       record.approvalStatus = 'Pending Approval';
     }
 
-    const created = await BudgetExpenses.create({ record });
+    const created = await zite.budgetExpenses.create({ record });
     return { success: true, id: created.id, approvalStatus: record.approvalStatus };
   },
 });

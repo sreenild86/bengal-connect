@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint, Tournaments, Sports, TournamentTeams, TournamentFixtures, TournamentParticipants } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint } from 'zitejs/backend';
 
 export default createEndpoint({
   inputSchema: z.object({ tournamentId: z.string() }),
@@ -26,16 +27,16 @@ export default createEndpoint({
     rules: z.string(),
   }),
   execute: async ({ input }) => {
-    const t = await Tournaments.findOne({ id: input.tournamentId });
+    const t = await zite.tournaments.findOne({ id: input.tournamentId });
     if (!t) throw new Error('Tournament not found');
 
     const sportId = Array.isArray(t.sport) ? t.sport[0] : t.sport;
-    const sport = sportId ? await Sports.findOne({ id: sportId }) : undefined;
+    const sport = sportId ? await zite.sports.findOne({ id: sportId }) : undefined;
 
     const [{ records: teams }, { records: fixtures }, { records: participants }] = await Promise.all([
-      TournamentTeams.findAll({ filters: { tournament: input.tournamentId }, limit: 500 }),
-      TournamentFixtures.findAll({ filters: { tournament: input.tournamentId }, limit: 500 }),
-      TournamentParticipants.findAll({ filters: { tournament: input.tournamentId, status: 'Approved' }, limit: 2000 }),
+      zite.tournamentTeams.findAll({ filters: { tournament: input.tournamentId }, limit: 500 }),
+      zite.tournamentFixtures.findAll({ filters: { tournament: input.tournamentId }, limit: 500 }),
+      zite.tournamentParticipants.findAll({ filters: { tournament: input.tournamentId, status: 'Approved' }, limit: 2000 }),
     ]);
 
     return {

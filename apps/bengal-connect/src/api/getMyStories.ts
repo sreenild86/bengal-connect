@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, Stories } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint } from 'zitejs/backend';
 
 const StorySchema = z.object({
   id: z.string(),
@@ -19,7 +21,8 @@ export default createEndpoint({
   inputSchema: z.object({}),
   outputSchema: z.object({ stories: z.array(StorySchema) }),
   execute: async ({ context }) => {
-    const result = await Stories.findAll({
+    await enrichCurrentUser(context);
+    const result = await zite.stories.findAll({
       filters: { authorUserId: context.user.id },
       limit: 100,
     });

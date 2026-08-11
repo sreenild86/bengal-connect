@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from 'zite-auth-sdk';
-import { getMyNotifications, GetMyNotificationsOutputType } from 'zite-endpoints-sdk';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { useAuth } from '@project/components/lib/legacyAuth';
+import { getMyNotifications, GetMyNotificationsOutputType } from 'zitejs/api';
+import { Popover, PopoverContent, PopoverTrigger } from '@project/components/ui/popover';
 import {
   Bell, ThumbsUp, ThumbsDown, MessageCircle, Cake,
   ImageIcon, BookOpen, ArrowRight, ClipboardCheck, MessageSquare, AtSign,

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { getYoutubeVideos } from 'zite-endpoints-sdk';
-import type { GetYoutubeVideosOutputType } from 'zite-endpoints-sdk';
-import { Dialog, DialogContent } from '@/components/ui/dialog';
-import { Skeleton } from '@/components/ui/skeleton';
+import { getYoutubeVideos } from 'zitejs/api';
+import type { GetYoutubeVideosOutputType } from 'zitejs/api';
+import { Dialog, DialogContent } from '@project/components/ui/dialog';
+import { Skeleton } from '@project/components/ui/skeleton';
 import { Play, ChevronLeft, ChevronRight, Youtube } from 'lucide-react';
 
 type Video = GetYoutubeVideosOutputType['videos'][0];
@@ -73,10 +73,14 @@ export default function YoutubeVideoSection() {
   const [canScrollRight, setCanScrollRight] = useState(false);
 
   useEffect(() => {
-    getYoutubeVideos({})
-      .then(r => setVideos(r.videos))
-      .catch(() => {})
-      .finally(() => setLoading(false));
+    // Delay to avoid competing with other homepage data fetches (rate-limit headroom)
+    const t = setTimeout(() => {
+      getYoutubeVideos({ })
+        .then(r => setVideos(r.videos))
+        .catch(() => {})
+        .finally(() => setLoading(false));
+    }, 1000);
+    return () => clearTimeout(t);
   }, []);
 
   const checkScroll = () => {

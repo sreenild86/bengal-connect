@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, Users, Members, AdminActivityLog, ZiteError } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 import { paginateAll } from '../lib/dbHelpers';
 
 const userSchema = z.object({
@@ -46,6 +48,7 @@ export default createEndpoint({
     }),
   }),
   execute: async ({ input, context }) => {
+    await enrichCurrentUser(context);
     if (context.user.role !== 'Super Admin') {
       throw new ZiteError({ code: 'FORBIDDEN', message: 'Super Admins only' });
     }
@@ -55,9 +58,9 @@ export default createEndpoint({
 
     // Paginate through all users and members
     const [allUsers, activityRes, allMembers] = await Promise.all([
-      paginateAll(({ offset: o, limit: l }) => Users.findAll({ limit: l, offset: o })),
-      AdminActivityLog.findAll({ limit, offset }),
-      paginateAll(({ offset: o, limit: l }) => Members.findAll({ fields: ['id', 'status', 'email', 'phone', 'fullName', 'customRole'], limit: l, offset: o })),
+      paginateAll(({ offset: o, limit: l }) => zite.users.findAll({ limit: l, offset: o })),
+      zite.adminActivityLog.findAll({ limit, offset }),
+      paginateAll(({ offset: o, limit: l }) => zite.members.findAll({ fields: ['id', 'status', 'email', 'phone', 'fullName', 'customRole'], limit: l, offset: o })),
     ]);
 
     const phoneByEmail: Record<string, string> = {};

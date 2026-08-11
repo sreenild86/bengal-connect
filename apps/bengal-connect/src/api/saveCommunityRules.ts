@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, SiteSettings, ZiteError } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 export default createEndpoint({
   description: 'Super Admin: save BBB community rules and guidelines',
@@ -9,6 +11,7 @@ export default createEndpoint({
   }),
   outputSchema: z.object({ success: z.boolean(), updatedAt: z.string() }),
   execute: async ({ input, context }) => {
+    await enrichCurrentUser(context);
     if (context.user.role !== 'Super Admin') {
       throw new ZiteError({ code: 'FORBIDDEN', message: 'Super Admins only' });
     }
@@ -16,11 +19,11 @@ export default createEndpoint({
     const updatedAt = new Date().toISOString();
     const value = JSON.stringify({ rules: input.rules, updatedAt });
 
-    const existing = await SiteSettings.findOne({ filters: { settingKey: 'community_rules' } });
+    const existing = await zite.siteSettings.findOne({ filters: { settingKey: 'community_rules' } });
     if (existing) {
-      await SiteSettings.update({ id: existing.id, record: { settingValue: value } });
+      await zite.siteSettings.update({ id: existing.id, record: { settingValue: value } });
     } else {
-      await SiteSettings.create({ record: { settingKey: 'community_rules', settingValue: value } });
+      await zite.siteSettings.create({ record: { settingKey: 'community_rules', settingValue: value } });
     }
 
     return { success: true, updatedAt };

@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, TournamentParticipants, Tournaments, Members, ZiteError } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 export default createEndpoint({
   authenticated: true,
@@ -11,15 +13,16 @@ export default createEndpoint({
   }),
   outputSchema: z.object({ success: z.boolean(), entryPassId: z.string() }),
   execute: async ({ input, context }) => {
-    const member = await Members.findOne({ filters: { email: context.user.email, status: 'Approved' } });
+    await enrichCurrentUser(context);
+    const member = await zite.members.findOne({ filters: { email: context.user.email, status: 'Approved' } });
     if (!member) throw new ZiteError({ code: 'FORBIDDEN', message: 'Only approved members can register for tournaments.' });
 
-    const tournament = await Tournaments.findOne({ id: input.tournamentId });
+    const tournament = await zite.tournaments.findOne({ id: input.tournamentId });
     if (!tournament) throw new ZiteError({ code: 'NOT_FOUND', message: 'Tournament not found.' });
     if (tournament.status !== 'Registration Open') throw new ZiteError({ code: 'BAD_REQUEST', message: 'Registration is not open for this tournament.' });
 
     // Check for existing registration — allow re-registration if previously rejected
-    const { records: existingRecords } = await TournamentParticipants.findAll({
+    const { records: existingRecords } = await zite.tournamentParticipants.findAll({
       filters: { memberEmail: context.user.email, tournament: input.tournamentId },
       limit: 10,
     });
@@ -27,7 +30,7 @@ export default createEndpoint({
     if (existing) {
       if (existing.status === 'Rejected') {
         // Delete the rejected record so they can re-register fresh
-        await TournamentParticipants.delete({ id: existing.id });
+        await zite.tournamentParticipants.delete({ id: existing.id });
       } else {
         throw new ZiteError({ code: 'CONFLICT', message: 'You have already registered for this tournament.' });
       }
@@ -35,14 +38,14 @@ export default createEndpoint({
 
     // Check max participants (exclude rejected) — auto-close if full
     if (tournament.maxParticipants && tournament.maxParticipants > 0) {
-      const { records: allP } = await TournamentParticipants.findAll({
+      const { records: allP } = await zite.tournamentParticipants.findAll({
         filters: { tournament: input.tournamentId, status: { not: 'Rejected' } },
         limit: 2000,
         fields: ['id'],
       });
       if (allP.length >= tournament.maxParticipants) {
         // Auto-close registration
-        await Tournaments.update({ id: input.tournamentId, record: { status: 'Registration Closed' } });
+        await zite.tournaments.update({ id: input.tournamentId, record: { status: 'Registration Closed' } });
         throw new ZiteError({ code: 'BAD_REQUEST', message: 'This tournament has reached maximum participants. Registration is now closed.' });
       }
     }
@@ -69,17 +72,17 @@ export default createEndpoint({
       record.paymentScreenshot = [{ url: input.paymentScreenshotUrl }];
     }
 
-    await TournamentParticipants.create({ record });
+    await zite.tournamentParticipants.create({ record });
 
     // Check if this was the last slot (exclude rejected) — auto-close
     if (tournament.maxParticipants && tournament.maxParticipants > 0) {
-      const { records: afterAll } = await TournamentParticipants.findAll({
+      const { records: afterAll } = await zite.tournamentParticipants.findAll({
         filters: { tournament: input.tournamentId, status: { not: 'Rejected' } },
         limit: 2000,
         fields: ['id'],
       });
       if (afterAll.length >= tournament.maxParticipants) {
-        await Tournaments.update({ id: input.tournamentId, record: { status: 'Registration Closed' } });
+        await zite.tournaments.update({ id: input.tournamentId, record: { status: 'Registration Closed' } });
       }
     }
 

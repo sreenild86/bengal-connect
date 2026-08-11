@@ -1,18 +1,18 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
-import { useAuth } from 'zite-auth-sdk';
+import { useAuth } from '@project/components/lib/legacyAuth';
 import {
   getMediaGallery, adminGetMediaGallery, adminToggleStatus,
   getMyProfile, memberSaveFolder, adminSaveFolder,
   adminDeleteMedia, adminDeleteFolder,
-} from 'zite-endpoints-sdk';
-import type { GetMediaGalleryOutputType } from 'zite-endpoints-sdk';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { Badge } from '@/components/ui/badge';
+} from 'zitejs/api';
+import type { GetMediaGalleryOutputType } from 'zitejs/api';
+import { Skeleton } from '@project/components/ui/skeleton';
+import { Button } from '@project/components/ui/button';
+import { Input } from '@project/components/ui/input';
+import { Label } from '@project/components/ui/label';
+import { Textarea } from '@project/components/ui/textarea';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@project/components/ui/dialog';
+import { Badge } from '@project/components/ui/badge';
 import { FolderPlus, Upload, Globe, EyeOff, Layers, Info, Loader2, ChevronDown, Check, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import MediaGrid from '@/components/media/MediaGrid';

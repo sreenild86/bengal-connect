@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, EventRegistrations, Events, Members, ZiteError } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 export default createEndpoint({
   authenticated: true,
@@ -25,14 +27,15 @@ export default createEndpoint({
     }),
   }),
   execute: async ({ input, context }) => {
+    await enrichCurrentUser(context);
     const isAdmin = context.user.role === 'Admin' || context.user.role === 'Super Admin';
-    const member = await Members.findOne({ filters: { email: context.user.email } });
+    const member = await zite.members.findOne({ filters: { email: context.user.email } });
     const roles = (member?.customRole ?? '').split(',').map(s => s.trim().toLowerCase());
     const isERA = roles.some(r => r.includes('era') || r.includes('event'));
     if (!isAdmin && !isERA) throw new ZiteError({ code: 'FORBIDDEN', message: 'Access denied.' });
 
     // Find registration by phone + event
-    const { records } = await EventRegistrations.findAll({
+    const { records } = await zite.eventRegistrations.findAll({
       filters: { phone: input.phone, event: input.eventId },
       limit: 10,
     });
@@ -53,12 +56,12 @@ export default createEndpoint({
     const eventId = Array.isArray(reg.event) ? reg.event[0] : reg.event;
     let eventTitle = '';
     if (eventId) {
-      const evt = await Events.findOne({ id: eventId });
+      const evt = await zite.events.findOne({ id: eventId });
       eventTitle = evt?.eventTitle ?? '';
     }
 
     if (!alreadyCheckedIn) {
-      await EventRegistrations.update({ id: reg.id, record: { status: 'Checked In' } });
+      await zite.eventRegistrations.update({ id: reg.id, record: { status: 'Checked In' } });
     }
 
     return {

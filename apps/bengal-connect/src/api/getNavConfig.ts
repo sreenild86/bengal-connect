@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, PageConfigs, Members, Users } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint } from 'zitejs/backend';
 
 function parseRoles(raw?: string): string[] {
   try { return JSON.parse(raw ?? '[]') as string[]; } catch { return []; }
@@ -13,7 +15,8 @@ export default createEndpoint({
     hiddenSlugs: z.array(z.string()),
   }),
   execute: async ({ input, context }) => {
-    const { records: configs } = await PageConfigs.findAll({ filters: { active: true }, limit: 500 });
+    await enrichCurrentUser(context);
+    const { records: configs } = await zite.pageConfigs.findAll({ filters: { active: true }, limit: 500 });
 
     const userEmail = input.email?.trim();
 
@@ -26,10 +29,10 @@ export default createEndpoint({
 
       // Look up the member to get their roles
       try {
-        const member = await Members.findOne({ filters: { email: userEmail } });
+        const member = await zite.members.findOne({ filters: { email: userEmail } });
         if (member) {
           // Check user role from Users table
-          const { records: users } = await Users.findAll({ filters: { email: userEmail }, limit: 1 });
+          const { records: users } = await zite.users.findAll({ filters: { email: userEmail }, limit: 1 });
           const userRole = (users[0]?.role ?? '').trim();
           if (userRole) userRoles.add(userRole);
           isAdmin = userRole === 'Admin' || userRole === 'Super Admin';

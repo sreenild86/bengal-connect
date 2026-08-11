@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, FormSubmissions, ZiteError } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 export default createEndpoint({
   description: 'Update a form submission made by the current user — only allowed while status is New (not yet reviewed)',
@@ -10,9 +12,10 @@ export default createEndpoint({
   }),
   outputSchema: z.object({ success: z.boolean() }),
   execute: async ({ input, context }) => {
+    await enrichCurrentUser(context);
     const { email, id: userId } = context.user;
 
-    const submission = await FormSubmissions.findOne({ id: input.submissionId });
+    const submission = await zite.formSubmissions.findOne({ id: input.submissionId });
     if (!submission) throw new ZiteError({ code: 'NOT_FOUND', message: 'Submission not found.' });
 
     // Ownership check
@@ -31,7 +34,7 @@ export default createEndpoint({
       throw new ZiteError({ code: 'FORBIDDEN', message: 'This submission has already been reviewed and cannot be edited.' });
     }
 
-    await FormSubmissions.update({
+    await zite.formSubmissions.update({
       id: input.submissionId,
       record: {
         responses: JSON.stringify(input.responses),

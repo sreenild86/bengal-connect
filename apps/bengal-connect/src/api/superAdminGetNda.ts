@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, NdaAgreements, SiteSettings, ZiteError } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 export default createEndpoint({
   authenticated: true,
@@ -19,15 +21,16 @@ export default createEndpoint({
     })),
   }),
   execute: async ({ context }) => {
+    await enrichCurrentUser(context);
     if (context.user.role !== 'Super Admin')
       throw new ZiteError({ code: 'FORBIDDEN', message: 'Super Admin only' });
 
     // Get NDA content from site settings
-    const settings = await SiteSettings.findOne({ filters: { settingKey: 'nda_content' } });
+    const settings = await zite.siteSettings.findOne({ filters: { settingKey: 'nda_content' } });
     const ndaContent = settings?.settingValue ?? '';
 
     // Get all NDA agreements
-    const { records } = await NdaAgreements.findAll({ limit: 500 });
+    const { records } = await zite.ndaAgreements.findAll({ limit: 500 });
 
     // Sort: Signed first (needs approval), then Pending, then Approved, then Rejected
     const statusOrder: Record<string, number> = { Signed: 0, Pending: 1, Approved: 2, Rejected: 3 };

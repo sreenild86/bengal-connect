@@ -1,19 +1,6 @@
 {
   "accessMode": "external",
-  "userSync": {
-    "enabled": true,
-    "integrationId": "bengali-community",
-    "usersTableId": "tdCDLo9YYiF",
-    "usersEmailFieldId": "fjN8MGg28pY",
-    "usersFirstNameFieldId": "f1X7RmPW55T",
-    "usersLastNameFieldId": "f16z5oS5CaY"
-  },
   "integrations": {
-    "bengali-community": {
-      "type": "databases",
-      "connectionId": null,
-      "base": "BengaliCommunity"
-    },
     "openai": {
       "type": "openai",
       "connectionId": "svc_428632"

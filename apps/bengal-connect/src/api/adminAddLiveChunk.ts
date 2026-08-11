@@ -1,5 +1,7 @@
+import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
-import { createEndpoint, ZiteError, SiteSettings } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 export default createEndpoint({
   authenticated: true,
@@ -10,11 +12,12 @@ export default createEndpoint({
   }),
   outputSchema: z.object({ success: z.boolean() }),
   execute: async ({ input, context }) => {
+    await enrichCurrentUser(context);
     if (context.user.role !== 'Admin' && context.user.role !== 'Super Admin') {
       throw new ZiteError({ code: 'FORBIDDEN', message: 'Admins only' });
     }
 
-    const existing = await SiteSettings.findOne({ filters: { settingKey: 'liveChunks' } });
+    const existing = await zite.siteSettings.findOne({ filters: { settingKey: 'liveChunks' } });
     let chunks: Array<{ index: number; url: string }> = [];
     if (existing?.settingValue) {
       try { chunks = JSON.parse(existing.settingValue); } catch {}
@@ -30,9 +33,9 @@ export default createEndpoint({
 
     const value = JSON.stringify(final);
     if (existing) {
-      await SiteSettings.update({ id: existing.id, record: { settingValue: value } });
+      await zite.siteSettings.update({ id: existing.id, record: { settingValue: value } });
     } else {
-      await SiteSettings.create({ record: { settingKey: 'liveChunks', settingValue: value } });
+      await zite.siteSettings.create({ record: { settingKey: 'liveChunks', settingValue: value } });
     }
 
     return { success: true };

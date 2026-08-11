@@ -1,4 +1,4 @@
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@project/components/ui/card';
 
 /** Reusable community rules display — used on RegisterPage (with checkbox) and ProfilePage (read-only) */
 export function CommunityRulesDisplay({ rules }: { rules: string[] }) {

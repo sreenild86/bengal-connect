@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint, BudgetExpenses, ZiteError } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 export default createEndpoint({
   authenticated: true,
@@ -41,7 +42,7 @@ export default createEndpoint({
     if (input.referenceName) {
       filters.referenceName = input.referenceName;
     }
-    const { records } = await BudgetExpenses.findAll({ filters, limit: 500 });
+    const { records } = await zite.budgetExpenses.findAll({ filters, limit: 500 });
 
     const items = records.map(r => ({
       id: r.id,
