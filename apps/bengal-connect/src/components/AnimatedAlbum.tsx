@@ -32,6 +32,7 @@ export default function AnimatedAlbum({ embedded }: { embedded?: boolean }) {
   const [currentGroupLabel, setCurrentGroupLabel] = useState('');
   const [paused, setPaused] = useState(false);
   const [popup, setPopup] = useState<MediaItem | null>(null);
+  const [layoutKey, setLayoutKey] = useState(0);
 
   // Track which group and which offset within it
   const groupIdxRef = useRef(0);
@@ -90,6 +91,7 @@ export default function AnimatedAlbum({ embedded }: { embedded?: boolean }) {
       setDisplayItems(next);
       itemIdxRef.current += next.length;
     }
+    setLayoutKey(k => k + 1);
   }, [groups]);
 
   useEffect(() => {
@@ -107,7 +109,18 @@ export default function AnimatedAlbum({ embedded }: { embedded?: boolean }) {
 
   const gridEl = (
     <div className={`relative overflow-hidden ${embedded ? 'h-full w-full' : 'rounded-2xl bg-black/5 dark:bg-white/5'}`} style={embedded ? undefined : { minHeight: 360 }}>
-      <AlbumLayout layout={layout} items={displayItems} isVideo={isVideo} onClickItem={setPopup} fullHeight={!!embedded} />
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={layoutKey}
+          className="absolute inset-0"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.6, ease: 'easeInOut' }}
+        >
+          <AlbumLayout layout={layout} items={displayItems} isVideo={isVideo} onClickItem={setPopup} fullHeight />
+        </motion.div>
+      </AnimatePresence>
       {/* Event label badge */}
       {currentGroupLabel && (
         <div className="absolute top-3 left-3 z-10 bg-black/50 backdrop-blur-sm text-white text-xs font-semibold px-3 py-1.5 rounded-full pointer-events-none">
@@ -194,7 +207,7 @@ function AlbumLayout({ layout, items, isVideo, onClickItem, fullHeight }: { layo
 /* ─── Single Cell ─── */
 function AlbumCell({ item, isVideo, onClick }: { item: MediaItem; isVideo: (i: MediaItem) => boolean; onClick: () => void; }) {
   return (
-    <motion.div className="relative overflow-hidden cursor-pointer group min-h-0" initial={{ opacity: 0, scale: 1.05 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} transition={{ duration: 0.8, ease: 'easeOut' }} onClick={onClick}>
+    <motion.div className="relative overflow-hidden cursor-pointer group min-h-0" animate={{ scale: 1 }} whileHover={{ scale: 1.02 }} transition={{ duration: 0.3 }} onClick={onClick}>
       {isVideo(item) ? (
         <video src={item.mediaUrl} muted loop autoPlay playsInline className="absolute inset-0 w-full h-full object-cover" />
       ) : (
