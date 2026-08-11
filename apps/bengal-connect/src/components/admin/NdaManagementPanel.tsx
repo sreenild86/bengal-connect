@@ -167,24 +167,61 @@ function DispatchDialog({ onClose, onDone }: { onClose: () => void; onDone: () =
               <span className="text-xs text-muted-foreground">{selected.size} selected</span>
             </div>
 
-            <div className="flex-1 overflow-y-auto space-y-1.5 min-h-0 max-h-[35vh] sm:max-h-[40vh] pr-1">
-              {filtered.map(t => (
-                <button
-                  key={t.email}
-                  onClick={() => toggle(t.email)}
-                  className={`w-full flex items-center gap-2 sm:gap-3 p-2.5 sm:p-3 rounded-lg border transition-colors text-left ${
-                    selected.has(t.email) ? 'border-primary/30 bg-primary/5' : 'border-border bg-card hover:bg-muted/30'
-                  }`}
-                >
-                  <Checkbox checked={selected.has(t.email)} className="shrink-0" />
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-foreground truncate">{t.name}</p>
-                    <p className="text-xs text-muted-foreground truncate">{t.email}</p>
-                  </div>
-                  <Badge variant="outline" className="text-[10px] shrink-0">{t.role}</Badge>
-                </button>
-              ))}
+            {/* Compact table for eligible members */}
+            <div className="flex-1 overflow-y-auto min-h-0 max-h-[35vh] sm:max-h-[40vh] border border-border rounded-lg">
+              <table className="w-full text-sm">
+                <thead className="sticky top-0 bg-muted/80 backdrop-blur-sm z-10">
+                  <tr className="border-b border-border">
+                    <th className="w-8 px-2 py-2 text-center">
+                      <Checkbox
+                        checked={filtered.length > 0 && selected.size === filtered.length}
+                        onCheckedChange={toggleAll}
+                      />
+                    </th>
+                    <th className="text-left px-2 py-2 text-xs font-semibold text-muted-foreground">Name</th>
+                    <th className="text-left px-2 py-2 text-xs font-semibold text-muted-foreground hidden sm:table-cell">Email</th>
+                    <th className="text-left px-2 py-2 text-xs font-semibold text-muted-foreground">Role</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filtered.map((t, idx) => (
+                    <tr
+                      key={t.email}
+                      onClick={() => toggle(t.email)}
+                      className={`border-b border-border last:border-0 cursor-pointer transition-colors ${
+                        selected.has(t.email) ? 'bg-primary/5' : idx % 2 === 0 ? 'bg-card' : 'bg-muted/20'
+                      } hover:bg-primary/10`}
+                    >
+                      <td className="w-8 px-2 py-2 text-center">
+                        <Checkbox checked={selected.has(t.email)} />
+                      </td>
+                      <td className="px-2 py-2">
+                        <p className="font-medium text-foreground truncate max-w-[140px] sm:max-w-none">{t.name}</p>
+                        <p className="text-[10px] text-muted-foreground truncate sm:hidden">{t.email}</p>
+                      </td>
+                      <td className="px-2 py-2 text-muted-foreground truncate max-w-[160px] hidden sm:table-cell text-xs">{t.email}</td>
+                      <td className="px-2 py-2">
+                        <Badge variant="outline" className="text-[10px]">{t.role}</Badge>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
+
+            {/* Already dispatched */}
+            {targets.some(t => t.hasNda) && (
+              <div className="mt-3 pt-3 border-t border-border">
+                <p className="text-xs text-muted-foreground mb-1.5">Already dispatched:</p>
+                <div className="flex flex-wrap gap-1.5 max-h-[12vh] overflow-y-auto">
+                  {targets.filter(t => t.hasNda).map(t => (
+                    <span key={t.email} className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-muted border border-border text-muted-foreground">
+                      {t.name} • {t.ndaStatus}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
 
             <div className="flex justify-end gap-2 pt-3 border-t border-border mt-3">
               <Button variant="outline" onClick={onClose}>Cancel</Button>
