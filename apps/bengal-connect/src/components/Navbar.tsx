@@ -213,6 +213,11 @@ export default function Navbar() {
                       <Link to="/events/approver" className="gap-2">📋 Event Approver</Link>
                     </DropdownMenuItem>
                   )}
+                  {(isAdmin || customRoleNames.some(r => r.toLowerCase().includes('mrv'))) && (
+                    <DropdownMenuItem asChild>
+                      <Link to="/members/mrv" className="gap-2">👥 Member Registration View</Link>
+                    </DropdownMenuItem>
+                  )}
                   {customPageLinks.length > 0 && <DropdownMenuSeparator />}
                   {customPageLinks.map(cp => (
                     <DropdownMenuItem key={cp.to} asChild>
