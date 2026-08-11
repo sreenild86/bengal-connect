@@ -24,7 +24,7 @@ import MediaForm from '@/components/admin/MediaForm';
 import SlideForm from '@/components/admin/SlideForm';
 import AdminTable from '@/components/admin/AdminTable';
 import SlidesAdminTable from '@/components/admin/SlidesAdminTable';
-import { Plus, Archive } from 'lucide-react';
+import { Plus, Archive, Images, SlidersHorizontal } from 'lucide-react';
 import MembersAdminPanel from '@/components/admin/MembersAdminPanel';
 import FormBuilderPanel from '@/components/admin/FormBuilderPanel';
 import BackgroundSettingsPanel from '@/components/admin/BackgroundSettingsPanel';
@@ -42,6 +42,7 @@ import ContactRequestsPanel from '@/components/admin/ContactRequestsPanel';
 import InfluencerRequestsPanel from '@/components/admin/InfluencerRequestsPanel';
 import HistoryPanel from '@/components/admin/HistoryPanel';
 import { useDebouncedCallback } from 'use-debounce';
+import { getSiteSettings, adminSaveSiteSettings } from 'zitejs/api';
 
 type Slide = AdminGetSlidesOutputType['slides'][0];
 type FolderItem = AdminGetAllMediaOutputType['folders'][0];
@@ -284,6 +285,8 @@ export default function AdminPage() {
   const [slides, setSlides] = useState<Slide[]>([]);
   const [slidesLoading, setSlidesLoading] = useState(true);
   const [editingSlide, setEditingSlide] = useState<Slide | null | 'new'>(null);
+  const [heroMode, setHeroMode] = useState<'carousel' | 'album'>('carousel');
+  const [heroModeLoading, setHeroModeLoading] = useState(false);
 
   useEffect(() => {
     if (!isLoading && !user) loginWithRedirect({ redirectUrl: window.location.href });
@@ -298,6 +301,15 @@ export default function AdminPage() {
 
   useEffect(() => { if (user?.role === 'Admin' || user?.role === 'Super Admin') loadSlides(); }, [user]);
 
+  // Load hero mode setting
+  useEffect(() => {
+    if (user?.role === 'Admin' || user?.role === 'Super Admin') {
+      getSiteSettings({}).then(r => {
+        if (r.settings.heroMode === 'album') setHeroMode('album');
+      }).catch(() => {});
+    }
+  }, [user]);
+
   if (isLoading || !user) return null;
   if (user.role !== 'Admin' && user.role !== 'Super Admin') return (
     <div className="container mx-auto px-4 py-20 text-center">
@@ -310,6 +322,17 @@ export default function AdminPage() {
   };
   const handleDeleteSlide = async (id: string) => {
     await adminDeleteSlide({ id }); toast.success('Deleted'); loadSlides();
+  };
+
+  const toggleHeroMode = async () => {
+    const next = heroMode === 'carousel' ? 'album' : 'carousel';
+    setHeroModeLoading(true);
+    try {
+      await adminSaveSiteSettings({ settingKey: 'heroMode', settingValue: next });
+      setHeroMode(next);
+      toast.success(`Homepage hero switched to ${next === 'album' ? 'Animated Album' : 'Image Carousel'}`);
+    } catch { toast.error('Failed to update'); }
+    setHeroModeLoading(false);
   };
 
   const activeLabel = TAB_OPTIONS.find(t => t.value === activeTab)?.label ?? 'Select section';
@@ -345,6 +368,22 @@ export default function AdminPage() {
 
         {/* Slides */}
         <TabsContent value="slides">
+          {/* Hero Mode Toggle */}
+          <div className="flex items-center justify-between mb-4 p-3 rounded-xl border border-border bg-card">
+            <div className="flex items-center gap-3">
+              {heroMode === 'album' ? <Images size={18} className="text-primary" /> : <SlidersHorizontal size={18} className="text-primary" />}
+              <div>
+                <p className="text-sm font-semibold">Homepage Hero Display</p>
+                <p className="text-xs text-muted-foreground">
+                  Currently showing: <span className="font-medium text-foreground">{heroMode === 'album' ? 'Animated Album (from Gallery)' : 'Image Carousel (Slides)'}</span>
+                </p>
+              </div>
+            </div>
+            <Button size="sm" variant="outline" disabled={heroModeLoading} onClick={toggleHeroMode}>
+              {heroModeLoading ? 'Saving…' : heroMode === 'album' ? 'Switch to Carousel' : 'Switch to Album'}
+            </Button>
+          </div>
+
           <div className="flex justify-between items-center mb-3">
             <div>
               <h2 className="text-lg font-semibold">Homepage Slides ({slides.length})</h2>

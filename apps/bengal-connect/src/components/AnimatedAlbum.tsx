@@ -29,7 +29,7 @@ function pickLayout(count: number, prevLayout: Layout): Layout {
   return filtered[Math.floor(Math.random() * filtered.length)] || 'single';
 }
 
-export default function AnimatedAlbum() {
+export default function AnimatedAlbum({ embedded }: { embedded?: boolean }) {
   const [items, setItems] = useState<MediaItem[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [layout, setLayout] = useState<Layout>('single');
@@ -79,111 +79,65 @@ export default function AnimatedAlbum() {
   const isVideo = (item: MediaItem): boolean =>
     item.mediaType === 'Video' || !!(item.mediaUrl?.match(/\.(mp4|webm|mov)(\?|$)/i));
 
+  const gridEl = (
+    <div className={`relative overflow-hidden ${embedded ? 'h-full w-full' : 'rounded-2xl bg-black/5 dark:bg-white/5'}`} style={embedded ? undefined : { minHeight: 360 }}>
+      <AlbumLayout layout={layout} items={displayItems} isVideo={isVideo} onClickItem={setPopup} />
+      {embedded && (
+        <button onClick={() => setPaused(p => !p)} className="absolute bottom-3 right-3 z-10 bg-black/40 hover:bg-black/60 text-white rounded-full p-2 backdrop-blur-sm transition-colors" title={paused ? 'Play' : 'Pause'}>
+          {paused ? <Play size={14} /> : <Pause size={14} />}
+        </button>
+      )}
+    </div>
+  );
+
+  if (embedded) return (<>{gridEl}<LightboxPopup popup={popup} setPopup={setPopup} items={items} isVideo={isVideo} /></>);
+
   return (
     <>
       <section className="py-12 bg-gradient-to-b from-background to-muted/30">
         <div className="container mx-auto px-4 max-w-5xl">
           <div className="flex items-center justify-between mb-6">
-            <h2 className="text-2xl font-bold flex items-center gap-2">
-              <Images size={22} className="text-primary" /> Community Album
-            </h2>
+            <h2 className="text-2xl font-bold flex items-center gap-2"><Images size={22} className="text-primary" /> Community Album</h2>
             <div className="flex items-center gap-2">
-              <button
-                onClick={() => setPaused(p => !p)}
-                className="text-muted-foreground hover:text-foreground transition-colors p-1.5 rounded-lg hover:bg-muted"
-                title={paused ? 'Play' : 'Pause'}
-              >
+              <button onClick={() => setPaused(p => !p)} className="text-muted-foreground hover:text-foreground transition-colors p-1.5 rounded-lg hover:bg-muted" title={paused ? 'Play' : 'Pause'}>
                 {paused ? <Play size={16} /> : <Pause size={16} />}
               </button>
-              <Button asChild variant="ghost" size="sm">
-                <Link to="/media" className="flex items-center gap-1 text-sm">
-                  View Gallery <ChevronRight size={16} />
-                </Link>
-              </Button>
+              <Button asChild variant="ghost" size="sm"><Link to="/media" className="flex items-center gap-1 text-sm">View Gallery <ChevronRight size={16} /></Link></Button>
             </div>
           </div>
-
-          {/* Album Grid */}
-          <div className="relative overflow-hidden rounded-2xl bg-black/5 dark:bg-white/5" style={{ minHeight: 360 }}>
-            <AlbumLayout
-              layout={layout}
-              items={displayItems}
-              isVideo={isVideo}
-              onClickItem={setPopup}
-            />
-          </div>
+          {gridEl}
         </div>
       </section>
-
-      {/* Lightbox Popup */}
-      <AnimatePresence>
-        {popup && (
-          <motion.div
-            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setPopup(null)}
-          >
-            <motion.div
-              className="relative max-w-4xl max-h-[85vh] w-full"
-              initial={{ scale: 0.85, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.85, opacity: 0 }}
-              transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-              onClick={e => e.stopPropagation()}
-            >
-              <button
-                onClick={() => setPopup(null)}
-                className="absolute -top-10 right-0 text-white/80 hover:text-white z-10"
-              >
-                <X size={24} />
-              </button>
-              {isVideo(popup) ? (
-                <video
-                  src={popup.mediaUrl}
-                  controls
-                  autoPlay
-                  className="w-full max-h-[80vh] rounded-xl object-contain"
-                />
-              ) : (
-                <img
-                  src={popup.mediaUrl}
-                  alt={popup.title || ''}
-                  className="w-full max-h-[80vh] rounded-xl object-contain"
-                />
-              )}
-              {(popup.title || popup.caption) && (
-                <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent p-4 rounded-b-xl">
-                  {popup.title && <p className="text-white font-semibold text-sm">{popup.title}</p>}
-                  {popup.caption && <p className="text-white/70 text-xs mt-0.5">{popup.caption}</p>}
-                </div>
-              )}
-
-              {/* Prev/Next in popup */}
-              <button
-                className="absolute left-2 top-1/2 -translate-y-1/2 bg-black/40 hover:bg-black/60 text-white rounded-full p-2"
-                onClick={() => {
-                  const idx = items.findIndex(i => i.id === popup.id);
-                  setPopup(items[(idx - 1 + items.length) % items.length]);
-                }}
-              >
-                <ChevronLeft size={20} />
-              </button>
-              <button
-                className="absolute right-2 top-1/2 -translate-y-1/2 bg-black/40 hover:bg-black/60 text-white rounded-full p-2"
-                onClick={() => {
-                  const idx = items.findIndex(i => i.id === popup.id);
-                  setPopup(items[(idx + 1) % items.length]);
-                }}
-              >
-                <ChevronRight size={20} />
-              </button>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <LightboxPopup popup={popup} setPopup={setPopup} items={items} isVideo={isVideo} />
     </>
+  );
+}
+
+/* ─── Lightbox Popup ─── */
+function LightboxPopup({ popup, setPopup, items, isVideo }: { popup: MediaItem | null; setPopup: (i: MediaItem | null) => void; items: MediaItem[]; isVideo: (i: MediaItem) => boolean; }) {
+  return (
+    <AnimatePresence>
+      {popup && (
+        <motion.div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setPopup(null)}>
+          <motion.div className="relative max-w-4xl max-h-[85vh] w-full" initial={{ scale: 0.85, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.85, opacity: 0 }} transition={{ type: 'spring', damping: 25, stiffness: 300 }} onClick={e => e.stopPropagation()}>
+            <button onClick={() => setPopup(null)} className="absolute -top-10 right-0 text-white/80 hover:text-white z-10"><X size={24} /></button>
+            {isVideo(popup) ? (
+              <video src={popup.mediaUrl} controls autoPlay className="w-full max-h-[80vh] rounded-xl object-contain" />
+            ) : (
+              <img src={popup.mediaUrl} alt={popup.title || ''} className="w-full max-h-[80vh] rounded-xl object-contain" />
+            )}
+            {(popup.title || popup.caption) && (
+              <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent p-4 rounded-b-xl">
+                {popup.title && <p className="text-white font-semibold text-sm">{popup.title}</p>}
+                {popup.caption && <p className="text-white/70 text-xs mt-0.5">{popup.caption}</p>}
+              </div>
+            )}
+            <button className="absolute left-2 top-1/2 -translate-y-1/2 bg-black/40 hover:bg-black/60 text-white rounded-full p-2" onClick={() => { const idx = items.findIndex(i => i.id === popup.id); setPopup(items[(idx - 1 + items.length) % items.length]); }}><ChevronLeft size={20} /></button>
+            <button className="absolute right-2 top-1/2 -translate-y-1/2 bg-black/40 hover:bg-black/60 text-white rounded-full p-2" onClick={() => { const idx = items.findIndex(i => i.id === popup.id); setPopup(items[(idx + 1) % items.length]); }}><ChevronRight size={20} /></button>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }
 

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getPublicEvents, getPublicAnnouncements, getHeroSlides, getMyProfile, getBirthdayData, getLiveScoreboard } from 'zitejs/api';
+import { getPublicEvents, getPublicAnnouncements, getHeroSlides, getMyProfile, getBirthdayData, getLiveScoreboard, getSiteSettings } from 'zitejs/api';
 import type { GetPublicEventsOutputType, GetPublicAnnouncementsOutputType, GetHeroSlidesOutputType, GetBirthdayDataOutputType, GetLiveScoreboardOutputType } from 'zitejs/api';
 import HomeBirthdayBanner from '@/components/HomeBirthdayBanner';
 import LiveVideoSection from '@/components/LiveVideoSection';
@@ -42,6 +42,7 @@ export default function HomePage() {
   const [profileBannerDismissed, setProfileBannerDismissed] = useState(false);
   const [birthdayData, setBirthdayData] = useState<GetBirthdayDataOutputType | null>(null);
   const [liveData, setLiveData] = useState<GetLiveScoreboardOutputType | null>(null);
+  const [heroMode, setHeroMode] = useState<'carousel' | 'album'>('carousel');
 
   const hasLiveMatches = (liveData?.liveMatches?.length ?? 0) > 0;
 
@@ -73,6 +74,9 @@ export default function HomePage() {
   }, [user, authLoading]);
 
   useEffect(() => {
+    getSiteSettings({}).then(r => {
+      if (r.settings.heroMode === 'album') setHeroMode('album');
+    }).catch(() => {});
     getHeroSlides({}).then(s => setHeroSlides(s.slides)).catch(() => {});
     const t1 = setTimeout(() => {
       getPublicEvents({ userEmail: user?.email ?? '' }).then(e => setEvents(e.events.slice(0, 3))).catch(() => {}).finally(() => setLoading(false));
@@ -136,9 +140,11 @@ export default function HomePage() {
         />
       )}
 
-      {/* Hero Section — either live scoreboard or carousel */}
+      {/* Hero Section — live scoreboard > album > carousel */}
       {hasLiveMatches ? (
         <HeroLiveScore liveData={liveData!} />
+      ) : heroMode === 'album' ? (
+        <HeroAlbumWrapper />
       ) : (
         <HeroCarousel
           heroSlides={heroSlides}
@@ -150,9 +156,6 @@ export default function HomePage() {
           setSlide={setSlide}
         />
       )}
-
-      {/* Animated Community Album */}
-      <AnimatedAlbum />
 
       {/* Live Video Section */}
       <LiveVideoSection />
@@ -401,6 +404,36 @@ function HeroLiveMatchCard({ match }: { match: LiveMatch }) {
         </div>
       </div>
     </div>
+  );
+}
+
+/* ─── Hero: Animated Album (replaces carousel when admin selects album mode) ─── */
+function HeroAlbumWrapper() {
+  return (
+    <section className="relative h-[90vh] min-h-[500px] overflow-hidden bg-black">
+      {/* Album fills the background */}
+      <div className="absolute inset-0">
+        <AnimatedAlbum embedded />
+      </div>
+      {/* Dark overlay for readability */}
+      <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/25 to-black/70 pointer-events-none z-[1]" />
+
+      {/* Content overlay — same structure as carousel hero */}
+      <div className="relative z-[2] h-full flex flex-col items-center justify-center text-center px-4">
+        <div className="container mx-auto px-4 absolute items-center justify-center h-48 w-48 top-0">
+          <img src="https://uploads.zite.com/orgid-525266/zite-uploads/7leyc5rnts/Hbp11G28gjj9kyUgi1KrIX7fKpOi6Jt4_Bongo_Buddies_cultural_emblem.png" alt="Bongo Buddies Bengaluru logo" className="w-48 h-48 object-cover" />
+        </div>
+        <div className="container mx-auto px-4 absolute items-center justify-center bottom-6">
+          <h1 className="md:text-6xl font-bold text-white drop-shadow-lg text-5xl mt-12 mb-3">বঙ্গ বাডিজ ইন বেঙ্গালুরু</h1>
+          <p className="text-lg md:text-xl text-white/85 mb-1 max-w-xl drop-shadow mx-auto">Our community memories, always alive</p>
+          <span className="text-sm text-amber-300 font-semibold mb-8 tracking-widest uppercase">Community Album</span>
+          <div className="flex flex-wrap gap-3 justify-center mt-4">
+            <Button asChild size="lg" className="shadow-lg"><Link to="/register">Register as a new member!</Link></Button>
+            <Button asChild size="lg" variant="outline" className="border-white text-black hover:bg-white/20 backdrop-blur-sm"><Link to="/events">Browse Events</Link></Button>
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }
 
