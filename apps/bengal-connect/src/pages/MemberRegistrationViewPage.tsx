@@ -155,15 +155,36 @@ function MrvTable({
 }) {
   return (
     <div className="space-y-3">
-      {/* Search */}
-      <div className="relative">
+      {/* Search + server-side pagination above the grid */}
+      <div className="flex flex-wrap items-center gap-2">
         <input
           type="text"
           placeholder="Search by name, phone, or member version…"
           value={search}
           onChange={e => onSearchChange(e.target.value)}
-          className="w-full rounded-lg border border-border bg-background px-4 py-2.5 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30"
+          className="flex-1 min-w-[140px] rounded-lg border border-border bg-background px-4 py-2 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30"
         />
+        {totalPages > 1 && (
+          <div className="flex items-center gap-1.5">
+            <span className="text-xs text-muted-foreground whitespace-nowrap">
+              {page}/{totalPages}
+            </span>
+            <button
+              onClick={() => onPageChange(page - 1)}
+              disabled={page <= 1}
+              className="px-3 py-2 rounded-md border border-border text-xs font-medium disabled:opacity-40 hover:bg-muted active:bg-muted transition-colors"
+            >
+              Prev
+            </button>
+            <button
+              onClick={() => onPageChange(page + 1)}
+              disabled={page >= totalPages}
+              className="px-3 py-2 rounded-md border border-border text-xs font-medium disabled:opacity-40 hover:bg-muted active:bg-muted transition-colors"
+            >
+              Next
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Table */}
@@ -175,31 +196,6 @@ function MrvTable({
           readOnly
         />
       </div>
-
-      {/* Server-side pagination — sticky on mobile so chat bubble doesn't cover it */}
-      {totalPages > 1 && (
-        <div className="fixed bottom-16 left-0 right-0 z-50 bg-background/95 backdrop-blur border-t border-border px-4 py-3 flex items-center justify-between sm:static sm:bg-transparent sm:backdrop-blur-none sm:border-0 sm:px-0 sm:py-2 sm:z-auto">
-          <p className="text-xs text-muted-foreground">
-            Page {page} of {totalPages}
-          </p>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => onPageChange(page - 1)}
-              disabled={page <= 1}
-              className="px-4 py-2 sm:px-3 sm:py-1.5 rounded-md border border-border text-sm sm:text-xs font-medium disabled:opacity-40 hover:bg-muted active:bg-muted transition-colors"
-            >
-              Previous
-            </button>
-            <button
-              onClick={() => onPageChange(page + 1)}
-              disabled={page >= totalPages}
-              className="px-4 py-2 sm:px-3 sm:py-1.5 rounded-md border border-border text-sm sm:text-xs font-medium disabled:opacity-40 hover:bg-muted active:bg-muted transition-colors"
-            >
-              Next
-            </button>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
