@@ -94,7 +94,7 @@ export default function MemberRegistrationViewPage() {
   }));
 
   return (
-    <div className="container mx-auto px-4 py-6 max-w-5xl">
+    <div className="container mx-auto px-4 py-6 pb-24 max-w-5xl">
       <div className="flex items-center gap-3 mb-5">
         <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
           <Users size={20} className="text-primary" />
@@ -169,9 +169,9 @@ function MrvTable({
         />
       </div>
 
-      {/* Server-side pagination */}
+      {/* Server-side pagination — sticky on mobile so chat bubble doesn't cover it */}
       {totalPages > 1 && (
-        <div className="flex items-center justify-between pt-2">
+        <div className="fixed bottom-0 left-0 right-0 z-30 bg-background/95 backdrop-blur border-t border-border px-4 py-3 flex items-center justify-between sm:static sm:bg-transparent sm:backdrop-blur-none sm:border-0 sm:px-0 sm:py-2 sm:z-auto">
           <p className="text-xs text-muted-foreground">
             Page {page} of {totalPages}
           </p>
@@ -179,14 +179,14 @@ function MrvTable({
             <button
               onClick={() => onPageChange(page - 1)}
               disabled={page <= 1}
-              className="px-3 py-1.5 rounded-md border border-border text-xs font-medium disabled:opacity-40 hover:bg-muted transition-colors"
+              className="px-4 py-2 sm:px-3 sm:py-1.5 rounded-md border border-border text-sm sm:text-xs font-medium disabled:opacity-40 hover:bg-muted active:bg-muted transition-colors"
             >
               Previous
             </button>
             <button
               onClick={() => onPageChange(page + 1)}
               disabled={page >= totalPages}
-              className="px-3 py-1.5 rounded-md border border-border text-xs font-medium disabled:opacity-40 hover:bg-muted transition-colors"
+              className="px-4 py-2 sm:px-3 sm:py-1.5 rounded-md border border-border text-sm sm:text-xs font-medium disabled:opacity-40 hover:bg-muted active:bg-muted transition-colors"
             >
               Next
             </button>
