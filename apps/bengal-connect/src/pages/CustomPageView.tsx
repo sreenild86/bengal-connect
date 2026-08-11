@@ -1228,7 +1228,7 @@ export default function CustomPageView() {
   const layout = page.layout ?? 'default';
 
   if (layout === 'member_directory') {
-    return <MemberDirectoryLayoutWrapper slug={slug!} page={page} fields={fields} user={user} loginWithRedirect={loginWithRedirect} />;
+    return <MemberDirectoryLayoutWrapper slug={slug!} page={page} fields={fields} user={user ?? undefined} loginWithRedirect={loginWithRedirect} />;
   }
 
   const theme = detectTheme(page.pageName);
@@ -1270,7 +1270,7 @@ export default function CustomPageView() {
             <div className="rounded-xl border border-dashed border-border p-10 text-center text-muted-foreground"><p>This page has no form fields yet.</p></div>
           ) : (
             <><FormFields fields={fields} responses={responses} onChange={setResponse} layout={layout} />
-            <SubmitBlock user={user} submitting={submitting} onSubmit={handleSubmit} onLogin={() => loginWithRedirect({ redirectUrl: window.location.href })} /></>
+            <SubmitBlock user={user ?? undefined} submitting={submitting} onSubmit={handleSubmit} onLogin={() => loginWithRedirect({ redirectUrl: window.location.href })} /></>
           )}
           <MemberUploadsGallery uploads={memberUploads} />
         </div>
@@ -1290,7 +1290,7 @@ export default function CustomPageView() {
           <MediaSection mediaFiles={page.mediaFiles as MediaFile[]} />
           {fields.length === 0 ? <p className="text-muted-foreground text-center py-8">This page has no form fields yet.</p> : (
             <><FormFields fields={fields} responses={responses} onChange={setResponse} layout={layout} />
-            <SubmitBlock user={user} submitting={submitting} onSubmit={handleSubmit} onLogin={() => loginWithRedirect({ redirectUrl: window.location.href })} /></>
+            <SubmitBlock user={user ?? undefined} submitting={submitting} onSubmit={handleSubmit} onLogin={() => loginWithRedirect({ redirectUrl: window.location.href })} /></>
           )}
           <MemberUploadsGallery uploads={memberUploads} />
         </div>
@@ -1319,7 +1319,7 @@ export default function CustomPageView() {
             <div className="rounded-xl border border-dashed border-border p-10 text-center text-muted-foreground"><p>This page has no form fields yet.</p></div>
           ) : (
             <><FormFields fields={fields} responses={responses} onChange={setResponse} layout={layout} />
-            <SubmitBlock user={user} submitting={submitting} onSubmit={handleSubmit} onLogin={() => loginWithRedirect({ redirectUrl: window.location.href })} /></>
+            <SubmitBlock user={user ?? undefined} submitting={submitting} onSubmit={handleSubmit} onLogin={() => loginWithRedirect({ redirectUrl: window.location.href })} /></>
           )}
           <MemberUploadsGallery uploads={memberUploads} />
         </div>
