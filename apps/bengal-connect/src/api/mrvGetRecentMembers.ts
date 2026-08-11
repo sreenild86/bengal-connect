@@ -5,9 +5,13 @@ import { createEndpoint, ZiteError } from 'zitejs/backend';
 import { subMonths } from 'date-fns';
 
 export default createEndpoint({
-  description: 'Returns last 1 month approved members for MRV role holders',
+  description: 'Returns last 1 month approved members for MRV role holders, with server-side pagination and search',
   authenticated: true,
-  inputSchema: z.object({}),
+  inputSchema: z.object({
+    page: z.number().min(1).default(1),
+    pageSize: z.number().min(1).max(100).default(20),
+    search: z.string().optional(),
+  }),
   outputSchema: z.object({
     members: z.array(z.object({
       id: z.string(),
@@ -16,8 +20,12 @@ export default createEndpoint({
       joinedAs: z.string(),
       registeredAt: z.string(),
     })),
+    total: z.number(),
+    page: z.number(),
+    pageSize: z.number(),
+    totalPages: z.number(),
   }),
-  execute: async ({ context }) => {
+  execute: async ({ input, context }) => {
     await enrichCurrentUser(context);
 
     const isAdmin = context.user.role === 'Admin' || context.user.role === 'Super Admin';
@@ -30,16 +38,14 @@ export default createEndpoint({
 
     const oneMonthAgo = subMonths(new Date(), 1).toISOString();
 
-    // Get approved members registered in the last 1 month
+    // Get approved members
     const { records } = await zite.members.findAll({
-      filters: {
-        status: 'Approved',
-      },
+      filters: { status: 'Approved' },
       limit: 2000,
     });
 
-    // Filter to last 1 month by registeredAt
-    const recentMembers = records
+    // Filter to last 1 month and extract fields
+    let recentMembers = records
       .filter(m => {
         const regAt = m.registeredAt;
         if (!regAt) return false;
@@ -61,6 +67,23 @@ export default createEndpoint({
       })
       .sort((a, b) => b.registeredAt.localeCompare(a.registeredAt));
 
-    return { members: recentMembers };
+    // Server-side search
+    const q = (input.search ?? '').trim().toLowerCase();
+    if (q) {
+      recentMembers = recentMembers.filter(m =>
+        m.fullName.toLowerCase().includes(q) ||
+        m.phone.includes(q) ||
+        m.joinedAs.toLowerCase().includes(q)
+      );
+    }
+
+    const total = recentMembers.length;
+    const pageSize = input.pageSize;
+    const totalPages = Math.max(1, Math.ceil(total / pageSize));
+    const page = Math.min(input.page, totalPages);
+    const start = (page - 1) * pageSize;
+    const paginated = recentMembers.slice(start, start + pageSize);
+
+    return { members: paginated, total, page, pageSize, totalPages };
   },
 });
