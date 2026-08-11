@@ -97,6 +97,7 @@ import type { default as _EraExportEventRegistrationsEp } from '../src/api/eraEx
 import type { default as _EraGetEventRegistrationsEp } from '../src/api/eraGetEventRegistrations';
 import type { default as _EraUpdateRegistrationStatusEp } from '../src/api/eraUpdateRegistrationStatus';
 import type { default as _ExportTournamentParticipantsEp } from '../src/api/exportTournamentParticipants';
+import type { default as _GetAlbumMediaEp } from '../src/api/getAlbumMedia';
 import type { default as _GetApprovedMemberNamesEp } from '../src/api/getApprovedMemberNames';
 import type { default as _GetBirthdayDataEp } from '../src/api/getBirthdayData';
 import type { default as _GetCommunityRulesEp } from '../src/api/getCommunityRules';
@@ -664,6 +665,11 @@ export type ExportTournamentParticipantsInputType = NonNullable<_ExportTournamen
 export type ExportTournamentParticipantsOutputType = Awaited<ReturnType<_ExportTournamentParticipantsCfg['execute']>>;
 export const exportTournamentParticipants = createCaller<ExportTournamentParticipantsInputType, ExportTournamentParticipantsOutputType>('exportTournamentParticipants');
 
+type _GetAlbumMediaCfg = typeof _GetAlbumMediaEp;
+export type GetAlbumMediaInputType = NonNullable<_GetAlbumMediaCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_GetAlbumMediaCfg['execute']>[0]['input'];
+export type GetAlbumMediaOutputType = Awaited<ReturnType<_GetAlbumMediaCfg['execute']>>;
+export const getAlbumMedia = createCaller<GetAlbumMediaInputType, GetAlbumMediaOutputType>('getAlbumMedia');
+
 type _GetApprovedMemberNamesCfg = typeof _GetApprovedMemberNamesEp;
 export type GetApprovedMemberNamesInputType = NonNullable<_GetApprovedMemberNamesCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_GetApprovedMemberNamesCfg['execute']>[0]['input'];
 export type GetApprovedMemberNamesOutputType = Awaited<ReturnType<_GetApprovedMemberNamesCfg['execute']>>;
@@ -1216,6 +1222,7 @@ export const api = {
   eraGetEventRegistrations,
   eraUpdateRegistrationStatus,
   exportTournamentParticipants,
+  getAlbumMedia,
   getApprovedMemberNames,
   getBirthdayData,
   getCommunityRules,

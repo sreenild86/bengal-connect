@@ -1,0 +1,302 @@
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { getAlbumMedia } from 'zitejs/api';
+import type { GetAlbumMediaOutputType } from 'zitejs/api';
+import { X, ChevronLeft, ChevronRight, Play, Pause, Images } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Button } from '@project/components/ui/button';
+
+type MediaItem = GetAlbumMediaOutputType['items'][0];
+
+const TRANSITION_INTERVAL = 4000;
+
+const layouts = [
+  'single',
+  'duo',
+  'grid4',
+  'featured-left',
+  'featured-right',
+] as const;
+type Layout = typeof layouts[number];
+
+function pickLayout(count: number, prevLayout: Layout): Layout {
+  const available = count >= 4
+    ? layouts
+    : count >= 2
+      ? (['single', 'duo', 'featured-left', 'featured-right'] as Layout[])
+      : (['single'] as Layout[]);
+  const filtered = available.filter(l => l !== prevLayout);
+  return filtered[Math.floor(Math.random() * filtered.length)] || 'single';
+}
+
+export default function AnimatedAlbum() {
+  const [items, setItems] = useState<MediaItem[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const [layout, setLayout] = useState<Layout>('single');
+  const [displayItems, setDisplayItems] = useState<MediaItem[]>([]);
+  const [paused, setPaused] = useState(false);
+  const [popup, setPopup] = useState<MediaItem | null>(null);
+  const indexRef = useRef(0);
+  const layoutRef = useRef<Layout>('single');
+
+  useEffect(() => {
+    getAlbumMedia({}).then(r => {
+      if (r.items.length > 0) {
+        // Shuffle
+        const shuffled = [...r.items].sort(() => Math.random() - 0.5);
+        setItems(shuffled);
+        setDisplayItems(shuffled.slice(0, 4));
+        setLayout('grid4');
+        layoutRef.current = 'grid4';
+      }
+      setLoaded(true);
+    }).catch(() => setLoaded(true));
+  }, []);
+
+  const advance = useCallback(() => {
+    if (items.length === 0) return;
+    const newLayout = pickLayout(items.length, layoutRef.current);
+    layoutRef.current = newLayout;
+    setLayout(newLayout);
+
+    const count = newLayout === 'grid4' ? 4 : newLayout === 'duo' ? 2 : newLayout === 'featured-left' || newLayout === 'featured-right' ? 3 : 1;
+    const next: MediaItem[] = [];
+    for (let i = 0; i < count; i++) {
+      next.push(items[(indexRef.current + i) % items.length]);
+    }
+    indexRef.current = (indexRef.current + count) % items.length;
+    setDisplayItems(next);
+  }, [items]);
+
+  useEffect(() => {
+    if (items.length < 2 || paused || popup) return;
+    const timer = setInterval(advance, TRANSITION_INTERVAL);
+    return () => clearInterval(timer);
+  }, [items, paused, popup, advance]);
+
+  if (!loaded || items.length === 0) return null;
+
+  const isVideo = (item: MediaItem): boolean =>
+    item.mediaType === 'Video' || !!(item.mediaUrl?.match(/\.(mp4|webm|mov)(\?|$)/i));
+
+  return (
+    <>
+      <section className="py-12 bg-gradient-to-b from-background to-muted/30">
+        <div className="container mx-auto px-4 max-w-5xl">
+          <div className="flex items-center justify-between mb-6">
+            <h2 className="text-2xl font-bold flex items-center gap-2">
+              <Images size={22} className="text-primary" /> Community Album
+            </h2>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setPaused(p => !p)}
+                className="text-muted-foreground hover:text-foreground transition-colors p-1.5 rounded-lg hover:bg-muted"
+                title={paused ? 'Play' : 'Pause'}
+              >
+                {paused ? <Play size={16} /> : <Pause size={16} />}
+              </button>
+              <Button asChild variant="ghost" size="sm">
+                <Link to="/media" className="flex items-center gap-1 text-sm">
+                  View Gallery <ChevronRight size={16} />
+                </Link>
+              </Button>
+            </div>
+          </div>
+
+          {/* Album Grid */}
+          <div className="relative overflow-hidden rounded-2xl bg-black/5 dark:bg-white/5" style={{ minHeight: 360 }}>
+            <AlbumLayout
+              layout={layout}
+              items={displayItems}
+              isVideo={isVideo}
+              onClickItem={setPopup}
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* Lightbox Popup */}
+      <AnimatePresence>
+        {popup && (
+          <motion.div
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setPopup(null)}
+          >
+            <motion.div
+              className="relative max-w-4xl max-h-[85vh] w-full"
+              initial={{ scale: 0.85, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.85, opacity: 0 }}
+              transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+              onClick={e => e.stopPropagation()}
+            >
+              <button
+                onClick={() => setPopup(null)}
+                className="absolute -top-10 right-0 text-white/80 hover:text-white z-10"
+              >
+                <X size={24} />
+              </button>
+              {isVideo(popup) ? (
+                <video
+                  src={popup.mediaUrl}
+                  controls
+                  autoPlay
+                  className="w-full max-h-[80vh] rounded-xl object-contain"
+                />
+              ) : (
+                <img
+                  src={popup.mediaUrl}
+                  alt={popup.title || ''}
+                  className="w-full max-h-[80vh] rounded-xl object-contain"
+                />
+              )}
+              {(popup.title || popup.caption) && (
+                <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent p-4 rounded-b-xl">
+                  {popup.title && <p className="text-white font-semibold text-sm">{popup.title}</p>}
+                  {popup.caption && <p className="text-white/70 text-xs mt-0.5">{popup.caption}</p>}
+                </div>
+              )}
+
+              {/* Prev/Next in popup */}
+              <button
+                className="absolute left-2 top-1/2 -translate-y-1/2 bg-black/40 hover:bg-black/60 text-white rounded-full p-2"
+                onClick={() => {
+                  const idx = items.findIndex(i => i.id === popup.id);
+                  setPopup(items[(idx - 1 + items.length) % items.length]);
+                }}
+              >
+                <ChevronLeft size={20} />
+              </button>
+              <button
+                className="absolute right-2 top-1/2 -translate-y-1/2 bg-black/40 hover:bg-black/60 text-white rounded-full p-2"
+                onClick={() => {
+                  const idx = items.findIndex(i => i.id === popup.id);
+                  setPopup(items[(idx + 1) % items.length]);
+                }}
+              >
+                <ChevronRight size={20} />
+              </button>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
+  );
+}
+
+/* ─── Layout Renderer ─── */
+function AlbumLayout({
+  layout, items, isVideo, onClickItem,
+}: {
+  layout: Layout;
+  items: MediaItem[];
+  isVideo: (i: MediaItem) => boolean;
+  onClickItem: (i: MediaItem) => void;
+}) {
+  if (layout === 'duo' && items.length >= 2) {
+    return (
+      <div className="grid grid-cols-2 gap-1 h-[360px]">
+        {items.slice(0, 2).map((item, i) => (
+          <AlbumCell key={item.id + '-' + i} item={item} isVideo={isVideo} onClick={() => onClickItem(item)} className="h-full" />
+        ))}
+      </div>
+    );
+  }
+
+  if (layout === 'grid4' && items.length >= 4) {
+    return (
+      <div className="grid grid-cols-2 grid-rows-2 gap-1 h-[360px]">
+        {items.slice(0, 4).map((item, i) => (
+          <AlbumCell key={item.id + '-' + i} item={item} isVideo={isVideo} onClick={() => onClickItem(item)} className="h-full" />
+        ))}
+      </div>
+    );
+  }
+
+  if (layout === 'featured-left' && items.length >= 3) {
+    return (
+      <div className="grid grid-cols-2 gap-1 h-[360px]">
+        <AlbumCell item={items[0]} isVideo={isVideo} onClick={() => onClickItem(items[0])} className="h-full" />
+        <div className="grid grid-rows-2 gap-1 h-full">
+          <AlbumCell item={items[1]} isVideo={isVideo} onClick={() => onClickItem(items[1])} className="h-full" />
+          <AlbumCell item={items[2]} isVideo={isVideo} onClick={() => onClickItem(items[2])} className="h-full" />
+        </div>
+      </div>
+    );
+  }
+
+  if (layout === 'featured-right' && items.length >= 3) {
+    return (
+      <div className="grid grid-cols-2 gap-1 h-[360px]">
+        <div className="grid grid-rows-2 gap-1 h-full">
+          <AlbumCell item={items[0]} isVideo={isVideo} onClick={() => onClickItem(items[0])} className="h-full" />
+          <AlbumCell item={items[1]} isVideo={isVideo} onClick={() => onClickItem(items[1])} className="h-full" />
+        </div>
+        <AlbumCell item={items[2]} isVideo={isVideo} onClick={() => onClickItem(items[2])} className="h-full" />
+      </div>
+    );
+  }
+
+  // single
+  return (
+    <div className="h-[360px]">
+      {items[0] && <AlbumCell item={items[0]} isVideo={isVideo} onClick={() => onClickItem(items[0])} className="h-full" />}
+    </div>
+  );
+}
+
+/* ─── Single Cell ─── */
+function AlbumCell({
+  item, isVideo, onClick, className,
+}: {
+  item: MediaItem;
+  isVideo: (i: MediaItem) => boolean;
+  onClick: () => void;
+  className?: string;
+}) {
+  return (
+    <motion.div
+      className={`relative overflow-hidden cursor-pointer group ${className}`}
+      initial={{ opacity: 0, scale: 1.05 }}
+      animate={{ opacity: 1, scale: 1 }}
+      exit={{ opacity: 0, scale: 0.95 }}
+      transition={{ duration: 0.8, ease: 'easeOut' }}
+      onClick={onClick}
+    >
+      {isVideo(item) ? (
+        <video
+          src={item.mediaUrl}
+          muted
+          loop
+          autoPlay
+          playsInline
+          className="w-full h-full object-cover"
+        />
+      ) : (
+        <img
+          src={item.mediaUrl}
+          alt={item.title || ''}
+          className="w-full h-full object-cover transition-transform duration-[2000ms] group-hover:scale-110"
+          loading="lazy"
+        />
+      )}
+      {/* Hover overlay */}
+      <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end p-3">
+        {(item.title || item.caption) && (
+          <div>
+            {item.title && <p className="text-white text-sm font-semibold drop-shadow">{item.title}</p>}
+            {item.caption && <p className="text-white/70 text-xs drop-shadow">{item.caption}</p>}
+          </div>
+        )}
+      </div>
+      {isVideo(item) && (
+        <div className="absolute top-2 right-2 bg-black/50 text-white rounded-full p-1">
+          <Play size={14} fill="white" />
+        </div>
+      )}
+    </motion.div>
+  );
+}

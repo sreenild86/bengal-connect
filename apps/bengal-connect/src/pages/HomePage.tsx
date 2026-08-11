@@ -5,6 +5,7 @@ import type { GetPublicEventsOutputType, GetPublicAnnouncementsOutputType, GetHe
 import HomeBirthdayBanner from '@/components/HomeBirthdayBanner';
 import LiveVideoSection from '@/components/LiveVideoSection';
 import YoutubeVideoSection from '@/components/YoutubeVideoSection';
+import AnimatedAlbum from '@/components/AnimatedAlbum';
 import { useAuth } from '@project/components/lib/legacyAuth';
 import { Button } from '@project/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@project/components/ui/card';
@@ -149,6 +150,9 @@ export default function HomePage() {
           setSlide={setSlide}
         />
       )}
+
+      {/* Animated Community Album */}
+      <AnimatedAlbum />
 
       {/* Live Video Section */}
       <LiveVideoSection />
