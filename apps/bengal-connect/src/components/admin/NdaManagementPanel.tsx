@@ -103,6 +103,7 @@ function DispatchDialog({ onClose, onDone }: { onClose: () => void; onDone: () =
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [dispatching, setDispatching] = useState(false);
   const [search, setSearch] = useState('');
+  const [showDispatched, setShowDispatched] = useState(false);
 
   useEffect(() => {
     superAdminGetNdaTargets({}).then(r => setTargets(r.targets)).catch(() => toast.error('Failed to load targets')).finally(() => setLoading(false));
@@ -209,17 +210,26 @@ function DispatchDialog({ onClose, onDone }: { onClose: () => void; onDone: () =
               </table>
             </div>
 
-            {/* Already dispatched */}
+            {/* Already dispatched — collapsible */}
             {targets.some(t => t.hasNda) && (
               <div className="mt-3 pt-3 border-t border-border">
-                <p className="text-xs text-muted-foreground mb-1.5">Already dispatched:</p>
-                <div className="flex flex-wrap gap-1.5 max-h-[12vh] overflow-y-auto">
-                  {targets.filter(t => t.hasNda).map(t => (
-                    <span key={t.email} className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-muted border border-border text-muted-foreground">
-                      {t.name} • {t.ndaStatus}
-                    </span>
-                  ))}
-                </div>
+                <button
+                  onClick={() => setShowDispatched(prev => !prev)}
+                  className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors w-full"
+                >
+                  <CheckCircle2 size={12} className="shrink-0" />
+                  <span>Already dispatched ({targets.filter(t => t.hasNda).length})</span>
+                  <span className="ml-auto text-[10px]">{showDispatched ? '▲ Hide' : '▼ Show'}</span>
+                </button>
+                {showDispatched && (
+                  <div className="flex flex-wrap gap-1.5 mt-2 max-h-[12vh] overflow-y-auto">
+                    {targets.filter(t => t.hasNda).map(t => (
+                      <span key={t.email} className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-muted border border-border text-muted-foreground">
+                        {t.name} • {t.ndaStatus}
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
 
