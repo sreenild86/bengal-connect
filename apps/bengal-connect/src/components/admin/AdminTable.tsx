@@ -33,6 +33,18 @@ import {
 } from 'lucide-react';
 import { format } from 'date-fns';
 
+export interface ServerPaginationProps {
+  page: number;
+  totalPages: number;
+  total: number;
+  pageSize: number;
+  search: string;
+  loading?: boolean;
+  onPageChange: (page: number) => void;
+  onPageSizeChange: (pageSize: number) => void;
+  onSearchChange: (search: string) => void;
+}
+
 interface AdminTableProps {
   rows: Record<string, unknown>[];
   columns: string[];
@@ -44,6 +56,8 @@ interface AdminTableProps {
   selectable?: boolean;
   selectedIds?: string[];
   onSelectionChange?: (ids: string[]) => void;
+  serverPagination?: ServerPaginationProps;
+  searchPlaceholder?: string;
 }
 
 const DATE_KEYS = new Set(['eventDate', 'uploadedAt', 'createdAt', 'registeredAt', 'joinedAt']);
@@ -96,8 +110,10 @@ const PAGE_SIZE_OPTIONS = ['10', '25', '50'];
 
 export default function AdminTable({
   rows, columns, labels, onEdit, onDelete, readOnly, extraActions,
-  selectable, selectedIds, onSelectionChange,
+  selectable, selectedIds, onSelectionChange, serverPagination, searchPlaceholder,
 }: AdminTableProps) {
+  const isServerMode = !!serverPagination;
+
   const onEditRef = useRef(onEdit);
   const onDeleteRef = useRef(onDelete);
   const extraActionsRef = useRef(extraActions);
@@ -237,55 +253,94 @@ export default function AdminTable({
   const table = useReactTable({
     data: rows,
     columns: tableCols,
-    state: { sorting, globalFilter, columnVisibility, expanded },
+    state: {
+      sorting,
+      ...(isServerMode ? {} : { globalFilter }),
+      columnVisibility,
+      expanded,
+    },
     onSortingChange: setSorting,
-    onGlobalFilterChange: setGlobalFilter,
+    ...(isServerMode ? {} : { onGlobalFilterChange: setGlobalFilter }),
     onColumnVisibilityChange: setColumnVisibility,
     onExpandedChange: setExpanded,
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
+    ...(isServerMode
+      ? { manualPagination: true, manualFiltering: true }
+      : {
+          getFilteredRowModel: getFilteredRowModel(),
+          getPaginationRowModel: getPaginationRowModel(),
+        }),
     getExpandedRowModel: getExpandedRowModel(),
     getRowCanExpand: () => true,
-    initialState: { pagination: { pageSize: 10 } },
+    ...(isServerMode ? {} : { initialState: { pagination: { pageSize: 10 } } }),
   });
 
-  if (rows.length === 0) {
+  if (rows.length === 0 && !isServerMode) {
     return <div className="text-muted-foreground text-sm py-8 text-center border border-dashed border-border rounded-xl">No records yet.</div>;
   }
 
-  const { pageIndex, pageSize } = table.getState().pagination;
-  const totalFiltered = table.getFilteredRowModel().rows.length;
+  // Client-side pagination info
+  const clientPageIndex = isServerMode ? 0 : table.getState().pagination.pageIndex;
+  const clientPageSize = isServerMode ? rows.length : table.getState().pagination.pageSize;
+  const totalFiltered = isServerMode ? rows.length : table.getFilteredRowModel().rows.length;
 
   return (
     <div className="space-y-3">
       {/* Toolbar */}
       <div className="flex flex-wrap gap-2 items-center justify-between">
-        <Input
-          placeholder="Search all columns..."
-          value={globalFilter}
-          onChange={e => setGlobalFilter(e.target.value)}
-          className="h-8 w-full sm:w-64 text-sm"
-        />
+        {isServerMode ? (
+          <Input
+            placeholder={searchPlaceholder ?? 'Search…'}
+            value={serverPagination.search}
+            onChange={e => serverPagination.onSearchChange(e.target.value)}
+            className="h-8 w-full sm:w-64 text-sm"
+          />
+        ) : (
+          <Input
+            placeholder="Search all columns..."
+            value={globalFilter}
+            onChange={e => setGlobalFilter(e.target.value)}
+            className="h-8 w-full sm:w-64 text-sm"
+          />
+        )}
         <div className="flex items-center gap-2">
           {/* Rows per page */}
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <span className="hidden sm:inline">Rows:</span>
-            <Select
-              value={String(pageSize)}
-              onValueChange={v => table.setPageSize(Number(v))}
-            >
-              <SelectTrigger className="h-8 w-16 text-xs">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {PAGE_SIZE_OPTIONS.map(s => (
-                  <SelectItem key={s} value={s}>{s}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          {isServerMode ? (
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <span className="hidden sm:inline">Rows:</span>
+              <Select
+                value={String(serverPagination.pageSize)}
+                onValueChange={v => serverPagination.onPageSizeChange(Number(v))}
+              >
+                <SelectTrigger className="h-8 w-16 text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {PAGE_SIZE_OPTIONS.map(s => (
+                    <SelectItem key={s} value={s}>{s}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          ) : (
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <span className="hidden sm:inline">Rows:</span>
+              <Select
+                value={String(clientPageSize)}
+                onValueChange={v => table.setPageSize(Number(v))}
+              >
+                <SelectTrigger className="h-8 w-16 text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {PAGE_SIZE_OPTIONS.map(s => (
+                    <SelectItem key={s} value={s}>{s}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
           {/* Column visibility */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -314,7 +369,7 @@ export default function AdminTable({
       </div>
 
       {/* Table */}
-      <div className="rounded-xl border border-border overflow-hidden bg-card">
+      <div className={`rounded-xl border border-border overflow-hidden bg-card ${isServerMode && serverPagination.loading ? 'opacity-60 pointer-events-none' : ''}`}>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-muted/60">
@@ -367,34 +422,65 @@ export default function AdminTable({
       </div>
 
       {/* Pagination */}
-      <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-        <span>
-          {totalFiltered === 0
-            ? 'No results'
-            : `Showing ${pageIndex * pageSize + 1}–${Math.min((pageIndex + 1) * pageSize, totalFiltered)} of ${totalFiltered}`}
-        </span>
-        <div className="flex items-center gap-1">
-          <Button variant="outline" size="icon" className="h-7 w-7"
-            onClick={() => table.setPageIndex(0)} disabled={!table.getCanPreviousPage()}>
-            <ChevronLeft size={11} className="mr-[-4px]" /><ChevronLeft size={11} />
-          </Button>
-          <Button variant="outline" size="icon" className="h-7 w-7"
-            onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>
-            <ChevronLeft size={13} />
-          </Button>
-          <span className="px-2 min-w-[80px] text-center">
-            {pageIndex + 1} / {Math.max(1, table.getPageCount())}
+      {isServerMode ? (
+        <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+          <span>
+            {serverPagination.total === 0
+              ? 'No results'
+              : `Showing ${(serverPagination.page - 1) * serverPagination.pageSize + 1}–${Math.min(serverPagination.page * serverPagination.pageSize, serverPagination.total)} of ${serverPagination.total}`}
           </span>
-          <Button variant="outline" size="icon" className="h-7 w-7"
-            onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>
-            <ChevronRight size={13} />
-          </Button>
-          <Button variant="outline" size="icon" className="h-7 w-7"
-            onClick={() => table.setPageIndex(table.getPageCount() - 1)} disabled={!table.getCanNextPage()}>
-            <ChevronRight size={11} className="mr-[-4px]" /><ChevronRight size={11} />
-          </Button>
+          <div className="flex items-center gap-1">
+            <Button variant="outline" size="icon" className="h-7 w-7"
+              onClick={() => serverPagination.onPageChange(1)} disabled={serverPagination.page <= 1}>
+              <ChevronLeft size={11} className="mr-[-4px]" /><ChevronLeft size={11} />
+            </Button>
+            <Button variant="outline" size="icon" className="h-7 w-7"
+              onClick={() => serverPagination.onPageChange(serverPagination.page - 1)} disabled={serverPagination.page <= 1}>
+              <ChevronLeft size={13} />
+            </Button>
+            <span className="px-2 min-w-[80px] text-center">
+              {serverPagination.page} / {Math.max(1, serverPagination.totalPages)}
+            </span>
+            <Button variant="outline" size="icon" className="h-7 w-7"
+              onClick={() => serverPagination.onPageChange(serverPagination.page + 1)} disabled={serverPagination.page >= serverPagination.totalPages}>
+              <ChevronRight size={13} />
+            </Button>
+            <Button variant="outline" size="icon" className="h-7 w-7"
+              onClick={() => serverPagination.onPageChange(serverPagination.totalPages)} disabled={serverPagination.page >= serverPagination.totalPages}>
+              <ChevronRight size={11} className="mr-[-4px]" /><ChevronRight size={11} />
+            </Button>
+          </div>
         </div>
-      </div>
+      ) : (
+        <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+          <span>
+            {totalFiltered === 0
+              ? 'No results'
+              : `Showing ${clientPageIndex * clientPageSize + 1}–${Math.min((clientPageIndex + 1) * clientPageSize, totalFiltered)} of ${totalFiltered}`}
+          </span>
+          <div className="flex items-center gap-1">
+            <Button variant="outline" size="icon" className="h-7 w-7"
+              onClick={() => table.setPageIndex(0)} disabled={!table.getCanPreviousPage()}>
+              <ChevronLeft size={11} className="mr-[-4px]" /><ChevronLeft size={11} />
+            </Button>
+            <Button variant="outline" size="icon" className="h-7 w-7"
+              onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>
+              <ChevronLeft size={13} />
+            </Button>
+            <span className="px-2 min-w-[80px] text-center">
+              {clientPageIndex + 1} / {Math.max(1, table.getPageCount())}
+            </span>
+            <Button variant="outline" size="icon" className="h-7 w-7"
+              onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>
+              <ChevronRight size={13} />
+            </Button>
+            <Button variant="outline" size="icon" className="h-7 w-7"
+              onClick={() => table.setPageIndex(table.getPageCount() - 1)} disabled={!table.getCanNextPage()}>
+              <ChevronRight size={11} className="mr-[-4px]" /><ChevronRight size={11} />
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

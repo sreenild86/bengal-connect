@@ -1,6 +1,7 @@
 import { useState, useCallback, useEffect } from 'react';
 import { adminGetMembers, adminUpdateMemberStatus, adminDeleteMember, adminRunStaleCheck } from 'zitejs/api';
 import type { AdminGetMembersOutputType, AdminRunStaleCheckOutputType } from 'zitejs/api';
+import { useDebouncedCallback } from 'use-debounce';
 import { Button } from '@project/components/ui/button';
 import { Badge } from '@project/components/ui/badge';
 import { Textarea } from '@project/components/ui/textarea';
@@ -232,26 +233,57 @@ function BroadcastDialog({ open, onClose, members, defaultStatus }: BroadcastDia
   );
 }
 
-// ── Section Table ─────────────────────────────────────────────────────────────
+// ── Section Table with Server-Side Pagination ────────────────────────────────
 function SectionTable({
-  title, badge, badgeClass, members, onEdit, onDelete, defaultStatus, columns,
+  title, badgeClass, statusFilter, excludeStatus, onEdit, onDelete, defaultStatus, columns, refreshKey,
 }: {
   title: string;
-  badge: string;
   badgeClass: string;
-  members: Member[];
+  statusFilter: 'Approved' | 'All' | 'Pending' | 'Rejected' | 'Verifying';
+  excludeStatus?: string;
   onEdit: (m: Member) => void;
   onDelete: (id: string) => void;
   defaultStatus: string;
   columns?: string[];
+  refreshKey?: number;
 }) {
+  const [members, setMembers] = useState<Member[]>([]);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+  const [search, setSearch] = useState('');
+  const [searchInput, setSearchInput] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [broadcastOpen, setBroadcastOpen] = useState(false);
 
+  const fetchData = useCallback(async (p: number, ps: number, q: string) => {
+    setLoading(true);
+    try {
+      const res = await adminGetMembers({ page: p, pageSize: ps, status: statusFilter, excludeStatus: excludeStatus || undefined, search: q || undefined });
+      setMembers(res.members);
+      setPage(res.page);
+      setPageSize(res.pageSize);
+      setTotal(res.total);
+      setTotalPages(res.totalPages);
+      setLoaded(true);
+    } catch { toast.error('Failed to load members'); }
+    finally { setLoading(false); }
+  }, [statusFilter, excludeStatus]);
+
+  const debouncedSearch = useDebouncedCallback((q: string) => {
+    setSearch(q); setPage(1); fetchData(1, pageSize, q);
+  }, 400);
+
+  useEffect(() => { fetchData(1, pageSize, ''); }, [refreshKey]);
+
   const rows = members.map(m => ({ ...m }) as Record<string, unknown>);
   const selectedMembers = members.filter(m => selectedIds.includes(m.id));
-
   const handleSelectionChange = useCallback((ids: string[]) => setSelectedIds(ids), []);
+
+  if (!loaded && !loading) return null;
 
   return (
     <section className="space-y-3">
@@ -259,7 +291,7 @@ function SectionTable({
       <div className="flex items-center justify-between flex-wrap gap-2">
         <div className="flex items-center gap-3">
           <h3 className="text-base font-semibold text-foreground">{title}</h3>
-          <span className={`text-xs px-2 py-0.5 rounded-full border font-medium ${badgeClass}`}>{badge}</span>
+          <span className={`text-xs px-2 py-0.5 rounded-full border font-medium ${badgeClass}`}>{total} members</span>
         </div>
 
         {/* Broadcast bar — visible when rows are selected */}
@@ -292,12 +324,22 @@ function SectionTable({
         rows={rows}
         columns={columns ?? MEMBER_COLUMNS}
         labels={MEMBER_LABELS}
-        onEdit={row => onEdit(members.find(m => m.id === row.id)!)}
+        onEdit={row => {
+          const m = members.find(x => x.id === row.id);
+          if (m) onEdit(m);
+        }}
         onDelete={onDelete}
         extraActions={row => <WhatsAppBtn row={row} />}
         selectable
         selectedIds={selectedIds}
         onSelectionChange={handleSelectionChange}
+        searchPlaceholder="Search by name, email, phone…"
+        serverPagination={{
+          page, totalPages, total, pageSize, search: searchInput, loading,
+          onPageChange: p => { setPage(p); fetchData(p, pageSize, search); },
+          onPageSizeChange: ps => { setPageSize(ps); setPage(1); fetchData(1, ps, search); },
+          onSearchChange: q => { setSearchInput(q); debouncedSearch(q); },
+        }}
       />
 
       <BroadcastDialog
@@ -312,40 +354,20 @@ function SectionTable({
 
 // ── Main Panel ────────────────────────────────────────────────────────────────
 export default function MembersAdminPanel() {
-  const [members, setMembers] = useState<Member[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [loaded, setLoaded] = useState(false);
   const [viewing, setViewing] = useState<Member | null>(null);
   const [staleRunning, setStaleRunning] = useState(false);
   const [staleResult, setStaleResult] = useState<AdminRunStaleCheckOutputType | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [allMembers, setAllMembers] = useState<Member[]>([]);
+  const [exporting, setExporting] = useState(false);
 
-  const load = async () => {
-    setLoading(true);
-    try {
-      // Fetch all pages of members for the admin panel
-      let allMembers: Member[] = [];
-      let page = 1;
-      let hasMore = true;
-      while (hasMore) {
-        const res = await adminGetMembers({ page, pageSize: 200 });
-        allMembers = [...allMembers, ...res.members];
-        hasMore = page < res.totalPages;
-        page++;
-      }
-      setMembers(allMembers);
-      setLoaded(true);
-    } catch {
-      toast.error('Failed to load members');
-    } finally {
-      setLoading(false);
-    }
-  };
+  const refresh = () => setRefreshKey(k => k + 1);
 
   const updateStatus = async (id: string, status: 'Pending' | 'Approved' | 'Rejected') => {
     try {
       await adminUpdateMemberStatus({ id, status });
-      setMembers(prev => prev.map(m => m.id === id ? { ...m, status } : m));
       toast.success(`Member ${status.toLowerCase()}`);
+      refresh();
     } catch {
       toast.error('Failed to update status');
     }
@@ -354,9 +376,9 @@ export default function MembersAdminPanel() {
   const deleteMember = async (id: string) => {
     try {
       await adminDeleteMember({ id });
-      setMembers(prev => prev.filter(m => m.id !== id));
       if (viewing?.id === id) setViewing(null);
       toast.success('Member deleted');
+      refresh();
     } catch {
       toast.error('Failed to delete');
     }
@@ -369,7 +391,7 @@ export default function MembersAdminPanel() {
       const result = await adminRunStaleCheck({});
       setStaleResult(result);
       if (result.membersDeleted > 0 || result.remindersMarked > 0) {
-        await load(); // refresh member list
+        refresh();
         toast.success(`Stale check done: ${result.remindersMarked} reminded, ${result.membersDeleted} removed`);
       } else {
         toast.success('Stale check complete — nothing to action right now');
@@ -381,65 +403,57 @@ export default function MembersAdminPanel() {
     }
   };
 
-  const exportToExcel = () => {
-    if (members.length === 0) { toast.error('No members to export.'); return; }
-    const headers = ['Full Name', 'Status', 'Phone', 'Email', 'Date of Birth', 'Hometown', 'Neighborhood', 'Profession', 'About Me', 'Interests', 'Registered At'];
-    const escape = (val?: string) => {
-      if (!val) return '';
-      const str = String(val).replace(/"/g, '""');
-      return (str.includes(',') || str.includes('\n') || str.includes('"')) ? ('"' + str + '"') : str;
-    };
-    const rows = members.map(m => [
-      escape(m.fullName), escape(m.status), escape(m.phone), escape(m.email),
-      escape(m.dateOfBirth ? format(new Date(m.dateOfBirth), 'yyyy-MM-dd') : undefined),
-      escape(m.hometown), escape(m.neighborhoodInBengaluru), escape(m.profession),
-      escape(m.aboutMe), escape(m.interests?.join('; ')),
-      escape(m.registeredAt ? format(new Date(m.registeredAt), 'yyyy-MM-dd HH:mm') : undefined),
-    ].join(','));
-    const csv = [headers.join(','), ...rows].join('\n');
-    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = `BBB_Members_${format(new Date(), 'yyyy-MM-dd')}.csv`; a.click();
-    URL.revokeObjectURL(url);
-    toast.success(`Exported ${members.length} members`);
+  const exportToExcel = async () => {
+    setExporting(true);
+    try {
+      // Fetch all members for export
+      let all: Member[] = [];
+      let page = 1;
+      let hasMore = true;
+      while (hasMore) {
+        const res = await adminGetMembers({ page, pageSize: 200 });
+        all = [...all, ...res.members];
+        hasMore = page < res.totalPages;
+        page++;
+      }
+      if (all.length === 0) { toast.error('No members to export.'); return; }
+      const headers = ['Full Name', 'Status', 'Phone', 'Email', 'Date of Birth', 'Hometown', 'Neighborhood', 'Profession', 'About Me', 'Interests', 'Registered At'];
+      const escape = (val?: string) => {
+        if (!val) return '';
+        const str = String(val).replace(/"/g, '""');
+        return (str.includes(',') || str.includes('\n') || str.includes('"')) ? ('"' + str + '"') : str;
+      };
+      const rows = all.map(m => [
+        escape(m.fullName), escape(m.status), escape(m.phone), escape(m.email),
+        escape(m.dateOfBirth ? format(new Date(m.dateOfBirth), 'yyyy-MM-dd') : undefined),
+        escape(m.hometown), escape(m.neighborhoodInBengaluru), escape(m.profession),
+        escape(m.aboutMe), escape(m.interests?.join('; ')),
+        escape(m.registeredAt ? format(new Date(m.registeredAt), 'yyyy-MM-dd HH:mm') : undefined),
+      ].join(','));
+      const csv = [headers.join(','), ...rows].join('\n');
+      const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `BBB_Members_${format(new Date(), 'yyyy-MM-dd')}.csv`; a.click();
+      URL.revokeObjectURL(url);
+      toast.success(`Exported ${all.length} members`);
+    } catch {
+      toast.error('Export failed');
+    } finally {
+      setExporting(false);
+    }
   };
-
-  if (!loaded) {
-    return (
-      <div className="flex flex-col items-center justify-center py-20 gap-4 text-center">
-        <p className="text-muted-foreground">Click below to load member registrations.</p>
-        <Button onClick={load} disabled={loading}>{loading ? 'Loading...' : 'Load Members'}</Button>
-      </div>
-    );
-  }
-
-  const approvedMembers = members.filter(m => m.status === 'Approved');
-  const otherMembers    = members.filter(m => m.status !== 'Approved');
-
-  // Members stuck in Verifying > 30 days (awaiting reminder or deletion)
-  const staleVerifying = members.filter(m => {
-    if (m.status !== 'Verifying' || !m.registeredAt) return false;
-    const days = (Date.now() - new Date(m.registeredAt).getTime()) / (1000 * 60 * 60 * 24);
-    return days > 30;
-  });
-  const pendingDeletion = staleVerifying.filter(m => !!m.reminderSentAt);
 
   return (
     <div className="space-y-8">
       {/* Toolbar */}
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div className="flex gap-2 text-sm flex-wrap">
-          <span className="px-2 py-1 rounded bg-muted text-muted-foreground">{members.length} total</span>
-          <span className="px-2 py-1 rounded bg-emerald-100 text-emerald-800">{approvedMembers.length} approved</span>
-          <span className="px-2 py-1 rounded bg-yellow-100 text-yellow-800">{otherMembers.length} pending review</span>
-        </div>
+      <div className="flex items-center justify-end flex-wrap gap-3">
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={exportToExcel} disabled={members.length === 0}>
-            <Download size={14} className="mr-1" />Export
+          <Button variant="outline" size="sm" onClick={exportToExcel} disabled={exporting}>
+            <Download size={14} className="mr-1" />{exporting ? 'Exporting…' : 'Export'}
           </Button>
-          <Button variant="outline" size="sm" onClick={load} disabled={loading}>
-            <RefreshCw size={14} className={`mr-1 ${loading ? 'animate-spin' : ''}`} />Refresh
+          <Button variant="outline" size="sm" onClick={refresh}>
+            <RefreshCw size={14} className="mr-1" />Refresh
           </Button>
         </div>
       </div>
@@ -447,24 +461,25 @@ export default function MembersAdminPanel() {
       {/* Grid 1 — Approved Members */}
       <SectionTable
         title="Approved Members"
-        badge={`${approvedMembers.length} members`}
         badgeClass="bg-emerald-100 text-emerald-800 border-emerald-200"
-        members={approvedMembers}
+        statusFilter="Approved"
         onEdit={setViewing}
         onDelete={deleteMember}
         defaultStatus="Approved"
         columns={APPROVED_MEMBER_COLUMNS}
+        refreshKey={refreshKey}
       />
 
-      {/* Grid 2 — Pending Review */}
+      {/* Grid 2 — Pending Review (all non-approved) */}
       <SectionTable
         title="Pending Review"
-        badge={`${otherMembers.length} awaiting`}
         badgeClass="bg-yellow-100 text-yellow-800 border-yellow-200"
-        members={otherMembers}
+        statusFilter="All"
+        excludeStatus="Approved"
         onEdit={setViewing}
         onDelete={deleteMember}
         defaultStatus="Verifying"
+        refreshKey={refreshKey}
       />
 
       {/* ── Stale Registration Maintenance ─────────────────────────────── */}
@@ -480,18 +495,7 @@ export default function MembersAdminPanel() {
             </div>
           </div>
           <div className="flex items-center gap-2 flex-wrap">
-            {staleVerifying.length > 0 && (
-              <span className="text-xs px-2 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-200 font-medium flex items-center gap-1">
-                <Clock size={11} />
-                {staleVerifying.length} stale Verifying
-              </span>
-            )}
-            {pendingDeletion.length > 0 && (
-              <span className="text-xs px-2 py-1 rounded-full bg-destructive/10 text-destructive border border-destructive/30 font-medium flex items-center gap-1">
-                <Trash2 size={11} />
-                {pendingDeletion.length} due for removal
-              </span>
-            )}
+            {/* Stale counts shown after running stale check */}
           </div>
         </div>
 

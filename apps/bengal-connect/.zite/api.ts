@@ -30,10 +30,12 @@ import type { default as _AdminDeleteTournamentTeamEp } from '../src/api/adminDe
 import type { default as _AdminDeleteYoutubeVideoEp } from '../src/api/adminDeleteYoutubeVideo';
 import type { default as _AdminGetAllEp } from '../src/api/adminGetAll';
 import type { default as _AdminGetAllMediaEp } from '../src/api/adminGetAllMedia';
+import type { default as _AdminGetAnnouncementsEp } from '../src/api/adminGetAnnouncements';
 import type { default as _AdminGetArchivedRegistrationsEp } from '../src/api/adminGetArchivedRegistrations';
 import type { default as _AdminGetBudgetExpensesEp } from '../src/api/adminGetBudgetExpenses';
 import type { default as _AdminGetContactRequestsEp } from '../src/api/adminGetContactRequests';
 import type { default as _AdminGetEventRegistrationsEp } from '../src/api/adminGetEventRegistrations';
+import type { default as _AdminGetEventsEp } from '../src/api/adminGetEvents';
 import type { default as _AdminGetFormFieldsEp } from '../src/api/adminGetFormFields';
 import type { default as _AdminGetFormSubmissionsEp } from '../src/api/adminGetFormSubmissions';
 import type { default as _AdminGetFormsEp } from '../src/api/adminGetForms';
@@ -41,6 +43,7 @@ import type { default as _AdminGetHistoryEp } from '../src/api/adminGetHistory';
 import type { default as _AdminGetInfluencerRequestsEp } from '../src/api/adminGetInfluencerRequests';
 import type { default as _AdminGetLiveVideosEp } from '../src/api/adminGetLiveVideos';
 import type { default as _AdminGetMediaGalleryEp } from '../src/api/adminGetMediaGallery';
+import type { default as _AdminGetMediaPaginatedEp } from '../src/api/adminGetMediaPaginated';
 import type { default as _AdminGetMembersEp } from '../src/api/adminGetMembers';
 import type { default as _AdminGetPageConfigsEp } from '../src/api/adminGetPageConfigs';
 import type { default as _AdminGetPageFieldsEp } from '../src/api/adminGetPageFields';
@@ -326,6 +329,11 @@ export type AdminGetAllMediaInputType = NonNullable<_AdminGetAllMediaCfg['inputS
 export type AdminGetAllMediaOutputType = Awaited<ReturnType<_AdminGetAllMediaCfg['execute']>>;
 export const adminGetAllMedia = createCaller<AdminGetAllMediaInputType, AdminGetAllMediaOutputType>('adminGetAllMedia');
 
+type _AdminGetAnnouncementsCfg = typeof _AdminGetAnnouncementsEp;
+export type AdminGetAnnouncementsInputType = NonNullable<_AdminGetAnnouncementsCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_AdminGetAnnouncementsCfg['execute']>[0]['input'];
+export type AdminGetAnnouncementsOutputType = Awaited<ReturnType<_AdminGetAnnouncementsCfg['execute']>>;
+export const adminGetAnnouncements = createCaller<AdminGetAnnouncementsInputType, AdminGetAnnouncementsOutputType>('adminGetAnnouncements');
+
 type _AdminGetArchivedRegistrationsCfg = typeof _AdminGetArchivedRegistrationsEp;
 export type AdminGetArchivedRegistrationsInputType = NonNullable<_AdminGetArchivedRegistrationsCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_AdminGetArchivedRegistrationsCfg['execute']>[0]['input'];
 export type AdminGetArchivedRegistrationsOutputType = Awaited<ReturnType<_AdminGetArchivedRegistrationsCfg['execute']>>;
@@ -345,6 +353,11 @@ type _AdminGetEventRegistrationsCfg = typeof _AdminGetEventRegistrationsEp;
 export type AdminGetEventRegistrationsInputType = NonNullable<_AdminGetEventRegistrationsCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_AdminGetEventRegistrationsCfg['execute']>[0]['input'];
 export type AdminGetEventRegistrationsOutputType = Awaited<ReturnType<_AdminGetEventRegistrationsCfg['execute']>>;
 export const adminGetEventRegistrations = createCaller<AdminGetEventRegistrationsInputType, AdminGetEventRegistrationsOutputType>('adminGetEventRegistrations');
+
+type _AdminGetEventsCfg = typeof _AdminGetEventsEp;
+export type AdminGetEventsInputType = NonNullable<_AdminGetEventsCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_AdminGetEventsCfg['execute']>[0]['input'];
+export type AdminGetEventsOutputType = Awaited<ReturnType<_AdminGetEventsCfg['execute']>>;
+export const adminGetEvents = createCaller<AdminGetEventsInputType, AdminGetEventsOutputType>('adminGetEvents');
 
 type _AdminGetFormFieldsCfg = typeof _AdminGetFormFieldsEp;
 export type AdminGetFormFieldsInputType = NonNullable<_AdminGetFormFieldsCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_AdminGetFormFieldsCfg['execute']>[0]['input'];
@@ -380,6 +393,11 @@ type _AdminGetMediaGalleryCfg = typeof _AdminGetMediaGalleryEp;
 export type AdminGetMediaGalleryInputType = NonNullable<_AdminGetMediaGalleryCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_AdminGetMediaGalleryCfg['execute']>[0]['input'];
 export type AdminGetMediaGalleryOutputType = Awaited<ReturnType<_AdminGetMediaGalleryCfg['execute']>>;
 export const adminGetMediaGallery = createCaller<AdminGetMediaGalleryInputType, AdminGetMediaGalleryOutputType>('adminGetMediaGallery');
+
+type _AdminGetMediaPaginatedCfg = typeof _AdminGetMediaPaginatedEp;
+export type AdminGetMediaPaginatedInputType = NonNullable<_AdminGetMediaPaginatedCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_AdminGetMediaPaginatedCfg['execute']>[0]['input'];
+export type AdminGetMediaPaginatedOutputType = Awaited<ReturnType<_AdminGetMediaPaginatedCfg['execute']>>;
+export const adminGetMediaPaginated = createCaller<AdminGetMediaPaginatedInputType, AdminGetMediaPaginatedOutputType>('adminGetMediaPaginated');
 
 type _AdminGetMembersCfg = typeof _AdminGetMembersEp;
 export type AdminGetMembersInputType = NonNullable<_AdminGetMembersCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_AdminGetMembersCfg['execute']>[0]['input'];
@@ -1131,10 +1149,12 @@ export const api = {
   adminDeleteYoutubeVideo,
   adminGetAll,
   adminGetAllMedia,
+  adminGetAnnouncements,
   adminGetArchivedRegistrations,
   adminGetBudgetExpenses,
   adminGetContactRequests,
   adminGetEventRegistrations,
+  adminGetEvents,
   adminGetFormFields,
   adminGetFormSubmissions,
   adminGetForms,
@@ -1142,6 +1162,7 @@ export const api = {
   adminGetInfluencerRequests,
   adminGetLiveVideos,
   adminGetMediaGallery,
+  adminGetMediaPaginated,
   adminGetMembers,
   adminGetPageConfigs,
   adminGetPageFields,

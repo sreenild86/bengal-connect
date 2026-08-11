@@ -2,12 +2,16 @@ import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
 import { zite } from 'zitejs/db';
 import { createEndpoint, ZiteError } from 'zitejs/backend';
+import { paginateAll } from '../lib/dbHelpers';
 
 export default createEndpoint({
-  description: 'Admin: get event registrations, optionally filtered by event',
+  description: 'Admin: get event registrations with server-side pagination and search',
   authenticated: true,
   inputSchema: z.object({
     eventId: z.string().optional(),
+    page: z.number().int().min(1).default(1).optional(),
+    pageSize: z.number().int().min(5).max(100).default(25).optional(),
+    search: z.string().optional(),
   }),
   outputSchema: z.object({
     events: z.array(z.object({
@@ -28,6 +32,10 @@ export default createEndpoint({
       food: z.string().optional(),
       customResponses: z.string().optional(),
     })),
+    total: z.number(),
+    page: z.number(),
+    pageSize: z.number(),
+    totalPages: z.number(),
   }),
   execute: async ({ input, context }) => {
     await enrichCurrentUser(context);
@@ -40,23 +48,27 @@ export default createEndpoint({
       isTrusted = roles.includes('pda');
     }
 
-    const [eventsRes, regsRes] = await Promise.all([
-      zite.events.findAll({ limit: 500 }),
-      zite.eventRegistrations.findAll({
-        filters: input.eventId ? { event: input.eventId } : undefined,
-        limit: 2000,
-      }),
+    const page = input.page ?? 1;
+    const pageSize = input.pageSize ?? 25;
+    const search = (input.search ?? '').trim().toLowerCase();
+
+    const regFilters: Record<string, unknown> = {};
+    if (input.eventId) regFilters.event = input.eventId;
+
+    const [eventsAll, regsAll] = await Promise.all([
+      paginateAll(({ offset, limit }) => zite.events.findAll({ limit, offset })),
+      paginateAll(({ offset, limit }) => zite.eventRegistrations.findAll({ filters: regFilters, limit, offset })),
     ]);
 
     // Build event lookup map
     const eventMap: Record<string, string> = {};
-    for (const e of eventsRes.records) {
+    for (const e of eventsAll) {
       eventMap[e.id] = e.eventTitle ?? '—';
     }
 
-    return {
-      events: eventsRes.records.map(e => ({ id: e.id, eventTitle: e.eventTitle })),
-      registrations: regsRes.records.map(r => {
+    let registrations = regsAll
+      .sort((a, b) => new Date(b.registeredAt ?? '').getTime() - new Date(a.registeredAt ?? '').getTime())
+      .map(r => {
         const eventId = Array.isArray(r.event) ? r.event[0] : (r.event ?? '');
         return {
           id: r.id,
@@ -67,12 +79,35 @@ export default createEndpoint({
           eventTitle: eventId ? eventMap[eventId] : undefined,
           registeredAt: r.registeredAt,
           status: r.status,
-          noOfPeople: r.customResponses ? JSON.parse(r.customResponses).noOfPeople : undefined,
-          food: r.customResponses ? JSON.parse(r.customResponses).food : undefined,
-          youAreAccompaniedWithIfAny: r.customResponses ? JSON.parse(r.customResponses).youAreAccompaniedWithIfAny : undefined,
+          noOfPeople: r.customResponses ? (() => { try { return JSON.parse(r.customResponses).noOfPeople; } catch { return undefined; } })() : undefined,
+          food: r.customResponses ? (() => { try { return JSON.parse(r.customResponses).food; } catch { return undefined; } })() : undefined,
+          youAreAccompaniedWithIfAny: r.customResponses ? (() => { try { return JSON.parse(r.customResponses).youAreAccompaniedWithIfAny; } catch { return undefined; } })() : undefined,
           customResponses: r.customResponses,
         };
-      }),
+      });
+
+    if (search) {
+      registrations = registrations.filter(r =>
+        (r.fullName ?? '').toLowerCase().includes(search) ||
+        (r.email ?? '').toLowerCase().includes(search) ||
+        (r.eventTitle ?? '').toLowerCase().includes(search) ||
+        (r.status ?? '').toLowerCase().includes(search)
+      );
+    }
+
+    const total = registrations.length;
+    const totalPages = Math.max(1, Math.ceil(total / pageSize));
+    const safePage = Math.min(page, totalPages);
+    const start = (safePage - 1) * pageSize;
+    const paged = registrations.slice(start, start + pageSize);
+
+    return {
+      events: eventsAll.map(e => ({ id: e.id, eventTitle: e.eventTitle })),
+      registrations: paged,
+      total,
+      page: safePage,
+      pageSize,
+      totalPages,
     };
   },
 });

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { adminGetFormSubmissions, adminUpdateSubmissionStatus, adminDeleteSubmission, adminSendFeedback } from 'zitejs/api';
 import type { AdminGetFormSubmissionsOutputType } from 'zitejs/api';
 import { Button } from '@project/components/ui/button';
@@ -11,6 +11,7 @@ import { ClipboardList, Eye, CheckCircle2, Clock, RefreshCw, Search, ImageIcon, 
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import AdminTable from '@/components/admin/AdminTable';
+import { useDebouncedCallback } from 'use-debounce';
 
 type Submission = AdminGetFormSubmissionsOutputType['submissions'][0];
 type FormOption = AdminGetFormSubmissionsOutputType['forms'][0];
@@ -211,67 +212,77 @@ export default function FormSubmissionsPanel() {
   const [loading, setLoading] = useState(true);
   const [filterForm, setFilterForm] = useState<string>('all');
   const [filterStatus, setFilterStatus] = useState<'all' | 'New' | 'Reviewed'>('all');
-  const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<Submission | null>(null);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+  const [search, setSearch] = useState('');
+  const [searchInput, setSearchInput] = useState('');
 
-  const load = async () => {
+  const fetchData = useCallback(async (p: number, ps: number, q: string) => {
     setLoading(true);
     try {
-      const res = await adminGetFormSubmissions({ status: filterStatus });
+      const res = await adminGetFormSubmissions({
+        status: filterStatus,
+        formId: filterForm !== 'all' ? filterForm : undefined,
+        page: p,
+        pageSize: ps,
+        search: q || undefined,
+      });
       setSubmissions(res.submissions);
       setForms(res.forms);
+      setPage(res.page);
+      setPageSize(res.pageSize);
+      setTotal(res.total);
+      setTotalPages(res.totalPages);
     } catch { toast.error('Failed to load submissions'); }
     finally { setLoading(false); }
-  };
+  }, [filterStatus, filterForm]);
 
-  useEffect(() => { load(); }, [filterStatus]);
+  const debouncedSearch = useDebouncedCallback((q: string) => {
+    setSearch(q); setPage(1); fetchData(1, pageSize, q);
+  }, 400);
+
+  useEffect(() => {
+    setPage(1); setSearch(''); setSearchInput('');
+    fetchData(1, pageSize, '');
+  }, [filterStatus, filterForm]);
+
+  const refresh = () => fetchData(page, pageSize, search);
 
   const handleMarkReviewed = async (id: string) => {
     try {
       await adminUpdateSubmissionStatus({ id, status: 'Reviewed' });
-      setSubmissions(prev => prev.map(s => s.id === id ? { ...s, status: 'Reviewed' } : s));
       toast.success('Marked as reviewed');
+      refresh();
     } catch { toast.error('Failed to update status'); }
   };
 
   const handleMarkNew = async (id: string) => {
     try {
       await adminUpdateSubmissionStatus({ id, status: 'New' });
-      setSubmissions(prev => prev.map(s => s.id === id ? { ...s, status: 'New' } : s));
       toast.success('Marked as new');
+      refresh();
     } catch { toast.error('Failed to update status'); }
   };
 
   const handleDelete = async (id: string) => {
     try {
       await adminDeleteSubmission({ id });
-      setSubmissions(prev => prev.filter(s => s.id !== id));
       toast.success('Submission deleted');
+      refresh();
     } catch { toast.error('Failed to delete'); }
   };
 
   const handleNoteSent = (id: string, note: string) => {
-    setSubmissions(prev => prev.map(s =>
-      s.id === id ? { ...s, adminNote: note, status: 'Reviewed' } : s
-    ));
+    refresh();
     if (selected?.id === id) setSelected(prev => prev ? { ...prev, adminNote: note, status: 'Reviewed' } : prev);
   };
 
-  const filtered = submissions.filter(s => {
-    if (filterForm !== 'all' && s.formId !== filterForm) return false;
-    if (!search.trim()) return true;
-    const q = search.toLowerCase();
-    return (
-      s.formName.toLowerCase().includes(q) ||
-      (s.submittedByEmail ?? '').toLowerCase().includes(q) ||
-      (s.submittedByName ?? '').toLowerCase().includes(q) ||
-      (s.responses ?? '').toLowerCase().includes(q)
-    );
-  });
-
   const newCount = submissions.filter(s => s.status === 'New').length;
 
-  const rows = filtered.map(s => ({
+  const rows = submissions.map(s => ({
     ...s,
     submittedByName: s.submittedByName ?? '—',
     submittedByEmail: s.submittedByEmail ?? '—',
@@ -283,9 +294,9 @@ export default function FormSubmissionsPanel() {
       {/* Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
         {[
-          { label: 'Total', value: submissions.length, icon: '📋' },
+          { label: 'Total', value: total, icon: '📋' },
           { label: 'New', value: newCount, icon: '🔔', highlight: newCount > 0 },
-          { label: 'Reviewed', value: submissions.length - newCount, icon: '✅' },
+          { label: 'Reviewed', value: total - newCount, icon: '✅' },
         ].map(stat => (
           <div key={stat.label}
             className={`rounded-xl border px-4 py-3 flex items-center gap-3 ${stat.highlight ? 'border-amber-300 bg-amber-50' : 'border-border bg-card'}`}>
@@ -300,10 +311,6 @@ export default function FormSubmissionsPanel() {
 
       {/* Filters */}
       <div className="flex flex-wrap gap-2 items-center">
-        <div className="relative flex-1 min-w-[160px]">
-          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-          <Input placeholder="Search by name, email…" className="pl-8 h-9 text-sm" value={search} onChange={e => setSearch(e.target.value)} />
-        </div>
         <Select value={filterForm} onValueChange={setFilterForm}>
           <SelectTrigger className="h-9 text-sm w-48">
             <SelectValue placeholder="All forms" />
@@ -323,26 +330,21 @@ export default function FormSubmissionsPanel() {
             <SelectItem value="Reviewed">Reviewed</SelectItem>
           </SelectContent>
         </Select>
-        <Button size="sm" variant="outline" className="h-9" onClick={load}>
+        <Button size="sm" variant="outline" className="h-9" onClick={refresh}>
           <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
         </Button>
       </div>
 
       {/* Table */}
-      {loading ? (
+      {!submissions.length && loading ? (
         <div className="space-y-2">{Array(5).fill(0).map((_, i) => <Skeleton key={i} className="h-12 rounded-xl" />)}</div>
-      ) : filtered.length === 0 ? (
-        <div className="text-center py-14 text-muted-foreground border border-dashed border-border rounded-xl">
-          <ClipboardList size={36} className="mx-auto mb-3 opacity-30" />
-          <p className="font-medium">No submissions found</p>
-          <p className="text-sm mt-1">Responses will appear here once people submit your forms.</p>
-        </div>
       ) : (
         <AdminTable
           rows={rows}
           columns={COLUMNS}
           labels={LABELS}
           onDelete={handleDelete}
+          searchPlaceholder="Search by name, email, form…"
           extraActions={row => {
             const sub = submissions.find(s => s.id === row.id);
             if (!sub) return null;
@@ -370,6 +372,12 @@ export default function FormSubmissionsPanel() {
                 )}
               </>
             );
+          }}
+          serverPagination={{
+            page, totalPages, total, pageSize, search: searchInput, loading,
+            onPageChange: p => { setPage(p); fetchData(p, pageSize, search); },
+            onPageSizeChange: ps => { setPageSize(ps); setPage(1); fetchData(1, ps, search); },
+            onSearchChange: q => { setSearchInput(q); debouncedSearch(q); },
           }}
         />
       )}

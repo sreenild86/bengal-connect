@@ -11,6 +11,7 @@ export default createEndpoint({
     page: z.number().int().min(1).default(1).optional(),
     pageSize: z.number().int().min(5).max(200).default(50).optional(),
     status: z.enum(['All', 'Approved', 'Pending', 'Rejected', 'Verifying']).optional(),
+    excludeStatus: z.string().optional(),
     search: z.string().optional(),
   }),
   outputSchema: z.object({
@@ -58,6 +59,9 @@ export default createEndpoint({
     const filters: Record<string, unknown> = {};
     if (statusFilter !== 'All') {
       filters.status = statusFilter;
+    }
+    if (input.excludeStatus) {
+      filters.status = { notEquals: input.excludeStatus };
     }
 
     let allRecords: Awaited<ReturnType<typeof zite.members.findAll>>['records'];

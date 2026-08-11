@@ -24,16 +24,19 @@ export default function MemberRegistrationViewPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
   const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
   const [search, setSearch] = useState('');
+  const [searchInput, setSearchInput] = useState('');
 
-  const fetchData = useCallback(async (p: number, q: string) => {
+  const fetchData = useCallback(async (p: number, ps: number, q: string) => {
     setLoading(true);
     try {
-      const res = await mrvGetRecentMembers({ page: p, pageSize: 20, search: q || undefined });
+      const res = await mrvGetRecentMembers({ page: p, pageSize: ps, search: q || undefined });
       setMembers(res.members);
       setPage(res.page);
+      setPageSize(res.pageSize);
       setTotalPages(res.totalPages);
       setTotal(res.total);
       setError('');
@@ -44,26 +47,14 @@ export default function MemberRegistrationViewPage() {
     }
   }, []);
 
-  useEffect(() => {
-    if (authLoading || !user) return;
-    fetchData(1, '');
-  }, [authLoading, user, fetchData]);
-
   const debouncedSearch = useDebouncedCallback((q: string) => {
-    setPage(1);
-    fetchData(1, q);
+    setSearch(q); setPage(1); fetchData(1, pageSize, q);
   }, 400);
 
-  const handleSearchChange = (q: string) => {
-    setSearch(q);
-    debouncedSearch(q);
-  };
-
-  const handlePageChange = (newPage: number) => {
-    if (newPage < 1 || newPage > totalPages) return;
-    setPage(newPage);
-    fetchData(newPage, search);
-  };
+  useEffect(() => {
+    if (authLoading || !user) return;
+    fetchData(1, pageSize, '');
+  }, [authLoading, user, fetchData]);
 
   if (authLoading) return null;
 
@@ -107,7 +98,7 @@ export default function MemberRegistrationViewPage() {
           </p>
         </div>
         <button
-          onClick={() => { setSearch(''); fetchData(1, ''); }}
+          onClick={() => { setSearch(''); setSearchInput(''); fetchData(1, pageSize, ''); }}
           disabled={loading}
           className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted active:bg-muted transition-colors disabled:opacity-40"
         >
@@ -122,80 +113,20 @@ export default function MemberRegistrationViewPage() {
           ))}
         </div>
       ) : (
-        <MrvTable
-          rows={rows}
-          search={search}
-          onSearchChange={handleSearchChange}
-          page={page}
-          totalPages={totalPages}
-          onPageChange={handlePageChange}
-          loading={loading}
-        />
-      )}
-    </div>
-  );
-}
-
-function MrvTable({
-  rows,
-  search,
-  onSearchChange,
-  page,
-  totalPages,
-  onPageChange,
-  loading,
-}: {
-  rows: Record<string, unknown>[];
-  search: string;
-  onSearchChange: (q: string) => void;
-  page: number;
-  totalPages: number;
-  onPageChange: (p: number) => void;
-  loading: boolean;
-}) {
-  return (
-    <div className="space-y-3">
-      {/* Search + server-side pagination above the grid */}
-      <div className="flex flex-wrap items-center gap-2">
-        <input
-          type="text"
-          placeholder="Search by name, phone, or member version…"
-          value={search}
-          onChange={e => onSearchChange(e.target.value)}
-          className="flex-1 min-w-[140px] rounded-lg border border-border bg-background px-4 py-2 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30"
-        />
-        {totalPages > 1 && (
-          <div className="flex items-center gap-1.5">
-            <span className="text-xs text-muted-foreground whitespace-nowrap">
-              {page}/{totalPages}
-            </span>
-            <button
-              onClick={() => onPageChange(page - 1)}
-              disabled={page <= 1}
-              className="px-3 py-2 rounded-md border border-border text-xs font-medium disabled:opacity-40 hover:bg-muted active:bg-muted transition-colors"
-            >
-              Prev
-            </button>
-            <button
-              onClick={() => onPageChange(page + 1)}
-              disabled={page >= totalPages}
-              className="px-3 py-2 rounded-md border border-border text-xs font-medium disabled:opacity-40 hover:bg-muted active:bg-muted transition-colors"
-            >
-              Next
-            </button>
-          </div>
-        )}
-      </div>
-
-      {/* Table */}
-      <div className={loading ? 'opacity-60 pointer-events-none' : ''}>
         <AdminTable
           rows={rows}
           columns={MRV_COLUMNS}
           labels={MRV_LABELS}
           readOnly
+          searchPlaceholder="Search by name, phone, or member version…"
+          serverPagination={{
+            page, totalPages, total, pageSize, search: searchInput, loading,
+            onPageChange: p => { setPage(p); fetchData(p, pageSize, search); },
+            onPageSizeChange: ps => { setPageSize(ps); setPage(1); fetchData(1, ps, search); },
+            onSearchChange: q => { setSearchInput(q); debouncedSearch(q); },
+          }}
         />
-      </div>
+      )}
     </div>
   );
 }

@@ -1,14 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useAuth } from '@project/components/lib/legacyAuth';
 import {
-  adminGetAll, adminSaveEvent, adminDeleteEvent,
+  adminGetEvents, adminGetAnnouncements, adminGetMediaPaginated,
+  adminSaveEvent, adminDeleteEvent,
   adminSaveAnnouncement, adminDeleteAnnouncement,
   adminSaveMedia, adminDeleteMedia,
   adminGetSlides, adminSaveSlide, adminDeleteSlide,
   adminGetAllMedia,
   adminArchivePastEvents,
 } from 'zitejs/api';
-import type { AdminGetAllOutputType, AdminGetSlidesOutputType, AdminGetAllMediaOutputType } from 'zitejs/api';
+import type {
+  AdminGetEventsOutputType, AdminGetAnnouncementsOutputType,
+  AdminGetMediaPaginatedOutputType, AdminGetSlidesOutputType, AdminGetAllMediaOutputType,
+} from 'zitejs/api';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@project/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@project/components/ui/select';
 import { Button } from '@project/components/ui/button';
@@ -37,10 +41,9 @@ import YoutubeVideosAdminPanel from '@/components/admin/YoutubeVideosAdminPanel'
 import ContactRequestsPanel from '@/components/admin/ContactRequestsPanel';
 import InfluencerRequestsPanel from '@/components/admin/InfluencerRequestsPanel';
 import HistoryPanel from '@/components/admin/HistoryPanel';
+import { useDebouncedCallback } from 'use-debounce';
 
-type AdminData = AdminGetAllOutputType;
 type Slide = AdminGetSlidesOutputType['slides'][0];
-type MediaItem = AdminGetAllMediaOutputType['media'][0];
 type FolderItem = AdminGetAllMediaOutputType['folders'][0];
 
 const TAB_OPTIONS = [
@@ -66,34 +69,234 @@ const TAB_OPTIONS = [
   { value: 'history', label: '📦 History' },
 ];
 
+/* ── Paginated Events Tab ── */
+function EventsTab({ onArchive }: { onArchive: (id: string, title: string) => void }) {
+  const [data, setData] = useState<AdminGetEventsOutputType | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
+  const [search, setSearch] = useState('');
+  const [searchInput, setSearchInput] = useState('');
+  const [editingEvent, setEditingEvent] = useState<AdminGetEventsOutputType['events'][0] | null | 'new'>(null);
+  const [archivingId, setArchivingId] = useState<string | null>(null);
+
+  const fetchData = useCallback(async (p: number, ps: number, q: string) => {
+    setLoading(true);
+    try {
+      const res = await adminGetEvents({ page: p, pageSize: ps, search: q || undefined });
+      setData(res);
+    } catch { toast.error('Failed to load events'); }
+    finally { setLoading(false); }
+  }, []);
+
+  const debouncedSearch = useDebouncedCallback((q: string) => {
+    setSearch(q); setPage(1); fetchData(1, pageSize, q);
+  }, 400);
+
+  useEffect(() => { fetchData(1, pageSize, ''); }, []);
+
+  const handleSaveEvent = async (values: Parameters<typeof adminSaveEvent>[0]) => {
+    await adminSaveEvent(values); toast.success('Event saved!'); setEditingEvent(null); fetchData(page, pageSize, search);
+  };
+  const handleDeleteEvent = async (id: string) => {
+    await adminDeleteEvent({ id }); toast.success('Deleted'); fetchData(page, pageSize, search);
+  };
+  const handleArchiveEvent = async (id: string, title: string) => {
+    setArchivingId(id);
+    try {
+      const res = await adminArchivePastEvents({ eventId: id });
+      toast.success(`Archived "${res.title}" with ${res.registrationsArchived} registrations`);
+      fetchData(page, pageSize, search);
+      onArchive(id, title);
+    } catch (e: any) { toast.error(e.message || 'Archive failed'); }
+    finally { setArchivingId(null); }
+  };
+
+  return (
+    <>
+      <div className="flex justify-between items-center mb-4">
+        <h2 className="text-lg font-semibold">Events ({data?.total ?? 0})</h2>
+        <Button size="sm" onClick={() => setEditingEvent('new')}><Plus size={15} className="mr-1" />New Event</Button>
+      </div>
+      {!data && loading ? <Skeleton className="h-40 rounded-xl" /> : (
+        <AdminTable
+          rows={(data?.events ?? []) as Record<string, unknown>[]}
+          columns={['eventTitle', 'location', 'eventDate', 'status']}
+          labels={{ eventTitle: 'Title', location: 'Location', eventDate: 'Date', status: 'Status' }}
+          onEdit={r => setEditingEvent(r as AdminGetEventsOutputType['events'][0])}
+          onDelete={handleDeleteEvent}
+          searchPlaceholder="Search events…"
+          extraActions={r => (
+            <Button size="icon" variant="ghost" className="h-7 w-7 text-muted-foreground hover:text-primary" title="Archive to History"
+              disabled={archivingId === (r.id as string)}
+              onClick={() => handleArchiveEvent(r.id as string, (r.eventTitle as string) ?? 'Event')}>
+              <Archive size={13} />
+            </Button>
+          )}
+          serverPagination={{
+            page: data?.page ?? 1, totalPages: data?.totalPages ?? 1, total: data?.total ?? 0,
+            pageSize: data?.pageSize ?? pageSize, search: searchInput, loading,
+            onPageChange: p => { setPage(p); fetchData(p, pageSize, search); },
+            onPageSizeChange: ps => { setPageSize(ps); setPage(1); fetchData(1, ps, search); },
+            onSearchChange: q => { setSearchInput(q); debouncedSearch(q); },
+          }}
+        />
+      )}
+      {editingEvent !== null && (
+        <EventForm initial={editingEvent === 'new' ? undefined : editingEvent} onSave={handleSaveEvent} onClose={() => setEditingEvent(null)} />
+      )}
+    </>
+  );
+}
+
+/* ── Paginated Announcements Tab ── */
+function AnnouncementsTab() {
+  const [data, setData] = useState<AdminGetAnnouncementsOutputType | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
+  const [search, setSearch] = useState('');
+  const [searchInput, setSearchInput] = useState('');
+  const [editingAnn, setEditingAnn] = useState<AdminGetAnnouncementsOutputType['announcements'][0] | null | 'new'>(null);
+
+  const fetchData = useCallback(async (p: number, ps: number, q: string) => {
+    setLoading(true);
+    try {
+      const res = await adminGetAnnouncements({ page: p, pageSize: ps, search: q || undefined });
+      setData(res);
+    } catch { toast.error('Failed to load announcements'); }
+    finally { setLoading(false); }
+  }, []);
+
+  const debouncedSearch = useDebouncedCallback((q: string) => {
+    setSearch(q); setPage(1); fetchData(1, pageSize, q);
+  }, 400);
+
+  useEffect(() => { fetchData(1, pageSize, ''); }, []);
+
+  const handleSaveAnn = async (values: Parameters<typeof adminSaveAnnouncement>[0]) => {
+    await adminSaveAnnouncement(values); toast.success('Announcement saved!'); setEditingAnn(null); fetchData(page, pageSize, search);
+  };
+  const handleDeleteAnn = async (id: string) => {
+    await adminDeleteAnnouncement({ id }); toast.success('Deleted'); fetchData(page, pageSize, search);
+  };
+
+  return (
+    <>
+      <div className="flex justify-between items-center mb-4">
+        <h2 className="text-lg font-semibold">Announcements ({data?.total ?? 0})</h2>
+        <Button size="sm" onClick={() => setEditingAnn('new')}><Plus size={15} className="mr-1" />New Announcement</Button>
+      </div>
+      {!data && loading ? <Skeleton className="h-40 rounded-xl" /> : (
+        <AdminTable
+          rows={(data?.announcements ?? []) as Record<string, unknown>[]}
+          columns={['title', 'category', 'location', 'eventDate', 'status']}
+          labels={{ title: 'Title', category: 'Category', location: 'Location', eventDate: 'Date', status: 'Status' }}
+          onEdit={r => setEditingAnn(r as AdminGetAnnouncementsOutputType['announcements'][0])}
+          onDelete={handleDeleteAnn}
+          searchPlaceholder="Search announcements…"
+          serverPagination={{
+            page: data?.page ?? 1, totalPages: data?.totalPages ?? 1, total: data?.total ?? 0,
+            pageSize: data?.pageSize ?? pageSize, search: searchInput, loading,
+            onPageChange: p => { setPage(p); fetchData(p, pageSize, search); },
+            onPageSizeChange: ps => { setPageSize(ps); setPage(1); fetchData(1, ps, search); },
+            onSearchChange: q => { setSearchInput(q); debouncedSearch(q); },
+          }}
+        />
+      )}
+      {editingAnn !== null && (
+        <AnnouncementForm initial={editingAnn === 'new' ? undefined : editingAnn} onSave={handleSaveAnn} onClose={() => setEditingAnn(null)} />
+      )}
+    </>
+  );
+}
+
+/* ── Paginated Media Tab ── */
+function MediaTab() {
+  const [data, setData] = useState<AdminGetMediaPaginatedOutputType | null>(null);
+  const [folders, setFolders] = useState<FolderItem[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
+  const [search, setSearch] = useState('');
+  const [searchInput, setSearchInput] = useState('');
+  const [editingMedia, setEditingMedia] = useState<AdminGetMediaPaginatedOutputType['media'][0] | null | 'new'>(null);
+
+  const fetchData = useCallback(async (p: number, ps: number, q: string) => {
+    setLoading(true);
+    try {
+      const [res, foldersRes] = await Promise.all([
+        adminGetMediaPaginated({ page: p, pageSize: ps, search: q || undefined }),
+        folders.length === 0 ? adminGetAllMedia({}) : Promise.resolve(null),
+      ]);
+      setData(res);
+      if (foldersRes) setFolders(foldersRes.folders);
+    } catch { toast.error('Failed to load media'); }
+    finally { setLoading(false); }
+  }, [folders.length]);
+
+  const debouncedSearch = useDebouncedCallback((q: string) => {
+    setSearch(q); setPage(1); fetchData(1, pageSize, q);
+  }, 400);
+
+  useEffect(() => { fetchData(1, pageSize, ''); }, []);
+
+  const handleSaveMedia = async (values: Parameters<typeof adminSaveMedia>[0]) => {
+    await adminSaveMedia(values); toast.success('Media saved!'); setEditingMedia(null); fetchData(page, pageSize, search);
+  };
+  const handleDeleteMedia = async (id: string) => {
+    await adminDeleteMedia({ id }); toast.success('Deleted'); fetchData(page, pageSize, search);
+  };
+
+  return (
+    <>
+      <div className="flex justify-between items-center mb-4">
+        <h2 className="text-lg font-semibold">Media ({data?.total ?? 0})</h2>
+        <Button size="sm" onClick={() => setEditingMedia('new')}><Plus size={15} className="mr-1" />Upload Media</Button>
+      </div>
+      {!data && loading ? <Skeleton className="h-40 rounded-xl" /> : (
+        <AdminTable
+          rows={(data?.media ?? []) as Record<string, unknown>[]}
+          columns={['title', 'mediaType', 'status', 'uploadedAt']}
+          labels={{ title: 'Title', mediaType: 'Type', status: 'Status', uploadedAt: 'Uploaded' }}
+          onEdit={r => setEditingMedia(r as AdminGetMediaPaginatedOutputType['media'][0])}
+          onDelete={handleDeleteMedia}
+          searchPlaceholder="Search media…"
+          serverPagination={{
+            page: data?.page ?? 1, totalPages: data?.totalPages ?? 1, total: data?.total ?? 0,
+            pageSize: data?.pageSize ?? pageSize, search: searchInput, loading,
+            onPageChange: p => { setPage(p); fetchData(p, pageSize, search); },
+            onPageSizeChange: ps => { setPageSize(ps); setPage(1); fetchData(1, ps, search); },
+            onSearchChange: q => { setSearchInput(q); debouncedSearch(q); },
+          }}
+        />
+      )}
+      {editingMedia !== null && (
+        <MediaForm initial={editingMedia === 'new' ? undefined : editingMedia} folders={folders} onSave={handleSaveMedia} onClose={() => setEditingMedia(null)} />
+      )}
+    </>
+  );
+}
+
 export default function AdminPage() {
   const { user, isLoading, loginWithRedirect } = useAuth();
   const [activeTab, setActiveTab] = useState('slides');
-  const [data, setData] = useState<AdminData | null>(null);
   const [slides, setSlides] = useState<Slide[]>([]);
-  const [mediaItems, setMediaItems] = useState<MediaItem[]>([]);
-  const [mediaFolders, setMediaFolders] = useState<FolderItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [editingEvent, setEditingEvent] = useState<AdminData['events'][0] | null | 'new'>(null);
-  const [editingAnn, setEditingAnn] = useState<AdminData['announcements'][0] | null | 'new'>(null);
-  const [editingMedia, setEditingMedia] = useState<MediaItem | null | 'new'>(null);
+  const [slidesLoading, setSlidesLoading] = useState(true);
   const [editingSlide, setEditingSlide] = useState<Slide | null | 'new'>(null);
 
   useEffect(() => {
     if (!isLoading && !user) loginWithRedirect({ redirectUrl: window.location.href });
   }, [isLoading, user]);
 
-  const loadData = () => {
-    setLoading(true);
-    Promise.all([adminGetAll({}), adminGetSlides({}), adminGetAllMedia({})]).then(([d, s, m]) => {
-      setData(d);
-      setSlides(s.slides);
-      setMediaItems(m.media);
-      setMediaFolders(m.folders);
-    }).catch(() => toast.error('Failed to load admin data')).finally(() => setLoading(false));
-  };
+  const loadSlides = useCallback(() => {
+    setSlidesLoading(true);
+    adminGetSlides({}).then(s => setSlides(s.slides))
+      .catch(() => toast.error('Failed to load slides'))
+      .finally(() => setSlidesLoading(false));
+  }, []);
 
-  useEffect(() => { if (user?.role === 'Admin' || user?.role === 'Super Admin') loadData(); }, [user]);
+  useEffect(() => { if (user?.role === 'Admin' || user?.role === 'Super Admin') loadSlides(); }, [user]);
 
   if (isLoading || !user) return null;
   if (user.role !== 'Admin' && user.role !== 'Super Admin') return (
@@ -102,41 +305,11 @@ export default function AdminPage() {
     </div>
   );
 
-  const handleSaveEvent = async (values: Parameters<typeof adminSaveEvent>[0]) => {
-    await adminSaveEvent(values); toast.success('Event saved!'); setEditingEvent(null); loadData();
-  };
-  const handleDeleteEvent = async (id: string) => {
-    await adminDeleteEvent({ id }); toast.success('Deleted'); loadData();
-  };
-  const handleSaveAnn = async (values: Parameters<typeof adminSaveAnnouncement>[0]) => {
-    await adminSaveAnnouncement(values); toast.success('Announcement saved!'); setEditingAnn(null); loadData();
-  };
-  const handleDeleteAnn = async (id: string) => {
-    await adminDeleteAnnouncement({ id }); toast.success('Deleted'); loadData();
-  };
-  const handleSaveMedia = async (values: Parameters<typeof adminSaveMedia>[0]) => {
-    await adminSaveMedia(values); toast.success('Media saved!'); setEditingMedia(null); loadData();
-  };
-  const handleDeleteMedia = async (id: string) => {
-    await adminDeleteMedia({ id }); toast.success('Deleted'); loadData();
-  };
   const handleSaveSlide = async (values: Parameters<typeof adminSaveSlide>[0]) => {
-    await adminSaveSlide(values); toast.success('Slide saved!'); setEditingSlide(null); loadData();
+    await adminSaveSlide(values); toast.success('Slide saved!'); setEditingSlide(null); loadSlides();
   };
   const handleDeleteSlide = async (id: string) => {
-    await adminDeleteSlide({ id }); toast.success('Deleted'); loadData();
-  };
-
-  const [archivingId, setArchivingId] = useState<string | null>(null);
-  const handleArchiveEvent = async (id: string, title: string) => {
-    setArchivingId(id);
-    try {
-      const res = await adminArchivePastEvents({ eventId: id });
-      toast.success(`Archived "${res.title}" with ${res.registrationsArchived} registrations`);
-      loadData();
-    } catch (e: any) {
-      toast.error(e.message || 'Archive failed');
-    } finally { setArchivingId(null); }
+    await adminDeleteSlide({ id }); toast.success('Deleted'); loadSlides();
   };
 
   const activeLabel = TAB_OPTIONS.find(t => t.value === activeTab)?.label ?? 'Select section';
@@ -179,7 +352,7 @@ export default function AdminPage() {
             </div>
             <Button size="sm" onClick={() => setEditingSlide('new')}><Plus size={15} className="mr-1" />Add Slide</Button>
           </div>
-          {loading ? <Skeleton className="h-40 rounded-xl" /> : (
+          {slidesLoading ? <Skeleton className="h-40 rounded-xl" /> : (
             <SlidesAdminTable slides={slides} onEdit={s => setEditingSlide(s)} onDelete={handleDeleteSlide} />
           )}
           {editingSlide !== null && (
@@ -187,76 +360,19 @@ export default function AdminPage() {
           )}
         </TabsContent>
 
-        {/* Events */}
+        {/* Events — server-side paginated */}
         <TabsContent value="events">
-          <div className="flex justify-between items-center mb-4">
-            <h2 className="text-lg font-semibold">Events ({data?.events.length ?? 0})</h2>
-            <Button size="sm" onClick={() => setEditingEvent('new')}><Plus size={15} className="mr-1" />New Event</Button>
-          </div>
-          {loading ? <Skeleton className="h-40 rounded-xl" /> : (
-            <AdminTable
-              rows={data?.events ?? []}
-              columns={['eventTitle', 'location', 'eventDate', 'status']}
-              labels={{ eventTitle: 'Title', location: 'Location', eventDate: 'Date', status: 'Status' }}
-              onEdit={r => setEditingEvent(r as AdminData['events'][0])}
-              onDelete={handleDeleteEvent}
-              extraActions={r => (
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  className="h-7 w-7 text-muted-foreground hover:text-primary"
-                  title="Archive to History"
-                  disabled={archivingId === (r.id as string)}
-                  onClick={() => handleArchiveEvent(r.id as string, (r.eventTitle as string) ?? 'Event')}
-                >
-                  <Archive size={13} />
-                </Button>
-              )}
-            />
-          )}
-          {editingEvent !== null && (
-            <EventForm initial={editingEvent === 'new' ? undefined : editingEvent} onSave={handleSaveEvent} onClose={() => setEditingEvent(null)} />
-          )}
+          <EventsTab onArchive={() => {}} />
         </TabsContent>
 
-        {/* Announcements */}
+        {/* Announcements — server-side paginated */}
         <TabsContent value="announcements">
-          <div className="flex justify-between items-center mb-4">
-            <h2 className="text-lg font-semibold">Announcements ({data?.announcements.length ?? 0})</h2>
-            <Button size="sm" onClick={() => setEditingAnn('new')}><Plus size={15} className="mr-1" />New Announcement</Button>
-          </div>
-          {loading ? <Skeleton className="h-40 rounded-xl" /> : (
-            <AdminTable
-              rows={data?.announcements ?? []}
-              columns={['title', 'category', 'location', 'eventDate', 'status']}
-              labels={{ title: 'Title', category: 'Category', location: 'Location', eventDate: 'Date', status: 'Status' }}
-              onEdit={r => setEditingAnn(r as AdminData['announcements'][0])}
-              onDelete={handleDeleteAnn}
-            />
-          )}
-          {editingAnn !== null && (
-            <AnnouncementForm initial={editingAnn === 'new' ? undefined : editingAnn} onSave={handleSaveAnn} onClose={() => setEditingAnn(null)} />
-          )}
+          <AnnouncementsTab />
         </TabsContent>
 
-        {/* Media */}
+        {/* Media — server-side paginated */}
         <TabsContent value="media">
-          <div className="flex justify-between items-center mb-4">
-            <h2 className="text-lg font-semibold">Media ({mediaItems.length})</h2>
-            <Button size="sm" onClick={() => setEditingMedia('new')}><Plus size={15} className="mr-1" />Upload Media</Button>
-          </div>
-          {loading ? <Skeleton className="h-40 rounded-xl" /> : (
-            <AdminTable
-              rows={mediaItems}
-              columns={['title', 'mediaType', 'status', 'uploadedAt']}
-              labels={{ title: 'Title', mediaType: 'Type', status: 'Status', uploadedAt: 'Uploaded' }}
-              onEdit={r => setEditingMedia(r as MediaItem)}
-              onDelete={handleDeleteMedia}
-            />
-          )}
-          {editingMedia !== null && (
-            <MediaForm initial={editingMedia === 'new' ? undefined : editingMedia} folders={mediaFolders} onSave={handleSaveMedia} onClose={() => setEditingMedia(null)} />
-          )}
+          <MediaTab />
         </TabsContent>
 
         {/* Members */}

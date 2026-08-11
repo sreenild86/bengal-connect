@@ -1,15 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { adminGetStories, adminModerateStory, adminDeleteStory } from 'zitejs/api';
 import type { AdminGetStoriesOutputType } from 'zitejs/api';
 import { Button } from '@project/components/ui/button';
 import { Textarea } from '@project/components/ui/textarea';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@project/components/ui/select';
 import { Skeleton } from '@project/components/ui/skeleton';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@project/components/ui/dialog';
 import { toast } from 'sonner';
 import { CheckCircle2, XCircle, Eye, ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react';
 import { format } from 'date-fns';
 import AdminTable from '@/components/admin/AdminTable';
+import { useDebouncedCallback } from 'use-debounce';
 
 type Story = AdminGetStoriesOutputType['stories'][0];
 
@@ -33,23 +33,43 @@ export default function StoriesAdminPanel() {
   const [previewImgIndex, setPreviewImgIndex] = useState(0);
   const [moderating, setModerating] = useState<string | null>(null);
   const [adminNotes, setAdminNotes] = useState<Record<string, string>>({});
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+  const [search, setSearch] = useState('');
+  const [searchInput, setSearchInput] = useState('');
 
-  const load = () => {
+  const fetchData = useCallback(async (p: number, ps: number, q: string, status: string) => {
     setLoading(true);
-    adminGetStories({ status: statusFilter })
-      .then(r => setStories(r.stories))
-      .catch(() => toast.error('Failed to load stories'))
-      .finally(() => setLoading(false));
-  };
+    try {
+      const r = await adminGetStories({ status, page: p, pageSize: ps, search: q || undefined });
+      setStories(r.stories);
+      setPage(r.page);
+      setPageSize(r.pageSize);
+      setTotal(r.total);
+      setTotalPages(r.totalPages);
+    } catch { toast.error('Failed to load stories'); }
+    finally { setLoading(false); }
+  }, []);
 
-  useEffect(load, [statusFilter]);
+  const debouncedSearch = useDebouncedCallback((q: string) => {
+    setSearch(q); setPage(1); fetchData(1, pageSize, q, statusFilter);
+  }, 400);
+
+  useEffect(() => {
+    setPage(1); setSearch(''); setSearchInput('');
+    fetchData(1, pageSize, '', statusFilter);
+  }, [statusFilter]);
+
+  const refresh = () => fetchData(page, pageSize, search, statusFilter);
 
   const moderate = async (id: string, status: 'Published' | 'Rejected' | 'Pending') => {
     setModerating(id);
     try {
       await adminModerateStory({ id, status, adminNote: adminNotes[id] ?? '' });
       toast.success(`Story ${status === 'Published' ? 'published' : status === 'Rejected' ? 'rejected' : 'reset to pending'}!`);
-      load();
+      refresh();
     } catch {
       toast.error('Action failed.');
     } finally {
@@ -61,7 +81,7 @@ export default function StoriesAdminPanel() {
     try {
       await adminDeleteStory({ id });
       toast.success('Story deleted.');
-      setStories(prev => prev.filter(s => s.id !== id));
+      refresh();
     } catch {
       toast.error('Delete failed.');
     }
@@ -72,7 +92,6 @@ export default function StoriesAdminPanel() {
     ...s,
     submittedAt: s.submittedAt ? format(new Date(s.submittedAt), 'MMM d, yyyy') : '—',
     authorEmail: s.authorEmail ?? '—',
-    // Admin sees real name; anonymous flag shown as a label indicator
     authorDisplay: s.anonymous ? `${s.authorName} 👁️ [Anon]` : s.authorName,
   })) as Record<string, unknown>[];
 
@@ -94,11 +113,11 @@ export default function StoriesAdminPanel() {
             {opt}
           </button>
         ))}
-        <Button variant="outline" size="sm" onClick={load} className="ml-auto h-8 gap-1.5">
+        <Button variant="outline" size="sm" onClick={refresh} className="ml-auto h-8 gap-1.5">
           <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
           Refresh
         </Button>
-        <span className="text-xs text-muted-foreground">{stories.length} stories</span>
+        <span className="text-xs text-muted-foreground">{total} stories</span>
       </div>
 
       {/* Admin note inputs (per story, shown above table) */}
@@ -122,7 +141,7 @@ export default function StoriesAdminPanel() {
         </div>
       )}
 
-      {loading ? (
+      {!stories.length && loading ? (
         <div className="space-y-2">{Array(3).fill(0).map((_, i) => <Skeleton key={i} className="h-12 rounded-xl" />)}</div>
       ) : (
         <AdminTable
@@ -130,6 +149,7 @@ export default function StoriesAdminPanel() {
           columns={COLUMNS}
           labels={LABELS}
           onDelete={doDelete}
+          searchPlaceholder="Search stories…"
           extraActions={row => {
             const story = stories.find(s => s.id === row.id);
             if (!story) return null;
@@ -155,6 +175,12 @@ export default function StoriesAdminPanel() {
                 )}
               </>
             );
+          }}
+          serverPagination={{
+            page, totalPages, total, pageSize, search: searchInput, loading,
+            onPageChange: p => { setPage(p); fetchData(p, pageSize, search, statusFilter); },
+            onPageSizeChange: ps => { setPageSize(ps); setPage(1); fetchData(1, ps, search, statusFilter); },
+            onSearchChange: q => { setSearchInput(q); debouncedSearch(q); },
           }}
         />
       )}

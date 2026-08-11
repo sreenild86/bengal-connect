@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { adminGetEventRegistrations, adminGetHistory, adminGetArchivedRegistrations } from 'zitejs/api';
 import type { AdminGetEventRegistrationsOutputType } from 'zitejs/api';
 import { Button } from '@project/components/ui/button';
@@ -8,6 +8,7 @@ import { Download, RefreshCw, CalendarDays, Users, Archive } from 'lucide-react'
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 import AdminTable from '@/components/admin/AdminTable';
+import { useDebouncedCallback } from 'use-debounce';
 
 type Registration = AdminGetEventRegistrationsOutputType['registrations'][0];
 type EventOption = AdminGetEventRegistrationsOutputType['events'][0];
@@ -33,18 +34,31 @@ export default function EventRegistrationsAdminPanel() {
   const [isViewingArchive, setIsViewingArchive] = useState(false);
   const [loading, setLoading] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+  const [search, setSearch] = useState('');
+  const [searchInput, setSearchInput] = useState('');
 
-  const load = async (eventId?: string) => {
+  const fetchData = useCallback(async (eventId: string, p: number, ps: number, q: string) => {
     setLoading(true);
     setIsViewingArchive(false);
     setArchivedRows([]);
     try {
       const [res, historyRes] = await Promise.all([
-        adminGetEventRegistrations({ eventId: eventId && eventId !== 'all' ? eventId : undefined }),
+        adminGetEventRegistrations({
+          eventId: eventId && eventId !== 'all' ? eventId : undefined,
+          page: p, pageSize: ps, search: q || undefined,
+        }),
         archivedEvents.length === 0 ? adminGetHistory({}) : Promise.resolve(null),
       ]);
       setEvents(res.events);
       setRegistrations(res.registrations);
+      setPage(res.page);
+      setPageSize(res.pageSize);
+      setTotal(res.total);
+      setTotalPages(res.totalPages);
       if (historyRes) {
         setArchivedEvents(historyRes.history.filter(h => h.type === 'Event').map(h => ({
           id: h.id, title: h.title, type: h.type, registrationCount: h.registrationCount,
@@ -56,10 +70,15 @@ export default function EventRegistrationsAdminPanel() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [archivedEvents.length]);
+
+  const debouncedSearch = useDebouncedCallback((q: string) => {
+    setSearch(q); setPage(1); fetchData(selectedEventId, 1, pageSize, q);
+  }, 400);
 
   const handleEventChange = async (val: string) => {
     setSelectedEventId(val);
+    setSearch(''); setSearchInput(''); setPage(1);
 
     // Check if it's an archived event
     const archived = archivedEvents.find(a => a.id === val);
@@ -77,7 +96,7 @@ export default function EventRegistrationsAdminPanel() {
 
     setIsViewingArchive(false);
     setArchivedRows([]);
-    load(val);
+    fetchData(val, 1, pageSize, '');
   };
 
   const exportToExcel = () => {
@@ -89,7 +108,6 @@ export default function EventRegistrationsAdminPanel() {
     const selectedEventName = selectedEvent?.eventTitle ?? archivedEvent?.title ?? 'All Events';
 
     if (isViewingArchive) {
-      // Export archived data
       const headers = Object.keys(archivedRows[0]).filter(h => h !== 'customResponses');
       const escape = (val: any) => {
         const str = String(val ?? '').replace(/"/g, '""');
@@ -133,14 +151,14 @@ export default function EventRegistrationsAdminPanel() {
       <div className="flex flex-col items-center justify-center py-20 gap-4 text-center">
         <CalendarDays size={40} className="text-muted-foreground" />
         <p className="text-muted-foreground">Click below to load event registrations.</p>
-        <Button onClick={() => load()} disabled={loading}>
+        <Button onClick={() => fetchData('all', 1, pageSize, '')} disabled={loading}>
           {loading ? 'Loading...' : 'Load Registrations'}
         </Button>
       </div>
     );
   }
 
-  const totalCount = isViewingArchive ? archivedRows.length : registrations.length;
+  const totalCount = isViewingArchive ? archivedRows.length : total;
   const selectedEventName = events.find(e => e.id === selectedEventId)?.eventTitle
     ?? archivedEvents.find(a => a.id === selectedEventId)?.title;
 
@@ -179,7 +197,7 @@ export default function EventRegistrationsAdminPanel() {
           <Button variant="outline" size="sm" onClick={exportToExcel} disabled={totalCount === 0}>
             <Download size={14} className="mr-1" />Export Excel
           </Button>
-          <Button variant="outline" size="sm" onClick={() => load(selectedEventId)} disabled={loading}>
+          <Button variant="outline" size="sm" onClick={() => fetchData(selectedEventId, page, pageSize, search)} disabled={loading}>
             <RefreshCw size={14} className={`mr-1 ${loading ? 'animate-spin' : ''}`} />Refresh
           </Button>
         </div>
@@ -192,7 +210,7 @@ export default function EventRegistrationsAdminPanel() {
         </p>
       )}
 
-      {loading ? (
+      {!registrations.length && !archivedRows.length && loading ? (
         <div className="space-y-2">
           {Array(5).fill(0).map((_, i) => <Skeleton key={i} className="h-12 rounded-xl" />)}
         </div>
@@ -205,17 +223,19 @@ export default function EventRegistrationsAdminPanel() {
         ) : (
           <ArchivedRegTable rows={archivedRows} />
         )
-      ) : registrations.length === 0 ? (
-        <div className="text-center py-16 text-muted-foreground">
-          <Users size={36} className="mx-auto mb-3 opacity-30" />
-          No registrations found{selectedEventId !== 'all' ? ' for this event' : ''}.
-        </div>
       ) : (
         <AdminTable
           rows={registrations.map(r => ({ ...r } as Record<string, unknown>))}
           columns={REG_COLUMNS}
           labels={REG_LABELS}
           readOnly
+          searchPlaceholder="Search registrations…"
+          serverPagination={{
+            page, totalPages, total, pageSize, search: searchInput, loading,
+            onPageChange: p => { setPage(p); fetchData(selectedEventId, p, pageSize, search); },
+            onPageSizeChange: ps => { setPageSize(ps); setPage(1); fetchData(selectedEventId, 1, ps, search); },
+            onSearchChange: q => { setSearchInput(q); debouncedSearch(q); },
+          }}
         />
       )}
     </div>

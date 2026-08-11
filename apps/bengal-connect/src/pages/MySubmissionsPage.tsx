@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, Fragment } from 'react';
+import { useEffect, useState, useCallback, useMemo, Fragment } from 'react';
 import { useAuth } from '@project/components/lib/legacyAuth';
 import { useNavigate } from 'react-router-dom';
 import { getMySubmissions, GetMySubmissionsOutputType } from 'zitejs/api';
@@ -6,9 +6,10 @@ import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Skeleton } from '@project/components/ui/skeleton';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@project/components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@project/components/ui/select';
 import {
-  useReactTable, getCoreRowModel, getSortedRowModel, getFilteredRowModel,
-  getPaginationRowModel, flexRender, type ColumnDef, type SortingState,
+  useReactTable, getCoreRowModel, getSortedRowModel,
+  flexRender, type ColumnDef, type SortingState,
 } from '@tanstack/react-table';
 import {
   ClipboardList, CheckCircle2, Clock, Eye, RefreshCw,
@@ -16,6 +17,7 @@ import {
   FileText, Pencil, ImageIcon, ExternalLink, MessageSquare,
 } from 'lucide-react';
 import { format } from 'date-fns';
+import { useDebouncedCallback } from 'use-debounce';
 
 type Submission = GetMySubmissionsOutputType['submissions'][0];
 
@@ -196,35 +198,51 @@ function SubmissionDetailDialog({ submission, open, onClose, onEdit }: {
   );
 }
 
+const PAGE_SIZE_OPTIONS = ['10', '25', '50'];
+
 export default function MySubmissionsPage() {
   const { user, isLoading, loginWithRedirect } = useAuth();
   const navigate = useNavigate();
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<Submission | null>(null);
-  const [globalFilter, setGlobalFilter] = useState('');
   const [sorting, setSorting] = useState<SortingState>([]);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+  const [search, setSearch] = useState('');
+  const [searchInput, setSearchInput] = useState('');
+  const [reviewedCount, setReviewedCount] = useState(0);
 
   useEffect(() => {
     if (!isLoading && !user) loginWithRedirect({ redirectUrl: window.location.href });
   }, [isLoading, user, loginWithRedirect]);
 
-  const load = async () => {
+  const fetchData = useCallback(async (p: number, ps: number, q: string) => {
     setLoading(true);
     try {
-      const res = await getMySubmissions({});
+      const res = await getMySubmissions({ page: p, pageSize: ps, search: q || undefined });
       setSubmissions(res.submissions);
+      setPage(res.page);
+      setPageSize(res.pageSize);
+      setTotal(res.total);
+      setTotalPages(res.totalPages);
+      setReviewedCount(res.reviewedCount);
     } catch { /* silently fail */ }
     finally { setLoading(false); }
-  };
+  }, []);
 
+  const debouncedSearch = useDebouncedCallback((q: string) => {
+    setSearch(q); setPage(1); fetchData(1, pageSize, q);
+  }, 400);
 
+  useEffect(() => { if (user) fetchData(1, pageSize, ''); }, [user]);
 
-  useEffect(() => { if (user) load(); }, [user]);
+  const refresh = () => fetchData(page, pageSize, search);
 
   const handleEdit = (submission: Submission) => {
     if (!submission.formId) return;
-    // Store current responses in sessionStorage for pre-fill
     const responses = parseResponses(submission.responses);
     sessionStorage.setItem(`submission_edit_${submission.id}`, JSON.stringify(responses));
     navigate(`/forms/${submission.formId}?submissionId=${submission.id}`);
@@ -246,7 +264,6 @@ export default function MySubmissionsPage() {
       header: 'Summary',
       accessorFn: (row) => {
         const entries = Object.entries(parseResponses(row.responses));
-        // Skip image-only fields for the summary preview
         const textEntry = entries.find(([, v]) => !parseImageUrls(v));
         return textEntry ? textEntry[1] : '';
       },
@@ -327,23 +344,20 @@ export default function MySubmissionsPage() {
   const table = useReactTable({
     data: submissions,
     columns,
-    state: { sorting, globalFilter },
+    state: { sorting },
     onSortingChange: setSorting,
-    onGlobalFilterChange: setGlobalFilter,
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-    initialState: { pagination: { pageSize: 10 } },
+    manualPagination: true,
+    manualFiltering: true,
   });
 
   if (isLoading || !user) return null;
 
   const newCount = submissions.filter(s => s.status === 'New').length;
-  const reviewedCount = submissions.filter(s => s.status === 'Reviewed').length;
   const newNoteCount = submissions.filter(s => isRecentNote(s.noteUpdatedAt)).length;
-  const { pageIndex, pageSize } = table.getState().pagination;
-  const totalFiltered = table.getFilteredRowModel().rows.length;
+  const start = total === 0 ? 0 : (page - 1) * pageSize + 1;
+  const end = Math.min(page * pageSize, total);
 
   return (
     <div className="container mx-auto px-4 py-8 max-w-5xl">
@@ -356,7 +370,7 @@ export default function MySubmissionsPage() {
           </h1>
           <p className="text-sm text-muted-foreground mt-1">Track and manage your submitted forms</p>
         </div>
-        <Button variant="outline" size="sm" onClick={load} disabled={loading}>
+        <Button variant="outline" size="sm" onClick={refresh} disabled={loading}>
           <RefreshCw size={14} className={loading ? 'animate-spin mr-1.5' : 'mr-1.5'} />Refresh
         </Button>
       </div>
@@ -364,8 +378,8 @@ export default function MySubmissionsPage() {
       {/* Stats */}
       <div className="grid grid-cols-3 gap-3 mb-6">
         {[
-          { label: 'Total Submitted', value: submissions.length, icon: '📋', color: '' },
-          { label: 'Pending Review', value: newCount, icon: '⏳', color: newCount > 0 ? 'border-amber-200 bg-amber-50/60' : '' },
+          { label: 'Total Submitted', value: total, icon: '📋', color: '' },
+          { label: 'Pending Review', value: total - reviewedCount, icon: '⏳', color: total - reviewedCount > 0 ? 'border-amber-200 bg-amber-50/60' : '' },
           { label: 'Reviewed', value: reviewedCount, icon: '✅', color: reviewedCount > 0 ? 'border-green-200 bg-green-50/60' : '' },
         ].map(stat => (
           <div key={stat.label}
@@ -405,9 +419,9 @@ export default function MySubmissionsPage() {
         </div>
       )}
 
-      {loading ? (
+      {!submissions.length && loading ? (
         <div className="space-y-2">{Array(4).fill(0).map((_, i) => <Skeleton key={i} className="h-12 rounded-xl" />)}</div>
-      ) : submissions.length === 0 ? (
+      ) : total === 0 && !search ? (
         <div className="text-center py-16 text-muted-foreground border border-dashed border-border rounded-xl">
           <ClipboardList size={40} className="mx-auto mb-3 opacity-30" />
           <p className="font-medium">No submissions yet</p>
@@ -416,16 +430,26 @@ export default function MySubmissionsPage() {
         </div>
       ) : (
         <div className="space-y-3">
-          <div className="flex gap-2">
+          {/* Toolbar */}
+          <div className="flex flex-wrap gap-2 items-center justify-between">
             <Input
               placeholder="Search submissions…"
-              value={globalFilter}
-              onChange={e => setGlobalFilter(e.target.value)}
+              value={searchInput}
+              onChange={e => { setSearchInput(e.target.value); debouncedSearch(e.target.value); }}
               className="h-8 w-full sm:w-64 text-sm"
             />
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <span className="hidden sm:inline">Rows:</span>
+              <Select value={String(pageSize)} onValueChange={v => { const ps = Number(v); setPageSize(ps); setPage(1); fetchData(1, ps, search); }}>
+                <SelectTrigger className="h-8 w-16 text-xs"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {PAGE_SIZE_OPTIONS.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
 
-          <div className="rounded-xl border border-border overflow-hidden bg-card">
+          <div className={`rounded-xl border border-border overflow-hidden bg-card ${loading ? 'opacity-60 pointer-events-none' : ''}`}>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead className="bg-muted/60">
@@ -464,20 +488,28 @@ export default function MySubmissionsPage() {
             </div>
           </div>
 
+          {/* Server-side pagination */}
           <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
             <span>
-              {totalFiltered === 0 ? 'No results'
-                : `Showing ${pageIndex * pageSize + 1}–${Math.min((pageIndex + 1) * pageSize, totalFiltered)} of ${totalFiltered}`}
+              {total === 0 ? 'No results' : `Showing ${start}–${end} of ${total}`}
             </span>
             <div className="flex items-center gap-1">
               <Button variant="outline" size="icon" className="h-7 w-7"
-                onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>
+                onClick={() => { setPage(1); fetchData(1, pageSize, search); }} disabled={page <= 1}>
+                <ChevronLeft size={11} className="mr-[-4px]" /><ChevronLeft size={11} />
+              </Button>
+              <Button variant="outline" size="icon" className="h-7 w-7"
+                onClick={() => { setPage(page - 1); fetchData(page - 1, pageSize, search); }} disabled={page <= 1}>
                 <ChevronLeft size={13} />
               </Button>
-              <span className="px-2 min-w-[60px] text-center">{pageIndex + 1} / {Math.max(1, table.getPageCount())}</span>
+              <span className="px-2 min-w-[60px] text-center">{page} / {Math.max(1, totalPages)}</span>
               <Button variant="outline" size="icon" className="h-7 w-7"
-                onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>
+                onClick={() => { setPage(page + 1); fetchData(page + 1, pageSize, search); }} disabled={page >= totalPages}>
                 <ChevronRight size={13} />
+              </Button>
+              <Button variant="outline" size="icon" className="h-7 w-7"
+                onClick={() => { setPage(totalPages); fetchData(totalPages, pageSize, search); }} disabled={page >= totalPages}>
+                <ChevronRight size={11} className="mr-[-4px]" /><ChevronRight size={11} />
               </Button>
             </div>
           </div>
