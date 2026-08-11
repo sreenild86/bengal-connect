@@ -178,7 +178,7 @@ function MrvTable({
 
       {/* Server-side pagination — sticky on mobile so chat bubble doesn't cover it */}
       {totalPages > 1 && (
-        <div className="fixed bottom-0 left-0 right-0 z-30 bg-background/95 backdrop-blur border-t border-border px-4 py-3 flex items-center justify-between sm:static sm:bg-transparent sm:backdrop-blur-none sm:border-0 sm:px-0 sm:py-2 sm:z-auto">
+        <div className="fixed bottom-16 left-0 right-0 z-50 bg-background/95 backdrop-blur border-t border-border px-4 py-3 flex items-center justify-between sm:static sm:bg-transparent sm:backdrop-blur-none sm:border-0 sm:px-0 sm:py-2 sm:z-auto">
           <p className="text-xs text-muted-foreground">
             Page {page} of {totalPages}
           </p>
