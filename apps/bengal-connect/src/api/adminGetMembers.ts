@@ -74,11 +74,14 @@ export default createEndpoint({
       const byEmail = await paginateAll(({ offset, limit }) =>
         zite.members.findAll({ filters: { ...filters, email: { contains: search } }, limit, offset })
       );
+      const byPhone = await paginateAll(({ offset, limit }) =>
+        zite.members.findAll({ filters: { ...filters, phone: { contains: search } }, limit, offset })
+      );
 
       // Deduplicate
       const seen = new Set<string>();
       allRecords = [];
-      for (const r of [...byName, ...byEmail]) {
+      for (const r of [...byName, ...byEmail, ...byPhone]) {
         if (!seen.has(r.id)) {
           seen.add(r.id);
           allRecords.push(r);
