@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useAuth } from '@project/components/lib/legacyAuth';
-import { getPublicEvents, getFormFields, registerForEvent, registerForEventEnhanced, getMyEventRegistrations, validateCoupon, registerGuestForEvent, lookupRegistrationByPhone, getMyAssignedCoupon } from 'zitejs/api';
+import { getPublicEvents, getFormFields, registerForEvent, registerForEventEnhanced, getMyEventRegistrations, validateCoupon, registerGuestForEvent, lookupRegistrationByPhone, getMyAssignedCoupon, getMyProfile } from 'zitejs/api';
 import type { GetPublicEventsOutputType, GetFormFieldsOutputType, GetMyEventRegistrationsOutputType } from 'zitejs/api';
 import { uploadFile } from 'zitejs/upload';
 import { Button } from '@project/components/ui/button';
@@ -66,6 +66,19 @@ export default function EventDetailPage() {
   }, [id, user]);
 
   useEffect(() => { fetchEventData(); }, [fetchEventData]);
+
+  // Auto-fill Full Name and Phone from member profile for logged-in users
+  useEffect(() => {
+    if (!user) return;
+    getMyProfile({}).then(p => {
+      setValues(prev => ({
+        ...prev,
+        ...(p.fullName && !prev['fullName'] ? { fullName: p.fullName } : {}),
+        ...(p.phone && !prev['phone'] ? { phone: p.phone } : {}),
+        ...(p.email && !prev['email'] ? { email: p.email } : {}),
+      }));
+    }).catch(() => {});
+  }, [user]);
 
   // Fetch my registration status
   useEffect(() => {

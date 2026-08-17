@@ -10,14 +10,28 @@ export default createEndpoint({
     fieldValues: z.record(z.string()),
   }),
   outputSchema: z.object({ success: z.boolean(), message: z.string() }),
-  execute: async ({ input }) => {
+  execute: async ({ input, context }) => {
     const event = await zite.events.findOne({ id: input.eventId });
     if (!event) throw new Error('Event not found');
 
     const { fieldValues } = input;
 
+    // Auto-fetch member details for logged-in users
+    let memberFullName = '';
+    let memberPhone = '';
+    if (context.user?.email) {
+      const member = await zite.members.findOne({
+        filters: { email: context.user.email, status: 'Approved' },
+        fields: ['fullName', 'phone'],
+      });
+      if (member) {
+        memberFullName = member.fullName ?? '';
+        memberPhone = member.phone ?? '';
+      }
+    }
+
     // Look for email value flexibly: by fieldKey 'email', or any field with type Email
-    let email = fieldValues['email'] ?? '';
+    let email = fieldValues['email'] ?? context.user?.email ?? '';
 
     // If not found by standard key, try to find from form fields by type
     if (!email && event.registrationFormId) {
@@ -45,12 +59,11 @@ export default createEndpoint({
       }
     }
 
+    // Use member profile data when available, fall back to form values
     const fullName =
-      fieldValues['fullName'] ??
-      fieldValues['name'] ??
-      fieldValues['Full Name'] ??
-      'Guest';
-    const phone = fieldValues['phone'] ?? fieldValues['Phone'] ?? '';
+      memberFullName ||
+      (fieldValues['fullName'] ?? fieldValues['name'] ?? fieldValues['Full Name'] ?? 'Guest');
+    const phone = memberPhone || (fieldValues['phone'] ?? fieldValues['Phone'] ?? '');
 
     // Check for duplicate registration (only if we have email)
     if (email) {
