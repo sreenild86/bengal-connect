@@ -46,14 +46,19 @@ export default createEndpoint({
     const filters: Record<string, unknown> = {};
     if (input.status && input.status !== 'all') filters.status = input.status;
 
-    // Exclude Custom Page submissions
+    // Exclude Custom Page submissions and Event Registration form submissions
     const { records: pageConfigRecords } = await zite.pageConfigs.findAll({ limit: 500, fields: ['id'] });
     const pageConfigIds = pageConfigRecords.map(p => p.id);
 
+    const { records: eventRegForms } = await zite.forms.findAll({ filters: { formType: 'Event Registration' }, limit: 500, fields: ['id'] });
+    const eventRegFormIds = eventRegForms.map(f => f.id);
+
+    const excludedFormIds = [...pageConfigIds, ...eventRegFormIds];
+
     if (input.formId) {
       filters.formId = input.formId;
-    } else if (pageConfigIds.length > 0) {
-      filters.formId = { notIn: pageConfigIds };
+    } else if (excludedFormIds.length > 0) {
+      filters.formId = { notIn: excludedFormIds };
     }
 
     const [{ records }, { records: formRecords }, { records: members }] = await Promise.all([
@@ -83,7 +88,9 @@ export default createEndpoint({
 
     return {
       submissions,
-      forms: formRecords.map(f => ({ id: f.id, formName: f.formName ?? 'Unnamed Form' })),
+      forms: formRecords
+        .filter(f => !eventRegFormIds.includes(f.id))
+        .map(f => ({ id: f.id, formName: f.formName ?? 'Unnamed Form' })),
       total: submissions.length,
       volunteerName,
     };
