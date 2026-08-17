@@ -520,6 +520,20 @@
               "disableColors": false
             }
           }
+        },
+        {
+          "id": "foA3rawTBh9",
+          "sdkName": "linkedEvent",
+          "definition": {
+            "name": "Linked Event",
+            "type": "linked_record",
+            "template": {
+              "tableId": "tdLDfZ9w86m",
+              "isInverse": false,
+              "allowMultiple": true,
+              "inverseFieldId": "f3CxVtEGHvL"
+            }
+          }
         }
       ]
     },
@@ -919,6 +933,20 @@
               ],
               "defaultValue": "hN3G",
               "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "f3CxVtEGHvL",
+          "sdkName": "forms",
+          "definition": {
+            "name": "Forms",
+            "type": "linked_record",
+            "template": {
+              "tableId": "taAqE1kdhw7",
+              "isInverse": true,
+              "allowMultiple": true,
+              "inverseFieldId": "foA3rawTBh9"
             }
           }
         }

@@ -28,6 +28,7 @@ export default createEndpoint({
       active: z.boolean().optional(),
       submitLabel: z.string().optional(),
       visibility: z.string().optional(),
+      linkedEventId: z.string().optional(),
     })),
   }),
   execute: async ({ context }) => {
@@ -59,6 +60,7 @@ export default createEndpoint({
         active: f.active,
         submitLabel: (f as any).submitLabel ?? undefined,
         visibility: (f as any).visibility ?? 'Public',
+        linkedEventId: Array.isArray(f.linkedEvent) ? f.linkedEvent[0] : (f.linkedEvent ?? undefined),
       })),
     };
   },

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { adminGetForms, adminSaveForm, adminDeleteForm, adminGetFormFields, adminSaveFormField, adminDeleteFormField } from 'zitejs/api';
-import type { AdminGetFormsOutputType, AdminGetFormFieldsOutputType } from 'zitejs/api';
+import { adminGetForms, adminSaveForm, adminDeleteForm, adminGetFormFields, adminSaveFormField, adminDeleteFormField, adminGetEvents } from 'zitejs/api';
+import type { AdminGetFormsOutputType, AdminGetFormFieldsOutputType, AdminGetEventsOutputType } from 'zitejs/api';
 import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Label } from '@project/components/ui/label';
@@ -16,6 +16,7 @@ import { toast } from 'sonner';
 
 type AppForm = AdminGetFormsOutputType['forms'][0];
 type FormField = AdminGetFormFieldsOutputType['fields'][0];
+type EventItem = AdminGetEventsOutputType['events'][0];
 type Visibility = 'Public' | 'Members Only' | 'Draft';
 
 interface FieldCondition {
@@ -184,6 +185,7 @@ function ConditionEditor({ condition, onChange, otherFields }: {
 
 export default function FormBuilderPanel() {
   const [forms, setForms] = useState<AppForm[]>([]);
+  const [events, setEvents] = useState<EventItem[]>([]);
   const [selectedFormId, setSelectedFormId] = useState<string | null>(null);
   const [fields, setFields] = useState<FormField[]>([]);
   const [loadingForms, setLoadingForms] = useState(true);
@@ -204,8 +206,9 @@ export default function FormBuilderPanel() {
   const loadForms = async () => {
     setLoadingForms(true);
     try {
-      const res = await adminGetForms({});
+      const [res, evtRes] = await Promise.all([adminGetForms({}), adminGetEvents({})]);
       setForms(res.forms);
+      setEvents(evtRes.events);
       if (res.forms.length > 0 && !selectedFormId) setSelectedFormId(res.forms[0].id);
     } catch { toast.error('Failed to load forms'); }
     finally { setLoadingForms(false); }
@@ -236,7 +239,7 @@ export default function FormBuilderPanel() {
     if (!editingForm?.formName?.trim()) { toast.error('Form name is required'); return; }
     setSavingForm(true);
     try {
-      await adminSaveForm({ id: editingForm.id, formName: editingForm.formName!, description: editingForm.description, formType: (editingForm.formType ?? 'Custom') as any, active: editingForm.active ?? true, submitLabel: (editingForm as any).submitLabel ?? '', visibility: ((editingForm as any).visibility ?? 'Public') as Visibility });
+      await adminSaveForm({ id: editingForm.id, formName: editingForm.formName!, description: editingForm.description, formType: (editingForm.formType ?? 'Custom') as any, active: editingForm.active ?? true, submitLabel: (editingForm as any).submitLabel ?? '', visibility: ((editingForm as any).visibility ?? 'Public') as Visibility, linkedEventId: (editingForm as any).linkedEventId ?? undefined });
       toast.success(editingForm.id ? 'Form updated!' : 'Form created!');
       setEditingForm(null);
       await loadForms();
@@ -516,6 +519,21 @@ export default function FormBuilderPanel() {
                 </SelectContent>
               </Select>
             </div>
+            {(editingForm?.formType === 'Event Registration') && (
+              <div className="space-y-1.5">
+                <Label>Linked Event</Label>
+                <Select value={(editingForm as any)?.linkedEventId ?? '_none'} onValueChange={v => setEditingForm(f => ({ ...f, linkedEventId: v === '_none' ? undefined : v } as any))}>
+                  <SelectTrigger><SelectValue placeholder="Select an event" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="_none">— No event linked —</SelectItem>
+                    {events.map(e => (
+                      <SelectItem key={e.id} value={e.id}>{e.eventTitle ?? 'Untitled'}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground">Submissions to this form will be treated as registrations for the linked event.</p>
+              </div>
+            )}
             <div className="space-y-1.5">
               <Label>Visibility</Label>
               <div className="grid grid-cols-3 gap-2">

@@ -14,6 +14,7 @@ export default createEndpoint({
     active: z.boolean().optional(),
     submitLabel: z.string().optional(),
     visibility: z.enum(['Public', 'Members Only', 'Draft']).optional(),
+    linkedEventId: z.string().optional(),
   }),
   outputSchema: z.object({ success: z.boolean(), id: z.string() }),
   execute: async ({ input, context }) => {
@@ -26,6 +27,7 @@ export default createEndpoint({
       active: input.active ?? true,
       submitLabel: input.submitLabel ?? '',
       visibility: input.visibility ?? 'Public',
+      linkedEvent: input.linkedEventId || null,
     };
     if (input.id) {
       await zite.forms.update({ id: input.id, record });

@@ -60,6 +60,7 @@
 //   - Load the "zite:sql" skill for full SQL reference (formulas, lookups, etc.)
 //
 // Link tables for zite.sql() JOINs (use these exact names):
+//   "EventsForms" — columns: "eventsId", "formsId" (joins "Events" and "Forms")
 //   "EventRegistrationsEvents" — columns: "eventRegistrationsId", "eventsId" (joins "Event registrations" and "Events")
 //   "EventsMediaFolders" — columns: "eventsId", "mediaFoldersId" (joins "Events" and "Media Folders")
 //   "MediaMediaFolders" — columns: "mediaId", "mediaFoldersId" (joins "Media" and "Media Folders")
@@ -175,6 +176,8 @@ export type FormsRecordType = {
   active?: boolean;
   submitLabel?: string;
   visibility?: "Public" | "Members Only" | "Draft" | string;
+  /** Links to events ("Events"). "Linked Event" */
+  linkedEvent?: string | string[];
 };
 
 /** What you may write when creating or updating a record in the "Forms" table. */
@@ -185,6 +188,7 @@ export type FormsRecordInput = {
   active: string | boolean | null;
   submitLabel: string | null;
   visibility: "Public" | "Members Only" | "Draft" | string | null;
+  linkedEvent: string | string[] | null;
 };
 
 /** A record in the "Form Fields" table, as it is read back. */
@@ -244,6 +248,8 @@ export type EventsRecordType = {
   allowedRoles?: string;
   soldOut?: boolean;
   eventMode?: "Online" | "Offline" | string;
+  /** Links to forms ("Forms"). "Forms" */
+  forms?: string | string[];
 };
 
 /** What you may write when creating or updating a record in the "Events" table. */
@@ -263,6 +269,7 @@ export type EventsRecordInput = {
   allowedRoles: string | null;
   soldOut: string | boolean | null;
   eventMode: "Online" | "Offline" | string | null;
+  forms: string | string[] | null;
 };
 
 /** A record in the "Event registrations" table, as it is read back. */
