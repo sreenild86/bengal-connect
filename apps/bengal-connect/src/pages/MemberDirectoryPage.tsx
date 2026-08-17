@@ -38,12 +38,12 @@ function MemberListItem({
       <Avatar className="w-10 h-10 shrink-0">
         <AvatarImage src={member.profilePhotoUrl} alt={member.fullName} className="object-cover" />
         <AvatarFallback className={`text-sm font-semibold ${selected ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-primary/10 text-primary'}`}>
-          {member.profileHidden ? <EyeOff size={16} /> : initials(member.fullName)}
+          {member.profileHidden ? <EyeOff size={16} /> : initials(member.nickname || member.fullName)}
         </AvatarFallback>
       </Avatar>
       <div className="min-w-0 flex-1">
         <p className={`font-medium text-sm truncate ${selected ? 'text-primary-foreground' : 'text-foreground'}`}>
-          {member.fullName}
+          {member.nickname || member.fullName}
           {member.isSelf && (
             <span className={`ml-1.5 text-[10px] font-semibold px-1.5 py-0.5 rounded-full align-middle ${selected ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-primary/10 text-primary'}`}>
               You
@@ -149,7 +149,7 @@ function MemberProfile({ member, onBack, isAdmin, onReveal, isRevealed }: { memb
               <EyeOff size={36} className="text-muted-foreground/40" />
             </div>
             <div>
-              <h2 className="text-xl font-bold text-foreground">{member.fullName}</h2>
+              <h2 className="text-xl font-bold text-foreground">{member.nickname || member.fullName}</h2>
               <p className="text-sm text-muted-foreground mt-2">This member has chosen to keep their profile private.</p>
             </div>
           </div>
@@ -158,15 +158,15 @@ function MemberProfile({ member, onBack, isAdmin, onReveal, isRevealed }: { memb
           <>
             <div className="flex flex-col items-center text-center gap-3 pb-5 border-b border-border">
               <Avatar className="w-24 h-24 ring-4 ring-primary/20 shadow-md">
-                <AvatarImage src={member.profilePhotoUrl} alt={member.fullName} className="object-cover" />
+                <AvatarImage src={member.profilePhotoUrl} alt={member.nickname || member.fullName} className="object-cover" />
                 <AvatarFallback className="text-3xl font-bold bg-primary/10 text-primary">
-                  {initials(member.fullName)}
+                  {initials(member.nickname || member.fullName)}
                 </AvatarFallback>
               </Avatar>
               <div>
-                <h2 className="text-xl font-bold text-foreground leading-tight">{member.fullName}</h2>
-                {member.nickname && (
-                  <p className="text-xs text-muted-foreground mt-0.5">aka {member.nickname}</p>
+                <h2 className="text-xl font-bold text-foreground leading-tight">{member.nickname || member.fullName}</h2>
+                {member.nickname && member.fullName !== member.nickname && (
+                  <p className="text-xs text-muted-foreground mt-0.5">{member.fullName}</p>
                 )}
                 {member.profession && (
                   <p className="text-muted-foreground text-sm mt-1 flex items-center justify-center gap-1.5">
