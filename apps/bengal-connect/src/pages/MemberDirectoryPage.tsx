@@ -10,7 +10,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@project/components/ui/avat
 import { Badge } from '@project/components/ui/badge';
 import {
   MapPin, Briefcase, Search, Users, Building2, Heart,
-  CalendarDays, UserCircle2, ChevronRight, ArrowLeft, Ticket, Filter, X, MessageCircle, AtSign,
+  CalendarDays, UserCircle2, ChevronRight, ArrowLeft, Ticket, Filter, X, MessageCircle, AtSign, EyeOff, Eye,
 } from 'lucide-react';
 import { RoleTag, AdminTag } from '@/components/RoleTag';
 import { useDebouncedCallback } from 'use-debounce';
@@ -38,7 +38,7 @@ function MemberListItem({
       <Avatar className="w-10 h-10 shrink-0">
         <AvatarImage src={member.profilePhotoUrl} alt={member.fullName} className="object-cover" />
         <AvatarFallback className={`text-sm font-semibold ${selected ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-primary/10 text-primary'}`}>
-          {initials(member.fullName)}
+          {member.profileHidden ? <EyeOff size={16} /> : initials(member.fullName)}
         </AvatarFallback>
       </Avatar>
       <div className="min-w-0 flex-1">
@@ -47,6 +47,11 @@ function MemberListItem({
           {member.isSelf && (
             <span className={`ml-1.5 text-[10px] font-semibold px-1.5 py-0.5 rounded-full align-middle ${selected ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-primary/10 text-primary'}`}>
               You
+            </span>
+          )}
+          {member.profileHidden && (
+            <span className={`ml-1.5 text-[10px] font-medium px-1.5 py-0.5 rounded-full align-middle ${selected ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>
+              Hidden
             </span>
           )}
         </p>
@@ -106,7 +111,9 @@ function InfoRow({ icon, label, value }: { icon: React.ReactNode; label: string;
 }
 
 /* ── Full profile ── */
-function MemberProfile({ member, onBack }: { member: FullMember; onBack?: () => void }) {
+function MemberProfile({ member, onBack, isAdmin, onReveal, isRevealed }: { member: FullMember; onBack?: () => void; isAdmin?: boolean; onReveal?: () => void; isRevealed?: boolean }) {
+  const isHiddenView = member.profileHidden && !member.hometown && !member.profession;
+
   return (
     <div className="overflow-y-auto h-full">
       {onBack && (
@@ -119,72 +126,106 @@ function MemberProfile({ member, onBack }: { member: FullMember; onBack?: () => 
       )}
 
       <div className="p-5 md:p-8 space-y-4 max-w-lg mx-auto">
-        <div className="flex flex-col items-center text-center gap-3 pb-5 border-b border-border">
-          <Avatar className="w-24 h-24 ring-4 ring-primary/20 shadow-md">
-            <AvatarImage src={member.profilePhotoUrl} alt={member.fullName} className="object-cover" />
-            <AvatarFallback className="text-3xl font-bold bg-primary/10 text-primary">
-              {initials(member.fullName)}
-            </AvatarFallback>
-          </Avatar>
-          <div>
-            <h2 className="text-xl font-bold text-foreground leading-tight">{member.fullName}</h2>
-            {member.profession && (
-              <p className="text-muted-foreground text-sm mt-1 flex items-center justify-center gap-1.5">
-                <Briefcase size={13} />
-                {member.profession}
-              </p>
-            )}
-
-          </div>
-        </div>
-
-        <div className="space-y-2.5">
-          <InfoRow icon={<MapPin size={15} />} label="Hometown" value={member.hometown} />
-          <InfoRow icon={<Building2 size={15} />} label="Neighbourhood in Bengaluru" value={member.neighborhoodInBengaluru} />
-        </div>
-
-        {member.aboutMe && (
-          <div className="px-4 py-3.5 rounded-xl border border-border bg-card">
-            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">About</p>
-            <p className="text-sm text-foreground leading-relaxed whitespace-pre-line">{member.aboutMe}</p>
+        {/* Admin reveal toggle for hidden profiles */}
+        {isAdmin && member.profileHidden && (
+          <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-xl border border-amber-200 bg-amber-50">
+            <div className="flex items-center gap-2 min-w-0">
+              <EyeOff size={14} className="text-amber-600 shrink-0" />
+              <p className="text-xs font-medium text-amber-800">This member has hidden their profile</p>
+            </div>
+            <button
+              onClick={onReveal}
+              className="flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg transition-colors shrink-0 bg-amber-100 hover:bg-amber-200 text-amber-800"
+            >
+              {isRevealed ? <><EyeOff size={12} /> Hide</> : <><Eye size={12} /> Reveal</>}
+            </button>
           </div>
         )}
 
-        {member.interests.length > 0 && (
-          <div className="px-4 py-3.5 rounded-xl border border-border bg-card">
-            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3 flex items-center gap-1.5">
-              <Heart size={11} />Interests
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {member.interests.map(interest => (
-                <Badge key={interest} variant="secondary" className="text-xs px-2.5 py-1">
-                  {interest}
-                </Badge>
-              ))}
+        {isHiddenView && !isRevealed ? (
+          /* Hidden profile placeholder */
+          <div className="flex flex-col items-center text-center gap-4 py-12">
+            <div className="w-24 h-24 rounded-full bg-muted flex items-center justify-center">
+              <EyeOff size={36} className="text-muted-foreground/40" />
+            </div>
+            <div>
+              <h2 className="text-xl font-bold text-foreground">{member.fullName}</h2>
+              <p className="text-sm text-muted-foreground mt-2">This member has chosen to keep their profile private.</p>
             </div>
           </div>
-        )}
+        ) : (
+          /* Normal profile view */
+          <>
+            <div className="flex flex-col items-center text-center gap-3 pb-5 border-b border-border">
+              <Avatar className="w-24 h-24 ring-4 ring-primary/20 shadow-md">
+                <AvatarImage src={member.profilePhotoUrl} alt={member.fullName} className="object-cover" />
+                <AvatarFallback className="text-3xl font-bold bg-primary/10 text-primary">
+                  {initials(member.fullName)}
+                </AvatarFallback>
+              </Avatar>
+              <div>
+                <h2 className="text-xl font-bold text-foreground leading-tight">{member.fullName}</h2>
+                {member.nickname && (
+                  <p className="text-xs text-muted-foreground mt-0.5">aka {member.nickname}</p>
+                )}
+                {member.profession && (
+                  <p className="text-muted-foreground text-sm mt-1 flex items-center justify-center gap-1.5">
+                    <Briefcase size={13} />
+                    {member.profession}
+                  </p>
+                )}
+              </div>
+            </div>
 
-        <div className="px-4 py-3.5 rounded-xl border border-border bg-card flex items-center gap-4">
-          <div className="flex items-center justify-center w-10 h-10 rounded-full bg-primary/10 shrink-0">
-            <Ticket size={18} className="text-primary" />
-          </div>
-          <div>
-            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-0.5">Events Registered</p>
-            <p className="text-2xl font-bold text-foreground leading-none">
-              {member.eventCount}
-              <span className="text-sm font-normal text-muted-foreground ml-1.5">
-                {member.eventCount === 1 ? 'event' : 'events'}
-              </span>
-            </p>
-          </div>
-        </div>
+            <div className="space-y-2.5">
+              <InfoRow icon={<MapPin size={15} />} label="Hometown" value={member.hometown} />
+              <InfoRow icon={<Building2 size={15} />} label="Neighbourhood in Bengaluru" value={member.neighborhoodInBengaluru} />
+            </div>
 
-        {member.registeredAt && (
-          <p className="flex items-center gap-1.5 text-xs text-muted-foreground px-1 pb-2">
-            <CalendarDays size={12} />
-            Member since {new Date(member.registeredAt).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}
-          </p>
+            {member.aboutMe && (
+              <div className="px-4 py-3.5 rounded-xl border border-border bg-card">
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">About</p>
+                <p className="text-sm text-foreground leading-relaxed whitespace-pre-line">{member.aboutMe}</p>
+              </div>
+            )}
+
+            {member.interests.length > 0 && (
+              <div className="px-4 py-3.5 rounded-xl border border-border bg-card">
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3 flex items-center gap-1.5">
+                  <Heart size={11} />Interests
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {member.interests.map(interest => (
+                    <Badge key={interest} variant="secondary" className="text-xs px-2.5 py-1">
+                      {interest}
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="px-4 py-3.5 rounded-xl border border-border bg-card flex items-center gap-4">
+              <div className="flex items-center justify-center w-10 h-10 rounded-full bg-primary/10 shrink-0">
+                <Ticket size={18} className="text-primary" />
+              </div>
+              <div>
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-0.5">Events Registered</p>
+                <p className="text-2xl font-bold text-foreground leading-none">
+                  {member.eventCount}
+                  <span className="text-sm font-normal text-muted-foreground ml-1.5">
+                    {member.eventCount === 1 ? 'event' : 'events'}
+                  </span>
+                </p>
+              </div>
+            </div>
+
+            {member.registeredAt && (
+              <p className="flex items-center gap-1.5 text-xs text-muted-foreground px-1 pb-2">
+                <CalendarDays size={12} />
+                Member since {new Date(member.registeredAt).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}
+              </p>
+            )}
+          </>
         )}
       </div>
     </div>
@@ -338,6 +379,7 @@ export default function MemberDirectoryPage() {
   const [activeTab, setActiveTab] = useState<'members' | 'chat'>(() =>
     window.location.hash === '#chat' ? 'chat' : 'members'
   );
+  const [revealedIds, setRevealedIds] = useState<Set<string>>(new Set());
   const [chatMembers, setChatMembers] = useState<{ id: string; fullName: string }[]>([]);
   const [pendingMention, setPendingMention] = useState<{ id: string; fullName: string } | null>(null);
   const [mobileRosterOpen, setMobileRosterOpen] = useState(false);
@@ -432,6 +474,22 @@ export default function MemberDirectoryPage() {
     }
   };
 
+  const handleRevealToggle = useCallback(() => {
+    if (!selectedId) return;
+    setRevealedIds(prev => {
+      const next = new Set(prev);
+      if (next.has(selectedId)) {
+        next.delete(selectedId);
+      } else {
+        next.add(selectedId);
+        // Re-fetch profile to get full details
+        setLoadingProfile(true);
+        getMemberProfile({ memberId: selectedId }).then(res => setProfile(res.member)).catch(() => {}).finally(() => setLoadingProfile(false));
+      }
+      return next;
+    });
+  }, [selectedId]);
+
   const handleListScroll = () => {
     const el = listRef.current;
     if (!el || loadingMore || !hasMore) return;
@@ -496,7 +554,13 @@ export default function MemberDirectoryPage() {
   const profilePanel = loadingProfile
     ? <ProfileSkeleton />
     : profile
-      ? <MemberProfile member={profile} onBack={() => setMobileView('list')} />
+      ? <MemberProfile
+          member={profile}
+          onBack={() => setMobileView('list')}
+          isAdmin={isAdmin}
+          onReveal={handleRevealToggle}
+          isRevealed={!!(selectedId && revealedIds.has(selectedId))}
+        />
       : <EmptyProfile />;
 
   return (

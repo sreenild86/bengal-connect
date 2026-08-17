@@ -13,10 +13,11 @@ import { Textarea } from '@project/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@project/components/ui/card';
 import { Badge } from '@project/components/ui/badge';
 import { Skeleton } from '@project/components/ui/skeleton';
-import { CheckCircle2, AlertCircle, User, Camera } from 'lucide-react';
+import { CheckCircle2, AlertCircle, User, Camera, EyeOff } from 'lucide-react';
 import { RoleTag, AdminTag } from '@/components/RoleTag';
 import { toast } from 'sonner';
 import { uploadFile } from 'zitejs/upload';
+import { Switch } from '@project/components/ui/switch';
 
 type Profile = GetMyProfileOutputType;
 type FormField = GetFormFieldsOutputType['fields'][0];
@@ -309,6 +310,8 @@ export default function ProfilePage() {
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [photoUrl, setPhotoUrl] = useState('');
+  const [nickname, setNickname] = useState('');
+  const [profileHidden, setProfileHidden] = useState(false);
 
   const [strValues, setStrValues] = useState<Record<string, string>>({});
   const [arrValues, setArrValues] = useState<Record<string, string[]>>({});
@@ -337,6 +340,8 @@ export default function ProfilePage() {
       setProfile(p);
       setAllFields(formRes.fields);
       setPhotoUrl(p.profilePhotoUrl ?? '');
+      setNickname(p.nickname ?? '');
+      setProfileHidden(p.profileHidden ?? false);
 
       const initStr: Record<string, string> = {
         fullName: p.fullName ?? '',
@@ -405,6 +410,8 @@ export default function ProfilePage() {
         aboutMe: (strValues['aboutMe'] ?? '').trim() || undefined,
         interests: (arrValues['interests'] ?? []).length > 0 ? arrValues['interests'] : undefined,
         profilePhotoUrl: photoUrl || undefined,
+        nickname: nickname.trim() || undefined,
+        profileHidden,
         customFields: Object.keys(customFields).length > 0 ? customFields : undefined,
       });
       setProfile(prev => prev ? { ...prev, isProfileComplete: res.isProfileComplete } : prev);
@@ -529,6 +536,42 @@ export default function ProfilePage() {
           fields={personalFields}
           {...sectionProps}
         />
+
+        {/* Nickname */}
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base">Nickname</CardTitle>
+            <CardDescription>Your public display name. This is always visible even if you hide your profile.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Input
+              placeholder="Enter a nickname…"
+              value={nickname}
+              onChange={e => setNickname(e.target.value)}
+              maxLength={50}
+            />
+          </CardContent>
+        </Card>
+
+        {/* Hide Profile Toggle */}
+        <Card>
+          <CardContent className="pt-5">
+            <div className="flex items-center justify-between gap-4">
+              <div className="flex items-start gap-3 min-w-0">
+                <div className="w-9 h-9 rounded-full bg-muted flex items-center justify-center shrink-0 mt-0.5">
+                  <EyeOff size={16} className="text-muted-foreground" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-sm font-medium">Hide my profile from others</p>
+                  <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
+                    When enabled, other members will only see your nickname. Your full name, photo, hometown, and all other details will be hidden. Admins can still view your full profile.
+                  </p>
+                </div>
+              </div>
+              <Switch checked={profileHidden} onCheckedChange={setProfileHidden} />
+            </div>
+          </CardContent>
+        </Card>
         <SectionCard
           title="About You"
           description="Tell the community about yourself and what you do."

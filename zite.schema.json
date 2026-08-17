@@ -3,6 +3,7 @@
     {
       "id": "tdCDLo9YYiF",
       "sdkName": "users",
+      "name": "Users",
       "primaryFieldId": "fjN8MGg28pY",
       "fields": [
         {
@@ -79,6 +80,7 @@
     {
       "id": "tneNHtDEbnL",
       "sdkName": "members",
+      "name": "Members",
       "primaryFieldId": "fdhHkVG8iAE",
       "fields": [
         {
@@ -393,12 +395,33 @@
               "disableColors": false
             }
           }
+        },
+        {
+          "id": "fdriCGuvtDz",
+          "sdkName": "nickname",
+          "definition": {
+            "name": "Nickname",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fjkcZkH1t4G",
+          "sdkName": "profileHidden",
+          "definition": {
+            "name": "Profile Hidden",
+            "type": "checkbox",
+            "template": {
+              "defaultValue": false
+            }
+          }
         }
       ]
     },
     {
       "id": "taAqE1kdhw7",
       "sdkName": "forms",
+      "name": "Forms",
       "primaryFieldId": "fbSKBmWe8jM",
       "fields": [
         {
@@ -503,6 +526,7 @@
     {
       "id": "tos7D8g4wXN",
       "sdkName": "formFields",
+      "name": "Form Fields",
       "primaryFieldId": "fmFdftMZUKj",
       "fields": [
         {
@@ -678,6 +702,7 @@
     {
       "id": "tdLDfZ9w86m",
       "sdkName": "events",
+      "name": "Events",
       "primaryFieldId": "fxvPT3CmqWA",
       "fields": [
         {
@@ -878,6 +903,7 @@
     {
       "id": "ttiL2uABYuG",
       "sdkName": "eventRegistrations",
+      "name": "Event registrations",
       "primaryFieldId": "fp4MLGiwNwb",
       "fields": [
         {
@@ -1106,6 +1132,7 @@
     {
       "id": "tbhSgrz1RoJ",
       "sdkName": "mediaFolders",
+      "name": "Media Folders",
       "primaryFieldId": "f3qv8uTF2vB",
       "fields": [
         {
@@ -1196,6 +1223,7 @@
     {
       "id": "tjseP55tBqV",
       "sdkName": "media",
+      "name": "Media",
       "primaryFieldId": "f1iudgr1f61",
       "fields": [
         {
@@ -1337,6 +1365,7 @@
     {
       "id": "tmTWqumrYtJ",
       "sdkName": "announcements",
+      "name": "Announcements",
       "primaryFieldId": "ftNpvGHdyxD",
       "fields": [
         {
@@ -1450,6 +1479,7 @@
     {
       "id": "t8Y4zijUTRY",
       "sdkName": "heroSlides",
+      "name": "Hero Slides",
       "primaryFieldId": "ffiUbffg1Bm",
       "fields": [
         {
@@ -1505,6 +1535,7 @@
     {
       "id": "twv62RZ3fUS",
       "sdkName": "siteSettings",
+      "name": "Site Settings",
       "primaryFieldId": "f5dZpJFzhnY",
       "fields": [
         {
@@ -1530,6 +1561,7 @@
     {
       "id": "tjWcCTFzCEy",
       "sdkName": "stories",
+      "name": "Stories",
       "primaryFieldId": "f23xYtQ7HFU",
       "fields": [
         {
@@ -1697,6 +1729,7 @@
     {
       "id": "trhM7ZRSKu5",
       "sdkName": "reactions",
+      "name": "Reactions",
       "primaryFieldId": "f6zGweyf4uf",
       "fields": [
         {
@@ -1796,6 +1829,7 @@
     {
       "id": "t76e4JuZjRG",
       "sdkName": "comments",
+      "name": "Comments",
       "primaryFieldId": "f6K58Q8vYFT",
       "fields": [
         {
@@ -1876,6 +1910,7 @@
     {
       "id": "t9aexXpksQE",
       "sdkName": "formSubmissions",
+      "name": "Form Submissions",
       "primaryFieldId": "foXKGkxFmnu",
       "fields": [
         {
@@ -2014,6 +2049,7 @@
     {
       "id": "t6z2Qr4YqJK",
       "sdkName": "customRoles",
+      "name": "Custom Roles",
       "primaryFieldId": "f8SSyLvVz12",
       "fields": [
         {
@@ -2097,6 +2133,7 @@
     {
       "id": "trYNvC7SKEV",
       "sdkName": "pageConfigs",
+      "name": "Page Configs",
       "primaryFieldId": "fuMc7dzCysq",
       "fields": [
         {
@@ -2239,6 +2276,7 @@
     {
       "id": "tgPKr2YU7Vr",
       "sdkName": "pageFields",
+      "name": "Page Fields",
       "primaryFieldId": "faEB5e7k7x4",
       "fields": [
         {
@@ -2390,6 +2428,7 @@
     {
       "id": "tnizaj9Bbgw",
       "sdkName": "pageChatMessages",
+      "name": "Page Chat Messages",
       "primaryFieldId": "fgptyQr9Lvv",
       "fields": [
         {
@@ -2465,6 +2504,7 @@
     {
       "id": "tvsgNSnR5F5",
       "sdkName": "chatMentions",
+      "name": "Chat Mentions",
       "primaryFieldId": "faiJ61g25k1",
       "fields": [
         {
@@ -2531,6 +2571,7 @@
     {
       "id": "thMmoVJCKi5",
       "sdkName": "youTubeVideos",
+      "name": "YouTube Videos",
       "primaryFieldId": "fnneg9cchqT",
       "fields": [
         {
@@ -2603,6 +2644,7 @@
     {
       "id": "twtqaQPcCgx",
       "sdkName": "adminActivityLog",
+      "name": "Admin Activity Log",
       "primaryFieldId": "fx5cZEzN99h",
       "fields": [
         {
@@ -2687,6 +2729,7 @@
     {
       "id": "tk22YxWrYjS",
       "sdkName": "ndaAgreements",
+      "name": "NDA Agreements",
       "primaryFieldId": "f3VDDPE6zdy",
       "fields": [
         {
@@ -2814,6 +2857,7 @@
     {
       "id": "tdZchVjtpoX",
       "sdkName": "errorLogs",
+      "name": "Error Logs",
       "primaryFieldId": "ffpMzyjur63",
       "fields": [
         {
@@ -2926,6 +2970,7 @@
     {
       "id": "t1PMwnxLkLj",
       "sdkName": "contactRequests",
+      "name": "Contact Requests",
       "primaryFieldId": "fgB2xHsujU1",
       "fields": [
         {
@@ -3039,6 +3084,7 @@
     {
       "id": "tcPaNDBqAC5",
       "sdkName": "influencerRequests",
+      "name": "Influencer Requests",
       "primaryFieldId": "f1mUHdQvof8",
       "fields": [
         {
@@ -3163,6 +3209,7 @@
     {
       "id": "tuCts32CsFq",
       "sdkName": "sports",
+      "name": "Sports",
       "primaryFieldId": "f7bDsWs42kS",
       "fields": [
         {
@@ -3288,6 +3335,7 @@
     {
       "id": "t8oowRFw4Xg",
       "sdkName": "tournaments",
+      "name": "Tournaments",
       "primaryFieldId": "f3uy5FY9auW",
       "fields": [
         {
@@ -3504,6 +3552,7 @@
     {
       "id": "tfznHYDdetk",
       "sdkName": "tournamentParticipants",
+      "name": "Tournament Participants",
       "primaryFieldId": "fiixdd9xy49",
       "fields": [
         {
@@ -3673,6 +3722,7 @@
     {
       "id": "thrQjWyb1Vv",
       "sdkName": "tournamentTeams",
+      "name": "Tournament Teams",
       "primaryFieldId": "fs7qw65PtA6",
       "fields": [
         {
@@ -3846,6 +3896,7 @@
     {
       "id": "twR39FkPtpj",
       "sdkName": "tournamentFixtures",
+      "name": "Tournament Fixtures",
       "primaryFieldId": "ftUmABF7o2f",
       "fields": [
         {
@@ -3999,6 +4050,7 @@
     {
       "id": "tgztUdgjzQL",
       "sdkName": "budgetExpenses",
+      "name": "Budget Expenses",
       "primaryFieldId": "fi4QKzMrZ5X",
       "fields": [
         {
@@ -4258,6 +4310,7 @@
     {
       "id": "txt4bnCGh9u",
       "sdkName": "volunteerUpdates",
+      "name": "Volunteer Updates",
       "primaryFieldId": "fx3HraJuau6",
       "fields": [
         {
@@ -4394,6 +4447,7 @@
     {
       "id": "t4cxsxJtDAS",
       "sdkName": "discountCoupons",
+      "name": "Discount Coupons",
       "primaryFieldId": "fkcdZ466aB4",
       "fields": [
         {
@@ -4541,6 +4595,7 @@
     {
       "id": "tuW5CaVepPw",
       "sdkName": "couponEligibleMembers",
+      "name": "Coupon Eligible Members",
       "primaryFieldId": "fp9H4RRpVJX",
       "fields": [
         {
@@ -4653,6 +4708,7 @@
     {
       "id": "tqVUYBBYuwz",
       "sdkName": "eventHistory",
+      "name": "Event History",
       "primaryFieldId": "fuXiUerFCwC",
       "fields": [
         {

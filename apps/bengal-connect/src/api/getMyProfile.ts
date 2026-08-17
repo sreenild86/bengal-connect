@@ -25,6 +25,8 @@ export default createEndpoint({
     isProfileComplete: z.boolean(),
     hasRegistered: z.boolean(),
     customFields: z.record(z.string()).optional(),
+    nickname: z.string().optional(),
+    profileHidden: z.boolean().optional(),
     inBbbWhatsApp: z.string().optional(),
     joinedAs: z.string().optional(),
   }),
@@ -41,7 +43,7 @@ export default createEndpoint({
     const validRoleMap = new Map(rolesResult.records.map(r => [r.roleName ?? '', r.color ?? 'blue']));
 
     if (!member) {
-      return { isProfileComplete: false, hasRegistered: false, email, isAdmin, customRoles: [] };
+      return { isProfileComplete: false, hasRegistered: false, email, isAdmin, customRoles: [] as { name: string; color: string }[] };
     }
 
     const profilePhotoUrl = Array.isArray(member.profilePhoto) && member.profilePhoto.length > 0
@@ -79,6 +81,8 @@ export default createEndpoint({
       isProfileComplete,
       hasRegistered: true,
       customFields,
+      nickname: member.nickname,
+      profileHidden: member.profileHidden ?? false,
       inBbbWhatsApp: customFields['inBbbWhatsApp'],
       joinedAs: customFields['joinedAs'],
     };

@@ -74,7 +74,8 @@ type SchemaLike<TOut, TIn = TOut> = { _output: TOut; _input: TIn; parse: (data: 
 export interface EndpointConfig<TInput = unknown, TOutput = unknown, TStream extends boolean = false, TSchedule extends ZiteSchedule | undefined = undefined, TWebhook extends ZiteWebhook | undefined = undefined, TRawInput = TInput> {
   description?: string;
   inputSchema?: SchemaLike<TInput, TRawInput>;
-  outputSchema?: SchemaLike<TOutput>;
+  /** Documentation only. Never validated, and not an inference site for TOutput. */
+  outputSchema?: SchemaLike<unknown>;
   stream?: TStream;
   authenticated?: boolean;
   /** When set, the endpoint also fires on this cron schedule. It stays request-callable — declaring one widens `context`, so `context.user` must be null-checked. */

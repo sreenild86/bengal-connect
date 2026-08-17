@@ -20,7 +20,7 @@ import MemberUploadModal from '@/components/media/MemberUploadModal';
 import FolderFormModal from '@/components/media/FolderFormModal';
 
 type Folder = GetMediaGalleryOutputType['folders'][0] & { status?: string; eventId?: string };
-type MediaItem = GetMediaGalleryOutputType['unfolderedMedia'][0] & { status?: string };
+type MediaItem = GetMediaGalleryOutputType['unfolderedMedia'][0] & { status?: string; folderId?: string };
 
 function sortByDate(items: MediaItem[]): MediaItem[] {
   return [...items].sort((a, b) => {
@@ -238,14 +238,14 @@ export default function MediaPage() {
           const lastId = findLastUpdatedFolderId(loadedFolders);
           const defaultId = lastId || (loadedFolders[0]?.id ?? 'all');
           setFolder(defaultId);
-          const folderItems = loadedFolders.find(f => f.id === defaultId)?.media as MediaItem[] ?? [];
+          const folderItems = loadedFolders.find(f => f.id === defaultId)?.media as unknown as MediaItem[] ?? [];
           setCurrentItems(sortByDate(folderItems));
           return;
         }
 
         const filtered = folderId === 'all'
-          ? [...r.folders.flatMap(f => f.media as MediaItem[]), ...r.unfolderedMedia as MediaItem[]]
-          : (r.folders.find(f => f.id === folderId)?.media ?? []) as MediaItem[];
+          ? [...r.folders.flatMap(f => f.media as unknown as MediaItem[]), ...r.unfolderedMedia as unknown as MediaItem[]]
+          : (r.folders.find(f => f.id === folderId)?.media ?? []) as unknown as MediaItem[];
         setCurrentItems(sortByDate(filtered));
         setHasMoreMedia(false);
       } else {
@@ -262,14 +262,14 @@ export default function MediaPage() {
           const lastId = findLastUpdatedFolderId(loadedFolders);
           const defaultId = lastId || (loadedFolders[0]?.id ?? 'all');
           setFolder(defaultId);
-          const folderItems = loadedFolders.find(f => f.id === defaultId)?.media as MediaItem[] ?? [];
+          const folderItems = loadedFolders.find(f => f.id === defaultId)?.media as unknown as MediaItem[] ?? [];
           setCurrentItems(sortByDate(folderItems));
           return;
         }
 
         const items: MediaItem[] = [
-          ...r.folders.flatMap(f => f.media as MediaItem[]),
-          ...r.unfolderedMedia as MediaItem[],
+          ...r.folders.flatMap(f => f.media as unknown as MediaItem[]),
+          ...r.unfolderedMedia as unknown as MediaItem[],
         ];
         if (replace) setCurrentItems(sortByDate(items));
         else setCurrentItems(prev => sortByDate([...prev, ...items]));
@@ -291,10 +291,10 @@ export default function MediaPage() {
     offsetRef.current = 0;
     // Filter from already-loaded folder data when possible
     if (folderId === 'all') {
-      const allItems = folders.flatMap(f => f.media as MediaItem[]);
+      const allItems = folders.flatMap(f => f.media as unknown as MediaItem[]);
       setCurrentItems(sortByDate(allItems));
     } else {
-      const folderItems = folders.find(f => f.id === folderId)?.media as MediaItem[] ?? [];
+      const folderItems = folders.find(f => f.id === folderId)?.media as unknown as MediaItem[] ?? [];
       setCurrentItems(sortByDate(folderItems));
     }
   };

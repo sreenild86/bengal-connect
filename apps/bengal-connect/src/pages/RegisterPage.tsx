@@ -410,6 +410,7 @@ export default function RegisterPage() {
         profession: (strValues['profession'] ?? '').trim() || undefined,
         aboutMe: (strValues['aboutMe'] ?? '').trim() || undefined,
         interests: (arrValues['interests'] ?? []).length > 0 ? arrValues['interests'] : undefined,
+        nickname: (strValues['nickname'] ?? '').trim() || undefined,
         customFields: Object.keys(customFields).length > 0 ? customFields : undefined,
         inBbbWhatsApp: (strValues['inBbbWhatsApp'] as 'Yes' | 'No') || undefined,
         joinedAs: strValues['joinedAs'] || undefined,
@@ -533,6 +534,25 @@ export default function RegisterPage() {
           fields={personalFields}
           {...sectionProps}
         />
+
+        {/* Nickname */}
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base">Nickname</CardTitle>
+            <CardDescription>Choose a fun display name. If left blank, one will be generated for you automatically.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Input
+              placeholder="e.g. BongoBuddy, RoyR42…"
+              value={strValues['nickname'] ?? ''}
+              onChange={e => setStr('nickname', e.target.value)}
+              maxLength={50}
+            />
+            <p className="text-xs text-muted-foreground mt-1.5">
+              This nickname will be visible to other members if you choose to hide your profile.
+            </p>
+          </CardContent>
+        </Card>
 
         {isUnderage && (
           <div className="rounded-xl border-2 border-destructive bg-destructive/10 overflow-hidden">

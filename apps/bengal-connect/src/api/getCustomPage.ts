@@ -48,7 +48,7 @@ export default createEndpoint({
   execute: async ({ input, context }) => {
     await enrichCurrentUser(context);
     const pageResult = await zite.pageConfigs.findOne({ filters: { slug: input.slug } });
-    if (!pageResult || !pageResult.active) return { page: null, fields: [], hasAccess: false };
+    if (!pageResult || !pageResult.active) return { page: null, fields: [] as z.infer<typeof fieldShape>[], hasAccess: false };
 
     const allowedRoles = parseRoles(pageResult.allowedRoles);
     const isPublic = allowedRoles.includes('Public');
@@ -84,7 +84,7 @@ export default createEndpoint({
       hasAccess = allowedRoles.some(r => userRoles.has(r));
     }
 
-    if (!hasAccess) return { page, fields: [], hasAccess: false };
+    if (!hasAccess) return { page, fields: [] as z.infer<typeof fieldShape>[], hasAccess: false };
 
     const fieldsResult = await zite.pageFields.findAll({ filters: { pageId: pageResult.id }, limit: 100 });
     const fields = fieldsResult.records

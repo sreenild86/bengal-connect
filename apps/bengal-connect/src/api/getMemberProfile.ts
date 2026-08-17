@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { zite } from 'zitejs/db';
 import { createEndpoint, ZiteError } from 'zitejs/backend';
+import { enrichCurrentUser } from '../lib/currentUser';
 
 export default createEndpoint({
   authenticated: true,
@@ -10,6 +11,7 @@ export default createEndpoint({
     member: z.object({
       id: z.string(),
       fullName: z.string(),
+      nickname: z.string(),
       profilePhotoUrl: z.string(),
       hometown: z.string(),
       neighborhoodInBengaluru: z.string(),
@@ -20,9 +22,13 @@ export default createEndpoint({
       eventCount: z.number(),
       customRoles: z.array(z.object({ name: z.string(), color: z.string() })),
       isAdmin: z.boolean(),
+      profileHidden: z.boolean(),
     }),
   }),
-  execute: async ({ input }) => {
+  execute: async ({ input, context }) => {
+    await enrichCurrentUser(context);
+    const callerIsAdmin = context.user.role === 'Admin' || context.user.role === 'Super Admin';
+
     const [m, rolesResult, adminUsers] = await Promise.all([
       zite.members.findOne({ id: input.memberId }),
       zite.customRoles.findAll({ limit: 200 }),
@@ -53,20 +59,26 @@ export default createEndpoint({
       eventCount = records.length;
     }
 
+    // If profile is hidden and caller is not admin and not self, mask details
+    const isSelf = (m.email ?? '').toLowerCase() === context.user.email.toLowerCase();
+    const hidden = !!(m.profileHidden) && !callerIsAdmin && !isSelf;
+
     return {
       member: {
         id: m.id,
-        fullName: m.fullName ?? '',
-        profilePhotoUrl: m.profilePhoto?.[0]?.url ?? '',
-        hometown: m.hometown ?? '',
-        neighborhoodInBengaluru: m.neighborhoodInBengaluru ?? '',
-        profession: m.profession ?? '',
-        aboutMe: m.aboutMe ?? '',
-        interests: m.interests ?? [],
-        registeredAt: m.registeredAt,
-        eventCount,
-        customRoles,
+        fullName: hidden ? (m.nickname || 'Anonymous') : (m.fullName ?? ''),
+        nickname: m.nickname ?? '',
+        profilePhotoUrl: hidden ? '' : (m.profilePhoto?.[0]?.url ?? ''),
+        hometown: hidden ? '' : (m.hometown ?? ''),
+        neighborhoodInBengaluru: hidden ? '' : (m.neighborhoodInBengaluru ?? ''),
+        profession: hidden ? '' : (m.profession ?? ''),
+        aboutMe: hidden ? '' : (m.aboutMe ?? ''),
+        interests: hidden ? [] : (m.interests ?? []),
+        registeredAt: hidden ? undefined : m.registeredAt,
+        eventCount: hidden ? 0 : eventCount,
+        customRoles: hidden ? [] : customRoles,
         isAdmin,
+        profileHidden: !!(m.profileHidden),
       },
     };
   },

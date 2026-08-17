@@ -12,7 +12,7 @@ const fieldSchema = z.object({
   required: z.boolean().optional(),
   isCore: z.boolean().optional(),
   sortOrder: z.number().optional(),
-  condition: z.string().optional(),
+  condition: z.any(),
 });
 
 export default createEndpoint({
@@ -35,7 +35,7 @@ export default createEndpoint({
 
     if (!resolvedFormId && input.formType) {
       const form = await zite.forms.findOne({ filters: { formType: input.formType } });
-      if (!form) return { fields: [], visibility: 'Draft' as const };
+      if (!form) return { fields: [] as z.infer<typeof fieldSchema>[], visibility: 'Draft' as const };
       resolvedFormId = form.id;
       submitLabel = (form as any).submitLabel ?? undefined;
       visibility = ((form as any).visibility ?? 'Public') as 'Public' | 'Members Only' | 'Draft';
@@ -45,7 +45,7 @@ export default createEndpoint({
       visibility = form ? (((form as any).visibility ?? 'Public') as 'Public' | 'Members Only' | 'Draft') : 'Draft';
     }
 
-    if (!resolvedFormId) return { fields: [], visibility: 'Draft' as const };
+    if (!resolvedFormId) return { fields: [] as z.infer<typeof fieldSchema>[], visibility: 'Draft' as const };
 
     const result = await zite.formFields.findAll({ filters: { formId: resolvedFormId, active: true }, limit: 200 });
     return {

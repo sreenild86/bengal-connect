@@ -273,7 +273,7 @@ function MediaTab() {
         />
       )}
       {editingMedia !== null && (
-        <MediaForm initial={editingMedia === 'new' ? undefined : editingMedia} folders={folders} onSave={handleSaveMedia} onClose={() => setEditingMedia(null)} />
+        <MediaForm initial={editingMedia === 'new' ? undefined : editingMedia as any} folders={folders} onSave={handleSaveMedia} onClose={() => setEditingMedia(null)} />
       )}
     </>
   );

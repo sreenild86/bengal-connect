@@ -9,10 +9,12 @@ const PAGE_SIZE = 48;
 const memberSchema = z.object({
   id: z.string(),
   fullName: z.string(),
+  nickname: z.string(),
   hometown: z.string(),
   profession: z.string(),
   profilePhotoUrl: z.string(),
   isSelf: z.boolean(),
+  profileHidden: z.boolean(),
   customRoles: z.array(z.object({ name: z.string(), color: z.string() })),
   isAdmin: z.boolean(),
 });
@@ -48,19 +50,22 @@ export default createEndpoint({
     const adminEmails = new Set(adminUsersResult.records.map(u => (u.email ?? '').toLowerCase()));
     const availableRoles = rolesResult.records.map(r => ({ name: r.roleName ?? '', color: r.color ?? 'blue' }));
 
-    const toMember = (m: { id: string; fullName?: string; hometown?: string; profession?: string; profilePhoto?: { url: string }[] | null; email?: string; customRole?: string }) => {
+    const toMember = (m: { id: string; fullName?: string; nickname?: string; hometown?: string; profession?: string; profilePhoto?: { url: string }[] | null; email?: string; customRole?: string; profileHidden?: boolean }) => {
       const roleNames = m.customRole ? m.customRole.split(',').map(s => s.trim()).filter(Boolean) : [];
       const customRoles = roleNames
         .filter(name => validRoleMap.has(name))
         .map(name => ({ name, color: validRoleMap.get(name) ?? 'blue' }));
+      const hidden = !!(m.profileHidden) && m.email !== callerEmail;
       return {
         id: m.id,
-        fullName: m.fullName ?? '',
-        hometown: m.hometown ?? '',
-        profession: m.profession ?? '',
-        profilePhotoUrl: m.profilePhoto?.[0]?.url ?? '',
+        fullName: hidden ? (m.nickname || 'Anonymous') : (m.fullName ?? ''),
+        nickname: m.nickname ?? '',
+        hometown: hidden ? '' : (m.hometown ?? ''),
+        profession: hidden ? '' : (m.profession ?? ''),
+        profilePhotoUrl: hidden ? '' : (m.profilePhoto?.[0]?.url ?? ''),
         isSelf: m.email === callerEmail,
-        customRoles,
+        profileHidden: !!(m.profileHidden),
+        customRoles: hidden ? [] : customRoles,
         isAdmin: adminEmails.has((m.email ?? '').toLowerCase()),
       };
     };
@@ -74,13 +79,13 @@ export default createEndpoint({
       // Query DB with contains filter on fullName to narrow result set
       const [byName, byHometown, byProfession] = await Promise.all([
         paginateAll(({ offset: o, limit: l }) =>
-          zite.members.findAll({ filters: { status: 'Approved', fullName: { contains: search } }, limit: l, offset: o, fields: ['fullName', 'hometown', 'profession', 'profilePhoto', 'email', 'customRole'] })
+          zite.members.findAll({ filters: { status: 'Approved', fullName: { contains: search } }, limit: l, offset: o, fields: ['fullName', 'nickname', 'hometown', 'profession', 'profilePhoto', 'email', 'customRole', 'profileHidden'] })
         ),
         paginateAll(({ offset: o, limit: l }) =>
-          zite.members.findAll({ filters: { status: 'Approved', hometown: { contains: search } }, limit: l, offset: o, fields: ['fullName', 'hometown', 'profession', 'profilePhoto', 'email', 'customRole'] })
+          zite.members.findAll({ filters: { status: 'Approved', hometown: { contains: search } }, limit: l, offset: o, fields: ['fullName', 'nickname', 'hometown', 'profession', 'profilePhoto', 'email', 'customRole', 'profileHidden'] })
         ),
         paginateAll(({ offset: o, limit: l }) =>
-          zite.members.findAll({ filters: { status: 'Approved', profession: { contains: search } }, limit: l, offset: o, fields: ['fullName', 'hometown', 'profession', 'profilePhoto', 'email', 'customRole'] })
+          zite.members.findAll({ filters: { status: 'Approved', profession: { contains: search } }, limit: l, offset: o, fields: ['fullName', 'nickname', 'hometown', 'profession', 'profilePhoto', 'email', 'customRole', 'profileHidden'] })
         ),
       ]);
 
@@ -96,7 +101,7 @@ export default createEndpoint({
     } else {
       // No search — paginate through all approved members
       allRecords = await paginateAll(({ offset: o, limit: l }) =>
-        zite.members.findAll({ filters: { status: 'Approved' }, limit: l, offset: o, fields: ['fullName', 'hometown', 'profession', 'profilePhoto', 'email', 'customRole'] })
+        zite.members.findAll({ filters: { status: 'Approved' }, limit: l, offset: o, fields: ['fullName', 'nickname', 'hometown', 'profession', 'profilePhoto', 'email', 'customRole', 'profileHidden'] })
       );
     }
 

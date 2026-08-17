@@ -6,6 +6,6 @@
     "packages/*"
   ],
   "dependencies": {
-    "zitejs": "0.9.110"
+    "zitejs": "0.9.112"
   }
 }

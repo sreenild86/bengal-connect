@@ -38,7 +38,7 @@ function extractYoutubeId(url: string): string | null {
   return null;
 }
 
-interface AllVideo extends Video { active?: boolean; sortOrder?: number; }
+type AllVideo = Video;
 
 export default function YoutubeVideosAdminPanel() {
   const [videos, setVideos] = useState<AllVideo[]>([]);

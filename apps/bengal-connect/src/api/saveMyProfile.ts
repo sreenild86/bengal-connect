@@ -15,6 +15,8 @@ export default createEndpoint({
     profession: z.string().max(200).optional(),
     aboutMe: z.string().max(3000).optional(),
     interests: z.array(z.string().max(100)).max(30).optional(),
+    nickname: z.string().min(1).max(50).optional(),
+    profileHidden: z.boolean().optional(),
     profilePhotoUrl: z.string().regex(/^https:\/\//).max(2000).refine(
       url => new Set(['jpg', 'jpeg', 'png', 'gif', 'webp', 'heic', 'heif', 'avif']).has((url.split('?')[0].split('.').pop() ?? '').toLowerCase()),
       { message: 'Profile photo must be an image file: jpg, jpeg, png, gif, webp, heic, heif, avif' }
@@ -46,7 +48,7 @@ export default createEndpoint({
       mergedCustomResponses = existing.customResponses;
     }
 
-    const record = {
+    const record: Record<string, unknown> = {
       fullName: input.fullName,
       phone: input.phone,
       dateOfBirth: input.dateOfBirth,
@@ -58,6 +60,9 @@ export default createEndpoint({
       profilePhoto: input.profilePhotoUrl ? [{ url: input.profilePhotoUrl }] : undefined,
       customResponses: mergedCustomResponses,
     };
+
+    if (input.nickname !== undefined) record.nickname = input.nickname;
+    if (input.profileHidden !== undefined) record.profileHidden = input.profileHidden;
 
     if (existing) {
       await zite.members.update({ id: existing.id, record });

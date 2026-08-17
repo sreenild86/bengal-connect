@@ -2,6 +2,15 @@ import { z } from 'zod';
 import { zite } from 'zitejs/db';
 import { createEndpoint, ZiteError } from 'zitejs/backend';
 
+function generateNickname(fullName: string): string {
+  const parts = fullName.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'Member' + Math.floor(Math.random() * 9000 + 1000);
+  const first = parts[0];
+  const lastInitial = parts.length > 1 ? parts[parts.length - 1][0].toUpperCase() : '';
+  const suffix = Math.floor(Math.random() * 90 + 10);
+  return lastInitial ? `${first}${lastInitial}${suffix}` : `${first}${suffix}`;
+}
+
 export default createEndpoint({
   description: 'Submit a new member registration — saves as Verifying status pending email verification',
   authenticated: false,
@@ -15,6 +24,7 @@ export default createEndpoint({
     profession: z.string().max(200).optional(),
     aboutMe: z.string().max(3000).optional(),
     interests: z.array(z.string().max(100)).max(30).optional(),
+    nickname: z.string().max(50).optional(),
     customFields: z.record(z.string().max(5000)).optional(),
     // Community membership fields
     inBbbWhatsApp: z.enum(['Yes', 'No']).optional(),
@@ -77,6 +87,8 @@ export default createEndpoint({
       throw new ZiteError({ code: 'CONFLICT', message: 'A registration with this phone number already exists.' });
     }
 
+    const finalNickname = input.nickname?.trim() || generateNickname(input.fullName);
+
     const customResponses = Object.keys(allCustomFields).length > 0
       ? JSON.stringify(allCustomFields)
       : undefined;
@@ -94,6 +106,7 @@ export default createEndpoint({
           profession: input.profession,
           aboutMe: input.aboutMe,
           interests: input.interests,
+          nickname: finalNickname,
           customResponses,
           registeredAt: new Date().toISOString(),
         },
@@ -112,8 +125,9 @@ export default createEndpoint({
         profession: input.profession,
         aboutMe: input.aboutMe,
         interests: input.interests,
+        nickname: finalNickname,
         customResponses,
-        status: 'Verifying',   // Awaiting email verification
+        status: 'Verifying',
         registeredAt: new Date().toISOString(),
       },
     });

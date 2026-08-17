@@ -60,13 +60,13 @@
 //   - Load the "zite:sql" skill for full SQL reference (formulas, lookups, etc.)
 //
 // Link tables for zite.sql() JOINs (use these exact names):
-//   "EventRegistrationsEvents" — columns: "eventRegistrationsId", "eventsId"
-//   "EventsMediaFolders" — columns: "eventsId", "mediaFoldersId"
-//   "MediaMediaFolders" — columns: "mediaId", "mediaFoldersId"
-//   "SportsTournaments" — columns: "sportsId", "tournamentsId"
-//   "TournamentParticipantsTournaments" — columns: "tournamentParticipantsId", "tournamentsId"
-//   "TournamentTeamsTournaments" — columns: "tournamentTeamsId", "tournamentsId"
-//   "TournamentFixturesTournaments" — columns: "tournamentFixturesId", "tournamentsId"
+//   "EventRegistrationsEvents" — columns: "eventRegistrationsId", "eventsId" (joins "Event registrations" and "Events")
+//   "EventsMediaFolders" — columns: "eventsId", "mediaFoldersId" (joins "Events" and "Media Folders")
+//   "MediaMediaFolders" — columns: "mediaId", "mediaFoldersId" (joins "Media" and "Media Folders")
+//   "SportsTournaments" — columns: "sportsId", "tournamentsId" (joins "Sports" and "Tournaments")
+//   "TournamentParticipantsTournaments" — columns: "tournamentParticipantsId", "tournamentsId" (joins "Tournament Participants" and "Tournaments")
+//   "TournamentTeamsTournaments" — columns: "tournamentTeamsId", "tournamentsId" (joins "Tournament Teams" and "Tournaments")
+//   "TournamentFixturesTournaments" — columns: "tournamentFixturesId", "tournamentsId" (joins "Tournament Fixtures" and "Tournaments")
 import { createTableClient, createSqlClient, createAuthClient } from 'zitejs/runtime';
 
 /** An attachment as returned when reading a record. */
@@ -91,7 +91,7 @@ export type ZiteAttachmentInput =
   | { url: string; filename?: string }
   | ZiteAttachment;
 
-/** A users record as it is read back. */
+/** A record in the "Users" table, as it is read back. */
 export type UsersRecordType = {
   id: string;
   /** Primary field. "Email" */
@@ -103,7 +103,7 @@ export type UsersRecordType = {
   joinedAt?: string;
 };
 
-/** What you may write when creating or updating a users. */
+/** What you may write when creating or updating a record in the "Users" table. */
 export type UsersRecordInput = {
   email: string | null;
   firstName: string | null;
@@ -112,7 +112,7 @@ export type UsersRecordInput = {
   joinedAt: string | Date | null;
 };
 
-/** A members record as it is read back. */
+/** A record in the "Members" table, as it is read back. */
 export type MembersRecordType = {
   id: string;
   /** Primary field. "Full Name" */
@@ -137,9 +137,11 @@ export type MembersRecordType = {
   reminderSentAt?: string;
   bloodGroup?: "A+" | "A-" | "B+" | "B-" | "O+" | "O-" | "AB+" | "AB-" | string;
   specialTags?: ("Cricket Champions" | "Cricket Runners" | "Badminton Finalists" | "Event Performers" | string)[];
+  nickname?: string;
+  profileHidden?: boolean;
 };
 
-/** What you may write when creating or updating a members. */
+/** What you may write when creating or updating a record in the "Members" table. */
 export type MembersRecordInput = {
   fullName: string | null;
   email: string | null;
@@ -159,9 +161,11 @@ export type MembersRecordInput = {
   reminderSentAt: string | Date | null;
   bloodGroup: "A+" | "A-" | "B+" | "B-" | "O+" | "O-" | "AB+" | "AB-" | string | null;
   specialTags: "Cricket Champions" | "Cricket Runners" | "Badminton Finalists" | "Event Performers" | string | ("Cricket Champions" | "Cricket Runners" | "Badminton Finalists" | "Event Performers" | string)[] | null;
+  nickname: string | null;
+  profileHidden: string | boolean | null;
 };
 
-/** A forms record as it is read back. */
+/** A record in the "Forms" table, as it is read back. */
 export type FormsRecordType = {
   id: string;
   /** Primary field. "Form Name" */
@@ -173,7 +177,7 @@ export type FormsRecordType = {
   visibility?: "Public" | "Members Only" | "Draft" | string;
 };
 
-/** What you may write when creating or updating a forms. */
+/** What you may write when creating or updating a record in the "Forms" table. */
 export type FormsRecordInput = {
   formName: string | null;
   description: string | null;
@@ -183,7 +187,7 @@ export type FormsRecordInput = {
   visibility: "Public" | "Members Only" | "Draft" | string | null;
 };
 
-/** A formFields record as it is read back. */
+/** A record in the "Form Fields" table, as it is read back. */
 export type FormFieldsRecordType = {
   id: string;
   /** Primary field. "Field Label" */
@@ -201,7 +205,7 @@ export type FormFieldsRecordType = {
   condition?: string;
 };
 
-/** What you may write when creating or updating a formFields. */
+/** What you may write when creating or updating a record in the "Form Fields" table. */
 export type FormFieldsRecordInput = {
   fieldLabel: string | null;
   fieldKey: string | null;
@@ -216,7 +220,7 @@ export type FormFieldsRecordInput = {
   condition: string | null;
 };
 
-/** A events record as it is read back. */
+/** A record in the "Events" table, as it is read back. */
 export type EventsRecordType = {
   id: string;
   /** Primary field. "Event title" */
@@ -231,9 +235,9 @@ export type EventsRecordType = {
   maxAttendees?: number;
   /** "Created at". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
   createdAt?: string;
-  /** Links to eventRegistrations. Single record only. "Event registrations" */
+  /** Links to eventRegistrations ("Event registrations"). Single record only. "Event registrations" */
   eventRegistrations?: string | string[];
-  /** Links to mediaFolders. Single record only. "Media Folders" */
+  /** Links to mediaFolders ("Media Folders"). Single record only. "Media Folders" */
   mediaFolders?: string | string[];
   registrationFormId?: string;
   visibility?: "Public" | "Members Only" | "Draft" | string;
@@ -241,7 +245,7 @@ export type EventsRecordType = {
   soldOut?: boolean;
 };
 
-/** What you may write when creating or updating a events. */
+/** What you may write when creating or updating a record in the "Events" table. */
 export type EventsRecordInput = {
   eventTitle: string | null;
   description: string | null;
@@ -259,14 +263,14 @@ export type EventsRecordInput = {
   soldOut: string | boolean | null;
 };
 
-/** A eventRegistrations record as it is read back. */
+/** A record in the "Event registrations" table, as it is read back. */
 export type EventRegistrationsRecordType = {
   id: string;
   /** Primary field. "Full name" */
   fullName?: string;
   email?: string;
   phone?: string;
-  /** Links to events. Single record only. "Event" */
+  /** Links to events ("Events"). Single record only. "Event" */
   event?: string | string[];
   /** "Registered at". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
   registeredAt?: string;
@@ -284,7 +288,7 @@ export type EventRegistrationsRecordType = {
   amountPaid?: number;
 };
 
-/** What you may write when creating or updating a eventRegistrations. */
+/** What you may write when creating or updating a record in the "Event registrations" table. */
 export type EventRegistrationsRecordInput = {
   fullName: string | null;
   email: string | null;
@@ -303,22 +307,22 @@ export type EventRegistrationsRecordInput = {
   amountPaid: string | number | null;
 };
 
-/** A mediaFolders record as it is read back. */
+/** A record in the "Media Folders" table, as it is read back. */
 export type MediaFoldersRecordType = {
   id: string;
   /** Primary field. "Folder name" */
   folderName?: string;
   description?: string;
-  /** Links to events. Single record only. "Event" */
+  /** Links to events ("Events"). Single record only. "Event" */
   event?: string | string[];
   status?: "Draft" | "Published" | string;
   /** "Created at". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
   createdAt?: string;
-  /** Links to media. Single record only. "Media" */
+  /** Links to media ("Media"). Single record only. "Media" */
   media?: string | string[];
 };
 
-/** What you may write when creating or updating a mediaFolders. */
+/** What you may write when creating or updating a record in the "Media Folders" table. */
 export type MediaFoldersRecordInput = {
   folderName: string | null;
   description: string | null;
@@ -328,7 +332,7 @@ export type MediaFoldersRecordInput = {
   media: string | string[] | null;
 };
 
-/** A media record as it is read back. */
+/** A record in the "Media" table, as it is read back. */
 export type MediaRecordType = {
   id: string;
   /** Primary field. "Title" */
@@ -339,13 +343,13 @@ export type MediaRecordType = {
   status?: "Draft" | "Published" | string;
   /** "Uploaded at". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
   uploadedAt?: string;
-  /** Links to mediaFolders. Single record only. "Folder" */
+  /** Links to mediaFolders ("Media Folders"). Single record only. "Folder" */
   folder?: string | string[];
   uploadedBy?: string;
   visibility?: "Public" | "Members Only" | string;
 };
 
-/** What you may write when creating or updating a media. */
+/** What you may write when creating or updating a record in the "Media" table. */
 export type MediaRecordInput = {
   title: string | null;
   caption: string | null;
@@ -358,7 +362,7 @@ export type MediaRecordInput = {
   visibility: "Public" | "Members Only" | string | null;
 };
 
-/** A announcements record as it is read back. */
+/** A record in the "Announcements" table, as it is read back. */
 export type AnnouncementsRecordType = {
   id: string;
   /** Primary field. "Title" */
@@ -373,7 +377,7 @@ export type AnnouncementsRecordType = {
   createdAt?: string;
 };
 
-/** What you may write when creating or updating a announcements. */
+/** What you may write when creating or updating a record in the "Announcements" table. */
 export type AnnouncementsRecordInput = {
   title: string | null;
   content: string | null;
@@ -384,7 +388,7 @@ export type AnnouncementsRecordInput = {
   createdAt: string | Date | null;
 };
 
-/** A heroSlides record as it is read back. */
+/** A record in the "Hero Slides" table, as it is read back. */
 export type HeroSlidesRecordType = {
   id: string;
   /** Primary field. "Label" */
@@ -396,7 +400,7 @@ export type HeroSlidesRecordType = {
   active?: boolean;
 };
 
-/** What you may write when creating or updating a heroSlides. */
+/** What you may write when creating or updating a record in the "Hero Slides" table. */
 export type HeroSlidesRecordInput = {
   label: string | null;
   caption: string | null;
@@ -405,7 +409,7 @@ export type HeroSlidesRecordInput = {
   active: string | boolean | null;
 };
 
-/** A siteSettings record as it is read back. */
+/** A record in the "Site Settings" table, as it is read back. */
 export type SiteSettingsRecordType = {
   id: string;
   /** Primary field. "Setting Key" */
@@ -413,13 +417,13 @@ export type SiteSettingsRecordType = {
   settingValue?: string;
 };
 
-/** What you may write when creating or updating a siteSettings. */
+/** What you may write when creating or updating a record in the "Site Settings" table. */
 export type SiteSettingsRecordInput = {
   settingKey: string | null;
   settingValue: string | null;
 };
 
-/** A stories record as it is read back. */
+/** A record in the "Stories" table, as it is read back. */
 export type StoriesRecordType = {
   id: string;
   /** Primary field. "Title" */
@@ -437,7 +441,7 @@ export type StoriesRecordType = {
   anonymous?: boolean;
 };
 
-/** What you may write when creating or updating a stories. */
+/** What you may write when creating or updating a record in the "Stories" table. */
 export type StoriesRecordInput = {
   title: string | null;
   content: string | null;
@@ -452,7 +456,7 @@ export type StoriesRecordInput = {
   anonymous: string | boolean | null;
 };
 
-/** A reactions record as it is read back. */
+/** A record in the "Reactions" table, as it is read back. */
 export type ReactionsRecordType = {
   id: string;
   /** Primary field. "Reaction Key" */
@@ -465,7 +469,7 @@ export type ReactionsRecordType = {
   createdAt?: string;
 };
 
-/** What you may write when creating or updating a reactions. */
+/** What you may write when creating or updating a record in the "Reactions" table. */
 export type ReactionsRecordInput = {
   reactionKey: string | null;
   reaction: "Like" | "Dislike" | string | null;
@@ -475,7 +479,7 @@ export type ReactionsRecordInput = {
   createdAt: string | Date | null;
 };
 
-/** A comments record as it is read back. */
+/** A record in the "Comments" table, as it is read back. */
 export type CommentsRecordType = {
   id: string;
   /** Primary field. "Content" */
@@ -488,7 +492,7 @@ export type CommentsRecordType = {
   createdAt?: string;
 };
 
-/** What you may write when creating or updating a comments. */
+/** What you may write when creating or updating a record in the "Comments" table. */
 export type CommentsRecordInput = {
   content: string | null;
   targetType: "Story" | "Gallery" | string | null;
@@ -498,7 +502,7 @@ export type CommentsRecordInput = {
   createdAt: string | Date | null;
 };
 
-/** A formSubmissions record as it is read back. */
+/** A record in the "Form Submissions" table, as it is read back. */
 export type FormSubmissionsRecordType = {
   id: string;
   /** Primary field. "Form Name" */
@@ -518,7 +522,7 @@ export type FormSubmissionsRecordType = {
   locked?: boolean;
 };
 
-/** What you may write when creating or updating a formSubmissions. */
+/** What you may write when creating or updating a record in the "Form Submissions" table. */
 export type FormSubmissionsRecordInput = {
   formName: string | null;
   formId: string | null;
@@ -533,7 +537,7 @@ export type FormSubmissionsRecordInput = {
   locked: string | boolean | null;
 };
 
-/** A customRoles record as it is read back. */
+/** A record in the "Custom Roles" table, as it is read back. */
 export type CustomRolesRecordType = {
   id: string;
   /** Primary field. "Role Name" */
@@ -542,14 +546,14 @@ export type CustomRolesRecordType = {
   color?: "Red" | "Orange" | "Yellow" | "Green" | "Teal" | "Blue" | "Purple" | "Pink" | "Gray" | string;
 };
 
-/** What you may write when creating or updating a customRoles. */
+/** What you may write when creating or updating a record in the "Custom Roles" table. */
 export type CustomRolesRecordInput = {
   roleName: string | null;
   description: string | null;
   color: "Red" | "Orange" | "Yellow" | "Green" | "Teal" | "Blue" | "Purple" | "Pink" | "Gray" | string | null;
 };
 
-/** A pageConfigs record as it is read back. */
+/** A record in the "Page Configs" table, as it is read back. */
 export type PageConfigsRecordType = {
   id: string;
   /** Primary field. "Page Name" */
@@ -566,7 +570,7 @@ export type PageConfigsRecordType = {
   mediaFiles?: string;
 };
 
-/** What you may write when creating or updating a pageConfigs. */
+/** What you may write when creating or updating a record in the "Page Configs" table. */
 export type PageConfigsRecordInput = {
   pageName: string | null;
   slug: string | null;
@@ -580,7 +584,7 @@ export type PageConfigsRecordInput = {
   mediaFiles: string | null;
 };
 
-/** A pageFields record as it is read back. */
+/** A record in the "Page Fields" table, as it is read back. */
 export type PageFieldsRecordType = {
   id: string;
   /** Primary field. "Field Label" */
@@ -595,7 +599,7 @@ export type PageFieldsRecordType = {
   sortOrder?: number;
 };
 
-/** What you may write when creating or updating a pageFields. */
+/** What you may write when creating or updating a record in the "Page Fields" table. */
 export type PageFieldsRecordInput = {
   fieldLabel: string | null;
   pageId: string | null;
@@ -607,7 +611,7 @@ export type PageFieldsRecordInput = {
   sortOrder: string | number | null;
 };
 
-/** A pageChatMessages record as it is read back. */
+/** A record in the "Page Chat Messages" table, as it is read back. */
 export type PageChatMessagesRecordType = {
   id: string;
   /** Primary field. "Message Content" */
@@ -621,7 +625,7 @@ export type PageChatMessagesRecordType = {
   sentAt?: string;
 };
 
-/** What you may write when creating or updating a pageChatMessages. */
+/** What you may write when creating or updating a record in the "Page Chat Messages" table. */
 export type PageChatMessagesRecordInput = {
   messageContent: string | null;
   pageId: string | null;
@@ -632,7 +636,7 @@ export type PageChatMessagesRecordInput = {
   sentAt: string | Date | null;
 };
 
-/** A chatMentions record as it is read back. */
+/** A record in the "Chat Mentions" table, as it is read back. */
 export type ChatMentionsRecordType = {
   id: string;
   /** Primary field. "Mentioned User Email" */
@@ -645,7 +649,7 @@ export type ChatMentionsRecordType = {
   sentAt?: string;
 };
 
-/** What you may write when creating or updating a chatMentions. */
+/** What you may write when creating or updating a record in the "Chat Mentions" table. */
 export type ChatMentionsRecordInput = {
   mentionedUserEmail: string | null;
   mentionedUserId: string | null;
@@ -655,7 +659,7 @@ export type ChatMentionsRecordInput = {
   sentAt: string | Date | null;
 };
 
-/** A youTubeVideos record as it is read back. */
+/** A record in the "YouTube Videos" table, as it is read back. */
 export type YouTubeVideosRecordType = {
   id: string;
   /** Primary field. "Title" */
@@ -669,7 +673,7 @@ export type YouTubeVideosRecordType = {
   addedOn?: string;
 };
 
-/** What you may write when creating or updating a youTubeVideos. */
+/** What you may write when creating or updating a record in the "YouTube Videos" table. */
 export type YouTubeVideosRecordInput = {
   title: string | null;
   youTubeUrl: string | null;
@@ -678,7 +682,7 @@ export type YouTubeVideosRecordInput = {
   active: string | boolean | null;
 };
 
-/** A adminActivityLog record as it is read back. */
+/** A record in the "Admin Activity Log" table, as it is read back. */
 export type AdminActivityLogRecordType = {
   id: string;
   /** Primary field. "Action" */
@@ -693,7 +697,7 @@ export type AdminActivityLogRecordType = {
   actorRole?: string;
 };
 
-/** What you may write when creating or updating a adminActivityLog. */
+/** What you may write when creating or updating a record in the "Admin Activity Log" table. */
 export type AdminActivityLogRecordInput = {
   action: string | null;
   actorName: string | null;
@@ -705,7 +709,7 @@ export type AdminActivityLogRecordInput = {
   actorRole: string | null;
 };
 
-/** A ndaAgreements record as it is read back. */
+/** A record in the "NDA Agreements" table, as it is read back. */
 export type NdaAgreementsRecordType = {
   id: string;
   /** Primary field. "Member Name" */
@@ -723,7 +727,7 @@ export type NdaAgreementsRecordType = {
   memberId?: string;
 };
 
-/** What you may write when creating or updating a ndaAgreements. */
+/** What you may write when creating or updating a record in the "NDA Agreements" table. */
 export type NdaAgreementsRecordInput = {
   memberName: string | null;
   memberEmail: string | null;
@@ -736,7 +740,7 @@ export type NdaAgreementsRecordInput = {
   memberId: string | null;
 };
 
-/** A errorLogs record as it is read back. */
+/** A record in the "Error Logs" table, as it is read back. */
 export type ErrorLogsRecordType = {
   id: string;
   /** Primary field. "Endpoint" */
@@ -752,7 +756,7 @@ export type ErrorLogsRecordType = {
   userAgent?: string;
 };
 
-/** What you may write when creating or updating a errorLogs. */
+/** What you may write when creating or updating a record in the "Error Logs" table. */
 export type ErrorLogsRecordInput = {
   endpoint: string | null;
   errorMessage: string | null;
@@ -765,7 +769,7 @@ export type ErrorLogsRecordInput = {
   userAgent: string | null;
 };
 
-/** A contactRequests record as it is read back. */
+/** A record in the "Contact Requests" table, as it is read back. */
 export type ContactRequestsRecordType = {
   id: string;
   /** Primary field. "Requester Name" */
@@ -781,7 +785,7 @@ export type ContactRequestsRecordType = {
   requestedAt?: string;
 };
 
-/** What you may write when creating or updating a contactRequests. */
+/** What you may write when creating or updating a record in the "Contact Requests" table. */
 export type ContactRequestsRecordInput = {
   requesterName: string | null;
   requesterEmail: string | null;
@@ -793,7 +797,7 @@ export type ContactRequestsRecordInput = {
   adminNotes: string | null;
 };
 
-/** A influencerRequests record as it is read back. */
+/** A record in the "Influencer Requests" table, as it is read back. */
 export type InfluencerRequestsRecordType = {
   id: string;
   /** Primary field. "Member Name" */
@@ -810,7 +814,7 @@ export type InfluencerRequestsRecordType = {
   youTubeLink?: string;
 };
 
-/** What you may write when creating or updating a influencerRequests. */
+/** What you may write when creating or updating a record in the "Influencer Requests" table. */
 export type InfluencerRequestsRecordInput = {
   memberName: string | null;
   memberEmail: string | null;
@@ -823,7 +827,7 @@ export type InfluencerRequestsRecordInput = {
   youTubeLink: string | null;
 };
 
-/** A sports record as it is read back. */
+/** A record in the "Sports" table, as it is read back. */
 export type SportsRecordType = {
   id: string;
   /** Primary field. "Sport Name" */
@@ -834,14 +838,14 @@ export type SportsRecordType = {
   sortOrder?: number;
   /** Read-only. "Created At". Auto-set when record was created (ISO 8601) */
   createdAt?: string;
-  /** Links to tournaments. Single record only. "Tournaments" */
+  /** Links to tournaments ("Tournaments"). Single record only. "Tournaments" */
   tournaments?: string | string[];
   rules?: string;
   rulesStatus?: "Draft" | "Pending Approval" | "Approved" | string;
   rulesUpdatedBy?: string;
 };
 
-/** What you may write when creating or updating a sports. */
+/** What you may write when creating or updating a record in the "Sports" table. */
 export type SportsRecordInput = {
   sportName: string | null;
   emoji: string | null;
@@ -853,12 +857,12 @@ export type SportsRecordInput = {
   rulesUpdatedBy: string | null;
 };
 
-/** A tournaments record as it is read back. */
+/** A record in the "Tournaments" table, as it is read back. */
 export type TournamentsRecordType = {
   id: string;
   /** Primary field. "Tournament Name" */
   tournamentName?: string;
-  /** Links to sports. Single record only. "Sport" */
+  /** Links to sports ("Sports"). Single record only. "Sport" */
   sport?: string | string[];
   /** "Year". 0 decimal places, format: local (e.g. 1,000,000.50) */
   year?: number;
@@ -876,15 +880,15 @@ export type TournamentsRecordType = {
   endDate?: string;
   /** Read-only. "Created At". Auto-set when record was created (ISO 8601) */
   createdAt?: string;
-  /** Links to tournamentParticipants. Single record only. "Tournament Participants" */
+  /** Links to tournamentParticipants ("Tournament Participants"). Single record only. "Tournament Participants" */
   tournamentParticipants?: string | string[];
-  /** Links to tournamentTeams. Single record only. "Tournament Teams" */
+  /** Links to tournamentTeams ("Tournament Teams"). Single record only. "Tournament Teams" */
   tournamentTeams?: string | string[];
-  /** Links to tournamentFixtures. Single record only. "Tournament Fixtures" */
+  /** Links to tournamentFixtures ("Tournament Fixtures"). Single record only. "Tournament Fixtures" */
   tournamentFixtures?: string | string[];
 };
 
-/** What you may write when creating or updating a tournaments. */
+/** What you may write when creating or updating a record in the "Tournaments" table. */
 export type TournamentsRecordInput = {
   tournamentName: string | null;
   sport: string | string[] | null;
@@ -903,7 +907,7 @@ export type TournamentsRecordInput = {
   tournamentFixtures: string | string[] | null;
 };
 
-/** A tournamentParticipants record as it is read back. */
+/** A record in the "Tournament Participants" table, as it is read back. */
 export type TournamentParticipantsRecordType = {
   id: string;
   /** Primary field. "Member Name" */
@@ -911,7 +915,7 @@ export type TournamentParticipantsRecordType = {
   memberEmail?: string;
   phone?: string;
   location?: string;
-  /** Links to tournaments. Single record only. "Tournament" */
+  /** Links to tournaments ("Tournaments"). Single record only. "Tournament" */
   tournament?: string | string[];
   status?: "Pending" | "Approved" | "Rejected" | string;
   entryPassId?: string;
@@ -923,7 +927,7 @@ export type TournamentParticipantsRecordType = {
   level?: "Beginner" | "Amateur" | "Intermediate" | "Advanced" | string;
 };
 
-/** What you may write when creating or updating a tournamentParticipants. */
+/** What you may write when creating or updating a record in the "Tournament Participants" table. */
 export type TournamentParticipantsRecordInput = {
   memberName: string | null;
   memberEmail: string | null;
@@ -938,12 +942,12 @@ export type TournamentParticipantsRecordInput = {
   level: "Beginner" | "Amateur" | "Intermediate" | "Advanced" | string | null;
 };
 
-/** A tournamentTeams record as it is read back. */
+/** A record in the "Tournament Teams" table, as it is read back. */
 export type TournamentTeamsRecordType = {
   id: string;
   /** Primary field. "Team Name" */
   teamName?: string;
-  /** Links to tournaments. Single record only. "Tournament" */
+  /** Links to tournaments ("Tournaments"). Single record only. "Tournament" */
   tournament?: string | string[];
   playerNames?: string;
   captain?: string;
@@ -964,7 +968,7 @@ export type TournamentTeamsRecordType = {
   goalsAgainst?: number;
 };
 
-/** What you may write when creating or updating a tournamentTeams. */
+/** What you may write when creating or updating a record in the "Tournament Teams" table. */
 export type TournamentTeamsRecordInput = {
   teamName: string | null;
   tournament: string | string[] | null;
@@ -979,12 +983,12 @@ export type TournamentTeamsRecordInput = {
   goalsAgainst: string | number | null;
 };
 
-/** A tournamentFixtures record as it is read back. */
+/** A record in the "Tournament Fixtures" table, as it is read back. */
 export type TournamentFixturesRecordType = {
   id: string;
   /** Primary field. "Match Title" */
   matchTitle?: string;
-  /** Links to tournaments. Single record only. "Tournament" */
+  /** Links to tournaments ("Tournaments"). Single record only. "Tournament" */
   tournament?: string | string[];
   teamA?: string;
   teamB?: string;
@@ -1001,7 +1005,7 @@ export type TournamentFixturesRecordType = {
   createdAt?: string;
 };
 
-/** What you may write when creating or updating a tournamentFixtures. */
+/** What you may write when creating or updating a record in the "Tournament Fixtures" table. */
 export type TournamentFixturesRecordInput = {
   matchTitle: string | null;
   tournament: string | string[] | null;
@@ -1016,7 +1020,7 @@ export type TournamentFixturesRecordInput = {
   matchNumber: string | number | null;
 };
 
-/** A budgetExpenses record as it is read back. */
+/** A record in the "Budget Expenses" table, as it is read back. */
 export type BudgetExpensesRecordType = {
   id: string;
   /** Primary field. "Title" */
@@ -1039,7 +1043,7 @@ export type BudgetExpensesRecordType = {
   rejectionReason?: string;
 };
 
-/** What you may write when creating or updating a budgetExpenses. */
+/** What you may write when creating or updating a record in the "Budget Expenses" table. */
 export type BudgetExpensesRecordInput = {
   title: string | null;
   description: string | null;
@@ -1056,7 +1060,7 @@ export type BudgetExpensesRecordInput = {
   rejectionReason: string | null;
 };
 
-/** A volunteerUpdates record as it is read back. */
+/** A record in the "Volunteer Updates" table, as it is read back. */
 export type VolunteerUpdatesRecordType = {
   id: string;
   /** Primary field. "Title" */
@@ -1073,7 +1077,7 @@ export type VolunteerUpdatesRecordType = {
   updatedAt?: string;
 };
 
-/** What you may write when creating or updating a volunteerUpdates. */
+/** What you may write when creating or updating a record in the "Volunteer Updates" table. */
 export type VolunteerUpdatesRecordInput = {
   title: string | null;
   content: string | null;
@@ -1084,7 +1088,7 @@ export type VolunteerUpdatesRecordInput = {
   priority: "Normal" | "Important" | "Urgent" | string | null;
 };
 
-/** A discountCoupons record as it is read back. */
+/** A record in the "Discount Coupons" table, as it is read back. */
 export type DiscountCouponsRecordType = {
   id: string;
   /** Primary field. "Coupon Code" */
@@ -1106,7 +1110,7 @@ export type DiscountCouponsRecordType = {
   validUntil?: string;
 };
 
-/** What you may write when creating or updating a discountCoupons. */
+/** What you may write when creating or updating a record in the "Discount Coupons" table. */
 export type DiscountCouponsRecordInput = {
   couponCode: string | null;
   discountAmount: string | number | null;
@@ -1121,7 +1125,7 @@ export type DiscountCouponsRecordInput = {
   validUntil: string | Date | null;
 };
 
-/** A couponEligibleMembers record as it is read back. */
+/** A record in the "Coupon Eligible Members" table, as it is read back. */
 export type CouponEligibleMembersRecordType = {
   id: string;
   /** Primary field. "Name" */
@@ -1137,7 +1141,7 @@ export type CouponEligibleMembersRecordType = {
   addedAt?: string;
 };
 
-/** What you may write when creating or updating a couponEligibleMembers. */
+/** What you may write when creating or updating a record in the "Coupon Eligible Members" table. */
 export type CouponEligibleMembersRecordInput = {
   name: string | null;
   email: string | null;
@@ -1149,7 +1153,7 @@ export type CouponEligibleMembersRecordInput = {
   assignedCouponCode: string | null;
 };
 
-/** A eventHistory record as it is read back. */
+/** A record in the "Event History" table, as it is read back. */
 export type EventHistoryRecordType = {
   id: string;
   /** Primary field. "Title" */
@@ -1167,7 +1171,7 @@ export type EventHistoryRecordType = {
   csvDownloadUrl?: string;
 };
 
-/** What you may write when creating or updating a eventHistory. */
+/** What you may write when creating or updating a record in the "Event History" table. */
 export type EventHistoryRecordInput = {
   title: string | null;
   type: "Event" | "Tournament" | string | null;
@@ -1210,42 +1214,42 @@ export interface ZiteAuthUser {
 }
 
 export const zite = {
-  users: createTableClient<UsersRecordType, UsersRecordInput>('Users'),
-  members: createTableClient<MembersRecordType, MembersRecordInput>('Members'),
-  forms: createTableClient<FormsRecordType, FormsRecordInput>('Forms'),
-  formFields: createTableClient<FormFieldsRecordType, FormFieldsRecordInput>('FormFields'),
-  events: createTableClient<EventsRecordType, EventsRecordInput>('Events'),
-  eventRegistrations: createTableClient<EventRegistrationsRecordType, EventRegistrationsRecordInput>('EventRegistrations'),
-  mediaFolders: createTableClient<MediaFoldersRecordType, MediaFoldersRecordInput>('MediaFolders'),
-  media: createTableClient<MediaRecordType, MediaRecordInput>('Media'),
-  announcements: createTableClient<AnnouncementsRecordType, AnnouncementsRecordInput>('Announcements'),
-  heroSlides: createTableClient<HeroSlidesRecordType, HeroSlidesRecordInput>('HeroSlides'),
-  siteSettings: createTableClient<SiteSettingsRecordType, SiteSettingsRecordInput>('SiteSettings'),
-  stories: createTableClient<StoriesRecordType, StoriesRecordInput>('Stories'),
-  reactions: createTableClient<ReactionsRecordType, ReactionsRecordInput>('Reactions'),
-  comments: createTableClient<CommentsRecordType, CommentsRecordInput>('Comments'),
-  formSubmissions: createTableClient<FormSubmissionsRecordType, FormSubmissionsRecordInput>('FormSubmissions'),
-  customRoles: createTableClient<CustomRolesRecordType, CustomRolesRecordInput>('CustomRoles'),
-  pageConfigs: createTableClient<PageConfigsRecordType, PageConfigsRecordInput>('PageConfigs'),
-  pageFields: createTableClient<PageFieldsRecordType, PageFieldsRecordInput>('PageFields'),
-  pageChatMessages: createTableClient<PageChatMessagesRecordType, PageChatMessagesRecordInput>('PageChatMessages'),
-  chatMentions: createTableClient<ChatMentionsRecordType, ChatMentionsRecordInput>('ChatMentions'),
-  youTubeVideos: createTableClient<YouTubeVideosRecordType, YouTubeVideosRecordInput>('YouTubeVideos'),
-  adminActivityLog: createTableClient<AdminActivityLogRecordType, AdminActivityLogRecordInput>('AdminActivityLog'),
-  ndaAgreements: createTableClient<NdaAgreementsRecordType, NdaAgreementsRecordInput>('NdaAgreements'),
-  errorLogs: createTableClient<ErrorLogsRecordType, ErrorLogsRecordInput>('ErrorLogs'),
-  contactRequests: createTableClient<ContactRequestsRecordType, ContactRequestsRecordInput>('ContactRequests'),
-  influencerRequests: createTableClient<InfluencerRequestsRecordType, InfluencerRequestsRecordInput>('InfluencerRequests'),
-  sports: createTableClient<SportsRecordType, SportsRecordInput>('Sports'),
-  tournaments: createTableClient<TournamentsRecordType, TournamentsRecordInput>('Tournaments'),
-  tournamentParticipants: createTableClient<TournamentParticipantsRecordType, TournamentParticipantsRecordInput>('TournamentParticipants'),
-  tournamentTeams: createTableClient<TournamentTeamsRecordType, TournamentTeamsRecordInput>('TournamentTeams'),
-  tournamentFixtures: createTableClient<TournamentFixturesRecordType, TournamentFixturesRecordInput>('TournamentFixtures'),
-  budgetExpenses: createTableClient<BudgetExpensesRecordType, BudgetExpensesRecordInput>('BudgetExpenses'),
-  volunteerUpdates: createTableClient<VolunteerUpdatesRecordType, VolunteerUpdatesRecordInput>('VolunteerUpdates'),
-  discountCoupons: createTableClient<DiscountCouponsRecordType, DiscountCouponsRecordInput>('DiscountCoupons'),
-  couponEligibleMembers: createTableClient<CouponEligibleMembersRecordType, CouponEligibleMembersRecordInput>('CouponEligibleMembers'),
-  eventHistory: createTableClient<EventHistoryRecordType, EventHistoryRecordInput>('EventHistory'),
+  users: createTableClient<UsersRecordType, UsersRecordInput>('Users'), // "Users"
+  members: createTableClient<MembersRecordType, MembersRecordInput>('Members'), // "Members"
+  forms: createTableClient<FormsRecordType, FormsRecordInput>('Forms'), // "Forms"
+  formFields: createTableClient<FormFieldsRecordType, FormFieldsRecordInput>('FormFields'), // "Form Fields"
+  events: createTableClient<EventsRecordType, EventsRecordInput>('Events'), // "Events"
+  eventRegistrations: createTableClient<EventRegistrationsRecordType, EventRegistrationsRecordInput>('EventRegistrations'), // "Event registrations"
+  mediaFolders: createTableClient<MediaFoldersRecordType, MediaFoldersRecordInput>('MediaFolders'), // "Media Folders"
+  media: createTableClient<MediaRecordType, MediaRecordInput>('Media'), // "Media"
+  announcements: createTableClient<AnnouncementsRecordType, AnnouncementsRecordInput>('Announcements'), // "Announcements"
+  heroSlides: createTableClient<HeroSlidesRecordType, HeroSlidesRecordInput>('HeroSlides'), // "Hero Slides"
+  siteSettings: createTableClient<SiteSettingsRecordType, SiteSettingsRecordInput>('SiteSettings'), // "Site Settings"
+  stories: createTableClient<StoriesRecordType, StoriesRecordInput>('Stories'), // "Stories"
+  reactions: createTableClient<ReactionsRecordType, ReactionsRecordInput>('Reactions'), // "Reactions"
+  comments: createTableClient<CommentsRecordType, CommentsRecordInput>('Comments'), // "Comments"
+  formSubmissions: createTableClient<FormSubmissionsRecordType, FormSubmissionsRecordInput>('FormSubmissions'), // "Form Submissions"
+  customRoles: createTableClient<CustomRolesRecordType, CustomRolesRecordInput>('CustomRoles'), // "Custom Roles"
+  pageConfigs: createTableClient<PageConfigsRecordType, PageConfigsRecordInput>('PageConfigs'), // "Page Configs"
+  pageFields: createTableClient<PageFieldsRecordType, PageFieldsRecordInput>('PageFields'), // "Page Fields"
+  pageChatMessages: createTableClient<PageChatMessagesRecordType, PageChatMessagesRecordInput>('PageChatMessages'), // "Page Chat Messages"
+  chatMentions: createTableClient<ChatMentionsRecordType, ChatMentionsRecordInput>('ChatMentions'), // "Chat Mentions"
+  youTubeVideos: createTableClient<YouTubeVideosRecordType, YouTubeVideosRecordInput>('YouTubeVideos'), // "YouTube Videos"
+  adminActivityLog: createTableClient<AdminActivityLogRecordType, AdminActivityLogRecordInput>('AdminActivityLog'), // "Admin Activity Log"
+  ndaAgreements: createTableClient<NdaAgreementsRecordType, NdaAgreementsRecordInput>('NdaAgreements'), // "NDA Agreements"
+  errorLogs: createTableClient<ErrorLogsRecordType, ErrorLogsRecordInput>('ErrorLogs'), // "Error Logs"
+  contactRequests: createTableClient<ContactRequestsRecordType, ContactRequestsRecordInput>('ContactRequests'), // "Contact Requests"
+  influencerRequests: createTableClient<InfluencerRequestsRecordType, InfluencerRequestsRecordInput>('InfluencerRequests'), // "Influencer Requests"
+  sports: createTableClient<SportsRecordType, SportsRecordInput>('Sports'), // "Sports"
+  tournaments: createTableClient<TournamentsRecordType, TournamentsRecordInput>('Tournaments'), // "Tournaments"
+  tournamentParticipants: createTableClient<TournamentParticipantsRecordType, TournamentParticipantsRecordInput>('TournamentParticipants'), // "Tournament Participants"
+  tournamentTeams: createTableClient<TournamentTeamsRecordType, TournamentTeamsRecordInput>('TournamentTeams'), // "Tournament Teams"
+  tournamentFixtures: createTableClient<TournamentFixturesRecordType, TournamentFixturesRecordInput>('TournamentFixtures'), // "Tournament Fixtures"
+  budgetExpenses: createTableClient<BudgetExpensesRecordType, BudgetExpensesRecordInput>('BudgetExpenses'), // "Budget Expenses"
+  volunteerUpdates: createTableClient<VolunteerUpdatesRecordType, VolunteerUpdatesRecordInput>('VolunteerUpdates'), // "Volunteer Updates"
+  discountCoupons: createTableClient<DiscountCouponsRecordType, DiscountCouponsRecordInput>('DiscountCoupons'), // "Discount Coupons"
+  couponEligibleMembers: createTableClient<CouponEligibleMembersRecordType, CouponEligibleMembersRecordInput>('CouponEligibleMembers'), // "Coupon Eligible Members"
+  eventHistory: createTableClient<EventHistoryRecordType, EventHistoryRecordInput>('EventHistory'), // "Event History"
   sql: createSqlClient(),
   auth: createAuthClient<ZiteAuthUser>(),
 };

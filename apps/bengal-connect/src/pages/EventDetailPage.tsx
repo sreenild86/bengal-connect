@@ -22,9 +22,9 @@ type FormField = GetFormFieldsOutputType['fields'][0];
 type MyReg = GetMyEventRegistrationsOutputType['registrations'][0];
 
 const DEFAULT_FIELDS: FormField[] = [
-  { id: 'fullName', fieldKey: 'fullName', fieldLabel: 'Full Name', fieldType: 'Short Text', placeholder: 'Your full name', required: true },
-  { id: 'email', fieldKey: 'email', fieldLabel: 'Email', fieldType: 'Email', placeholder: 'your@email.com', required: true },
-  { id: 'phone', fieldKey: 'phone', fieldLabel: 'Phone (optional)', fieldType: 'Phone', placeholder: '+91 98765 43210', required: false },
+  { id: 'fullName', fieldKey: 'fullName', fieldLabel: 'Full Name', fieldType: 'Short Text', placeholder: 'Your full name', required: true, options: undefined, isCore: undefined, sortOrder: undefined, condition: undefined },
+  { id: 'email', fieldKey: 'email', fieldLabel: 'Email', fieldType: 'Email', placeholder: 'your@email.com', required: true, options: undefined, isCore: undefined, sortOrder: undefined, condition: undefined },
+  { id: 'phone', fieldKey: 'phone', fieldLabel: 'Phone (optional)', fieldType: 'Phone', placeholder: '+91 98765 43210', required: false, options: undefined, isCore: undefined, sortOrder: undefined, condition: undefined },
 ];
 
 export default function EventDetailPage() {
