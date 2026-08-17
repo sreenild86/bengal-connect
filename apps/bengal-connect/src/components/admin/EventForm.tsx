@@ -13,6 +13,14 @@ type EventRecord = AdminGetAllOutputType['events'][0];
 type AppForm = AdminGetFormsOutputType['forms'][0];
 type Visibility = 'Public' | 'Members Only' | 'Draft';
 
+/** Convert an ISO/UTC date string to a `datetime-local` compatible string in the browser's local timezone */
+function toLocalDatetimeString(iso: string): string {
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
 const VISIBILITY_OPTIONS: { value: Visibility; emoji: string; label: string; description: string }[] = [
   { value: 'Public', emoji: '🌐', label: 'Public', description: 'Anyone can see and register' },
   { value: 'Members Only', emoji: '🔐', label: 'Members Only', description: 'Signed-in users only' },
@@ -33,7 +41,7 @@ export default function EventForm({ initial, onSave, onClose }: Props) {
     eventTitle: initial?.eventTitle ?? '',
     description: initial?.description ?? '',
     location: initial?.location ?? '',
-    eventDate: initial?.eventDate ? initial.eventDate.slice(0, 16) : '',
+    eventDate: initial?.eventDate ? toLocalDatetimeString(initial.eventDate) : '',
     status: (initial?.status as 'Draft' | 'Upcoming' | 'Published' | 'Cancelled') ?? 'Draft',
     coverImageUrl: initial?.coverImageUrl ?? '',
     maxAttendees: initial?.maxAttendees,
