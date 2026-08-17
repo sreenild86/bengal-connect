@@ -1,10 +1,11 @@
 import { useState, useCallback, useEffect } from 'react';
-import { adminGetEventRegistrations, adminGetHistory, adminGetArchivedRegistrations } from 'zitejs/api';
+import { adminGetEventRegistrations, adminGetHistory, adminGetArchivedRegistrations, adminDeleteEventRegistration } from 'zitejs/api';
 import type { AdminGetEventRegistrationsOutputType } from 'zitejs/api';
 import { Button } from '@project/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@project/components/ui/select';
 import { Skeleton } from '@project/components/ui/skeleton';
-import { Download, RefreshCw, CalendarDays, Users, Archive } from 'lucide-react';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@project/components/ui/alert-dialog';
+import { Download, RefreshCw, CalendarDays, Users, Archive, Trash2, IndianRupee, CheckCircle2, Clock } from 'lucide-react';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 import AdminTable from '@/components/admin/AdminTable';
@@ -14,7 +15,9 @@ type Registration = AdminGetEventRegistrationsOutputType['registrations'][0];
 type EventOption = AdminGetEventRegistrationsOutputType['events'][0];
 type ArchivedEvent = { id: string; title: string; type: string; registrationCount?: number };
 
-const REG_COLUMNS = ['fullName', 'noOfPeople', 'food', 'youAreAccompaniedWithIfAny', 'status', 'registeredAt'];
+const OFFLINE_COLUMNS = ['fullName', 'noOfPeople', 'food', 'youAreAccompaniedWithIfAny', 'amountPaid', 'status', 'registeredAt'];
+const ONLINE_COLUMNS = ['fullName', 'status', 'registeredAt'];
+
 const REG_LABELS: Record<string, string> = {
   fullName: 'Name:',
   noOfPeople: 'No of People:',
@@ -22,6 +25,7 @@ const REG_LABELS: Record<string, string> = {
   youAreAccompaniedWithIfAny: 'Your Partner:',
   status: 'Status:',
   registeredAt: 'Registered At:',
+  amountPaid: 'Amount Paid:',
   customResponses: 'Custom Responses',
 };
 
@@ -40,6 +44,13 @@ export default function EventRegistrationsAdminPanel() {
   const [totalPages, setTotalPages] = useState(1);
   const [search, setSearch] = useState('');
   const [searchInput, setSearchInput] = useState('');
+  const [deletingReg, setDeletingReg] = useState<Registration | null>(null);
+
+  // Determine event mode for selected event
+  const selectedEvent = events.find(e => e.id === selectedEventId);
+  const eventMode = selectedEvent?.eventMode ?? 'Offline';
+  const isOffline = selectedEventId === 'all' || eventMode === 'Offline';
+  const REG_COLUMNS = isOffline ? OFFLINE_COLUMNS : ONLINE_COLUMNS;
 
   const fetchData = useCallback(async (eventId: string, p: number, ps: number, q: string) => {
     setLoading(true);
@@ -99,13 +110,25 @@ export default function EventRegistrationsAdminPanel() {
     fetchData(val, 1, pageSize, '');
   };
 
+  const handleDeleteRegistration = async () => {
+    if (!deletingReg) return;
+    try {
+      await adminDeleteEventRegistration({ id: deletingReg.id });
+      toast.success(`Deleted registration for ${deletingReg.fullName ?? 'Unknown'}`);
+      setDeletingReg(null);
+      fetchData(selectedEventId, page, pageSize, search);
+    } catch (e: any) {
+      toast.error(e.message || 'Failed to delete registration');
+    }
+  };
+
   const exportToExcel = () => {
     const dataToExport = isViewingArchive ? archivedRows : registrations;
     if (dataToExport.length === 0) { toast.error('No registrations to export.'); return; }
 
-    const selectedEvent = events.find(e => e.id === selectedEventId);
+    const exportEvent = events.find(e => e.id === selectedEventId);
     const archivedEvent = archivedEvents.find(a => a.id === selectedEventId);
-    const selectedEventName = selectedEvent?.eventTitle ?? archivedEvent?.title ?? 'All Events';
+    const selectedEventName = exportEvent?.eventTitle ?? archivedEvent?.title ?? 'All Events';
 
     if (isViewingArchive) {
       const headers = Object.keys(archivedRows[0]).filter(h => h !== 'customResponses');
@@ -207,8 +230,46 @@ export default function EventRegistrationsAdminPanel() {
         <p className="text-sm font-medium mb-3">
           Showing: <span className="text-primary">{selectedEventName}</span>
           {isViewingArchive && <span className="text-xs text-amber-600 ml-2">(from archive)</span>}
+          {!isViewingArchive && selectedEvent && (
+            <span className={`ml-2 text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${eventMode === 'Online' ? 'bg-blue-100 text-blue-700' : 'bg-orange-100 text-orange-700'}`}>
+              {eventMode}
+            </span>
+          )}
         </p>
       )}
+
+      {/* Offline event summary stats */}
+      {!isViewingArchive && isOffline && selectedEventId !== 'all' && registrations.length > 0 && (() => {
+        const approved = registrations.filter(r => r.status === 'Approved' || r.status === 'Confirmed').length;
+        const pending = registrations.filter(r => r.status === 'Pending').length;
+        const checkedIn = registrations.filter(r => r.status === 'Checked In').length;
+        const totalAmount = registrations.reduce((sum, r) => sum + ((r as any).amountPaid ?? 0), 0);
+        const totalPeople = registrations.reduce((sum, r) => sum + ((r as any).numberOfPeople ?? 1), 0);
+        return (
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-4">
+            <div className="rounded-lg border border-border p-3 text-center">
+              <p className="text-[10px] font-semibold text-muted-foreground uppercase">Total People</p>
+              <p className="text-lg font-bold text-foreground">{totalPeople}</p>
+            </div>
+            <div className="rounded-lg border border-border p-3 text-center">
+              <p className="text-[10px] font-semibold text-muted-foreground uppercase flex items-center justify-center gap-1"><IndianRupee size={10} />Amount</p>
+              <p className="text-lg font-bold text-foreground">₹{totalAmount.toLocaleString('en-IN')}</p>
+            </div>
+            <div className="rounded-lg border border-border p-3 text-center">
+              <p className="text-[10px] font-semibold text-muted-foreground uppercase flex items-center justify-center gap-1"><CheckCircle2 size={10} />Approved</p>
+              <p className="text-lg font-bold text-green-600">{approved}</p>
+            </div>
+            <div className="rounded-lg border border-border p-3 text-center">
+              <p className="text-[10px] font-semibold text-muted-foreground uppercase flex items-center justify-center gap-1"><Clock size={10} />Pending</p>
+              <p className="text-lg font-bold text-amber-600">{pending}</p>
+            </div>
+            <div className="rounded-lg border border-border p-3 text-center">
+              <p className="text-[10px] font-semibold text-muted-foreground uppercase">Checked In</p>
+              <p className="text-lg font-bold text-primary">{checkedIn}</p>
+            </div>
+          </div>
+        );
+      })()}
 
       {!registrations.length && !archivedRows.length && loading ? (
         <div className="space-y-2">
@@ -225,10 +286,16 @@ export default function EventRegistrationsAdminPanel() {
         )
       ) : (
         <AdminTable
-          rows={registrations.map(r => ({ ...r } as Record<string, unknown>))}
+          rows={registrations.map(r => ({
+            ...r,
+            amountPaid: (r as any).amountPaid != null ? `₹${Number((r as any).amountPaid).toLocaleString('en-IN')}` : undefined,
+          } as Record<string, unknown>))}
           columns={REG_COLUMNS}
           labels={REG_LABELS}
-          readOnly
+          onDelete={(id) => {
+            const reg = registrations.find(r => r.id === id);
+            if (reg) setDeletingReg(reg);
+          }}
           searchPlaceholder="Search registrations…"
           serverPagination={{
             page, totalPages, total, pageSize, search: searchInput, loading,
@@ -238,6 +305,24 @@ export default function EventRegistrationsAdminPanel() {
           }}
         />
       )}
+
+      {/* Delete confirmation dialog */}
+      <AlertDialog open={!!deletingReg} onOpenChange={open => { if (!open) setDeletingReg(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete registration for &quot;{deletingReg?.fullName}&quot;?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently remove this registration. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDeleteRegistration} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

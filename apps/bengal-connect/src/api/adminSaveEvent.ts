@@ -38,6 +38,7 @@ export default createEndpoint({
     visibility: z.enum(['Public', 'Members Only', 'Draft']).optional(),
     allowedRoles: z.string().optional(),
     soldOut: z.boolean().optional(),
+    eventMode: z.enum(['Online', 'Offline']).optional(),
   }),
   outputSchema: z.object({ success: z.boolean(), id: z.string() }),
   execute: async ({ input, context }) => {
@@ -60,6 +61,7 @@ export default createEndpoint({
       visibility: input.visibility ?? 'Public',
       allowedRoles: input.allowedRoles?.trim() ?? '',
       soldOut: input.soldOut ?? false,
+      eventMode: input.eventMode ?? 'Offline',
     };
     if (input.id) {
       await zite.events.update({ id: input.id, record });

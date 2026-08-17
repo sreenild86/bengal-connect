@@ -9,6 +9,7 @@ const eventSchema = z.object({
   coverImageUrl: z.string().optional(), maxAttendees: z.number().optional(), createdAt: z.string().optional(),
   registrationFormId: z.string().optional(), visibility: z.string().optional(), allowedRoles: z.string().optional(),
   soldOut: z.boolean().optional(),
+  eventMode: z.string().optional(),
 });
 const announcementSchema = z.object({
   id: z.string(), title: z.string().optional(), content: z.string().optional(),

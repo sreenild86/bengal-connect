@@ -17,6 +17,7 @@ export default createEndpoint({
     events: z.array(z.object({
       id: z.string(),
       eventTitle: z.string().optional(),
+      eventMode: z.string().optional(),
     })),
     registrations: z.array(z.object({
       id: z.string(),
@@ -30,6 +31,9 @@ export default createEndpoint({
       noOfPeople: z.string().optional(),
       youAreAccompaniedWithIfAny: z.string().optional(),
       food: z.string().optional(),
+      amountPaid: z.number().optional(),
+      numberOfPeople: z.number().optional(),
+      entryPassId: z.string().optional(),
       customResponses: z.string().optional(),
     })),
     total: z.number(),
@@ -62,8 +66,10 @@ export default createEndpoint({
 
     // Build event lookup map
     const eventMap: Record<string, string> = {};
+    const eventModeMap: Record<string, string> = {};
     for (const e of eventsAll) {
       eventMap[e.id] = e.eventTitle ?? '—';
+      eventModeMap[e.id] = (e as any).eventMode ?? 'Offline';
     }
 
     let registrations = regsAll
@@ -83,6 +89,9 @@ export default createEndpoint({
           food: r.customResponses ? (() => { try { return JSON.parse(r.customResponses).food; } catch { return undefined; } })() : undefined,
           youAreAccompaniedWithIfAny: r.customResponses ? (() => { try { return JSON.parse(r.customResponses).youAreAccompaniedWithIfAny; } catch { return undefined; } })() : undefined,
           customResponses: r.customResponses,
+          amountPaid: r.amountPaid ?? undefined,
+          numberOfPeople: r.numberOfPeople ?? undefined,
+          entryPassId: r.entryPassId ?? undefined,
         };
       });
 
@@ -102,7 +111,7 @@ export default createEndpoint({
     const paged = registrations.slice(start, start + pageSize);
 
     return {
-      events: eventsAll.map(e => ({ id: e.id, eventTitle: e.eventTitle })),
+      events: eventsAll.map(e => ({ id: e.id, eventTitle: e.eventTitle, eventMode: (e as any).eventMode ?? 'Offline' })),
       registrations: paged,
       total,
       page: safePage,

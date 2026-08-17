@@ -243,6 +243,7 @@ export type EventsRecordType = {
   visibility?: "Public" | "Members Only" | "Draft" | string;
   allowedRoles?: string;
   soldOut?: boolean;
+  eventMode?: "Online" | "Offline" | string;
 };
 
 /** What you may write when creating or updating a record in the "Events" table. */
@@ -261,6 +262,7 @@ export type EventsRecordInput = {
   visibility: "Public" | "Members Only" | "Draft" | string | null;
   allowedRoles: string | null;
   soldOut: string | boolean | null;
+  eventMode: "Online" | "Offline" | string | null;
 };
 
 /** A record in the "Event registrations" table, as it is read back. */

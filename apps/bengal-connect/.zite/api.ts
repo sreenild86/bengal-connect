@@ -10,6 +10,7 @@ import type { default as _AdminAssignMemberRoleEp } from '../src/api/adminAssign
 import type { default as _AdminDeleteAnnouncementEp } from '../src/api/adminDeleteAnnouncement';
 import type { default as _AdminDeleteBudgetExpenseEp } from '../src/api/adminDeleteBudgetExpense';
 import type { default as _AdminDeleteEventEp } from '../src/api/adminDeleteEvent';
+import type { default as _AdminDeleteEventRegistrationEp } from '../src/api/adminDeleteEventRegistration';
 import type { default as _AdminDeleteFolderEp } from '../src/api/adminDeleteFolder';
 import type { default as _AdminDeleteFormEp } from '../src/api/adminDeleteForm';
 import type { default as _AdminDeleteFormFieldEp } from '../src/api/adminDeleteFormField';
@@ -229,6 +230,11 @@ type _AdminDeleteEventCfg = typeof _AdminDeleteEventEp;
 export type AdminDeleteEventInputType = NonNullable<_AdminDeleteEventCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_AdminDeleteEventCfg['execute']>[0]['input'];
 export type AdminDeleteEventOutputType = Awaited<ReturnType<_AdminDeleteEventCfg['execute']>>;
 export const adminDeleteEvent = createCaller<AdminDeleteEventInputType, AdminDeleteEventOutputType>('adminDeleteEvent');
+
+type _AdminDeleteEventRegistrationCfg = typeof _AdminDeleteEventRegistrationEp;
+export type AdminDeleteEventRegistrationInputType = NonNullable<_AdminDeleteEventRegistrationCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_AdminDeleteEventRegistrationCfg['execute']>[0]['input'];
+export type AdminDeleteEventRegistrationOutputType = Awaited<ReturnType<_AdminDeleteEventRegistrationCfg['execute']>>;
+export const adminDeleteEventRegistration = createCaller<AdminDeleteEventRegistrationInputType, AdminDeleteEventRegistrationOutputType>('adminDeleteEventRegistration');
 
 type _AdminDeleteFolderCfg = typeof _AdminDeleteFolderEp;
 export type AdminDeleteFolderInputType = NonNullable<_AdminDeleteFolderCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_AdminDeleteFolderCfg['execute']>[0]['input'];
@@ -1135,6 +1141,7 @@ export const api = {
   adminDeleteAnnouncement,
   adminDeleteBudgetExpense,
   adminDeleteEvent,
+  adminDeleteEventRegistration,
   adminDeleteFolder,
   adminDeleteForm,
   adminDeleteFormField,

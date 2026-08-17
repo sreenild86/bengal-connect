@@ -19,6 +19,7 @@ export default createEndpoint({
       coverImageUrl: z.string().optional(), maxAttendees: z.number().optional(), createdAt: z.string().optional(),
       registrationFormId: z.string().optional(), visibility: z.string().optional(), allowedRoles: z.string().optional(),
       soldOut: z.boolean().optional(),
+      eventMode: z.string().optional(),
     })),
     total: z.number(),
     page: z.number(),

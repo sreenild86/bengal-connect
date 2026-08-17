@@ -897,6 +897,30 @@
             "type": "checkbox",
             "template": {}
           }
+        },
+        {
+          "id": "fhJbURcUgYG",
+          "sdkName": "eventMode",
+          "definition": {
+            "name": "Event Mode",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "vJJB",
+                  "label": "Online",
+                  "color": "blue"
+                },
+                {
+                  "value": "hN3G",
+                  "label": "Offline",
+                  "color": "orange"
+                }
+              ],
+              "defaultValue": "hN3G",
+              "disableColors": false
+            }
+          }
         }
       ]
     },

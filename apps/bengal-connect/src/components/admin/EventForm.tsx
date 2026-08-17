@@ -41,6 +41,7 @@ export default function EventForm({ initial, onSave, onClose }: Props) {
     visibility: initialVisibility,
     allowedRoles: (initial as any)?.allowedRoles ?? '',
     soldOut: (initial as any)?.soldOut ?? false,
+    eventMode: ((initial as any)?.eventMode as 'Online' | 'Offline') ?? 'Offline',
   });
   const [saving, setSaving] = useState(false);
   const [availableForms, setAvailableForms] = useState<AppForm[]>([]);
@@ -60,6 +61,7 @@ export default function EventForm({ initial, onSave, onClose }: Props) {
         maxAttendees: form.maxAttendees ?? undefined,
         allowedRoles: (form.status === 'Upcoming' || form.soldOut) ? form.allowedRoles : '',
         soldOut: form.soldOut,
+        eventMode: form.eventMode,
       });
     } finally { setSaving(false); }
   };
@@ -103,6 +105,23 @@ export default function EventForm({ initial, onSave, onClose }: Props) {
               </p>
             </div>
           )}
+
+          {/* Event Mode Toggle */}
+          <div className="flex items-center justify-between rounded-lg border border-border p-3">
+            <div>
+              <Label className="text-sm font-semibold">Event Mode</Label>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                {form.eventMode === 'Online'
+                  ? 'Online event — no payment or check-in tracking needed.'
+                  : 'Offline event — payment, check-in, and attendance tracking enabled.'}
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className={`text-xs font-medium ${form.eventMode === 'Online' ? 'text-primary' : 'text-muted-foreground'}`}>Online</span>
+              <Switch checked={form.eventMode === 'Offline'} onCheckedChange={v => setForm(f => ({ ...f, eventMode: v ? 'Offline' : 'Online' }))} />
+              <span className={`text-xs font-medium ${form.eventMode === 'Offline' ? 'text-primary' : 'text-muted-foreground'}`}>Offline</span>
+            </div>
+          </div>
 
           {/* Sold Out Toggle */}
           <div className="flex items-center justify-between rounded-lg border border-border p-3">
