@@ -23,6 +23,14 @@ export default function EventApproverPage() {
   const { user, isLoading, loginWithRedirect } = useAuth();
   const [activeTab, setActiveTab] = useState<'registrations' | 'checkin' | 'budget'>('registrations');
   const [checkedInLog, setCheckedInLog] = useState<CheckInLogEntry[]>([]);
+  const [selectedEventMode, setSelectedEventMode] = useState<string>('Offline');
+
+  // Reset to registrations tab if current tab becomes hidden for online events
+  useEffect(() => {
+    if (selectedEventMode === 'Online' && (activeTab === 'checkin' || activeTab === 'budget')) {
+      setActiveTab('registrations');
+    }
+  }, [selectedEventMode, activeTab]);
 
   useEffect(() => {
     if (!isLoading && !user) loginWithRedirect({ redirectUrl: window.location.href });
@@ -44,12 +52,12 @@ export default function EventApproverPage() {
       {/* Tabs */}
       <div className="flex gap-1 mb-6 border-b border-border">
         <TabButton active={activeTab === 'registrations'} onClick={() => setActiveTab('registrations')} icon={<ClipboardList size={15} />} label="Registrations" />
-        <TabButton active={activeTab === 'checkin'} onClick={() => setActiveTab('checkin')} icon={<ScanLine size={15} />} label="Check-in" />
-        <TabButton active={activeTab === 'budget'} onClick={() => setActiveTab('budget')} icon={<IndianRupee size={15} />} label="Budget & Expenses" />
+        {selectedEventMode !== 'Online' && <TabButton active={activeTab === 'checkin'} onClick={() => setActiveTab('checkin')} icon={<ScanLine size={15} />} label="Check-in" />}
+        {selectedEventMode !== 'Online' && <TabButton active={activeTab === 'budget'} onClick={() => setActiveTab('budget')} icon={<IndianRupee size={15} />} label="Budget & Expenses" />}
       </div>
 
       <div className={activeTab === 'registrations' ? '' : 'hidden'}>
-        <RegistrationManager isAdmin={isAdmin} />
+        <RegistrationManager isAdmin={isAdmin} onEventModeChange={setSelectedEventMode} />
       </div>
       <div className={activeTab === 'checkin' ? '' : 'hidden'}>
         <CheckInScanner checkedInLog={checkedInLog} setCheckedInLog={setCheckedInLog} />
@@ -373,7 +381,7 @@ function InfoRow({ label, value }: { label: string; value: string }) {
 }
 
 // ── Registration Manager Tab ──────────────────────────────────────
-function RegistrationManager({ isAdmin }: { isAdmin: boolean }) {
+function RegistrationManager({ isAdmin, onEventModeChange }: { isAdmin: boolean; onEventModeChange: (mode: string) => void }) {
   const [events, setEvents] = useState<Evt[]>([]);
   const [registrations, setRegistrations] = useState<Reg[]>([]);
   const [selectedEventId, setSelectedEventId] = useState<string>('all');
@@ -451,6 +459,9 @@ function RegistrationManager({ isAdmin }: { isAdmin: boolean }) {
   // Detect event mode
   const selectedEvt = events.find(e => e.id === selectedEventId);
   const isOnline = selectedEventId !== 'all' && selectedEvt?.eventMode === 'Online';
+  const currentMode = selectedEventId === 'all' ? 'Offline' : (selectedEvt?.eventMode ?? 'Offline');
+
+  useEffect(() => { onEventModeChange(currentMode); }, [currentMode, onEventModeChange]);
 
   const totalHeadcount = registrations.reduce((sum, r) => sum + (r.numberOfPeople || 1), 0);
   const pendingCount = registrations.filter(r => r.status === 'Pending').length;
