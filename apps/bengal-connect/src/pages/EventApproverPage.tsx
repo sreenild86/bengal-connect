@@ -16,7 +16,7 @@ import { CalendarDays, CheckCircle2, XCircle, Trash2, Download, Search, Users, S
 import EventBudgetPanel from '@/components/EventBudgetPanel';
 
 type Reg = EraGetEventRegistrationsOutputType['registrations'][0];
-type Evt = EraGetEventRegistrationsOutputType['events'][0] & { status?: string };
+type Evt = EraGetEventRegistrationsOutputType['events'][0];
 type CheckInLogEntry = { name: string; entryPassId: string; event: string; time: string; alreadyCheckedIn: boolean; numberOfPeople: number; companionNames: string };
 
 export default function EventApproverPage() {
@@ -448,23 +448,52 @@ function RegistrationManager({ isAdmin }: { isAdmin: boolean }) {
     return r.fullName.toLowerCase().includes(q) || r.phone.includes(q) || r.email.toLowerCase().includes(q);
   });
 
+  // Detect event mode
+  const selectedEvt = events.find(e => e.id === selectedEventId);
+  const isOnline = selectedEventId !== 'all' && selectedEvt?.eventMode === 'Online';
+
   const totalHeadcount = registrations.reduce((sum, r) => sum + (r.numberOfPeople || 1), 0);
   const pendingCount = registrations.filter(r => r.status === 'Pending').length;
   const approvedCount = registrations.filter(r => r.status === 'Approved').length;
   const checkedInCount = registrations.filter(r => r.status === 'Checked In').reduce((sum, r) => sum + (r.numberOfPeople || 1), 0);
   const totalAmount = registrations.reduce((sum, r) => sum + (r.amountPaid ?? 0), 0);
 
+  // For online events, extract custom response keys for columns
+  const customKeys: string[] = [];
+  if (isOnline && filtered.length > 0) {
+    const keySet = new Set<string>();
+    for (const r of filtered) {
+      if (r.customResponses) {
+        try {
+          const obj = JSON.parse(r.customResponses);
+          Object.keys(obj).forEach(k => keySet.add(k));
+        } catch {}
+      }
+    }
+    customKeys.push(...keySet);
+  }
+
+  const friendlyKey = (k: string) => k.replace(/([A-Z])/g, ' $1').replace(/^./, s => s.toUpperCase());
+
   return (
     <>
       {/* Stats */}
-      <div className={`grid grid-cols-2 gap-3 mb-5 ${isAdmin ? 'sm:grid-cols-6' : 'sm:grid-cols-5'}`}>
-        <StatCard icon={<Users size={16} className="text-primary" />} label="Registrations" value={registrations.length} />
-        <StatCard icon={<Users size={16} className="text-indigo-600" />} label="Total Head-count" value={totalHeadcount} highlight />
-        <StatCard icon={<CheckCircle2 size={16} className="text-green-600" />} label="Approved" value={approvedCount} />
-        <StatCard icon={<CalendarDays size={16} className="text-amber-600" />} label="Pending" value={pendingCount} />
-        <StatCard icon={<ScanLine size={16} className="text-emerald-600" />} label="Checked In (People)" value={checkedInCount} />
-        {isAdmin && <StatCard icon={<IndianRupee size={16} className="text-primary" />} label="Total Amount" value={totalAmount} highlight currency />}
-      </div>
+      {isOnline ? (
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-5">
+          <StatCard icon={<Users size={16} className="text-primary" />} label="Registrations" value={registrations.length} />
+          <StatCard icon={<CheckCircle2 size={16} className="text-green-600" />} label="Approved" value={approvedCount} />
+          <StatCard icon={<CalendarDays size={16} className="text-amber-600" />} label="Pending" value={pendingCount} />
+        </div>
+      ) : (
+        <div className={`grid grid-cols-2 gap-3 mb-5 ${isAdmin ? 'sm:grid-cols-6' : 'sm:grid-cols-5'}`}>
+          <StatCard icon={<Users size={16} className="text-primary" />} label="Registrations" value={registrations.length} />
+          <StatCard icon={<Users size={16} className="text-indigo-600" />} label="Total Head-count" value={totalHeadcount} highlight />
+          <StatCard icon={<CheckCircle2 size={16} className="text-green-600" />} label="Approved" value={approvedCount} />
+          <StatCard icon={<CalendarDays size={16} className="text-amber-600" />} label="Pending" value={pendingCount} />
+          <StatCard icon={<ScanLine size={16} className="text-emerald-600" />} label="Checked In (People)" value={checkedInCount} />
+          {isAdmin && <StatCard icon={<IndianRupee size={16} className="text-primary" />} label="Total Amount" value={totalAmount} highlight currency />}
+        </div>
+      )}
 
       {/* Toolbar */}
       <div className="flex flex-wrap items-center gap-3 mb-4">
@@ -504,18 +533,32 @@ function RegistrationManager({ isAdmin }: { isAdmin: boolean }) {
               <tr>
                 <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide">Name</th>
                 <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide">Phone</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide">People</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide">Companions</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide">Type</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide">Coupon</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide">Amount</th>
+                {!isOnline && (
+                  <>
+                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide">People</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide">Companions</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide">Type</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide">Coupon</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide">Amount</th>
+                  </>
+                )}
+                {isOnline && customKeys.map(k => (
+                  <th key={k} className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide">{friendlyKey(k)}</th>
+                ))}
                 <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide">Status</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide">Payment</th>
+                {!isOnline && (
+                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide">Payment</th>
+                )}
                 <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide">Actions</th>
               </tr>
             </thead>
             <tbody>
-              {filtered.map(r => (
+              {filtered.map(r => {
+                let parsedCustom: Record<string, string> = {};
+                if (isOnline && r.customResponses) {
+                  try { parsedCustom = JSON.parse(r.customResponses); } catch {}
+                }
+                return (
                 <tr key={r.id} className="border-t border-border hover:bg-muted/30 transition-colors">
                   <td className="px-4 py-3">
                     <p className="font-medium">{r.fullName}</p>
@@ -523,37 +566,46 @@ function RegistrationManager({ isAdmin }: { isAdmin: boolean }) {
                     {r.eventTitle && <p className="text-xs text-primary">{r.eventTitle}</p>}
                   </td>
                   <td className="px-4 py-3 text-xs text-muted-foreground">{r.phone || '—'}</td>
-                  <td className="px-4 py-3 text-xs font-medium">{r.numberOfPeople}</td>
-                  <td className="px-4 py-3 text-xs text-muted-foreground">
-                    {r.companionNames ? (
-                      <div className="space-y-0.5">
-                        {r.companionNames.split('\n').filter((n: string) => n.trim()).map((name: string, i: number) => (
-                          <div key={i} className="flex items-center gap-1">
-                            <span className="w-3.5 h-3.5 rounded-full bg-primary/10 text-primary flex items-center justify-center text-[9px] font-bold shrink-0">{i + 1}</span>
-                            <span className="truncate max-w-[120px]">{name.trim()}</span>
+                  {!isOnline && (
+                    <>
+                      <td className="px-4 py-3 text-xs font-medium">{r.numberOfPeople}</td>
+                      <td className="px-4 py-3 text-xs text-muted-foreground">
+                        {r.companionNames ? (
+                          <div className="space-y-0.5">
+                            {r.companionNames.split('\n').filter((n: string) => n.trim()).map((name: string, i: number) => (
+                              <div key={i} className="flex items-center gap-1">
+                                <span className="w-3.5 h-3.5 rounded-full bg-primary/10 text-primary flex items-center justify-center text-[9px] font-bold shrink-0">{i + 1}</span>
+                                <span className="truncate max-w-[120px]">{name.trim()}</span>
+                              </div>
+                            ))}
                           </div>
-                        ))}
-                      </div>
-                    ) : '—'}
-                  </td>
-                  <td className="px-4 py-3">
-                    <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${r.registrationType === 'Guest' ? 'bg-orange-100 text-orange-700' : 'bg-blue-100 text-blue-700'}`}>
-                      {r.registrationType || 'Member'}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-xs font-mono text-muted-foreground">{r.couponApplied || '—'}</td>
-                  <td className="px-4 py-3 text-xs font-semibold">₹{r.amountPaid ?? (849 * (r.numberOfPeople || 1))}{r.numberOfPeople > 1 && <span className="text-muted-foreground font-normal ml-0.5">(₹849×{r.numberOfPeople})</span>}</td>
+                        ) : '—'}
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${r.registrationType === 'Guest' ? 'bg-orange-100 text-orange-700' : 'bg-blue-100 text-blue-700'}`}>
+                          {r.registrationType || 'Member'}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-xs font-mono text-muted-foreground">{r.couponApplied || '—'}</td>
+                      <td className="px-4 py-3 text-xs font-semibold">₹{r.amountPaid ?? (849 * (r.numberOfPeople || 1))}{r.numberOfPeople > 1 && <span className="text-muted-foreground font-normal ml-0.5">(₹849×{r.numberOfPeople})</span>}</td>
+                    </>
+                  )}
+                  {isOnline && customKeys.map(k => (
+                    <td key={k} className="px-4 py-3 text-xs text-muted-foreground max-w-[180px] truncate">{parsedCustom[k] || '—'}</td>
+                  ))}
                   <td className="px-4 py-3"><StatusBadge status={r.status} /></td>
-                  <td className="px-4 py-3">
-                    {r.paymentScreenshotUrl ? (
-                      <a href={r.paymentScreenshotUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-primary hover:underline">
-                        <Image size={12} /> View <ExternalLink size={10} />
-                      </a>
-                    ) : <span className="text-xs text-muted-foreground">—</span>}
-                  </td>
+                  {!isOnline && (
+                    <td className="px-4 py-3">
+                      {r.paymentScreenshotUrl ? (
+                        <a href={r.paymentScreenshotUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-primary hover:underline">
+                          <Image size={12} /> View <ExternalLink size={10} />
+                        </a>
+                      ) : <span className="text-xs text-muted-foreground">—</span>}
+                    </td>
+                  )}
                   <td className="px-4 py-3 text-right">
                     <div className="flex gap-1 justify-end flex-wrap">
-                      {isAdmin && (r.status === 'Approved' || r.status === 'Checked In') && (
+                      {!isOnline && isAdmin && (r.status === 'Approved' || r.status === 'Checked In') && (
                         <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={() => setQrReg(r)}>
                           <QrCode size={11} /> QR
                         </Button>
@@ -582,7 +634,8 @@ function RegistrationManager({ isAdmin }: { isAdmin: boolean }) {
                     </div>
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>

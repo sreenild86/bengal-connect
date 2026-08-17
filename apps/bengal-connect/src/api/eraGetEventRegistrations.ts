@@ -7,7 +7,7 @@ export default createEndpoint({
   authenticated: true,
   inputSchema: z.object({ eventId: z.string().optional() }),
   outputSchema: z.object({
-    events: z.array(z.object({ id: z.string(), eventTitle: z.string(), status: z.string() })),
+    events: z.array(z.object({ id: z.string(), eventTitle: z.string(), status: z.string(), eventMode: z.string() })),
     registrations: z.array(z.object({
       id: z.string(), fullName: z.string(), email: z.string(), phone: z.string(),
       eventId: z.string(), eventTitle: z.string(), status: z.string(),
@@ -15,6 +15,7 @@ export default createEndpoint({
       companionNames: z.string(),
       paymentScreenshotUrl: z.string(), registeredAt: z.string(),
       registrationType: z.string(), couponApplied: z.string(), amountPaid: z.number(),
+      customResponses: z.string().optional(),
     })),
   }),
   execute: async ({ input, context }) => {
@@ -50,7 +51,7 @@ export default createEndpoint({
     });
 
     return {
-      events: events.map(e => ({ id: e.id, eventTitle: e.eventTitle ?? '—', status: e.status ?? 'Published' })),
+      events: events.map(e => ({ id: e.id, eventTitle: e.eventTitle ?? '—', status: e.status ?? 'Published', eventMode: (e as any).eventMode ?? 'Offline' })),
       registrations: visibleRegs.map(r => {
         const eid = Array.isArray(r.event) ? r.event[0] : (r.event ?? '');
         return {
@@ -65,6 +66,7 @@ export default createEndpoint({
           registrationType: r.registrationType ?? 'Member',
           couponApplied: r.couponApplied ?? '',
           amountPaid: r.amountPaid ?? 849,
+          customResponses: r.customResponses ?? undefined,
         };
       }),
     };
