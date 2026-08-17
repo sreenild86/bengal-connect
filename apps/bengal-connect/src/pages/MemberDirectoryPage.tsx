@@ -165,7 +165,7 @@ function MemberProfile({ member, onBack, isAdmin, onReveal, isRevealed }: { memb
               </Avatar>
               <div>
                 <h2 className="text-xl font-bold text-foreground leading-tight">{member.nickname || member.fullName}</h2>
-                {member.nickname && member.fullName !== member.nickname && (
+                {false && member.nickname && member.fullName !== member.nickname && (
                   <p className="text-xs text-muted-foreground mt-0.5">{member.fullName}</p>
                 )}
                 {member.profession && (
