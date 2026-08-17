@@ -152,7 +152,7 @@ export default function EventDetailPage() {
       )}
 
       {/* Phone Lookup for QR */}
-      {!myReg && <PhoneLookupQr eventId={id!} event={event} />}
+      {!myReg && event.eventMode !== 'Online' && <PhoneLookupQr eventId={id!} event={event} />}
 
       {/* Sold Out Banner */}
       {(event as any).displayStatus === 'Sold Out' && !registered && (

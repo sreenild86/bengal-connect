@@ -23,6 +23,7 @@ export default createEndpoint({
       visibility: z.string().optional(),
       allowedRoles: z.string().optional(),
       soldOut: z.boolean().optional(),
+      eventMode: z.string().optional(),
     })),
   }),
   execute: async ({ input }) => {
@@ -98,6 +99,7 @@ export default createEndpoint({
           visibility: (e as any).visibility ?? 'Public',
           allowedRoles: (e as any).allowedRoles ?? '',
           soldOut: isSoldOut,
+          eventMode: (e as any).eventMode ?? 'Offline',
         };
       }),
     };
