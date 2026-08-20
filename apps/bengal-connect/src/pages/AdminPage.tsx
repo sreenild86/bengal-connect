@@ -127,13 +127,19 @@ function EventsTab({ onArchive }: { onArchive: (id: string, title: string) => vo
           onEdit={r => setEditingEvent(r as AdminGetEventsOutputType['events'][0])}
           onDelete={handleDeleteEvent}
           searchPlaceholder="Search events…"
-          extraActions={r => (
-            <Button size="icon" variant="ghost" className="h-7 w-7 text-muted-foreground hover:text-primary" title="Archive to History"
-              disabled={archivingId === (r.id as string)}
-              onClick={() => handleArchiveEvent(r.id as string, (r.eventTitle as string) ?? 'Event')}>
-              <Archive size={13} />
-            </Button>
-          )}
+          extraActions={r => {
+            const status = (r.status as string) ?? '';
+            const isCompleted = status === 'Completed';
+            return (
+              <Button size="icon" variant="ghost"
+                className={`h-7 w-7 ${isCompleted ? 'text-muted-foreground hover:text-primary' : 'text-muted-foreground/30 cursor-not-allowed'}`}
+                title={isCompleted ? 'Archive to History' : 'Change status to Completed to archive'}
+                disabled={!isCompleted || archivingId === (r.id as string)}
+                onClick={() => handleArchiveEvent(r.id as string, (r.eventTitle as string) ?? 'Event')}>
+                <Archive size={13} />
+              </Button>
+            );
+          }}
           serverPagination={{
             page: data?.page ?? 1, totalPages: data?.totalPages ?? 1, total: data?.total ?? 0,
             pageSize: data?.pageSize ?? pageSize, search: searchInput, loading,

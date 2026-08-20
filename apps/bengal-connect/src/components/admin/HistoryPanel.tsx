@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { adminGetHistory, adminGetArchivedRegistrations, adminDeleteHistory } from 'zitejs/api';
+import { adminGetHistory, adminGetArchivedRegistrations, adminDeleteHistory, adminUnarchiveEvent } from 'zitejs/api';
 import type { AdminGetHistoryOutputType, AdminGetArchivedRegistrationsOutputType } from 'zitejs/api';
 import { Button } from '@project/components/ui/button';
 import { Card, CardContent } from '@project/components/ui/card';
 import { Skeleton } from '@project/components/ui/skeleton';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@project/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@project/components/ui/alert-dialog';
-import { Archive, Download, Eye, Trash2, CalendarDays, MapPin, Users, RefreshCw, Trophy, TicketCheck } from 'lucide-react';
+import { Archive, Download, Eye, Trash2, CalendarDays, MapPin, Users, RefreshCw, Trophy, TicketCheck, Undo2 } from 'lucide-react';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 
@@ -45,6 +45,14 @@ export default function HistoryPanel() {
       toast.success('History record deleted');
       setHistory(h => h.filter(r => r.id !== id));
     } catch { toast.error('Failed to delete'); }
+  };
+
+  const handleUnarchive = async (item: HistoryItem) => {
+    try {
+      const res = await adminUnarchiveEvent({ historyId: item.id });
+      toast.success(`Restored "${res.title}" with ${res.registrationsRestored} registrations`);
+      setHistory(h => h.filter(r => r.id !== item.id));
+    } catch (e: any) { toast.error(e.message || 'Un-archive failed'); }
   };
 
   const handleDownloadCSV = async (item: HistoryItem) => {
@@ -111,6 +119,7 @@ export default function HistoryPanel() {
               onView={() => handleView(item)}
               onDownload={() => handleDownloadCSV(item)}
               onDelete={() => handleDelete(item.id)}
+              onUnarchive={() => handleUnarchive(item)}
             />
           ))}
         </div>
@@ -140,13 +149,21 @@ export default function HistoryPanel() {
   );
 }
 
-function HistoryCard({ item, onView, onDownload, onDelete }: {
+function HistoryCard({ item, onView, onDownload, onDelete, onUnarchive }: {
   item: HistoryItem;
   onView: () => void;
   onDownload: () => void;
   onDelete: () => void;
+  onUnarchive: () => void;
 }) {
   const isEvent = item.type === 'Event';
+  const [unarchiving, setUnarchiving] = useState(false);
+
+  const handleUnarchive = async () => {
+    setUnarchiving(true);
+    try { await onUnarchive(); }
+    finally { setUnarchiving(false); }
+  };
   return (
     <Card className="hover:shadow-md transition-shadow">
       <CardContent className="p-4 space-y-3">
@@ -182,6 +199,27 @@ function HistoryCard({ item, onView, onDownload, onDelete }: {
           <Button variant="outline" size="sm" className="flex-1 gap-1 text-xs h-8" onClick={onDownload}>
             <Download size={12} />CSV
           </Button>
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button variant="outline" size="sm" className="h-8 w-8 p-0 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50" title="Restore registrations back to active">
+                <Undo2 size={14} />
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Un-archive &quot;{item.title}&quot;?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  This will restore {item.registrationCount ?? 0} registrations back into the active database and remove this history record. The original event/tournament must still exist.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={handleUnarchive} disabled={unarchiving}>
+                  {unarchiving ? 'Restoring...' : 'Restore'}
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
           <AlertDialog>
             <AlertDialogTrigger asChild>
               <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-destructive hover:text-destructive">

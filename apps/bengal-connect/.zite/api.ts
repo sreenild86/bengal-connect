@@ -80,6 +80,7 @@ import type { default as _AdminSetLiveStatusEp } from '../src/api/adminSetLiveSt
 import type { default as _AdminSummarizeChatEp } from '../src/api/adminSummarizeChat';
 import type { default as _AdminToggleStatusEp } from '../src/api/adminToggleStatus';
 import type { default as _AdminToggleWhatsAppEp } from '../src/api/adminToggleWhatsApp';
+import type { default as _AdminUnarchiveEventEp } from '../src/api/adminUnarchiveEvent';
 import type { default as _AdminUpdateContactRequestEp } from '../src/api/adminUpdateContactRequest';
 import type { default as _AdminUpdateInfluencerRequestEp } from '../src/api/adminUpdateInfluencerRequest';
 import type { default as _AdminUpdateLiveFrameEp } from '../src/api/adminUpdateLiveFrame';
@@ -580,6 +581,11 @@ type _AdminToggleWhatsAppCfg = typeof _AdminToggleWhatsAppEp;
 export type AdminToggleWhatsAppInputType = NonNullable<_AdminToggleWhatsAppCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_AdminToggleWhatsAppCfg['execute']>[0]['input'];
 export type AdminToggleWhatsAppOutputType = Awaited<ReturnType<_AdminToggleWhatsAppCfg['execute']>>;
 export const adminToggleWhatsApp = createCaller<AdminToggleWhatsAppInputType, AdminToggleWhatsAppOutputType>('adminToggleWhatsApp');
+
+type _AdminUnarchiveEventCfg = typeof _AdminUnarchiveEventEp;
+export type AdminUnarchiveEventInputType = NonNullable<_AdminUnarchiveEventCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_AdminUnarchiveEventCfg['execute']>[0]['input'];
+export type AdminUnarchiveEventOutputType = Awaited<ReturnType<_AdminUnarchiveEventCfg['execute']>>;
+export const adminUnarchiveEvent = createCaller<AdminUnarchiveEventInputType, AdminUnarchiveEventOutputType>('adminUnarchiveEvent');
 
 type _AdminUpdateContactRequestCfg = typeof _AdminUpdateContactRequestEp;
 export type AdminUpdateContactRequestInputType = NonNullable<_AdminUpdateContactRequestCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_AdminUpdateContactRequestCfg['execute']>[0]['input'];
@@ -1211,6 +1217,7 @@ export const api = {
   adminSummarizeChat,
   adminToggleStatus,
   adminToggleWhatsApp,
+  adminUnarchiveEvent,
   adminUpdateContactRequest,
   adminUpdateInfluencerRequest,
   adminUpdateLiveFrame,
