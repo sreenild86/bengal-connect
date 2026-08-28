@@ -1,15 +1,21 @@
 import { useEffect, useState, useRef, useCallback, useMemo } from 'react';
+import { useAuth } from '@project/components/lib/legacyAuth';
 import { getPublicInfluencers } from 'zitejs/api';
 import { Skeleton } from '@project/components/ui/skeleton';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@project/components/ui/tabs';
-import { Instagram, ExternalLink, Youtube, Sparkles, ShieldCheck } from 'lucide-react';
+import { Instagram, ExternalLink, Youtube, Sparkles, ShieldCheck, Linkedin } from 'lucide-react';
 
-type Influencer = { id: string; memberName: string; instagramLink: string; youtubeLink: string; profilePhotoUrl: string; isAdmin: boolean };
+type Influencer = {
+  id: string; memberName: string; instagramLink: string; youtubeLink: string;
+  linkedinLink: string; linkedinVisibility: string; profilePhotoUrl: string; isAdmin: boolean;
+};
 
-const CARD_HEIGHT = 260; // approximate card height in px
-const OVERSCAN = 4; // extra rows above/below viewport
+const CARD_HEIGHT = 260;
+const OVERSCAN = 4;
 
 export default function PublicInfluencersPage() {
+  const { user } = useAuth();
+  const isLoggedIn = !!user;
   const [all, setAll] = useState<Influencer[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -22,16 +28,22 @@ export default function PublicInfluencersPage() {
 
   const instaList = useMemo(() => all.filter(i => i.instagramLink.trim()), [all]);
   const ytList = useMemo(() => all.filter(i => i.youtubeLink.trim()), [all]);
+  const liList = useMemo(() => all.filter(i => {
+    if (!i.linkedinLink.trim()) return false;
+    // Show only if Public visibility, or if the viewer is logged in (Members Only)
+    if (i.linkedinVisibility === 'Public') return true;
+    return isLoggedIn;
+  }), [all, isLoggedIn]);
 
   return (
     <div className="container mx-auto px-4 py-8 max-w-4xl">
       <div className="text-center mb-8">
         <div className="inline-flex items-center gap-2 bg-gradient-to-r from-primary via-accent to-secondary text-primary-foreground px-5 py-2 rounded-full text-sm font-semibold mb-4">
           <Sparkles size={16} />
-          Community Influencers
+          Community Social Profiles
         </div>
-        <h1 className="text-3xl font-bold text-foreground">Our Influencers</h1>
-        <p className="text-muted-foreground mt-2 max-w-md mx-auto">Discover and follow our amazing community influencers</p>
+        <h1 className="text-3xl font-bold text-foreground">Social Profiles</h1>
+        <p className="text-muted-foreground mt-2 max-w-md mx-auto">Discover and connect with our amazing community members</p>
       </div>
 
       {loading ? (
@@ -40,12 +52,15 @@ export default function PublicInfluencersPage() {
         </div>
       ) : (
         <Tabs defaultValue="instagram">
-          <TabsList className="mx-auto w-full max-w-sm mb-6">
+          <TabsList className="mx-auto w-full max-w-lg mb-6">
             <TabsTrigger value="instagram" className="flex-1 gap-1.5">
               <Instagram size={14} /> Instagram ({instaList.length})
             </TabsTrigger>
             <TabsTrigger value="youtube" className="flex-1 gap-1.5">
               <Youtube size={14} /> YouTube ({ytList.length})
+            </TabsTrigger>
+            <TabsTrigger value="linkedin" className="flex-1 gap-1.5">
+              <Linkedin size={14} /> LinkedIn ({liList.length})
             </TabsTrigger>
           </TabsList>
           <TabsContent value="instagram">
@@ -53,6 +68,9 @@ export default function PublicInfluencersPage() {
           </TabsContent>
           <TabsContent value="youtube">
             <VirtualGrid items={ytList} type="youtube" />
+          </TabsContent>
+          <TabsContent value="linkedin">
+            <VirtualGrid items={liList} type="linkedin" />
           </TabsContent>
         </Tabs>
       )}
@@ -76,7 +94,7 @@ function useColumnCount() {
   return cols;
 }
 
-function VirtualGrid({ items, type }: { items: Influencer[]; type: 'instagram' | 'youtube' }) {
+function VirtualGrid({ items, type }: { items: Influencer[]; type: 'instagram' | 'youtube' | 'linkedin' }) {
   const cols = useColumnCount();
   const containerRef = useRef<HTMLDivElement>(null);
   const [scrollTop, setScrollTop] = useState(0);
@@ -117,16 +135,16 @@ function VirtualGrid({ items, type }: { items: Influencer[]; type: 'instagram' |
   const colWidth = `calc((100% - ${(cols - 1) * gap}px) / ${cols})`;
 
   if (items.length === 0) {
-    const Icon = type === 'instagram' ? Instagram : Youtube;
+    const Icon = type === 'instagram' ? Instagram : type === 'youtube' ? Youtube : Linkedin;
+    const label = type === 'instagram' ? 'Instagram' : type === 'youtube' ? 'YouTube' : 'LinkedIn';
     return (
       <div className="text-center py-16">
         <Icon size={48} className="mx-auto text-muted-foreground/30 mb-4" />
-        <p className="text-muted-foreground">No {type === 'instagram' ? 'Instagram' : 'YouTube'} profiles listed yet.</p>
+        <p className="text-muted-foreground">No {label} profiles listed yet.</p>
       </div>
     );
   }
 
-  // For small lists (< 50), skip virtualisation
   if (items.length < 50) {
     return (
       <div className="grid gap-5" style={{ gridTemplateColumns: `repeat(${cols}, 1fr)` }}>
@@ -164,9 +182,9 @@ function VirtualGrid({ items, type }: { items: Influencer[]; type: 'instagram' |
   );
 }
 
-function ProfileCard({ influencer, type }: { influencer: Influencer; type: 'instagram' | 'youtube' }) {
-  const link = type === 'instagram' ? influencer.instagramLink : influencer.youtubeLink;
-  const Icon = type === 'instagram' ? Instagram : Youtube;
+function ProfileCard({ influencer, type }: { influencer: Influencer; type: 'instagram' | 'youtube' | 'linkedin' }) {
+  const link = type === 'instagram' ? influencer.instagramLink : type === 'youtube' ? influencer.youtubeLink : influencer.linkedinLink;
+  const Icon = type === 'instagram' ? Instagram : type === 'youtube' ? Youtube : Linkedin;
 
   const extractHandle = (url: string) => {
     try {

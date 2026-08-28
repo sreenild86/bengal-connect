@@ -5,18 +5,20 @@ import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 export default createEndpoint({
   authenticated: true,
-  description: 'Member requests to edit their influencer links. Resets status to Pending for admin re-approval.',
+  description: 'Member updates their social profile links. Resets status to Pending for admin re-approval.',
   inputSchema: z.object({
     instagramLink: z.string().optional(),
     youtubeLink: z.string().optional(),
+    linkedinLink: z.string().optional(),
+    linkedinVisibility: z.enum(['Members Only', 'Public']).optional(),
   }),
   outputSchema: z.object({ success: z.boolean(), message: z.string() }),
   execute: async ({ input, context }) => {
     await enrichCurrentUser(context);
     const req = await zite.influencerRequests.findOne({ filters: { memberEmail: context.user.email } });
-    if (!req) throw new ZiteError({ code: 'NOT_FOUND', message: 'No influencer request found.' });
+    if (!req) throw new ZiteError({ code: 'NOT_FOUND', message: 'No social profile request found.' });
 
-    if (!input.instagramLink?.trim() && !input.youtubeLink?.trim()) {
+    if (!input.instagramLink?.trim() && !input.youtubeLink?.trim() && !input.linkedinLink?.trim()) {
       throw new ZiteError({ code: 'BAD_REQUEST', message: 'Please provide at least one link.' });
     }
 
@@ -36,12 +38,22 @@ export default createEndpoint({
       }
     }
 
+    // Validate LinkedIn URL if provided
+    if (input.linkedinLink?.trim()) {
+      const url = input.linkedinLink.toLowerCase();
+      if (!url.includes('linkedin.com/')) {
+        throw new ZiteError({ code: 'BAD_REQUEST', message: 'Please provide a valid LinkedIn profile URL.' });
+      }
+    }
+
     // Update links and reset status to Pending for re-approval
     await zite.influencerRequests.update({
       id: req.id,
       record: {
         instagramLink: input.instagramLink?.trim() || '',
         youTubeLink: input.youtubeLink?.trim() || '',
+        linkedInLink: input.linkedinLink?.trim() || '',
+        linkedInVisibility: input.linkedinVisibility || req.linkedInVisibility || 'Members Only',
         status: 'Pending',
         adminNotes: '',
       },

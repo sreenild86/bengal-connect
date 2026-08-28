@@ -22,7 +22,7 @@ const ALL_BASE_LINKS = [
   { slug: 'media', to: '/media', label: 'Gallery' },
   { slug: 'events', to: '/events', label: 'Events' },
   { slug: 'community-rules', to: '/community-rules', label: 'Community Rules' },
-  { slug: 'influencers', to: '/influencers', label: 'Influencers' },
+  { slug: 'influencers', to: '/influencers', label: 'Social Profiles' },
   { slug: 'sports', to: '/sports', label: 'Sports' },
 ];
 
@@ -92,8 +92,8 @@ export default function Navbar() {
       items.push({ to: '/volunteer', label: '📋 Form Submissions' });
       items.push({ to: '/volunteer/zones', label: '📍 Zone-wise Members' });
     }
-    // My Influencer Status (for all logged-in users)
-    items.push({ to: '/influencer', label: '🌟 My Influencer Status' });
+    // My Social Profiles (for all logged-in users)
+    items.push({ to: '/influencer', label: '🌟 My Social Profiles' });
     // Sports Organiser (for admins and organiser roles)
     const isSportsOrganiser = customRoleNames.some(r => r.toLowerCase().includes('organiser') || r.toLowerCase().includes('organizer') || r.toUpperCase().includes('TO'));
     if (hasVolunteerAccess || isSportsOrganiser) {
@@ -130,7 +130,7 @@ export default function Navbar() {
         { to: '/events', label: 'Events' },
         { to: '/announcements', label: 'Announcements' },
         { to: '/community-rules', label: 'Community Rules' },
-        { to: '/influencers', label: 'Influencers' },
+        { to: '/influencers', label: 'Social Profiles' },
         { to: '/sports', label: 'Sports' },
       ];
     }
@@ -201,7 +201,7 @@ export default function Navbar() {
                   )}
                   {hasVolunteerAccess && <DropdownMenuSeparator />}
                   <DropdownMenuItem asChild>
-                    <Link to="/influencer" className="gap-2">🌟 My Influencer Status</Link>
+                    <Link to="/influencer" className="gap-2">🌟 My Social Profiles</Link>
                   </DropdownMenuItem>
                   {(isAdmin || customRoleNames.some(r => r.toLowerCase().includes('organiser') || r.toLowerCase().includes('organizer') || r.toUpperCase().includes('TO'))) && (
                     <DropdownMenuItem asChild>
@@ -320,7 +320,7 @@ export default function Navbar() {
                   </>
                 )}
                 <Link to="/influencer" onClick={() => setOpen(false)} className="text-sm font-medium text-muted-foreground hover:text-primary pl-3">
-                  🌟 My Influencer Status
+                  🌟 My Social Profiles
                 </Link>
                 {(isAdmin || customRoleNames.some(r => r.toLowerCase().includes('organiser') || r.toLowerCase().includes('organizer') || r.toUpperCase().includes('TO'))) && (
                   <Link to="/sports/organise" onClick={() => setOpen(false)} className="text-sm font-medium text-muted-foreground hover:text-primary pl-3">

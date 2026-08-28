@@ -4,6 +4,7 @@ import { zite } from 'zitejs/db';
 import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 export default createEndpoint({
+  description: 'Admin: get all social profile requests',
   authenticated: true,
   inputSchema: z.object({}),
   outputSchema: z.object({
@@ -15,6 +16,8 @@ export default createEndpoint({
       status: z.string(),
       instagramLink: z.string(),
       youtubeLink: z.string(),
+      linkedinLink: z.string(),
+      linkedinVisibility: z.string(),
       adminNotes: z.string(),
       profilePhotoUrl: z.string(),
       requestedAt: z.string(),
@@ -36,6 +39,8 @@ export default createEndpoint({
         status: r.status ?? 'Pending',
         instagramLink: r.instagramLink ?? '',
         youtubeLink: r.youTubeLink ?? '',
+        linkedinLink: r.linkedInLink ?? '',
+        linkedinVisibility: r.linkedInVisibility ?? 'Members Only',
         adminNotes: r.adminNotes ?? '',
         profilePhotoUrl: r.profilePhotoUrl ?? '',
         requestedAt: r.requestedAt ?? '',

@@ -821,6 +821,8 @@ export type InfluencerRequestsRecordType = {
   /** Read-only. "Requested At". Auto-set when record was created (ISO 8601) */
   requestedAt?: string;
   youTubeLink?: string;
+  linkedInLink?: string;
+  linkedInVisibility?: "Members Only" | "Public" | string;
 };
 
 /** What you may write when creating or updating a record in the "Influencer Requests" table. */
@@ -834,6 +836,8 @@ export type InfluencerRequestsRecordInput = {
   adminNotes: string | null;
   profilePhotoUrl: string | null;
   youTubeLink: string | null;
+  linkedInLink: string | null;
+  linkedInVisibility: "Members Only" | "Public" | string | null;
 };
 
 /** A record in the "Sports" table, as it is read back. */

@@ -6,10 +6,11 @@ import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Skeleton } from '@project/components/ui/skeleton';
 import { Badge } from '@project/components/ui/badge';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@project/components/ui/select';
 import { toast } from 'sonner';
-import { Instagram, CheckCircle, Clock, XCircle, AlertTriangle, Sparkles, Pencil, Youtube } from 'lucide-react';
+import { Instagram, CheckCircle, Clock, XCircle, AlertTriangle, Sparkles, Pencil, Youtube, Linkedin, Globe, Lock } from 'lucide-react';
 
-const DECLARATION_TEXT = 'I hereby declare that the links I provide (Instagram / YouTube) are my own personal accounts. I understand that only valid profile/channel links will be accepted and any misrepresentation may result in removal from the influencer directory.';
+const DECLARATION_TEXT = 'I hereby declare that the links I provide (Instagram / YouTube / LinkedIn) are my own personal accounts. I understand that only valid profile/channel links will be accepted and any misrepresentation may result in removal from the directory.';
 
 export default function InfluencerPage() {
   const { user, isLoading: authLoading, loginWithRedirect } = useAuth();
@@ -25,12 +26,12 @@ export default function InfluencerPage() {
       <div className="text-center mb-8">
         <div className="inline-flex items-center gap-2 bg-gradient-to-r from-primary via-accent to-secondary text-primary-foreground px-4 py-1.5 rounded-full text-sm font-semibold mb-3">
           <Sparkles size={16} />
-          Influencer Program
+          Social Profiles
         </div>
-        <h1 className="text-2xl font-bold text-foreground">BBB Influencer Directory</h1>
-        <p className="text-muted-foreground text-sm mt-1">Get featured as a community influencer with your social profiles</p>
+        <h1 className="text-2xl font-bold text-foreground">My Social Profiles</h1>
+        <p className="text-muted-foreground text-sm mt-1">Get featured in the community directory with your social profiles</p>
       </div>
-      <InfluencerContent />
+      <ProfileContent />
     </div>
   );
 }
@@ -40,17 +41,21 @@ type Status = {
   status?: string;
   instagramLink?: string;
   youtubeLink?: string;
+  linkedinLink?: string;
+  linkedinVisibility?: string;
   adminNotes?: string;
   id?: string;
 };
 
-function InfluencerContent() {
+function ProfileContent() {
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<Status | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [agreed, setAgreed] = useState(false);
   const [igLink, setIgLink] = useState('');
   const [ytLink, setYtLink] = useState('');
+  const [liLink, setLiLink] = useState('');
+  const [liVisibility, setLiVisibility] = useState<'Members Only' | 'Public'>('Members Only');
   const [editing, setEditing] = useState(false);
 
   const load = () => {
@@ -59,18 +64,22 @@ function InfluencerContent() {
       setData(d);
       setIgLink(d.instagramLink ?? '');
       setYtLink(d.youtubeLink ?? '');
+      setLiLink(d.linkedinLink ?? '');
+      setLiVisibility((d.linkedinVisibility as 'Members Only' | 'Public') ?? 'Members Only');
     }).catch(() => toast.error('Failed to load status')).finally(() => setLoading(false));
   };
   useEffect(load, []);
 
   const handleSubmitNew = async () => {
-    if (!igLink.trim() && !ytLink.trim()) { toast.error('Please provide at least one link.'); return; }
+    if (!igLink.trim() && !ytLink.trim() && !liLink.trim()) { toast.error('Please provide at least one link.'); return; }
     setSubmitting(true);
     try {
       const res = await submitInfluencerRequest({
         declaration: DECLARATION_TEXT,
         instagramLink: igLink.trim() || undefined,
         youtubeLink: ytLink.trim() || undefined,
+        linkedinLink: liLink.trim() || undefined,
+        linkedinVisibility: liLink.trim() ? liVisibility : undefined,
       });
       if (res.success) { toast.success(res.message); load(); }
       else toast.error(res.message);
@@ -79,12 +88,14 @@ function InfluencerContent() {
   };
 
   const handleEditLinks = async () => {
-    if (!igLink.trim() && !ytLink.trim()) { toast.error('Please provide at least one link.'); return; }
+    if (!igLink.trim() && !ytLink.trim() && !liLink.trim()) { toast.error('Please provide at least one link.'); return; }
     setSubmitting(true);
     try {
       const res = await saveInfluencerInstagram({
         instagramLink: igLink.trim() || undefined,
         youtubeLink: ytLink.trim() || undefined,
+        linkedinLink: liLink.trim() || undefined,
+        linkedinVisibility: liLink.trim() ? liVisibility : undefined,
       });
       toast.success(res.message);
       setEditing(false);
@@ -102,14 +113,15 @@ function InfluencerContent() {
     return (
       <Card className="border-border">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-lg"><Sparkles size={18} className="text-accent-foreground" /> Request Influencer Status</CardTitle>
+          <CardTitle className="flex items-center gap-2 text-lg"><Sparkles size={18} className="text-accent-foreground" /> Request Social Profile Listing</CardTitle>
           <CardDescription>Submit your declaration along with your profile links for admin approval</CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
           <DeclarationBox />
-          <LinkInputs igLink={igLink} ytLink={ytLink} setIgLink={setIgLink} setYtLink={setYtLink} />
+          <LinkInputs igLink={igLink} ytLink={ytLink} liLink={liLink} liVisibility={liVisibility}
+            setIgLink={setIgLink} setYtLink={setYtLink} setLiLink={setLiLink} setLiVisibility={setLiVisibility} />
           <AgreementCheckbox agreed={agreed} setAgreed={setAgreed} />
-          <Button onClick={handleSubmitNew} disabled={!agreed || submitting || (!igLink.trim() && !ytLink.trim())} className="w-full gap-2">
+          <Button onClick={handleSubmitNew} disabled={!agreed || submitting || (!igLink.trim() && !ytLink.trim() && !liLink.trim())} className="w-full gap-2">
             {submitting ? <Spinner /> : <Sparkles size={16} />}
             {submitting ? 'Submitting…' : 'Submit Request with Links'}
           </Button>
@@ -125,7 +137,6 @@ function InfluencerContent() {
 
   return (
     <div className="space-y-5">
-      {/* Status Card */}
       <Card className="border-border">
         <CardContent className="pt-6">
           <div className="flex items-center gap-3 mb-4">
@@ -141,7 +152,7 @@ function InfluencerContent() {
           </div>
 
           {isPending && (
-            <p className="text-sm text-muted-foreground">Your request is under review. The admin will approve or reject your influencer status and links.</p>
+            <p className="text-sm text-muted-foreground">Your request is under review. The admin will approve or reject your social profile links.</p>
           )}
 
           {isRejected && (
@@ -154,7 +165,7 @@ function InfluencerContent() {
           {isApproved && (
             <div className="bg-green-500/10 border border-green-500/20 rounded-lg p-3 mt-2 space-y-2">
               <p className="text-sm text-green-700 dark:text-green-400 font-medium flex items-center gap-2">
-                <CheckCircle size={14} /> Your profile is live in the influencer directory!
+                <CheckCircle size={14} /> Your profiles are live in the community directory!
               </p>
               {data.instagramLink && (
                 <a href={data.instagramLink} target="_blank" rel="noopener noreferrer" className="text-xs text-primary underline flex items-center gap-1">
@@ -166,21 +177,36 @@ function InfluencerContent() {
                   <Youtube size={12} /> {data.youtubeLink}
                 </a>
               )}
+              {data.linkedinLink && (
+                <div className="flex items-center gap-2">
+                  <a href={data.linkedinLink} target="_blank" rel="noopener noreferrer" className="text-xs text-primary underline flex items-center gap-1">
+                    <Linkedin size={12} /> {data.linkedinLink}
+                  </a>
+                  <Badge variant="outline" className="text-[10px] gap-1 h-5">
+                    {data.linkedinVisibility === 'Public' ? <><Globe size={9} /> Public</> : <><Lock size={9} /> Members Only</>}
+                  </Badge>
+                </div>
+              )}
             </div>
           )}
 
           {/* Current links display for pending/rejected */}
-          {!isApproved && (data.instagramLink || data.youtubeLink) && (
+          {!isApproved && (data.instagramLink || data.youtubeLink || data.linkedinLink) && (
             <div className="mt-3 space-y-1">
               <p className="text-xs font-medium text-muted-foreground">Submitted Links:</p>
               {data.instagramLink && <p className="text-xs text-muted-foreground flex items-center gap-1"><Instagram size={11} /> {data.instagramLink}</p>}
               {data.youtubeLink && <p className="text-xs text-muted-foreground flex items-center gap-1"><Youtube size={11} /> {data.youtubeLink}</p>}
+              {data.linkedinLink && (
+                <p className="text-xs text-muted-foreground flex items-center gap-1">
+                  <Linkedin size={11} /> {data.linkedinLink}
+                  <span className="text-[10px] opacity-70">({data.linkedinVisibility ?? 'Members Only'})</span>
+                </p>
+              )}
             </div>
           )}
         </CardContent>
       </Card>
 
-      {/* Edit links card — for approved members */}
       {isApproved && !editing && (
         <Button variant="outline" onClick={() => setEditing(true)} className="w-full gap-2">
           <Pencil size={15} /> Edit My Links
@@ -196,13 +222,14 @@ function InfluencerContent() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <LinkInputs igLink={igLink} ytLink={ytLink} setIgLink={setIgLink} setYtLink={setYtLink} />
+            <LinkInputs igLink={igLink} ytLink={ytLink} liLink={liLink} liVisibility={liVisibility}
+              setIgLink={setIgLink} setYtLink={setYtLink} setLiLink={setLiLink} setLiVisibility={setLiVisibility} />
             <div className="flex gap-2">
-              <Button onClick={handleEditLinks} disabled={submitting || (!igLink.trim() && !ytLink.trim())} className="flex-1 gap-2">
+              <Button onClick={handleEditLinks} disabled={submitting || (!igLink.trim() && !ytLink.trim() && !liLink.trim())} className="flex-1 gap-2">
                 {submitting ? <Spinner /> : <CheckCircle size={15} />}
                 {submitting ? 'Submitting…' : 'Submit for Re-Approval'}
               </Button>
-              <Button variant="outline" onClick={() => { setEditing(false); setIgLink(data.instagramLink ?? ''); setYtLink(data.youtubeLink ?? ''); }}>
+              <Button variant="outline" onClick={() => { setEditing(false); setIgLink(data.instagramLink ?? ''); setYtLink(data.youtubeLink ?? ''); setLiLink(data.linkedinLink ?? ''); setLiVisibility((data.linkedinVisibility as 'Members Only' | 'Public') ?? 'Members Only'); }}>
                 Cancel
               </Button>
             </div>
@@ -226,7 +253,10 @@ function DeclarationBox() {
   );
 }
 
-function LinkInputs({ igLink, ytLink, setIgLink, setYtLink }: { igLink: string; ytLink: string; setIgLink: (v: string) => void; setYtLink: (v: string) => void }) {
+function LinkInputs({ igLink, ytLink, liLink, liVisibility, setIgLink, setYtLink, setLiLink, setLiVisibility }: {
+  igLink: string; ytLink: string; liLink: string; liVisibility: 'Members Only' | 'Public';
+  setIgLink: (v: string) => void; setYtLink: (v: string) => void; setLiLink: (v: string) => void; setLiVisibility: (v: 'Members Only' | 'Public') => void;
+}) {
   return (
     <div className="space-y-3">
       <div>
@@ -241,7 +271,38 @@ function LinkInputs({ igLink, ytLink, setIgLink, setYtLink }: { igLink: string; 
         </label>
         <Input placeholder="https://youtube.com/@yourchannel" value={ytLink} onChange={e => setYtLink(e.target.value)} />
       </div>
-      <p className="text-xs text-muted-foreground">Provide at least one link. Both are optional individually.</p>
+      <div>
+        <label className="text-xs font-medium text-foreground flex items-center gap-1.5 mb-1.5">
+          <Linkedin size={13} /> LinkedIn Profile Link
+        </label>
+        <Input placeholder="https://linkedin.com/in/yourprofile" value={liLink} onChange={e => setLiLink(e.target.value)} />
+      </div>
+      {liLink.trim() && (
+        <div className="bg-muted/50 border border-border rounded-lg p-3">
+          <label className="text-xs font-medium text-foreground flex items-center gap-1.5 mb-2">
+            <Globe size={13} /> LinkedIn Visibility
+          </label>
+          <Select value={liVisibility} onValueChange={v => setLiVisibility(v as 'Members Only' | 'Public')}>
+            <SelectTrigger className="h-9">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="Members Only">
+                <span className="flex items-center gap-1.5"><Lock size={12} /> Members Only</span>
+              </SelectItem>
+              <SelectItem value="Public">
+                <span className="flex items-center gap-1.5"><Globe size={12} /> Public View</span>
+              </SelectItem>
+            </SelectContent>
+          </Select>
+          <p className="text-[11px] text-muted-foreground mt-1.5">
+            {liVisibility === 'Members Only'
+              ? 'Your LinkedIn profile will only be visible to logged-in community members.'
+              : 'Your LinkedIn profile will be visible to everyone, including non-members.'}
+          </p>
+        </div>
+      )}
+      <p className="text-xs text-muted-foreground">Provide at least one link. All fields are optional individually.</p>
     </div>
   );
 }

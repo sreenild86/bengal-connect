@@ -66,7 +66,7 @@ const TAB_OPTIONS = [
   { value: 'pages', label: '📄 Page Access' },
   { value: 'youtube', label: '▶️ YouTube Videos' },
   { value: 'contact-requests', label: '📨 Contact Requests' },
-  { value: 'influencers', label: '📸 Influencers' },
+  { value: 'influencers', label: '📸 Social Profiles' },
   { value: 'history', label: '📦 History' },
 ];
 
@@ -540,8 +540,8 @@ export default function AdminPage() {
         {/* Influencer Requests */}
         <TabsContent value="influencers">
           <div className="mb-4">
-            <h2 className="text-lg font-semibold">Influencer Requests</h2>
-            <p className="text-sm text-muted-foreground">Review and approve member requests to be listed as community influencers.</p>
+            <h2 className="text-lg font-semibold">Social Profile Requests</h2>
+            <p className="text-sm text-muted-foreground">Review and approve member requests to be listed in the community social profiles directory.</p>
           </div>
           <InfluencerRequestsPanel />
         </TabsContent>

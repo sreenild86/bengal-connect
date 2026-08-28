@@ -8,7 +8,7 @@ import { Input } from '@project/components/ui/input';
 import { toast } from 'sonner';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@project/components/ui/alert-dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@project/components/ui/table';
-import { CheckCircle, XCircle, Instagram, ExternalLink, Trash2, RotateCcw, RefreshCw, Youtube, Search } from 'lucide-react';
+import { CheckCircle, XCircle, Instagram, ExternalLink, Trash2, RotateCcw, RefreshCw, Youtube, Search, Linkedin } from 'lucide-react';
 
 type Request = AdminGetInfluencerRequestsOutputType['requests'][0];
 
@@ -87,7 +87,7 @@ export default function InfluencerRequestsPanel() {
       {filtered.length === 0 ? (
         <div className="text-center py-12 text-muted-foreground">
           <Instagram size={36} className="mx-auto mb-3 opacity-30" />
-          <p className="text-sm">{requests.length === 0 ? 'No influencer requests yet.' : 'No matching requests.'}</p>
+          <p className="text-sm">{requests.length === 0 ? 'No social profile requests yet.' : 'No matching requests.'}</p>
         </div>
       ) : (
         <div className="border border-border rounded-xl overflow-hidden bg-card">
@@ -99,6 +99,7 @@ export default function InfluencerRequestsPanel() {
                   <TableHead className="text-xs font-semibold text-foreground uppercase tracking-wide">Status</TableHead>
                   <TableHead className="text-xs font-semibold text-foreground uppercase tracking-wide">Instagram</TableHead>
                   <TableHead className="text-xs font-semibold text-foreground uppercase tracking-wide">YouTube</TableHead>
+                  <TableHead className="text-xs font-semibold text-foreground uppercase tracking-wide">LinkedIn</TableHead>
                   <TableHead className="text-xs font-semibold text-foreground uppercase tracking-wide">Requested</TableHead>
                   <TableHead className="text-xs font-semibold text-foreground uppercase tracking-wide text-right">Actions</TableHead>
                 </TableRow>
@@ -142,6 +143,20 @@ export default function InfluencerRequestsPanel() {
                           <span className="truncate">{req.youtubeLink.replace(/^https?:\/\/(www\.)?(youtube\.com|youtu\.be)\/?/, '')}</span>
                           <ExternalLink size={10} className="shrink-0" />
                         </a>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">—</span>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      {req.linkedinLink ? (
+                        <div>
+                          <a href={req.linkedinLink} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-primary hover:underline max-w-[180px] truncate">
+                            <Linkedin size={12} className="shrink-0" />
+                            <span className="truncate">{req.linkedinLink.replace(/^https?:\/\/(www\.)?linkedin\.com\/?/, '')}</span>
+                            <ExternalLink size={10} className="shrink-0" />
+                          </a>
+                          <p className="text-[10px] text-muted-foreground mt-0.5">{req.linkedinVisibility || 'Members Only'}</p>
+                        </div>
                       ) : (
                         <span className="text-xs text-muted-foreground">—</span>
                       )}

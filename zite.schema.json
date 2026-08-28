@@ -3255,6 +3255,39 @@
             "type": "url",
             "template": {}
           }
+        },
+        {
+          "id": "fkwiU3K9WQL",
+          "sdkName": "linkedInLink",
+          "definition": {
+            "name": "LinkedIn Link",
+            "type": "url",
+            "template": {}
+          }
+        },
+        {
+          "id": "f5n3P5ntAK5",
+          "sdkName": "linkedInVisibility",
+          "definition": {
+            "name": "LinkedIn Visibility",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "tTs3",
+                  "label": "Members Only",
+                  "color": "blue"
+                },
+                {
+                  "value": "iNJV",
+                  "label": "Public",
+                  "color": "green"
+                }
+              ],
+              "defaultValue": "tTs3",
+              "disableColors": false
+            }
+          }
         }
       ]
     },
