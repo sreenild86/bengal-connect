@@ -47,20 +47,34 @@ type Status = {
   id?: string;
 };
 
+let _myStatusCache: { data: Status; ts: number } | null = null;
+const MY_CACHE_TTL = 3 * 60 * 1000; // 3 minutes
+
 function ProfileContent() {
-  const [loading, setLoading] = useState(true);
-  const [data, setData] = useState<Status | null>(null);
+  const [loading, setLoading] = useState(!_myStatusCache || Date.now() - _myStatusCache.ts > MY_CACHE_TTL);
+  const [data, setData] = useState<Status | null>(_myStatusCache?.data ?? null);
   const [submitting, setSubmitting] = useState(false);
   const [agreed, setAgreed] = useState(false);
-  const [igLink, setIgLink] = useState('');
-  const [ytLink, setYtLink] = useState('');
-  const [liLink, setLiLink] = useState('');
-  const [liVisibility, setLiVisibility] = useState<'Members Only' | 'Public'>('Members Only');
+  const [igLink, setIgLink] = useState(_myStatusCache?.data?.instagramLink ?? '');
+  const [ytLink, setYtLink] = useState(_myStatusCache?.data?.youtubeLink ?? '');
+  const [liLink, setLiLink] = useState(_myStatusCache?.data?.linkedinLink ?? '');
+  const [liVisibility, setLiVisibility] = useState<'Members Only' | 'Public'>((_myStatusCache?.data?.linkedinVisibility as 'Members Only' | 'Public') ?? 'Members Only');
   const [editing, setEditing] = useState(false);
 
-  const load = () => {
+  const load = (force = false) => {
+    if (!force && _myStatusCache && Date.now() - _myStatusCache.ts <= MY_CACHE_TTL) {
+      const d = _myStatusCache.data;
+      setData(d);
+      setIgLink(d.instagramLink ?? '');
+      setYtLink(d.youtubeLink ?? '');
+      setLiLink(d.linkedinLink ?? '');
+      setLiVisibility((d.linkedinVisibility as 'Members Only' | 'Public') ?? 'Members Only');
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     getMyInfluencerStatus({}).then(d => {
+      _myStatusCache = { data: d, ts: Date.now() };
       setData(d);
       setIgLink(d.instagramLink ?? '');
       setYtLink(d.youtubeLink ?? '');
@@ -68,7 +82,7 @@ function ProfileContent() {
       setLiVisibility((d.linkedinVisibility as 'Members Only' | 'Public') ?? 'Members Only');
     }).catch(() => toast.error('Failed to load status')).finally(() => setLoading(false));
   };
-  useEffect(load, []);
+  useEffect(() => load(), []);
 
   const handleSubmitNew = async () => {
     if (!igLink.trim() && !ytLink.trim() && !liLink.trim()) { toast.error('Please provide at least one link.'); return; }
@@ -81,7 +95,7 @@ function ProfileContent() {
         linkedinLink: liLink.trim() || undefined,
         linkedinVisibility: liLink.trim() ? liVisibility : undefined,
       });
-      if (res.success) { toast.success(res.message); load(); }
+      if (res.success) { toast.success(res.message); load(true); }
       else toast.error(res.message);
     } catch { toast.error('Failed to submit request'); }
     setSubmitting(false);
@@ -99,7 +113,7 @@ function ProfileContent() {
       });
       toast.success(res.message);
       setEditing(false);
-      load();
+      load(true);
     } catch (e: any) {
       toast.error(e?.message || 'Failed to update links');
     }

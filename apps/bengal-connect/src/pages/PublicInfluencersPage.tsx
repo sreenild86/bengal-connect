@@ -13,15 +13,27 @@ type Influencer = {
 const CARD_HEIGHT = 260;
 const OVERSCAN = 4;
 
+// Module-level cache so data survives navigation within the same session
+let _cache: { data: Influencer[]; ts: number } | null = null;
+const CACHE_TTL = 5 * 60 * 1000; // 5 minutes
+
 export default function PublicInfluencersPage() {
   const { user } = useAuth();
   const isLoggedIn = !!user;
-  const [all, setAll] = useState<Influencer[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [all, setAll] = useState<Influencer[]>(_cache?.data ?? []);
+  const [loading, setLoading] = useState(!_cache || Date.now() - _cache.ts > CACHE_TTL);
 
   useEffect(() => {
+    if (_cache && Date.now() - _cache.ts <= CACHE_TTL) {
+      setAll(_cache.data);
+      setLoading(false);
+      return;
+    }
     getPublicInfluencers({})
-      .then(r => setAll(r.influencers))
+      .then(r => {
+        _cache = { data: r.influencers, ts: Date.now() };
+        setAll(r.influencers);
+      })
       .catch(() => {})
       .finally(() => setLoading(false));
   }, []);
