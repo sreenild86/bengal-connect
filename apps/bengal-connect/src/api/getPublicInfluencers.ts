@@ -21,7 +21,7 @@ export default createEndpoint({
   }),
   execute: async ({ input }) => {
     // Use SQL to join influencer requests with members so we aren't capped by findAll limits
-    const rows = await zite.sql({
+    const result = await zite.sql({
       query: `
         SELECT
           ir.id,
@@ -35,9 +35,9 @@ export default createEndpoint({
           m."profilePhoto"
         FROM "InfluencerRequests" ir
         INNER JOIN "Members" m
-          ON LOWER(m.email) = LOWER(ir."memberEmail")
-          AND m.status = 'Approved'
-        WHERE ir.status = 'Approved'
+          ON LOWER(m."email") = LOWER(ir."memberEmail")
+          AND m."status" = 'Approved'
+        WHERE ir."status" = 'Approved'
           AND (
             (ir."instagramLink" IS NOT NULL AND TRIM(ir."instagramLink") <> '')
             OR (ir."youTubeLink" IS NOT NULL AND TRIM(ir."youTubeLink") <> '')
@@ -52,8 +52,8 @@ export default createEndpoint({
     });
     const adminEmails = new Set(adminUsers.map(u => (u.email ?? '').toLowerCase()));
 
-    const influencers = (rows as unknown as any[])
-      .map(r => {
+    const influencers = result.rows
+      .map((r: any) => {
         const memberEmail = (r.memberEmail ?? '').toLowerCase();
         // profilePhoto is stored as JSON array of attachments
         let livePhoto = '';
