@@ -96,7 +96,11 @@ function FolderDropdown({ folders, selected, isAdmin, onChange }: {
 
           {folders.length > 0 && <div className="border-t border-border mx-2 my-0.5" />}
 
-          {folders.map(f => {
+          {[...folders].sort((a, b) => {
+            const ta = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+            const tb = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+            return tb - ta;
+          }).map(f => {
             const isDraft = isAdmin && (f as { status?: string }).status !== 'Published';
             const isSelected = selected === f.id;
             return (
