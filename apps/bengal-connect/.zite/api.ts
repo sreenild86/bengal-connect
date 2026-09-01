@@ -87,6 +87,7 @@ import type { default as _AdminUpdateLiveFrameEp } from '../src/api/adminUpdateL
 import type { default as _AdminUpdateMemberStatusEp } from '../src/api/adminUpdateMemberStatus';
 import type { default as _AdminUpdateParticipantStatusEp } from '../src/api/adminUpdateParticipantStatus';
 import type { default as _AdminUpdateSubmissionStatusEp } from '../src/api/adminUpdateSubmissionStatus';
+import type { default as _ApproveMediaEp } from '../src/api/approveMedia';
 import type { default as _CastVoteEp } from '../src/api/castVote';
 import type { default as _ChatSearchProfessionEp } from '../src/api/chatSearchProfession';
 import type { default as _CleanupOldMessagesEp } from '../src/api/cleanupOldMessages';
@@ -131,6 +132,7 @@ import type { default as _GetPageMemberContentEp } from '../src/api/getPageMembe
 import type { default as _GetPageMembersEp } from '../src/api/getPageMembers';
 import type { default as _GetPageMessagesEp } from '../src/api/getPageMessages';
 import type { default as _GetPageUploadsEp } from '../src/api/getPageUploads';
+import type { default as _GetPendingMediaEp } from '../src/api/getPendingMedia';
 import type { default as _GetPublicAnnouncementsEp } from '../src/api/getPublicAnnouncements';
 import type { default as _GetPublicEventsEp } from '../src/api/getPublicEvents';
 import type { default as _GetPublicInfluencersEp } from '../src/api/getPublicInfluencers';
@@ -619,6 +621,11 @@ export type AdminUpdateSubmissionStatusInputType = NonNullable<_AdminUpdateSubmi
 export type AdminUpdateSubmissionStatusOutputType = Awaited<ReturnType<_AdminUpdateSubmissionStatusCfg['execute']>>;
 export const adminUpdateSubmissionStatus = createCaller<AdminUpdateSubmissionStatusInputType, AdminUpdateSubmissionStatusOutputType>('adminUpdateSubmissionStatus');
 
+type _ApproveMediaCfg = typeof _ApproveMediaEp;
+export type ApproveMediaInputType = NonNullable<_ApproveMediaCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_ApproveMediaCfg['execute']>[0]['input'];
+export type ApproveMediaOutputType = Awaited<ReturnType<_ApproveMediaCfg['execute']>>;
+export const approveMedia = createCaller<ApproveMediaInputType, ApproveMediaOutputType>('approveMedia');
+
 type _CastVoteCfg = typeof _CastVoteEp;
 export type CastVoteInputType = NonNullable<_CastVoteCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_CastVoteCfg['execute']>[0]['input'];
 export type CastVoteOutputType = Awaited<ReturnType<_CastVoteCfg['execute']>>;
@@ -838,6 +845,11 @@ type _GetPageUploadsCfg = typeof _GetPageUploadsEp;
 export type GetPageUploadsInputType = NonNullable<_GetPageUploadsCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_GetPageUploadsCfg['execute']>[0]['input'];
 export type GetPageUploadsOutputType = Awaited<ReturnType<_GetPageUploadsCfg['execute']>>;
 export const getPageUploads = createCaller<GetPageUploadsInputType, GetPageUploadsOutputType>('getPageUploads');
+
+type _GetPendingMediaCfg = typeof _GetPendingMediaEp;
+export type GetPendingMediaInputType = NonNullable<_GetPendingMediaCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_GetPendingMediaCfg['execute']>[0]['input'];
+export type GetPendingMediaOutputType = Awaited<ReturnType<_GetPendingMediaCfg['execute']>>;
+export const getPendingMedia = createCaller<GetPendingMediaInputType, GetPendingMediaOutputType>('getPendingMedia');
 
 type _GetPublicAnnouncementsCfg = typeof _GetPublicAnnouncementsEp;
 export type GetPublicAnnouncementsInputType = NonNullable<_GetPublicAnnouncementsCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_GetPublicAnnouncementsCfg['execute']>[0]['input'];
@@ -1236,6 +1248,7 @@ export const api = {
   adminUpdateMemberStatus,
   adminUpdateParticipantStatus,
   adminUpdateSubmissionStatus,
+  approveMedia,
   castVote,
   chatSearchProfession,
   cleanupOldMessages,
@@ -1280,6 +1293,7 @@ export const api = {
   getPageMembers,
   getPageMessages,
   getPageUploads,
+  getPendingMedia,
   getPublicAnnouncements,
   getPublicEvents,
   getPublicInfluencers,

@@ -24,7 +24,7 @@ export default createEndpoint({
     folderId: z.string().optional(),
     visibility: z.enum(['Public', 'Members Only']).optional(),
   }),
-  outputSchema: z.object({ success: z.boolean(), id: z.string() }),
+  outputSchema: z.object({ success: z.boolean(), id: z.string(), pendingApproval: z.boolean().optional() }),
   execute: async ({ input, context }) => {
     await enrichCurrentUser(context);
     // Validate file extension against the allowlist
@@ -40,19 +40,29 @@ export default createEndpoint({
     if (!member || member.status !== 'Approved') {
       throw new ZiteError({ code: 'FORBIDDEN', message: 'Only approved members can upload media' });
     }
+
+    // Determine if the target folder is a Photowalk folder (requires approval)
+    let needsApproval = false;
+    if (input.folderId) {
+      const folder = await zite.mediaFolders.findOne({ id: input.folderId });
+      if (folder?.folderName && folder.folderName.toLowerCase().includes('photowalk')) {
+        needsApproval = true;
+      }
+    }
+
     const created = await zite.media.create({
       record: {
         title: input.title.trim(),
         caption: input.caption?.trim(),
         mediaType: input.mediaType,
         mediaUrl: input.mediaUrl,
-        status: 'Published',
+        status: needsApproval ? 'Pending Approval' : 'Published',
         folder: input.folderId || undefined,
         uploadedAt: new Date().toISOString(),
         uploadedBy: member.fullName || context.user.email,
         visibility: input.visibility ?? 'Public',
       },
     });
-    return { success: true, id: created.id };
+    return { success: true, id: created.id, pendingApproval: needsApproval };
   },
 });

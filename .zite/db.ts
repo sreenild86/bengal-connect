@@ -356,7 +356,7 @@ export type MediaRecordType = {
   caption?: string;
   mediaType?: "Image" | "Video" | string;
   mediaUrl?: string;
-  status?: "Draft" | "Published" | string;
+  status?: "Draft" | "Published" | "Pending Approval" | string;
   /** "Uploaded at". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
   uploadedAt?: string;
   /** Links to mediaFolders ("Media Folders"). Single record only. "Folder" */
@@ -373,7 +373,7 @@ export type MediaRecordInput = {
   caption: string | null;
   mediaType: "Image" | "Video" | string | null;
   mediaUrl: string | null;
-  status: "Draft" | "Published" | string | null;
+  status: "Draft" | "Published" | "Pending Approval" | string | null;
   uploadedAt: string | Date | null;
   folder: string | string[] | null;
   uploadedBy: string | null;

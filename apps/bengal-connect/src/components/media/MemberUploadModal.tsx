@@ -36,6 +36,11 @@ interface Props {
   onSaved: () => void;
 }
 
+function isPhotowalkFolder(folderId: string, folders: Folder[]): boolean {
+  const f = folders.find(x => x.id === folderId);
+  return !!f?.folderName && f.folderName.toLowerCase().includes('photowalk');
+}
+
 interface FileEntry {
   id: string;
   file: File;
@@ -126,7 +131,12 @@ export default function MemberUploadModal({ folders, defaultFolderId, isAdmin, o
 
     setUploading(false);
     if (successCount > 0) {
-      toast.success(`${successCount} file${successCount > 1 ? 's' : ''} uploaded successfully! 🎉`);
+      const isPhotowalk = !isAdmin && folderId !== 'none' && isPhotowalkFolder(folderId, folders);
+      if (isPhotowalk) {
+        toast.success(`${successCount} file${successCount > 1 ? 's' : ''} uploaded! Your photos are pending approval and will appear once reviewed.`, { duration: 6000 });
+      } else {
+        toast.success(`${successCount} file${successCount > 1 ? 's' : ''} uploaded successfully! 🎉`);
+      }
       onSaved();
     } else {
       toast.error('All uploads failed. Please try again.');
@@ -311,6 +321,15 @@ export default function MemberUploadModal({ folders, defaultFolderId, isAdmin, o
             <p className="text-xs text-destructive text-center shrink-0">
               No valid files to upload. Remove the flagged files or choose allowed file types.
             </p>
+          )}
+
+          {!isAdmin && folderId !== 'none' && isPhotowalkFolder(folderId, folders) && (
+            <div className="flex items-start gap-2 rounded-lg bg-amber-50/50 border border-amber-200 px-3 py-2.5 text-xs text-amber-800 shrink-0">
+              <AlertTriangle size={13} className="mt-0.5 shrink-0 text-amber-500" />
+              <span>
+                <strong>Approval required:</strong> Photos uploaded to Photowalk folders will be reviewed by an admin or photo approver before appearing in the gallery.
+              </span>
+            </div>
           )}
 
           <div className="flex gap-2 shrink-0">

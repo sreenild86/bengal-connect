@@ -1373,6 +1373,11 @@
                   "value": "g3bX",
                   "label": "Published",
                   "color": "green"
+                },
+                {
+                  "value": "d8XU",
+                  "label": "Pending Approval",
+                  "color": "orange"
                 }
               ],
               "disableColors": false

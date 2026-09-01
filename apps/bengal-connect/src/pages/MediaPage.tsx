@@ -4,8 +4,9 @@ import {
   getMediaGallery, adminGetMediaGallery, adminToggleStatus,
   getMyProfile, memberSaveFolder, adminSaveFolder,
   adminDeleteMedia, adminDeleteFolder,
+  getPendingMedia, approveMedia,
 } from 'zitejs/api';
-import type { GetMediaGalleryOutputType } from 'zitejs/api';
+import type { GetMediaGalleryOutputType, GetPendingMediaOutputType } from 'zitejs/api';
 import { Skeleton } from '@project/components/ui/skeleton';
 import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
@@ -13,7 +14,7 @@ import { Label } from '@project/components/ui/label';
 import { Textarea } from '@project/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@project/components/ui/dialog';
 import { Badge } from '@project/components/ui/badge';
-import { FolderPlus, Upload, Globe, EyeOff, Layers, Info, Loader2, ChevronDown, Check, Trash2, Heart } from 'lucide-react';
+import { FolderPlus, Upload, Globe, EyeOff, Layers, Info, Loader2, ChevronDown, Check, Trash2, Heart, ShieldCheck, X as XIcon, Camera } from 'lucide-react';
 import { toast } from 'sonner';
 import { Link } from 'react-router-dom';
 import MediaGrid from '@/components/media/MediaGrid';
@@ -209,6 +210,12 @@ export default function MediaPage() {
   const [deleteFolderDialog, setDeleteFolderDialog] = useState(false);
   const [deletingFolder, setDeletingFolder] = useState(false);
 
+  // Pending approval state
+  const [pendingMedia, setPendingMedia] = useState<GetPendingMediaOutputType['pendingMedia']>([]);
+  const [canApprove, setCanApprove] = useState(false);
+  const [showPendingPanel, setShowPendingPanel] = useState(false);
+  const [approvingId, setApprovingId] = useState<string | null>(null);
+
   const offsetRef = useRef(0);
   const selectedFolderIdRef = useRef('');
   const initializedRef = useRef(false);
@@ -220,6 +227,29 @@ export default function MediaPage() {
       if (p.status === 'Approved') setCanUpload(true);
     }).catch(() => {});
   }, [user, authLoading, isAdmin]);
+
+  // Load pending media for approvers
+  const loadPending = useCallback(async () => {
+    if (authLoading || !user) return;
+    try {
+      const res = await getPendingMedia({});
+      setPendingMedia(res.pendingMedia);
+      setCanApprove(res.canApprove);
+    } catch { /* non-critical */ }
+  }, [authLoading, user]);
+
+  useEffect(() => { loadPending(); }, [loadPending]);
+
+  const handleApprove = async (mediaId: string, action: 'approve' | 'reject') => {
+    setApprovingId(mediaId);
+    try {
+      await approveMedia({ mediaId, action });
+      toast.success(action === 'approve' ? 'Photo approved!' : 'Photo rejected');
+      setPendingMedia(prev => prev.filter(m => m.id !== mediaId));
+      if (action === 'approve') loadMedia(selectedFolderIdRef.current, 0, true);
+    } catch { toast.error('Failed to process'); }
+    finally { setApprovingId(null); }
+  };
 
   const setFolder = (id: string) => {
     setSelectedFolderId(id);
@@ -385,6 +415,60 @@ export default function MediaPage() {
         </div>
       ) : (
         <div className="space-y-4">
+          {/* ── Pending Approval Banner ── */}
+          {canApprove && pendingMedia.length > 0 && (
+            <div className="rounded-xl border border-amber-300 bg-amber-50/50 px-4 py-3">
+              <button
+                onClick={() => setShowPendingPanel(p => !p)}
+                className="w-full flex items-center justify-between text-left"
+              >
+                <span className="flex items-center gap-2 text-sm font-medium text-amber-800">
+                  <ShieldCheck size={16} />
+                  {pendingMedia.length} photo{pendingMedia.length !== 1 ? 's' : ''} pending approval
+                </span>
+                <span className="text-xs text-amber-600 underline underline-offset-2">
+                  {showPendingPanel ? 'Hide' : 'Review'}
+                </span>
+              </button>
+
+              {showPendingPanel && (
+                <div className="mt-3 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+                  {pendingMedia.map(m => (
+                    <div key={m.id} className="rounded-xl border border-amber-200 overflow-hidden bg-white">
+                      {m.mediaUrl ? (
+                        <img src={m.mediaUrl} alt={m.title ?? 'Photo'} className="w-full aspect-[4/3] object-cover" loading="lazy" />
+                      ) : (
+                        <div className="w-full aspect-[4/3] bg-muted flex items-center justify-center">
+                          <Camera size={24} className="text-muted-foreground" />
+                        </div>
+                      )}
+                      <div className="p-2.5 space-y-1.5">
+                        <p className="text-sm font-medium truncate">{m.title ?? 'Untitled'}</p>
+                        {m.uploadedBy && <p className="text-xs text-muted-foreground truncate">by {m.uploadedBy}</p>}
+                        {m.folderName && <p className="text-xs text-amber-700 truncate">📁 {m.folderName}</p>}
+                        <div className="flex gap-1.5 pt-1">
+                          <button
+                            onClick={() => handleApprove(m.id, 'approve')}
+                            disabled={approvingId === m.id}
+                            className="flex-1 flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg bg-green-600 text-white text-xs font-medium hover:bg-green-700 transition-colors disabled:opacity-50"
+                          >
+                            <Check size={12} /> Approve
+                          </button>
+                          <button
+                            onClick={() => handleApprove(m.id, 'reject')}
+                            disabled={approvingId === m.id}
+                            className="flex-1 flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg bg-red-100 text-red-700 text-xs font-medium hover:bg-red-200 transition-colors disabled:opacity-50"
+                          >
+                            <XIcon size={12} /> Reject
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
           {/* ── Folder dropdown + actions ── */}
           <div className="flex flex-col sm:flex-row gap-2 sm:items-center">
             <FolderDropdown
