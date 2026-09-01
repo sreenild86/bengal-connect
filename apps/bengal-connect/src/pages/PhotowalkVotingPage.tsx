@@ -1,17 +1,45 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '@project/components/lib/legacyAuth';
 import { getVotingFolders, castVote } from 'zitejs/api';
 import type { GetVotingFoldersOutputType } from 'zitejs/api';
 import { Skeleton } from '@project/components/ui/skeleton';
 import { Input } from '@project/components/ui/input';
-import { Heart, Search, ArrowUpDown, Camera } from 'lucide-react';
+import { Heart, Search, ArrowUpDown, Camera, CalendarDays } from 'lucide-react';
 import { toast } from 'sonner';
 
 type VotingFolder = GetVotingFoldersOutputType['folders'][0];
 type VotingMedia = VotingFolder['media'][0];
 
 type SortMode = 'votes' | 'newest';
+
+/** Extract a theme alias from a folder name like "Green Space - Photowalk - 23rd Aug, 2026" → "Green Space" */
+function extractTheme(name: string | null | undefined): string {
+  if (!name) return 'Untitled';
+  const idx = name.indexOf(' - ');
+  return idx > 0 ? name.substring(0, idx).trim() : name;
+}
+
+/** Extract a date string from a folder name like "Green Space - Photowalk - 23rd Aug, 2026" → "23rd Aug, 2026" */
+function extractDateLabel(name: string | null | undefined): string | null {
+  if (!name) return null;
+  // Take everything after the last " - "
+  const parts = name.split(' - ');
+  if (parts.length >= 3) return parts[parts.length - 1].trim();
+  if (parts.length === 2) return parts[1].trim();
+  return null;
+}
+
+/** Parse a human date like "23rd Aug, 2026" into a Date for comparison */
+function parseFolderDate(label: string): Date | null {
+  try {
+    // Remove ordinal suffixes: 1st, 2nd, 3rd, 4th, etc.
+    const cleaned = label.replace(/(\d+)(st|nd|rd|th)/i, '$1');
+    const d = new Date(cleaned);
+    if (!isNaN(d.getTime())) return d;
+  } catch { /* ignore */ }
+  return null;
+}
 
 export default function PhotowalkVotingPage() {
   const { user, isLoading: authLoading, loginWithRedirect } = useAuth();
@@ -26,6 +54,28 @@ export default function PhotowalkVotingPage() {
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState<SortMode>('votes');
   const [votingId, setVotingId] = useState<string | null>(null);
+  const [activeDateLabel, setActiveDateLabel] = useState<string | null>(null);
+
+  // Build date groups
+  const dateGroups = useMemo(() => {
+    const map = new Map<string, { label: string; parsed: Date | null; folderIds: string[] }>();
+    for (const f of folders) {
+      const dateLabel = extractDateLabel(f.folderName) ?? 'Other';
+      if (!map.has(dateLabel)) {
+        map.set(dateLabel, { label: dateLabel, parsed: parseFolderDate(dateLabel), folderIds: [] });
+      }
+      map.get(dateLabel)!.folderIds.push(f.id);
+    }
+    // Sort by parsed date descending (nearest first), nulls last
+    const groups = Array.from(map.values());
+    groups.sort((a, b) => {
+      if (!a.parsed && !b.parsed) return 0;
+      if (!a.parsed) return 1;
+      if (!b.parsed) return -1;
+      return b.parsed.getTime() - a.parsed.getTime();
+    });
+    return groups;
+  }, [folders]);
 
   const load = useCallback(async () => {
     try {
@@ -33,11 +83,26 @@ export default function PhotowalkVotingPage() {
       setFolders(res.folders);
       setMyVotes(res.myVotes);
       setTotalVotes(res.totalVotes);
+
       if (res.folders.length > 0) {
-        const defaultId = preselectedFolder && res.folders.some(f => f.id === preselectedFolder)
-          ? preselectedFolder
-          : res.folders[0].id;
-        setActiveFolderId(prev => prev || defaultId);
+        // Determine default date filter
+        const allGroups = buildDateGroups(res.folders);
+
+        if (preselectedFolder) {
+          const pf = res.folders.find(f => f.id === preselectedFolder);
+          if (pf) {
+            const dl = extractDateLabel(pf.folderName) ?? 'Other';
+            setActiveDateLabel(dl);
+            setActiveFolderId(preselectedFolder);
+            return;
+          }
+        }
+
+        // Default: nearest (most recent) date
+        if (allGroups.length > 0) {
+          setActiveDateLabel(allGroups[0].label);
+          setActiveFolderId(allGroups[0].folderIds[0]);
+        }
       }
     } finally {
       setLoading(false);
@@ -48,6 +113,12 @@ export default function PhotowalkVotingPage() {
     if (!authLoading && user) load();
     else if (!authLoading && !user) setLoading(false);
   }, [authLoading, user, load]);
+
+  // Folders visible under active date filter
+  const visibleFolders = useMemo(() => {
+    if (!activeDateLabel) return folders;
+    return folders.filter(f => (extractDateLabel(f.folderName) ?? 'Other') === activeDateLabel);
+  }, [folders, activeDateLabel]);
 
   const activeFolder = folders.find(f => f.id === activeFolderId);
   const myVoteInFolder = myVotes.find(v => v.folderId === activeFolderId);
@@ -70,13 +141,11 @@ export default function PhotowalkVotingPage() {
     const oldMyVotes = [...myVotes];
     const oldFolders = folders.map(f => ({ ...f, media: f.media.map(m => ({ ...m })) }));
 
-    // Update myVotes
     setMyVotes(prev => {
       const filtered = prev.filter(v => v.folderId !== activeFolderId);
       return [...filtered, { folderId: activeFolderId, mediaId: media.id }];
     });
 
-    // Update vote counts
     setFolders(prev => prev.map(f => {
       if (f.id !== activeFolderId) return f;
       return {
@@ -147,16 +216,36 @@ export default function PhotowalkVotingPage() {
         <p className="text-sm text-muted-foreground mt-1">Pick your favourite photo in each theme — one vote per theme</p>
       </div>
 
+      {/* Date filter */}
+      {dateGroups.length > 1 && (
+        <div className="flex gap-2 overflow-x-auto pb-2 mb-3 scrollbar-none">
+          {dateGroups.map(g => (
+            <button key={g.label} onClick={() => {
+              setActiveDateLabel(g.label);
+              // Auto-select first folder in that date group
+              setActiveFolderId(g.folderIds[0]);
+            }}
+              className={`shrink-0 flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors ${
+                g.label === activeDateLabel
+                  ? 'bg-foreground text-background'
+                  : 'bg-muted text-muted-foreground hover:bg-muted/80'
+              }`}>
+              <CalendarDays size={12} /> {g.label}
+            </button>
+          ))}
+        </div>
+      )}
+
       {/* Theme tabs */}
       <div className="flex gap-2 overflow-x-auto pb-2 mb-4 scrollbar-none">
-        {folders.map(f => (
+        {visibleFolders.map(f => (
           <button key={f.id} onClick={() => setActiveFolderId(f.id)}
             className={`shrink-0 px-4 py-1.5 rounded-full text-sm font-medium transition-colors ${
               f.id === activeFolderId
                 ? 'bg-primary text-primary-foreground'
                 : 'bg-muted text-muted-foreground hover:bg-muted/80'
             }`}>
-            {f.folderName ?? 'Untitled'}
+            {extractTheme(f.folderName)}
             {myVotes.some(v => v.folderId === f.id) && <span className="ml-1.5">✓</span>}
           </button>
         ))}
@@ -233,4 +322,24 @@ export default function PhotowalkVotingPage() {
       )}
     </div>
   );
+}
+
+/** Standalone helper used during load before state is set */
+function buildDateGroups(folders: VotingFolder[]) {
+  const map = new Map<string, { label: string; parsed: Date | null; folderIds: string[] }>();
+  for (const f of folders) {
+    const dateLabel = extractDateLabel(f.folderName) ?? 'Other';
+    if (!map.has(dateLabel)) {
+      map.set(dateLabel, { label: dateLabel, parsed: parseFolderDate(dateLabel), folderIds: [] });
+    }
+    map.get(dateLabel)!.folderIds.push(f.id);
+  }
+  const groups = Array.from(map.values());
+  groups.sort((a, b) => {
+    if (!a.parsed && !b.parsed) return 0;
+    if (!a.parsed) return 1;
+    if (!b.parsed) return -1;
+    return b.parsed.getTime() - a.parsed.getTime();
+  });
+  return groups;
 }
