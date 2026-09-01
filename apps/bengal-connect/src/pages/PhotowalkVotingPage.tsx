@@ -5,7 +5,7 @@ import { getVotingFolders, castVote } from 'zitejs/api';
 import type { GetVotingFoldersOutputType } from 'zitejs/api';
 import { Skeleton } from '@project/components/ui/skeleton';
 import { Input } from '@project/components/ui/input';
-import { Heart, Search, ArrowUpDown, Camera, CalendarDays } from 'lucide-react';
+import { Heart, Search, ArrowUpDown, Camera, CalendarDays, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 
 type VotingFolder = GetVotingFoldersOutputType['folders'][0];
@@ -55,6 +55,7 @@ export default function PhotowalkVotingPage() {
   const [sort, setSort] = useState<SortMode>('votes');
   const [votingId, setVotingId] = useState<string | null>(null);
   const [activeDateLabel, setActiveDateLabel] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
 
   // Build date groups
   const dateGroups = useMemo(() => {
@@ -119,6 +120,19 @@ export default function PhotowalkVotingPage() {
     if (!activeDateLabel) return folders;
     return folders.filter(f => (extractDateLabel(f.folderName) ?? 'Other') === activeDateLabel);
   }, [folders, activeDateLabel]);
+
+  const refreshFolder = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      const res = await getVotingFolders({});
+      setFolders(res.folders);
+      setMyVotes(res.myVotes);
+      setTotalVotes(res.totalVotes);
+      toast.success('Refreshed!');
+    } finally {
+      setRefreshing(false);
+    }
+  }, []);
 
   const activeFolder = folders.find(f => f.id === activeFolderId);
   const myVoteInFolder = myVotes.find(v => v.folderId === activeFolderId);
@@ -253,9 +267,16 @@ export default function PhotowalkVotingPage() {
 
       {/* Stats bar */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 mb-4">
-        <span className="text-sm text-muted-foreground">
-          {totalEntries} {totalEntries === 1 ? 'entry' : 'entries'} · {folderVotes} vote{folderVotes !== 1 ? 's' : ''} cast
-        </span>
+        <div className="flex items-center gap-2">
+          <span className="text-sm text-muted-foreground">
+            {totalEntries} {totalEntries === 1 ? 'entry' : 'entries'} · {folderVotes} vote{folderVotes !== 1 ? 's' : ''} cast
+          </span>
+          <button onClick={refreshFolder} disabled={refreshing}
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium text-muted-foreground hover:bg-muted/60 transition-colors disabled:opacity-50"
+            title="Refresh photos & votes">
+            <RefreshCw size={13} className={refreshing ? 'animate-spin' : ''} /> Refresh
+          </button>
+        </div>
         {votedPhoto && (
           <span className="text-xs text-muted-foreground">
             Your vote: <strong className="text-foreground">{votedPhoto.title ?? 'Untitled'}</strong>
