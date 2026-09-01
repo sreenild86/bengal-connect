@@ -25,6 +25,7 @@ const folderSchema = z.object({
   eventTitle: z.string().optional(),
   createdAt: z.string().optional(),
   mediaCount: z.number(),
+  votingEnabled: z.boolean().optional(),
   media: z.array(mediaSchema),
 });
 
@@ -91,6 +92,7 @@ export default createEndpoint({
         eventTitle: eventId ? eventsMap[eventId] : undefined,
         createdAt: folder.createdAt,
         mediaCount: folderMedia.length,
+        votingEnabled: (folder as unknown as { votingEnabled?: boolean }).votingEnabled ?? false,
         media: folderMedia,
       };
     });

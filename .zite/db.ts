@@ -68,6 +68,8 @@
 //   "TournamentParticipantsTournaments" — columns: "tournamentParticipantsId", "tournamentsId" (joins "Tournament Participants" and "Tournaments")
 //   "TournamentTeamsTournaments" — columns: "tournamentTeamsId", "tournamentsId" (joins "Tournament Teams" and "Tournaments")
 //   "TournamentFixturesTournaments" — columns: "tournamentFixturesId", "tournamentsId" (joins "Tournament Fixtures" and "Tournaments")
+//   "MediaPhotoVotes" — columns: "mediaId", "photoVotesId" (joins "Media" and "Photo Votes")
+//   "MediaFoldersPhotoVotes" — columns: "mediaFoldersId", "photoVotesId" (joins "Media Folders" and "Photo Votes")
 import { createTableClient, createSqlClient, createAuthClient } from 'zitejs/runtime';
 
 /** An attachment as returned when reading a record. */
@@ -329,6 +331,9 @@ export type MediaFoldersRecordType = {
   createdAt?: string;
   /** Links to media ("Media"). Single record only. "Media" */
   media?: string | string[];
+  votingEnabled?: boolean;
+  /** Links to photoVotes ("Photo Votes"). "Photo Votes" */
+  photoVotes?: string | string[];
 };
 
 /** What you may write when creating or updating a record in the "Media Folders" table. */
@@ -339,6 +344,8 @@ export type MediaFoldersRecordInput = {
   status: "Draft" | "Published" | string | null;
   createdAt: string | Date | null;
   media: string | string[] | null;
+  votingEnabled: string | boolean | null;
+  photoVotes: string | string[] | null;
 };
 
 /** A record in the "Media" table, as it is read back. */
@@ -356,6 +363,8 @@ export type MediaRecordType = {
   folder?: string | string[];
   uploadedBy?: string;
   visibility?: "Public" | "Members Only" | string;
+  /** Links to photoVotes ("Photo Votes"). "Photo Votes" */
+  photoVotes?: string | string[];
 };
 
 /** What you may write when creating or updating a record in the "Media" table. */
@@ -369,6 +378,7 @@ export type MediaRecordInput = {
   folder: string | string[] | null;
   uploadedBy: string | null;
   visibility: "Public" | "Members Only" | string | null;
+  photoVotes: string | string[] | null;
 };
 
 /** A record in the "Announcements" table, as it is read back. */
@@ -1197,6 +1207,29 @@ export type EventHistoryRecordInput = {
   csvDownloadUrl: string | null;
 };
 
+/** A record in the "Photo Votes" table, as it is read back. */
+export type PhotoVotesRecordType = {
+  id: string;
+  /** Primary field. Read-only. "Vote ID" */
+  voteId?: number;
+  /** Links to media ("Media"). "Media" */
+  media?: string | string[];
+  /** Links to mediaFolders ("Media Folders"). "Folder" */
+  folder?: string | string[];
+  voterEmail?: string;
+  voterName?: string;
+  /** Read-only. "Voted At". Auto-set when record was created (ISO 8601) */
+  votedAt?: string;
+};
+
+/** What you may write when creating or updating a record in the "Photo Votes" table. */
+export type PhotoVotesRecordInput = {
+  media: string | string[] | null;
+  folder: string | string[] | null;
+  voterEmail: string | null;
+  voterName: string | null;
+};
+
 export interface NotificationLink {
   path?: string;
   params?: Record<string, string>;
@@ -1263,6 +1296,7 @@ export const zite = {
   discountCoupons: createTableClient<DiscountCouponsRecordType, DiscountCouponsRecordInput>('DiscountCoupons'), // "Discount Coupons"
   couponEligibleMembers: createTableClient<CouponEligibleMembersRecordType, CouponEligibleMembersRecordInput>('CouponEligibleMembers'), // "Coupon Eligible Members"
   eventHistory: createTableClient<EventHistoryRecordType, EventHistoryRecordInput>('EventHistory'), // "Event History"
+  photoVotes: createTableClient<PhotoVotesRecordType, PhotoVotesRecordInput>('PhotoVotes'), // "Photo Votes"
   sql: createSqlClient(),
   auth: createAuthClient<ZiteAuthUser>(),
 };

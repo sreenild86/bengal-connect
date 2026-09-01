@@ -87,6 +87,7 @@ import type { default as _AdminUpdateLiveFrameEp } from '../src/api/adminUpdateL
 import type { default as _AdminUpdateMemberStatusEp } from '../src/api/adminUpdateMemberStatus';
 import type { default as _AdminUpdateParticipantStatusEp } from '../src/api/adminUpdateParticipantStatus';
 import type { default as _AdminUpdateSubmissionStatusEp } from '../src/api/adminUpdateSubmissionStatus';
+import type { default as _CastVoteEp } from '../src/api/castVote';
 import type { default as _ChatSearchProfessionEp } from '../src/api/chatSearchProfession';
 import type { default as _CleanupOldMessagesEp } from '../src/api/cleanupOldMessages';
 import type { default as _DeleteCommentEp } from '../src/api/deleteComment';
@@ -139,6 +140,7 @@ import type { default as _GetSiteSettingsEp } from '../src/api/getSiteSettings';
 import type { default as _GetSportsEp } from '../src/api/getSports';
 import type { default as _GetTournamentDetailsEp } from '../src/api/getTournamentDetails';
 import type { default as _GetTournamentsEp } from '../src/api/getTournaments';
+import type { default as _GetVotingFoldersEp } from '../src/api/getVotingFolders';
 import type { default as _GetYoutubeVideosEp } from '../src/api/getYoutubeVideos';
 import type { default as _JoinTournamentEp } from '../src/api/joinTournament';
 import type { default as _LogApiErrorEp } from '../src/api/logApiError';
@@ -617,6 +619,11 @@ export type AdminUpdateSubmissionStatusInputType = NonNullable<_AdminUpdateSubmi
 export type AdminUpdateSubmissionStatusOutputType = Awaited<ReturnType<_AdminUpdateSubmissionStatusCfg['execute']>>;
 export const adminUpdateSubmissionStatus = createCaller<AdminUpdateSubmissionStatusInputType, AdminUpdateSubmissionStatusOutputType>('adminUpdateSubmissionStatus');
 
+type _CastVoteCfg = typeof _CastVoteEp;
+export type CastVoteInputType = NonNullable<_CastVoteCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_CastVoteCfg['execute']>[0]['input'];
+export type CastVoteOutputType = Awaited<ReturnType<_CastVoteCfg['execute']>>;
+export const castVote = createCaller<CastVoteInputType, CastVoteOutputType>('castVote');
+
 type _ChatSearchProfessionCfg = typeof _ChatSearchProfessionEp;
 export type ChatSearchProfessionInputType = NonNullable<_ChatSearchProfessionCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_ChatSearchProfessionCfg['execute']>[0]['input'];
 export type ChatSearchProfessionOutputType = Awaited<ReturnType<_ChatSearchProfessionCfg['execute']>>;
@@ -876,6 +883,11 @@ type _GetTournamentsCfg = typeof _GetTournamentsEp;
 export type GetTournamentsInputType = NonNullable<_GetTournamentsCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_GetTournamentsCfg['execute']>[0]['input'];
 export type GetTournamentsOutputType = Awaited<ReturnType<_GetTournamentsCfg['execute']>>;
 export const getTournaments = createCaller<GetTournamentsInputType, GetTournamentsOutputType>('getTournaments');
+
+type _GetVotingFoldersCfg = typeof _GetVotingFoldersEp;
+export type GetVotingFoldersInputType = NonNullable<_GetVotingFoldersCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_GetVotingFoldersCfg['execute']>[0]['input'];
+export type GetVotingFoldersOutputType = Awaited<ReturnType<_GetVotingFoldersCfg['execute']>>;
+export const getVotingFolders = createCaller<GetVotingFoldersInputType, GetVotingFoldersOutputType>('getVotingFolders');
 
 type _GetYoutubeVideosCfg = typeof _GetYoutubeVideosEp;
 export type GetYoutubeVideosInputType = NonNullable<_GetYoutubeVideosCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_GetYoutubeVideosCfg['execute']>[0]['input'];
@@ -1224,6 +1236,7 @@ export const api = {
   adminUpdateMemberStatus,
   adminUpdateParticipantStatus,
   adminUpdateSubmissionStatus,
+  castVote,
   chatSearchProfession,
   cleanupOldMessages,
   deleteComment,
@@ -1276,6 +1289,7 @@ export const api = {
   getSports,
   getTournamentDetails,
   getTournaments,
+  getVotingFolders,
   getYoutubeVideos,
   joinTournament,
   logApiError,

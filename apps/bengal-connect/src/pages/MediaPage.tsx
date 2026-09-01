@@ -13,13 +13,14 @@ import { Label } from '@project/components/ui/label';
 import { Textarea } from '@project/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@project/components/ui/dialog';
 import { Badge } from '@project/components/ui/badge';
-import { FolderPlus, Upload, Globe, EyeOff, Layers, Info, Loader2, ChevronDown, Check, Trash2 } from 'lucide-react';
+import { FolderPlus, Upload, Globe, EyeOff, Layers, Info, Loader2, ChevronDown, Check, Trash2, Heart } from 'lucide-react';
 import { toast } from 'sonner';
+import { Link } from 'react-router-dom';
 import MediaGrid from '@/components/media/MediaGrid';
 import MemberUploadModal from '@/components/media/MemberUploadModal';
 import FolderFormModal from '@/components/media/FolderFormModal';
 
-type Folder = GetMediaGalleryOutputType['folders'][0] & { status?: string; eventId?: string };
+type Folder = GetMediaGalleryOutputType['folders'][0] & { status?: string; eventId?: string; votingEnabled?: boolean };
 type MediaItem = GetMediaGalleryOutputType['unfolderedMedia'][0] & { status?: string; folderId?: string };
 
 function sortByDate(items: MediaItem[]): MediaItem[] {
@@ -109,6 +110,7 @@ function FolderDropdown({ folders, selected, isAdmin, onChange }: {
                   ? <EyeOff size={11} className="text-muted-foreground shrink-0" />
                   : <span className="text-xs shrink-0">📁</span>}
                 <span className="flex-1 truncate">{f.folderName ?? 'Untitled'}</span>
+                {(f as Folder).votingEnabled && <Heart size={10} className="text-pink-500 shrink-0 fill-pink-500" />}
                 <span className="text-muted-foreground ml-2">{f.media.length}</span>
                 {isSelected && <Check size={11} className="text-primary shrink-0" />}
               </button>
@@ -426,6 +428,14 @@ export default function MediaPage() {
             </div>
           )}
 
+          {/* ── Voting link ── */}
+          {selectedFolder?.votingEnabled && (
+            <Link to={`/photowalk-vote?folder=${selectedFolder.id}`}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-pink-500/10 text-pink-600 text-xs font-medium hover:bg-pink-500/20 transition-colors">
+              <Heart size={12} className="fill-pink-500" /> Voting Open — tap to vote
+            </Link>
+          )}
+
           {/* ── Media grid ── */}
           <MediaGrid
             items={currentItems}
@@ -482,7 +492,7 @@ export default function MediaPage() {
 
       {editingFolder && (
         <FolderFormModal
-          initial={editingFolder as { id: string; folderName?: string; description?: string; eventId?: string; status?: string }}
+          initial={editingFolder as { id: string; folderName?: string; description?: string; eventId?: string; status?: string; votingEnabled?: boolean }}
           events={allEvents}
           onClose={() => setEditingFolder(null)}
           onSaved={() => { setEditingFolder(null); loadMedia(selectedFolderIdRef.current, 0, true); }}

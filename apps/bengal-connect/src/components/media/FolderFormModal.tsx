@@ -8,10 +8,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { adminSaveFolder, adminDeleteFolder } from 'zitejs/api';
 import { toast } from 'sonner';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@project/components/ui/alert-dialog';
-import { Trash2 } from 'lucide-react';
+import { Switch } from '@project/components/ui/switch';
+import { Trash2, Heart } from 'lucide-react';
 
 interface Props {
-  initial?: { id: string; folderName?: string; description?: string; eventId?: string; status?: string };
+  initial?: { id: string; folderName?: string; description?: string; eventId?: string; status?: string; votingEnabled?: boolean };
   events: { id: string; eventTitle?: string }[];
   onClose: () => void;
   onSaved: () => void;
@@ -23,6 +24,7 @@ export default function FolderFormModal({ initial, events, onClose, onSaved }: P
     description: initial?.description ?? '',
     eventId: initial?.eventId ?? '',
     status: (initial?.status as 'Draft' | 'Published') ?? 'Draft',
+    votingEnabled: initial?.votingEnabled ?? false,
   });
   const [saving, setSaving] = useState(false);
 
@@ -36,6 +38,7 @@ export default function FolderFormModal({ initial, events, onClose, onSaved }: P
         description: form.description || undefined,
         eventId: form.eventId || undefined,
         status: form.status,
+        votingEnabled: form.votingEnabled,
       });
       toast.success(initial ? 'Folder updated!' : 'Folder created!');
       onSaved();
@@ -88,6 +91,18 @@ export default function FolderFormModal({ initial, events, onClose, onSaved }: P
                 <SelectItem value="Published">🌐 Published — visible to all</SelectItem>
               </SelectContent>
             </Select>
+          </div>
+
+          {/* Voting toggle */}
+          <div className="flex items-center justify-between rounded-lg border border-border px-4 py-3">
+            <div className="flex items-center gap-2">
+              <Heart size={14} className="text-pink-500" />
+              <div>
+                <Label className="cursor-pointer">Enable Voting</Label>
+                <p className="text-xs text-muted-foreground">Members can vote for their favourite photo</p>
+              </div>
+            </div>
+            <Switch checked={form.votingEnabled} onCheckedChange={v => setForm(f => ({ ...f, votingEnabled: v }))} />
           </div>
 
           <div className="flex gap-2 pt-2">

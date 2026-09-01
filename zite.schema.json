@@ -1269,6 +1269,29 @@
               "inverseFieldId": "fnTy5uQvypK"
             }
           }
+        },
+        {
+          "id": "f4qMAqsZzGS",
+          "sdkName": "votingEnabled",
+          "definition": {
+            "name": "Voting Enabled",
+            "type": "checkbox",
+            "template": {}
+          }
+        },
+        {
+          "id": "f7rqp9sZh89",
+          "sdkName": "photoVotes",
+          "definition": {
+            "name": "Photo Votes",
+            "type": "linked_record",
+            "template": {
+              "tableId": "tf8CbAoWviM",
+              "isInverse": true,
+              "allowMultiple": true,
+              "inverseFieldId": "f9Zjz8Vy6AX"
+            }
+          }
         }
       ]
     },
@@ -1409,6 +1432,20 @@
               ],
               "defaultValue": "nLe1",
               "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fiihe8pqLin",
+          "sdkName": "photoVotes",
+          "definition": {
+            "name": "Photo Votes",
+            "type": "linked_record",
+            "template": {
+              "tableId": "tf8CbAoWviM",
+              "isInverse": true,
+              "allowMultiple": true,
+              "inverseFieldId": "fsNawKHPi6v"
             }
           }
         }
@@ -4899,6 +4936,83 @@
             "name": "CSV Download URL",
             "type": "single_line_text",
             "template": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "tf8CbAoWviM",
+      "sdkName": "photoVotes",
+      "name": "Photo Votes",
+      "primaryFieldId": "fpwBpNPLTGQ",
+      "fields": [
+        {
+          "id": "fpwBpNPLTGQ",
+          "sdkName": "voteId",
+          "definition": {
+            "name": "Vote ID",
+            "type": "autonumber",
+            "template": {}
+          }
+        },
+        {
+          "id": "fsNawKHPi6v",
+          "sdkName": "media",
+          "definition": {
+            "name": "Media",
+            "type": "linked_record",
+            "template": {
+              "tableId": "tjseP55tBqV",
+              "isInverse": false,
+              "allowMultiple": true,
+              "inverseFieldId": "fiihe8pqLin"
+            }
+          }
+        },
+        {
+          "id": "f9Zjz8Vy6AX",
+          "sdkName": "folder",
+          "definition": {
+            "name": "Folder",
+            "type": "linked_record",
+            "template": {
+              "tableId": "tbhSgrz1RoJ",
+              "isInverse": false,
+              "allowMultiple": true,
+              "inverseFieldId": "f7rqp9sZh89"
+            }
+          }
+        },
+        {
+          "id": "fehCx6Ur1bi",
+          "sdkName": "voterEmail",
+          "definition": {
+            "name": "Voter Email",
+            "type": "email",
+            "template": {}
+          }
+        },
+        {
+          "id": "f95idHDQYC7",
+          "sdkName": "voterName",
+          "definition": {
+            "name": "Voter Name",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fsgiNsjCtLk",
+          "sdkName": "votedAt",
+          "definition": {
+            "name": "Voted At",
+            "type": "created_at",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
           }
         }
       ]
