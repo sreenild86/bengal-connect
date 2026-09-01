@@ -324,12 +324,20 @@ export default function MemberUploadModal({ folders, defaultFolderId, isAdmin, o
           )}
 
           {!isAdmin && folderId !== 'none' && isPhotowalkFolder(folderId, folders) && (
-            <div className="flex items-start gap-2 rounded-lg bg-amber-50/50 border border-amber-200 px-3 py-2.5 text-xs text-amber-800 shrink-0">
-              <AlertTriangle size={13} className="mt-0.5 shrink-0 text-amber-500" />
-              <span>
-                <strong>Approval required:</strong> Photos uploaded to Photowalk folders will be reviewed by an admin or photo approver before appearing in the gallery.
-              </span>
-            </div>
+            <>
+              <div className="flex items-start gap-2 rounded-lg bg-blue-50/60 border border-blue-200 px-3 py-2.5 text-xs text-blue-800 shrink-0">
+                <span className="mt-0.5 shrink-0 text-sm leading-none">📸</span>
+                <span>
+                  <strong>Photowalk Guidelines:</strong> Only original, unedited photos taken during the photowalk are allowed. AI-generated or AI-modified photos will be rejected during review.
+                </span>
+              </div>
+              <div className="flex items-start gap-2 rounded-lg bg-amber-50/50 border border-amber-200 px-3 py-2.5 text-xs text-amber-800 shrink-0">
+                <AlertTriangle size={13} className="mt-0.5 shrink-0 text-amber-500" />
+                <span>
+                  <strong>Approval required:</strong> Photos uploaded to Photowalk folders will be reviewed by an admin or photo approver before appearing in the gallery.
+                </span>
+              </div>
+            </>
           )}
 
           <div className="flex gap-2 shrink-0">
