@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import { zite } from 'zitejs/db';
 import { createEndpoint, ZiteError } from 'zitejs/backend';
-import { enrichCurrentUser } from '../lib/currentUser';
 
 export default createEndpoint({
   description: 'Cast or change a vote for a photo in a voting-enabled folder',
@@ -12,9 +11,12 @@ export default createEndpoint({
   }),
   outputSchema: z.object({ success: z.boolean() }),
   execute: async ({ input, context }) => {
-    await enrichCurrentUser(context);
-    const memberStatus = (context.user as { memberStatus?: string }).memberStatus;
-    if (memberStatus !== 'Approved') {
+    // Verify user is an approved member
+    const { records: members } = await zite.members.findAll({
+      filters: { email: context.user.email, status: 'Approved' },
+      limit: 1,
+    });
+    if (members.length === 0) {
       throw new ZiteError({ code: 'FORBIDDEN', message: 'Only approved members can vote' });
     }
 
