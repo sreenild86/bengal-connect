@@ -235,7 +235,7 @@ export type EventsRecordType = {
   location?: string;
   /** "Event date". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
   eventDate?: string;
-  status?: "Draft" | "Upcoming" | "Published" | "Cancelled" | string;
+  status?: "Draft" | "Upcoming" | "Published" | "Cancelled" | "Completed" | string;
   coverImageUrl?: string;
   /** "Max attendees". 1 decimal places, format: local (e.g. 1,000,000.50) */
   maxAttendees?: number;
@@ -260,7 +260,7 @@ export type EventsRecordInput = {
   description: string | null;
   location: string | null;
   eventDate: string | Date | null;
-  status: "Draft" | "Upcoming" | "Published" | "Cancelled" | string | null;
+  status: "Draft" | "Upcoming" | "Published" | "Cancelled" | "Completed" | string | null;
   coverImageUrl: string | null;
   maxAttendees: string | number | null;
   createdAt: string | Date | null;

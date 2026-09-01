@@ -787,6 +787,11 @@
                   "value": "f26K",
                   "label": "Cancelled",
                   "color": "red"
+                },
+                {
+                  "value": "6fc4",
+                  "label": "Completed",
+                  "color": "emerald"
                 }
               ],
               "disableColors": false
