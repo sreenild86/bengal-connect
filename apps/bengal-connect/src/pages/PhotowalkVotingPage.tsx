@@ -5,8 +5,9 @@ import { getVotingFolders, castVote } from 'zitejs/api';
 import type { GetVotingFoldersOutputType } from 'zitejs/api';
 import { Skeleton } from '@project/components/ui/skeleton';
 import { Input } from '@project/components/ui/input';
-import { Heart, Search, ArrowUpDown, Camera, CalendarDays, RefreshCw } from 'lucide-react';
+import { Heart, Search, ArrowUpDown, Camera, CalendarDays, RefreshCw, X, ChevronLeft, ChevronRight } from 'lucide-react';
 import { toast } from 'sonner';
+import { AnimatePresence, motion } from 'framer-motion';
 
 type VotingFolder = GetVotingFoldersOutputType['folders'][0];
 type VotingMedia = VotingFolder['media'][0];
@@ -56,6 +57,7 @@ export default function PhotowalkVotingPage() {
   const [votingId, setVotingId] = useState<string | null>(null);
   const [activeDateLabel, setActiveDateLabel] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [lightboxMedia, setLightboxMedia] = useState<VotingMedia | null>(null);
 
   // Build date groups
   const dateGroups = useMemo(() => {
@@ -144,6 +146,25 @@ export default function PhotowalkVotingPage() {
   const totalEntries = activeFolder?.media.length ?? 0;
   const folderVotes = activeFolder?.media.reduce((s, m) => s + m.voteCount, 0) ?? 0;
   const votedPhoto = myVoteInFolder ? activeFolder?.media.find(m => m.id === myVoteInFolder.mediaId) : null;
+
+  const lightboxNav = useCallback((dir: 1 | -1) => {
+    if (!lightboxMedia) return;
+    const idx = filteredMedia.findIndex(m => m.id === lightboxMedia.id);
+    const next = filteredMedia[idx + dir];
+    if (next) setLightboxMedia(next);
+  }, [lightboxMedia, filteredMedia]);
+
+  // Close lightbox on Escape, arrow keys for nav
+  useEffect(() => {
+    if (!lightboxMedia) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setLightboxMedia(null);
+      if (e.key === 'ArrowRight') lightboxNav(1);
+      if (e.key === 'ArrowLeft') lightboxNav(-1);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [lightboxMedia, lightboxNav]);
 
   const handleVote = async (media: VotingMedia) => {
     if (!user) { loginWithRedirect({ redirectUrl: window.location.href }); return; }
@@ -309,7 +330,8 @@ export default function PhotowalkVotingPage() {
               <div key={m.id} className={`rounded-xl border overflow-hidden bg-card transition-shadow ${isMyVote ? 'border-pink-500 shadow-md shadow-pink-500/10' : 'border-border'}`}>
                 {m.mediaUrl ? (
                   <img src={m.mediaUrl} alt={m.title ?? 'Photo'}
-                    className="w-full aspect-[4/3] object-cover" loading="lazy" />
+                    onClick={() => setLightboxMedia(m)}
+                    className="w-full aspect-[4/3] object-cover cursor-pointer hover:opacity-90 transition-opacity" loading="lazy" />
                 ) : (
                   <div className="w-full aspect-[4/3] bg-muted flex items-center justify-center">
                     <Camera size={24} className="text-muted-foreground" />
@@ -341,6 +363,68 @@ export default function PhotowalkVotingPage() {
           })}
         </div>
       )}
+
+      {/* Lightbox */}
+      <AnimatePresence>
+        {lightboxMedia && (() => {
+          const isMyVote = myVoteInFolder?.mediaId === lightboxMedia.id;
+          const idx = filteredMedia.findIndex(m => m.id === lightboxMedia.id);
+          return (
+            <motion.div key="lightbox" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+              className="fixed inset-0 z-50 bg-black/90 flex flex-col items-center justify-center"
+              onClick={() => setLightboxMedia(null)}>
+              {/* Close */}
+              <button className="absolute top-4 right-4 text-white/80 hover:text-white z-10" onClick={() => setLightboxMedia(null)}>
+                <X size={28} />
+              </button>
+
+              {/* Nav arrows */}
+              {idx > 0 && (
+                <button className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 text-white/70 hover:text-white z-10"
+                  onClick={e => { e.stopPropagation(); lightboxNav(-1); }}>
+                  <ChevronLeft size={36} />
+                </button>
+              )}
+              {idx < filteredMedia.length - 1 && (
+                <button className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 text-white/70 hover:text-white z-10"
+                  onClick={e => { e.stopPropagation(); lightboxNav(1); }}>
+                  <ChevronRight size={36} />
+                </button>
+              )}
+
+              {/* Image */}
+              <motion.img key={lightboxMedia.id} initial={{ scale: 0.92, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.92, opacity: 0 }}
+                src={lightboxMedia.mediaUrl ?? ''} alt={lightboxMedia.title ?? 'Photo'}
+                className="max-h-[75vh] max-w-[92vw] sm:max-w-[85vw] object-contain rounded-lg"
+                onClick={e => e.stopPropagation()} />
+
+              {/* Info + vote bar */}
+              <div className="mt-3 flex items-center gap-3 bg-black/60 backdrop-blur-sm rounded-full px-4 py-2"
+                onClick={e => e.stopPropagation()}>
+                <div className="text-white text-sm font-medium truncate max-w-[40vw]">
+                  {lightboxMedia.title ?? 'Untitled'}
+                  {lightboxMedia.uploadedBy && <span className="text-white/60 ml-1.5 text-xs">by {lightboxMedia.uploadedBy}</span>}
+                </div>
+                <span className="text-white/70 text-sm flex items-center gap-1">
+                  <Heart size={14} className={isMyVote ? 'fill-pink-500 text-pink-500' : ''} /> {lightboxMedia.voteCount}
+                </span>
+                {isMyVote ? (
+                  <span className="text-xs bg-pink-500 text-white px-2 py-0.5 rounded-full font-medium">Your vote</span>
+                ) : (
+                  <button
+                    onClick={() => { handleVote(lightboxMedia); setLightboxMedia(null); }}
+                    disabled={!!votingId}
+                    className="text-xs bg-white text-black px-3 py-1 rounded-full font-medium hover:bg-white/90 transition-colors disabled:opacity-50">
+                    Vote
+                  </button>
+                )}
+              </div>
+
+              <p className="text-white/40 text-xs mt-2">{idx + 1} / {filteredMedia.length}</p>
+            </motion.div>
+          );
+        })()}
+      </AnimatePresence>
     </div>
   );
 }
