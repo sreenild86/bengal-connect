@@ -312,6 +312,8 @@ export default function ProfilePage() {
   const [photoUrl, setPhotoUrl] = useState('');
   const [nickname, setNickname] = useState('');
   const [profileHidden, setProfileHidden] = useState(false);
+  const [gender, setGender] = useState<string>('');
+  const [genderLocked, setGenderLocked] = useState(false);
 
   const [strValues, setStrValues] = useState<Record<string, string>>({});
   const [arrValues, setArrValues] = useState<Record<string, string[]>>({});
@@ -342,6 +344,8 @@ export default function ProfilePage() {
       setPhotoUrl(p.profilePhotoUrl ?? '');
       setNickname(p.nickname ?? '');
       setProfileHidden(p.profileHidden ?? false);
+      if (p.gender) { setGender(p.gender); setGenderLocked(true); }
+      else { setGender(''); setGenderLocked(false); }
 
       const initStr: Record<string, string> = {
         fullName: p.fullName ?? '',
@@ -412,9 +416,11 @@ export default function ProfilePage() {
         profilePhotoUrl: photoUrl || undefined,
         nickname: nickname.trim() || undefined,
         profileHidden,
+        gender: (!genderLocked && gender) ? gender as 'Male' | 'Female' | 'Prefer not to say' : undefined,
         customFields: Object.keys(customFields).length > 0 ? customFields : undefined,
       });
       setProfile(prev => prev ? { ...prev, isProfileComplete: res.isProfileComplete } : prev);
+      if (gender && !genderLocked) setGenderLocked(true);
       toast.success('Profile saved successfully!');
     } catch { toast.error('Failed to save profile'); }
     finally { setSaving(false); }
@@ -572,6 +578,36 @@ export default function ProfilePage() {
             </div>
           </CardContent>
         </Card>
+
+        {/* Gender — one-time editable */}
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base">Gender</CardTitle>
+            <CardDescription>
+              {genderLocked
+                ? 'This field was already set and cannot be changed.'
+                : 'Optional — once set, this cannot be changed later.'}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="flex flex-wrap gap-2">
+              {['Male', 'Female', 'Prefer not to say'].map(opt => (
+                <button key={opt} type="button"
+                  disabled={genderLocked}
+                  onClick={() => !genderLocked && setGender(gender === opt ? '' : opt)}
+                  className={`px-4 py-2 rounded-full text-sm font-medium border transition-colors
+                    ${gender === opt ? 'bg-primary text-primary-foreground border-primary' : 'border-border text-muted-foreground hover:border-primary hover:text-primary'}
+                    ${genderLocked ? 'opacity-60 cursor-not-allowed' : ''}`}>
+                  {opt}
+                </button>
+              ))}
+            </div>
+            {genderLocked && (
+              <p className="text-xs text-muted-foreground mt-2">🔒 Set during registration or first profile save</p>
+            )}
+          </CardContent>
+        </Card>
+
         <SectionCard
           title="About You"
           description="Tell the community about yourself and what you do."

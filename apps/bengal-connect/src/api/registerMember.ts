@@ -26,6 +26,7 @@ export default createEndpoint({
     interests: z.array(z.string().max(100)).max(30).optional(),
     nickname: z.string().max(50).optional(),
     customFields: z.record(z.string().max(5000)).optional(),
+    gender: z.enum(['Male', 'Female', 'Prefer not to say']).optional(),
     // Community membership fields
     inBbbWhatsApp: z.enum(['Yes', 'No']).optional(),
     joinedAs: z.string().max(100).optional(),
@@ -107,6 +108,7 @@ export default createEndpoint({
           aboutMe: input.aboutMe,
           interests: input.interests,
           nickname: finalNickname,
+          gender: input.gender ?? null,
           customResponses,
           registeredAt: new Date().toISOString(),
         },
@@ -126,6 +128,7 @@ export default createEndpoint({
         aboutMe: input.aboutMe,
         interests: input.interests,
         nickname: finalNickname,
+        gender: input.gender ?? null,
         customResponses,
         status: 'Verifying',
         registeredAt: new Date().toISOString(),

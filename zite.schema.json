@@ -415,6 +415,34 @@
               "defaultValue": false
             }
           }
+        },
+        {
+          "id": "fx1sFeun5U5",
+          "sdkName": "gender",
+          "definition": {
+            "name": "Gender",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "c4Fm",
+                  "label": "Male",
+                  "color": "purple"
+                },
+                {
+                  "value": "fbSj",
+                  "label": "Female",
+                  "color": "orange"
+                },
+                {
+                  "value": "6UrH",
+                  "label": "Prefer not to say",
+                  "color": "blue"
+                }
+              ],
+              "disableColors": false
+            }
+          }
         }
       ]
     },

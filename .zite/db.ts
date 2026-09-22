@@ -15,6 +15,8 @@
 //     sort is currently IGNORED here — it is stripped before the request.
 //       (it does work on zite.auth.findAllUsers). Order in SQL instead.
 //     limit defaults to 500, max 2000; offset is a row count (a number)
+//     a filter value of `undefined` is REJECTED (it would query unfiltered
+//       and match an arbitrary record). Check the value first.
 //   .findOne({ id?, filters?, fields? }) → T | undefined
 //   .create({ record }) → T
 //   .update({ id, record }) → { id: string, fields: Partial<T> }
@@ -142,6 +144,7 @@ export type MembersRecordType = {
   specialTags?: ("Cricket Champions" | "Cricket Runners" | "Badminton Finalists" | "Event Performers" | string)[];
   nickname?: string;
   profileHidden?: boolean;
+  gender?: "Male" | "Female" | "Prefer not to say" | string;
 };
 
 /** What you may write when creating or updating a record in the "Members" table. */
@@ -166,6 +169,7 @@ export type MembersRecordInput = {
   specialTags: "Cricket Champions" | "Cricket Runners" | "Badminton Finalists" | "Event Performers" | string | ("Cricket Champions" | "Cricket Runners" | "Badminton Finalists" | "Event Performers" | string)[] | null;
   nickname: string | null;
   profileHidden: string | boolean | null;
+  gender: "Male" | "Female" | "Prefer not to say" | string | null;
 };
 
 /** A record in the "Forms" table, as it is read back. */
@@ -1229,26 +1233,6 @@ export type PhotoVotesRecordInput = {
   voterEmail: string | null;
   voterName: string | null;
 };
-
-export interface NotificationLink {
-  path?: string;
-  params?: Record<string, string>;
-}
-
-export interface NotificationsCreateParams {
-  recipients: string[];
-  title: string;
-  body?: string;
-  link?: NotificationLink;
-  path?: string;
-  params?: Record<string, string>;
-  payload?: Record<string, unknown>;
-  idempotencyKey?: string;
-}
-
-export type NotificationsCreateResult =
-  | { created: number }
-  | { created: 0; preview: true; wouldCreate: number };
 
 export interface ZiteAuthUser {
   id: string;

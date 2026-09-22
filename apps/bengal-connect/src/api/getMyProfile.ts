@@ -27,6 +27,7 @@ export default createEndpoint({
     customFields: z.record(z.string()).optional(),
     nickname: z.string().optional(),
     profileHidden: z.boolean().optional(),
+    gender: z.string().optional(),
     inBbbWhatsApp: z.string().optional(),
     joinedAs: z.string().optional(),
   }),
@@ -83,6 +84,7 @@ export default createEndpoint({
       customFields,
       nickname: member.nickname,
       profileHidden: member.profileHidden ?? false,
+      gender: member.gender ?? undefined,
       inBbbWhatsApp: customFields['inBbbWhatsApp'],
       joinedAs: customFields['joinedAs'],
     };

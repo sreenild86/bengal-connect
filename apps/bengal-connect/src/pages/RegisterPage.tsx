@@ -348,6 +348,7 @@ export default function RegisterPage() {
       if (profile.profession) setStr('profession', profile.profession);
       if (profile.aboutMe) setStr('aboutMe', profile.aboutMe);
       if (profile.interests?.length) setArr('interests', profile.interests);
+      if ((profile as any).gender) setStr('gender', (profile as any).gender);
     }).catch(() => {});
   }, [user, navigate, setStr, setArr]);
 
@@ -411,6 +412,7 @@ export default function RegisterPage() {
         aboutMe: (strValues['aboutMe'] ?? '').trim() || undefined,
         interests: (arrValues['interests'] ?? []).length > 0 ? arrValues['interests'] : undefined,
         nickname: (strValues['nickname'] ?? '').trim() || undefined,
+        gender: (strValues['gender'] as 'Male' | 'Female' | 'Prefer not to say') || undefined,
         customFields: Object.keys(customFields).length > 0 ? customFields : undefined,
         inBbbWhatsApp: (strValues['inBbbWhatsApp'] as 'Yes' | 'No') || undefined,
         joinedAs: strValues['joinedAs'] || undefined,
@@ -551,6 +553,25 @@ export default function RegisterPage() {
             <p className="text-xs text-muted-foreground mt-1.5">
               This nickname will be visible to other members if you choose to hide your profile.
             </p>
+          </CardContent>
+        </Card>
+
+        {/* Gender */}
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base">Gender</CardTitle>
+            <CardDescription>Optional — you can also set this later from your profile (one-time only).</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="flex flex-wrap gap-2">
+              {['Male', 'Female', 'Prefer not to say'].map(opt => (
+                <button key={opt} type="button" onClick={() => setStr('gender', strValues['gender'] === opt ? '' : opt)}
+                  className={`px-4 py-2 rounded-full text-sm font-medium border transition-colors
+                    ${strValues['gender'] === opt ? 'bg-primary text-primary-foreground border-primary' : 'border-border text-muted-foreground hover:border-primary hover:text-primary'}`}>
+                  {opt}
+                </button>
+              ))}
+            </div>
           </CardContent>
         </Card>
 

@@ -21,6 +21,7 @@ export default createEndpoint({
       url => new Set(['jpg', 'jpeg', 'png', 'gif', 'webp', 'heic', 'heif', 'avif']).has((url.split('?')[0].split('.').pop() ?? '').toLowerCase()),
       { message: 'Profile photo must be an image file: jpg, jpeg, png, gif, webp, heic, heif, avif' }
     ).optional(),
+    gender: z.enum(['Male', 'Female', 'Prefer not to say']).optional(),
     customFields: z.record(z.string().max(5000)).optional(),
   }),
   outputSchema: z.object({ success: z.boolean(), isProfileComplete: z.boolean() }),
@@ -63,6 +64,11 @@ export default createEndpoint({
 
     if (input.nickname !== undefined) record.nickname = input.nickname;
     if (input.profileHidden !== undefined) record.profileHidden = input.profileHidden;
+
+    // Gender is one-time editable — only set if currently blank/null
+    if (input.gender && (!existing || !existing.gender)) {
+      record.gender = input.gender;
+    }
 
     if (existing) {
       await zite.members.update({ id: existing.id, record });
