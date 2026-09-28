@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getPublicEvents, getPublicAnnouncements, getHeroSlides, getMyProfile, getBirthdayData, getLiveScoreboard, getSiteSettings } from 'zitejs/api';
-import type { GetPublicEventsOutputType, GetPublicAnnouncementsOutputType, GetHeroSlidesOutputType, GetBirthdayDataOutputType, GetLiveScoreboardOutputType } from 'zitejs/api';
+import { getPublicEvents, getPublicAnnouncements, getHeroSlides, getLiveScoreboard } from 'zitejs/api';
+import type { GetPublicEventsOutputType, GetPublicAnnouncementsOutputType, GetHeroSlidesOutputType, GetLiveScoreboardOutputType } from 'zitejs/api';
+import { useAppData } from '@/App';
 import HomeBirthdayBanner from '@/components/HomeBirthdayBanner';
 import LiveVideoSection from '@/components/LiveVideoSection';
 import YoutubeVideoSection from '@/components/YoutubeVideoSection';
@@ -33,16 +34,17 @@ function formatMatchDate(isoStr: string, fmt: string): string {
 
 export default function HomePage() {
   const { user, isLoading: authLoading } = useAuth();
+  const { profile, siteSettings, birthdayData } = useAppData();
   const [events, setEvents] = useState<Event[]>([]);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [heroSlides, setHeroSlides] = useState<Slide[]>([]);
   const [loading, setLoading] = useState(true);
   const [slide, setSlide] = useState(0);
-  const [profileIncomplete, setProfileIncomplete] = useState(false);
-  const [profileBannerDismissed, setProfileBannerDismissed] = useState(false);
-  const [birthdayData, setBirthdayData] = useState<GetBirthdayDataOutputType | null>(null);
   const [liveData, setLiveData] = useState<GetLiveScoreboardOutputType | null>(null);
   const [heroMode, setHeroMode] = useState<'carousel' | 'album'>('carousel');
+
+  const profileIncomplete = profile ? !profile.isProfileComplete : false;
+  const [profileBannerDismissed, setProfileBannerDismissed] = useState(false);
 
   const hasLiveMatches = (liveData?.liveMatches?.length ?? 0) > 0;
 
@@ -63,20 +65,12 @@ export default function HomePage() {
     return () => clearInterval(interval);
   }, [hasLiveMatches]);
 
+  // Use site settings from context for hero mode
   useEffect(() => {
-    if (authLoading || !user) return;
-    const t = setTimeout(() => {
-      getMyProfile({}).then(p => {
-        if (!p.isProfileComplete) setProfileIncomplete(true);
-      }).catch(() => {});
-    }, 800);
-    return () => clearTimeout(t);
-  }, [user, authLoading]);
+    if (siteSettings?.settings.heroMode === 'album') setHeroMode('album');
+  }, [siteSettings]);
 
   useEffect(() => {
-    getSiteSettings({}).then(r => {
-      if (r.settings.heroMode === 'album') setHeroMode('album');
-    }).catch(() => {});
     getHeroSlides({}).then(s => setHeroSlides(s.slides)).catch(() => {});
     const t1 = setTimeout(() => {
       getPublicEvents({ userEmail: user?.email ?? '' }).then(e => setEvents(e.events.slice(0, 3))).catch(() => {}).finally(() => setLoading(false));
@@ -86,17 +80,6 @@ export default function HomePage() {
     }, 1200);
     return () => { clearTimeout(t1); clearTimeout(t2); };
   }, [user]);
-
-  useEffect(() => {
-    if (authLoading || !user) return;
-    const localNow = new Date();
-    const localMM = String(localNow.getMonth() + 1).padStart(2, '0');
-    const localDD = String(localNow.getDate()).padStart(2, '0');
-    const t = setTimeout(() => {
-      getBirthdayData({ todayDate: `${localMM}-${localDD}` }).then(bd => setBirthdayData(bd)).catch(() => {});
-    }, 2000);
-    return () => clearTimeout(t);
-  }, [user, authLoading]);
 
   useEffect(() => {
     if (heroSlides.length < 2 || hasLiveMatches) return;

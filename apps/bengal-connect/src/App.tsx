@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, createContext, useContext } from 'react';
+import { useEffect, useRef, useState, createContext, useContext, useCallback } from 'react';
 import { BrowserRouter, Routes, Route, Link, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@project/components/lib/legacyAuth';
 import { Toaster } from '@project/components/ui/sonner';
@@ -32,15 +32,28 @@ import PageBackground from '@/components/PageBackground';
 import PublicChatbot from '@/components/PublicChatbot';
 import BirthdayOverlay from '@/components/BirthdayOverlay';
 import NdaBanner from '@/components/NdaBanner';
-import { getBirthdayData, getMyProfile, verifyAndApproveMember, getNavConfig, cleanupOldMessages, logApiError } from 'zitejs/api';
-import type { GetNavConfigOutputType } from 'zitejs/api';
+import { getBirthdayData, getMyProfile, verifyAndApproveMember, getNavConfig, logApiError, getSiteSettings } from 'zitejs/api';
+import type { GetNavConfigOutputType, GetMyProfileOutputType, GetBirthdayDataOutputType, GetSiteSettingsOutputType } from 'zitejs/api';
 import { Button } from '@project/components/ui/button';
+import { getCached, setCache } from '@/lib/sessionCache';
 
 type GateState = 'idle' | 'checking' | 'needs-registration' | 'rejected';
 
-// ── Nav Config Context ────────────────────────────────────────────────────────
-const NavConfigContext = createContext<GetNavConfigOutputType | null>(null);
-export function useNavConfig() { return useContext(NavConfigContext); }
+// ── Shared App Data Context ─────────────────────────────────────────────────
+export interface AppData {
+  profile: GetMyProfileOutputType | null;
+  siteSettings: GetSiteSettingsOutputType | null;
+  birthdayData: GetBirthdayDataOutputType | null;
+  navConfig: GetNavConfigOutputType | null;
+  refreshProfile: () => void;
+}
+const AppDataContext = createContext<AppData>({
+  profile: null, siteSettings: null, birthdayData: null, navConfig: null,
+  refreshProfile: () => {},
+});
+export function useAppData() { return useContext(AppDataContext); }
+/** @deprecated use useAppData().navConfig */
+export function useNavConfig() { return useContext(AppDataContext).navConfig; }
 
 // ── Access-gated route wrapper ────────────────────────────────────────────────
 function AccessGatedRoute({ slug, children }: { slug: string; children: React.ReactNode }) {
@@ -79,6 +92,7 @@ function AccessGatedRoute({ slug, children }: { slug: string; children: React.Re
 function BirthdayGate() {
   const { user, isLoading } = useAuth();
   const location = useLocation();
+  const { birthdayData, profile } = useAppData();
   const [overlayData, setOverlayData] = useState<{
     name: string; animStyle: string; colorScheme: string;
   } | null>(null);
@@ -89,30 +103,20 @@ function BirthdayGate() {
     if (isLoading || !user) return;
     if (isAdminRoute) return;
     if (hasChecked.current) return;
+    if (!birthdayData || !profile) return;
     hasChecked.current = true;
 
-    // Delay 1.5s so birthday check doesn't pile onto page-load requests
-    const t = setTimeout(() => {
-      const localNow = new Date();
-      const todayMM = String(localNow.getMonth() + 1).padStart(2, '0');
-      const todayDD = String(localNow.getDate()).padStart(2, '0');
-      const todayDate = `${todayMM}-${todayDD}`;
-
-      Promise.all([getBirthdayData({ todayDate }), getMyProfile({})])
-        .then(([bday, profile]) => {
-          if (!bday.enabled) return;
-          if (!profile.dateOfBirth || profile.status !== 'Approved') return;
-          const parts = profile.dateOfBirth.split('T')[0].split('-');
-          if (parts[1] === todayMM && parts[2]?.slice(0, 2) === todayDD) {
-            const firstName = user.firstName?.trim() || user.email.split('@')[0];
-            setOverlayData({ name: firstName, animStyle: bday.style, colorScheme: bday.colorScheme });
-          }
-        })
-        .catch(() => {});
-    }, 1500);
-
-    return () => clearTimeout(t);
-  }, [user, isLoading, isAdminRoute]);
+    if (!birthdayData.enabled) return;
+    if (!profile.dateOfBirth || profile.status !== 'Approved') return;
+    const localNow = new Date();
+    const todayMM = String(localNow.getMonth() + 1).padStart(2, '0');
+    const todayDD = String(localNow.getDate()).padStart(2, '0');
+    const parts = profile.dateOfBirth.split('T')[0].split('-');
+    if (parts[1] === todayMM && parts[2]?.slice(0, 2) === todayDD) {
+      const firstName = user.firstName?.trim() || user.email.split('@')[0];
+      setOverlayData({ name: firstName, animStyle: birthdayData.style, colorScheme: birthdayData.colorScheme });
+    }
+  }, [user, isLoading, isAdminRoute, birthdayData, profile]);
 
   if (!overlayData) return null;
   return (
@@ -131,6 +135,49 @@ function AppContent() {
   const hasVerified = useRef(false);
   const [gateState, setGateState] = useState<GateState>('idle');
   const [navConfig, setNavConfig] = useState<GetNavConfigOutputType | null>(null);
+
+  // ── Shared app data (fetched once, shared via context) ──
+  const [profile, setProfile] = useState<GetMyProfileOutputType | null>(null);
+  const [siteSettings, setSiteSettings] = useState<GetSiteSettingsOutputType | null>(null);
+  const [birthdayData, setBirthdayData] = useState<GetBirthdayDataOutputType | null>(null);
+
+  const refreshProfile = useCallback(() => {
+    if (!user) return;
+    getMyProfile({}).then(setProfile).catch(() => {});
+  }, [user]);
+
+  // Fetch profile once when user logs in
+  useEffect(() => {
+    if (isLoading) return;
+    if (user) {
+      const t = setTimeout(() => {
+        getMyProfile({}).then(setProfile).catch(() => {});
+      }, 300);
+      return () => clearTimeout(t);
+    } else {
+      setProfile(null);
+    }
+  }, [user, isLoading]);
+
+  // Fetch site settings once (public, no auth needed)
+  const settingsFetched = useRef(false);
+  useEffect(() => {
+    if (settingsFetched.current) return;
+    settingsFetched.current = true;
+    getSiteSettings({}).then(setSiteSettings).catch(() => {});
+  }, []);
+
+  // Fetch birthday data once for logged-in users
+  useEffect(() => {
+    if (isLoading || !user) return;
+    const localNow = new Date();
+    const localMM = String(localNow.getMonth() + 1).padStart(2, '0');
+    const localDD = String(localNow.getDate()).padStart(2, '0');
+    const t = setTimeout(() => {
+      getBirthdayData({ todayDate: `${localMM}-${localDD}` }).then(setBirthdayData).catch(() => {});
+    }, 1500);
+    return () => clearTimeout(t);
+  }, [user, isLoading]);
 
   // ── Global error catcher — captures unhandled frontend errors ──
   useEffect(() => {
@@ -169,24 +216,26 @@ function AppContent() {
   const isApproved = user?.role === 'Member' || user?.role === 'Admin' || user?.role === 'Super Admin';
   const isOnRegisterPage = location.pathname === '/register';
 
-  // Fetch nav config — for both logged-in and anonymous users
+  // Fetch nav config — with 15-min sessionStorage cache
   const lastNavFetchKey = useRef<string | undefined>(undefined);
   useEffect(() => {
     if (isLoading) return;
     const key = user?.id ?? '__anon__';
     if (lastNavFetchKey.current === key) return;
     lastNavFetchKey.current = key;
-    // Delay slightly to avoid piling onto other page-load requests
-    const t = setTimeout(() => getNavConfig({ email: user?.email }).then(setNavConfig).catch(() => {}), 300);
+
+    const cacheKey = `bbb_navConfig_${key}`;
+    const cached = getCached<GetNavConfigOutputType>(cacheKey);
+    if (cached) { setNavConfig(cached); return; }
+
+    const t = setTimeout(() => {
+      getNavConfig({ email: user?.email }).then(data => {
+        setNavConfig(data);
+        setCache(cacheKey, data);
+      }).catch(() => {});
+    }, 300);
     return () => clearTimeout(t);
   }, [isLoading, user]);
-
-  // Run chat cleanup once on app load — delayed 10s so it doesn't compete with critical requests
-  useEffect(() => {
-    if (!user) return;
-    const t = setTimeout(() => cleanupOldMessages({}).catch(() => {}), 10000);
-    return () => clearTimeout(t);
-  }, [user]);
 
   // Verify member registration status — only for logged-in users
   useEffect(() => {
@@ -298,7 +347,7 @@ function AppContent() {
 
   // ── Full app (public + approved members) ─────────────────────────────────
   return (
-    <NavConfigContext.Provider value={navConfig}>
+    <AppDataContext.Provider value={{ profile, siteSettings, birthdayData, navConfig, refreshProfile }}>
       <BirthdayGate />
       <NdaBanner />
       <PageBackground />
@@ -349,7 +398,7 @@ function AppContent() {
         <Toaster />
         <PublicChatbot />
       </div>
-    </NavConfigContext.Provider>
+    </AppDataContext.Provider>
   );
 }
 

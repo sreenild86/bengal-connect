@@ -7,6 +7,9 @@ import { Button } from '@project/components/ui/button';
 import { Checkbox } from '@project/components/ui/checkbox';
 import { toast } from 'sonner';
 import { FileText, CheckCircle2, Clock, ShieldCheck, Loader2 } from 'lucide-react';
+import { getCached, setCache } from '@/lib/sessionCache';
+
+const NDA_CACHE_KEY = 'bbb_myNda';
 
 export default function NdaBanner() {
   const { user, isLoading } = useAuth();
@@ -19,9 +22,15 @@ export default function NdaBanner() {
   useEffect(() => {
     if (isLoading || !user) return;
 
-    // Check if the user has a pending NDA (the endpoint returns empty if none exists)
+    // Check sessionStorage cache first
+    const cached = getCached<GetMyNdaOutputType>(NDA_CACHE_KEY);
+    if (cached) { setNda(cached); return; }
+
     const t = setTimeout(() => {
-      getMyNda({}).then(setNda).catch(() => {});
+      getMyNda({}).then(data => {
+        setNda(data);
+        setCache(NDA_CACHE_KEY, data);
+      }).catch(() => {});
     }, 1000);
     return () => clearTimeout(t);
   }, [user, isLoading]);
@@ -68,7 +77,8 @@ export default function NdaBanner() {
       await signNda({ agreementId: agreement.id });
       toast.success('NDA signed successfully! Awaiting Super Admin approval.');
       setShowDialog(false);
-      // Refresh NDA status
+      // Clear cache and refresh NDA status
+      sessionStorage.removeItem(NDA_CACHE_KEY);
       const updated = await getMyNda({});
       setNda(updated);
     } catch (e: any) { toast.error(e?.message ?? 'Failed to sign NDA'); }

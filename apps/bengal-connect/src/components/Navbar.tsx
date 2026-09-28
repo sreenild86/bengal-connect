@@ -2,14 +2,14 @@ import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '@project/components/lib/legacyAuth';
 import { Button } from '@project/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@project/components/ui/dropdown-menu';
+import { deleteMyAccount } from 'zitejs/api';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@project/components/ui/alert-dialog';
 import { Menu, X, TriangleAlert, ChevronDown, HandHeart, ClipboardList, MapPin } from 'lucide-react';
 import { useState, useEffect, useMemo } from 'react';
-import { getMyProfile, deleteMyAccount, GetMyProfileOutputType } from 'zitejs/api';
-import { useNavConfig } from '@/App';
+import { useAppData } from '@/App';
 import NotificationBell from '@/components/NotificationBell';
 import { toast } from 'sonner';
 
@@ -37,37 +37,17 @@ export default function Navbar() {
   const { user, isLoading, loginWithRedirect, logout } = useAuth();
   const location = useLocation();
   const [open, setOpen] = useState(false);
-  const [memberStatus, setMemberStatus] = useState<string | undefined>(undefined);
-  const [memberFullName, setMemberFullName] = useState<string | undefined>(undefined);
-  const [memberJoinedAs, setMemberJoinedAs] = useState<string | undefined>(undefined);
-  const [isVolunteer, setIsVolunteer] = useState(false);
-  const [customRoleNames, setCustomRoleNames] = useState<string[]>([]);
-  const navConfigFromContext = useNavConfig();
+  const { profile, navConfig: navConfigFromContext } = useAppData();
+
+  const memberStatus = profile?.status;
+  const memberFullName = profile?.fullName;
+  const memberJoinedAs = profile?.joinedAs;
+  const customRoleNames = useMemo(() => (profile?.customRoles ?? []).map(r => r.name), [profile]);
+  const isVolunteer = useMemo(() => customRoleNames.some(r => r.toLowerCase() === 'volunteer'), [customRoleNames]);
 
   // Delete account dialog state
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [deleting, setDeleting] = useState(false);
-
-  useEffect(() => {
-    if (isLoading) return;
-    if (user) {
-      const t = setTimeout(() => {
-        getMyProfile({}).then((profile: GetMyProfileOutputType) => {
-          setMemberStatus(profile.status);
-          if (profile.fullName) setMemberFullName(profile.fullName);
-          if (profile.joinedAs) setMemberJoinedAs(profile.joinedAs);
-          const roles = profile.customRoles ?? [];
-          setIsVolunteer(roles.some(r => r.name.toLowerCase() === 'volunteer'));
-          setCustomRoleNames(roles.map(r => r.name));
-        }).catch(() => {});
-      }, 600);
-      return () => clearTimeout(t);
-    } else {
-      setMemberStatus(undefined);
-      setMemberFullName(undefined);
-      setCustomRoleNames([]);
-    }
-  }, [user, isLoading]);
 
   const isApproved = memberStatus === 'Approved';
   const isAdmin = user?.role === 'Admin' || user?.role === 'Super Admin';
