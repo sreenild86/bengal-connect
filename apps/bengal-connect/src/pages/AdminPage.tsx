@@ -34,6 +34,7 @@ import BirthdayAdminPanel from '@/components/admin/BirthdayAdminPanel';
 import LiveStreamPanel from '@/components/admin/LiveStreamPanel';
 import FormSubmissionsPanel from '@/components/admin/FormSubmissionsPanel';
 import WhatsAppGroupPanel from '@/components/admin/WhatsAppGroupPanel';
+import WhatsAppLinksPanel from '@/components/admin/WhatsAppLinksPanel';
 import ChatSummaryPanel from '@/components/admin/ChatSummaryPanel';
 import RoleManagementPanel from '@/components/admin/RoleManagementPanel';
 import PageAccessPanel from '@/components/admin/PageAccessPanel';
@@ -60,6 +61,7 @@ const TAB_OPTIONS = [
   { value: 'birthdays', label: '🎂 Birthdays' },
   { value: 'backgrounds', label: '🖼️ Backgrounds' },
   { value: 'whatsapp', label: '💬 WhatsApp Group' },
+  { value: 'whatsapp-links', label: '🔗 WhatsApp Groups' },
   { value: 'ai-chat', label: '🤖 AI Chat Summary' },
   { value: 'live', label: '🔴 Live' },
   { value: 'roles', label: '🎭 Roles' },
@@ -490,6 +492,15 @@ export default function AdminPage() {
             <p className="text-sm text-muted-foreground">Track which approved members have joined the WhatsApp group. Reject members who haven't joined.</p>
           </div>
           <WhatsAppGroupPanel />
+        </TabsContent>
+
+        {/* WhatsApp Group Links */}
+        <TabsContent value="whatsapp-links">
+          <div className="mb-4">
+            <h2 className="text-lg font-semibold">WhatsApp Groups</h2>
+            <p className="text-sm text-muted-foreground">Manage the WhatsApp link for each member group. Members only see the link for their own group when it's visible.</p>
+          </div>
+          <WhatsAppLinksPanel />
         </TabsContent>
 
         {/* AI Chat Summary */}

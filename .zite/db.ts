@@ -1234,6 +1234,27 @@ export type PhotoVotesRecordInput = {
   voterName: string | null;
 };
 
+/** A record in the "WhatsApp Groups" table, as it is read back. */
+export type WhatsAppGroupsRecordType = {
+  id: string;
+  /** Primary field. "Group Name" */
+  groupName?: string;
+  joinedAsValue?: string;
+  whatsAppLink?: string;
+  visible?: boolean;
+  /** "Sort Order". 0 decimal places, format: local (e.g. 1,000,000.50) */
+  sortOrder?: number;
+};
+
+/** What you may write when creating or updating a record in the "WhatsApp Groups" table. */
+export type WhatsAppGroupsRecordInput = {
+  groupName: string | null;
+  joinedAsValue: string | null;
+  whatsAppLink: string | null;
+  visible: string | boolean | null;
+  sortOrder: string | number | null;
+};
+
 export interface ZiteAuthUser {
   id: string;
   name: string;
@@ -1281,6 +1302,7 @@ export const zite = {
   couponEligibleMembers: createTableClient<CouponEligibleMembersRecordType, CouponEligibleMembersRecordInput>('CouponEligibleMembers'), // "Coupon Eligible Members"
   eventHistory: createTableClient<EventHistoryRecordType, EventHistoryRecordInput>('EventHistory'), // "Event History"
   photoVotes: createTableClient<PhotoVotesRecordType, PhotoVotesRecordInput>('PhotoVotes'), // "Photo Votes"
+  whatsAppGroups: createTableClient<WhatsAppGroupsRecordType, WhatsAppGroupsRecordInput>('WhatsAppGroups'), // "WhatsApp Groups"
   sql: createSqlClient(),
   auth: createAuthClient<ZiteAuthUser>(),
 };

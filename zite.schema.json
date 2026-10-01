@@ -5054,6 +5054,62 @@
           }
         }
       ]
+    },
+    {
+      "id": "tg3TUkwc9dW",
+      "sdkName": "whatsAppGroups",
+      "name": "WhatsApp Groups",
+      "primaryFieldId": "fcdJkQnGNhf",
+      "fields": [
+        {
+          "id": "fcdJkQnGNhf",
+          "sdkName": "groupName",
+          "definition": {
+            "name": "Group Name",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fsv4WADSgzU",
+          "sdkName": "joinedAsValue",
+          "definition": {
+            "name": "Joined As Value",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f5R1FSZkVox",
+          "sdkName": "whatsAppLink",
+          "definition": {
+            "name": "WhatsApp Link",
+            "type": "url",
+            "template": {}
+          }
+        },
+        {
+          "id": "f7KfUtF7pG7",
+          "sdkName": "visible",
+          "definition": {
+            "name": "Visible",
+            "type": "checkbox",
+            "template": {}
+          }
+        },
+        {
+          "id": "f29xU9KXuie",
+          "sdkName": "sortOrder",
+          "definition": {
+            "name": "Sort Order",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 0
+            }
+          }
+        }
+      ]
     }
   ]
 }

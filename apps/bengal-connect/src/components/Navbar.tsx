@@ -2,7 +2,9 @@ import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '@project/components/lib/legacyAuth';
 import { Button } from '@project/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@project/components/ui/dropdown-menu';
-import { deleteMyAccount } from 'zitejs/api';
+import { deleteMyAccount, getWhatsAppGroups } from 'zitejs/api';
+import type { GetWhatsAppGroupsOutputType } from 'zitejs/api';
+import { getCached, setCache } from '@/lib/sessionCache';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -44,6 +46,18 @@ export default function Navbar() {
   const memberJoinedAs = profile?.joinedAs;
   const customRoleNames = useMemo(() => (profile?.customRoles ?? []).map(r => r.name), [profile]);
   const isVolunteer = useMemo(() => customRoleNames.some(r => r.toLowerCase() === 'volunteer'), [customRoleNames]);
+
+  // WhatsApp groups (cached 15 min in sessionStorage)
+  const [waGroups, setWaGroups] = useState<GetWhatsAppGroupsOutputType['groups']>([]);
+  useEffect(() => {
+    if (!user) return;
+    const cached = getCached<GetWhatsAppGroupsOutputType['groups']>('bbb_whatsAppGroups');
+    if (cached) { setWaGroups(cached); return; }
+    getWhatsAppGroups({}).then(r => { setWaGroups(r.groups); setCache('bbb_whatsAppGroups', r.groups); }).catch(() => {});
+  }, [user]);
+  const whatsAppLink = memberJoinedAs
+    ? waGroups.find(g => g.joinedAsValue.trim().toLowerCase() === memberJoinedAs.trim().toLowerCase())?.whatsAppLink
+    : undefined;
 
   // Delete account dialog state
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
@@ -224,9 +238,9 @@ export default function Navbar() {
           <div className="flex items-center gap-2">
             {user && <NotificationBell />}
 
-            {user && isApproved && memberJoinedAs === 'Bongo Buddies Member 3.0' && (
+            {user && isApproved && whatsAppLink && (
               <Link
-                to="https://chat.whatsapp.com/GlVgJx1Fa4R4Ff0LZWu4WW?s=cl&p=a&ilr=1&amv=3"
+                to={whatsAppLink}
                 target="_blank"
                 rel="noopener noreferrer"
               >

@@ -28,6 +28,7 @@ import type { default as _AdminDeleteStoryEp } from '../src/api/adminDeleteStory
 import type { default as _AdminDeleteSubmissionEp } from '../src/api/adminDeleteSubmission';
 import type { default as _AdminDeleteTournamentEp } from '../src/api/adminDeleteTournament';
 import type { default as _AdminDeleteTournamentTeamEp } from '../src/api/adminDeleteTournamentTeam';
+import type { default as _AdminDeleteWhatsAppGroupEp } from '../src/api/adminDeleteWhatsAppGroup';
 import type { default as _AdminDeleteYoutubeVideoEp } from '../src/api/adminDeleteYoutubeVideo';
 import type { default as _AdminGetAllEp } from '../src/api/adminGetAll';
 import type { default as _AdminGetAllMediaEp } from '../src/api/adminGetAllMedia';
@@ -53,6 +54,7 @@ import type { default as _AdminGetSlidesEp } from '../src/api/adminGetSlides';
 import type { default as _AdminGetSportsRulesEp } from '../src/api/adminGetSportsRules';
 import type { default as _AdminGetStoriesEp } from '../src/api/adminGetStories';
 import type { default as _AdminGetTournamentParticipantsEp } from '../src/api/adminGetTournamentParticipants';
+import type { default as _AdminGetWhatsAppGroupsEp } from '../src/api/adminGetWhatsAppGroups';
 import type { default as _AdminLockSubmissionEp } from '../src/api/adminLockSubmission';
 import type { default as _AdminModerateStoryEp } from '../src/api/adminModerateStory';
 import type { default as _AdminRunStaleCheckEp } from '../src/api/adminRunStaleCheck';
@@ -73,6 +75,7 @@ import type { default as _AdminSaveSportsRulesEp } from '../src/api/adminSaveSpo
 import type { default as _AdminSaveTournamentEp } from '../src/api/adminSaveTournament';
 import type { default as _AdminSaveTournamentFixtureEp } from '../src/api/adminSaveTournamentFixture';
 import type { default as _AdminSaveTournamentTeamEp } from '../src/api/adminSaveTournamentTeam';
+import type { default as _AdminSaveWhatsAppGroupEp } from '../src/api/adminSaveWhatsAppGroup';
 import type { default as _AdminSaveYoutubeVideoEp } from '../src/api/adminSaveYoutubeVideo';
 import type { default as _AdminSearchMembersEp } from '../src/api/adminSearchMembers';
 import type { default as _AdminSendFeedbackEp } from '../src/api/adminSendFeedback';
@@ -143,6 +146,7 @@ import type { default as _GetSportsEp } from '../src/api/getSports';
 import type { default as _GetTournamentDetailsEp } from '../src/api/getTournamentDetails';
 import type { default as _GetTournamentsEp } from '../src/api/getTournaments';
 import type { default as _GetVotingFoldersEp } from '../src/api/getVotingFolders';
+import type { default as _GetWhatsAppGroupsEp } from '../src/api/getWhatsAppGroups';
 import type { default as _GetYoutubeVideosEp } from '../src/api/getYoutubeVideos';
 import type { default as _JoinTournamentEp } from '../src/api/joinTournament';
 import type { default as _LogApiErrorEp } from '../src/api/logApiError';
@@ -326,6 +330,11 @@ export type AdminDeleteTournamentTeamInputType = NonNullable<_AdminDeleteTournam
 export type AdminDeleteTournamentTeamOutputType = Awaited<ReturnType<_AdminDeleteTournamentTeamCfg['execute']>>;
 export const adminDeleteTournamentTeam = createCaller<AdminDeleteTournamentTeamInputType, AdminDeleteTournamentTeamOutputType>('adminDeleteTournamentTeam');
 
+type _AdminDeleteWhatsAppGroupCfg = typeof _AdminDeleteWhatsAppGroupEp;
+export type AdminDeleteWhatsAppGroupInputType = NonNullable<_AdminDeleteWhatsAppGroupCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_AdminDeleteWhatsAppGroupCfg['execute']>[0]['input'];
+export type AdminDeleteWhatsAppGroupOutputType = Awaited<ReturnType<_AdminDeleteWhatsAppGroupCfg['execute']>>;
+export const adminDeleteWhatsAppGroup = createCaller<AdminDeleteWhatsAppGroupInputType, AdminDeleteWhatsAppGroupOutputType>('adminDeleteWhatsAppGroup');
+
 type _AdminDeleteYoutubeVideoCfg = typeof _AdminDeleteYoutubeVideoEp;
 export type AdminDeleteYoutubeVideoInputType = NonNullable<_AdminDeleteYoutubeVideoCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_AdminDeleteYoutubeVideoCfg['execute']>[0]['input'];
 export type AdminDeleteYoutubeVideoOutputType = Awaited<ReturnType<_AdminDeleteYoutubeVideoCfg['execute']>>;
@@ -451,6 +460,11 @@ export type AdminGetTournamentParticipantsInputType = NonNullable<_AdminGetTourn
 export type AdminGetTournamentParticipantsOutputType = Awaited<ReturnType<_AdminGetTournamentParticipantsCfg['execute']>>;
 export const adminGetTournamentParticipants = createCaller<AdminGetTournamentParticipantsInputType, AdminGetTournamentParticipantsOutputType>('adminGetTournamentParticipants');
 
+type _AdminGetWhatsAppGroupsCfg = typeof _AdminGetWhatsAppGroupsEp;
+export type AdminGetWhatsAppGroupsInputType = NonNullable<_AdminGetWhatsAppGroupsCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_AdminGetWhatsAppGroupsCfg['execute']>[0]['input'];
+export type AdminGetWhatsAppGroupsOutputType = Awaited<ReturnType<_AdminGetWhatsAppGroupsCfg['execute']>>;
+export const adminGetWhatsAppGroups = createCaller<AdminGetWhatsAppGroupsInputType, AdminGetWhatsAppGroupsOutputType>('adminGetWhatsAppGroups');
+
 type _AdminLockSubmissionCfg = typeof _AdminLockSubmissionEp;
 export type AdminLockSubmissionInputType = NonNullable<_AdminLockSubmissionCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_AdminLockSubmissionCfg['execute']>[0]['input'];
 export type AdminLockSubmissionOutputType = Awaited<ReturnType<_AdminLockSubmissionCfg['execute']>>;
@@ -550,6 +564,11 @@ type _AdminSaveTournamentTeamCfg = typeof _AdminSaveTournamentTeamEp;
 export type AdminSaveTournamentTeamInputType = NonNullable<_AdminSaveTournamentTeamCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_AdminSaveTournamentTeamCfg['execute']>[0]['input'];
 export type AdminSaveTournamentTeamOutputType = Awaited<ReturnType<_AdminSaveTournamentTeamCfg['execute']>>;
 export const adminSaveTournamentTeam = createCaller<AdminSaveTournamentTeamInputType, AdminSaveTournamentTeamOutputType>('adminSaveTournamentTeam');
+
+type _AdminSaveWhatsAppGroupCfg = typeof _AdminSaveWhatsAppGroupEp;
+export type AdminSaveWhatsAppGroupInputType = NonNullable<_AdminSaveWhatsAppGroupCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_AdminSaveWhatsAppGroupCfg['execute']>[0]['input'];
+export type AdminSaveWhatsAppGroupOutputType = Awaited<ReturnType<_AdminSaveWhatsAppGroupCfg['execute']>>;
+export const adminSaveWhatsAppGroup = createCaller<AdminSaveWhatsAppGroupInputType, AdminSaveWhatsAppGroupOutputType>('adminSaveWhatsAppGroup');
 
 type _AdminSaveYoutubeVideoCfg = typeof _AdminSaveYoutubeVideoEp;
 export type AdminSaveYoutubeVideoInputType = NonNullable<_AdminSaveYoutubeVideoCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_AdminSaveYoutubeVideoCfg['execute']>[0]['input'];
@@ -901,6 +920,11 @@ export type GetVotingFoldersInputType = NonNullable<_GetVotingFoldersCfg['inputS
 export type GetVotingFoldersOutputType = Awaited<ReturnType<_GetVotingFoldersCfg['execute']>>;
 export const getVotingFolders = createCaller<GetVotingFoldersInputType, GetVotingFoldersOutputType>('getVotingFolders');
 
+type _GetWhatsAppGroupsCfg = typeof _GetWhatsAppGroupsEp;
+export type GetWhatsAppGroupsInputType = NonNullable<_GetWhatsAppGroupsCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_GetWhatsAppGroupsCfg['execute']>[0]['input'];
+export type GetWhatsAppGroupsOutputType = Awaited<ReturnType<_GetWhatsAppGroupsCfg['execute']>>;
+export const getWhatsAppGroups = createCaller<GetWhatsAppGroupsInputType, GetWhatsAppGroupsOutputType>('getWhatsAppGroups');
+
 type _GetYoutubeVideosCfg = typeof _GetYoutubeVideosEp;
 export type GetYoutubeVideosInputType = NonNullable<_GetYoutubeVideosCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_GetYoutubeVideosCfg['execute']>[0]['input'];
 export type GetYoutubeVideosOutputType = Awaited<ReturnType<_GetYoutubeVideosCfg['execute']>>;
@@ -1189,6 +1213,7 @@ export const api = {
   adminDeleteSubmission,
   adminDeleteTournament,
   adminDeleteTournamentTeam,
+  adminDeleteWhatsAppGroup,
   adminDeleteYoutubeVideo,
   adminGetAll,
   adminGetAllMedia,
@@ -1214,6 +1239,7 @@ export const api = {
   adminGetSportsRules,
   adminGetStories,
   adminGetTournamentParticipants,
+  adminGetWhatsAppGroups,
   adminLockSubmission,
   adminModerateStory,
   adminRunStaleCheck,
@@ -1234,6 +1260,7 @@ export const api = {
   adminSaveTournament,
   adminSaveTournamentFixture,
   adminSaveTournamentTeam,
+  adminSaveWhatsAppGroup,
   adminSaveYoutubeVideo,
   adminSearchMembers,
   adminSendFeedback,
@@ -1304,6 +1331,7 @@ export const api = {
   getTournamentDetails,
   getTournaments,
   getVotingFolders,
+  getWhatsAppGroups,
   getYoutubeVideos,
   joinTournament,
   logApiError,
