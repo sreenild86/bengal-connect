@@ -2,5 +2,11 @@
   "project": {
     "name": "Bengal Connect",
     "basePublicIdentifier": "d3ca7bd98837dfd7"
+  },
+  "integrations": {
+    "openai": {
+      "type": "openai",
+      "connectionId": "svc_428632"
+    }
   }
 }
