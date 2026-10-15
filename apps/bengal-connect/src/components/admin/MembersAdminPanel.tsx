@@ -259,11 +259,12 @@ function SectionTable({
   const [loaded, setLoaded] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [broadcastOpen, setBroadcastOpen] = useState(false);
+  const [range, setRange] = useState<'week' | 'month' | 'all'>('week');
 
-  const fetchData = useCallback(async (p: number, ps: number, q: string) => {
+  const fetchData = useCallback(async (p: number, ps: number, q: string, r: 'week' | 'month' | 'all' = range) => {
     setLoading(true);
     try {
-      const res = await adminGetMembers({ page: p, pageSize: ps, status: statusFilter, excludeStatus: excludeStatus || undefined, search: q || undefined });
+      const res = await adminGetMembers({ page: p, pageSize: ps, status: statusFilter, excludeStatus: excludeStatus || undefined, search: q || undefined, range: r });
       setMembers(res.members);
       setPage(res.page);
       setPageSize(res.pageSize);
@@ -272,7 +273,7 @@ function SectionTable({
       setLoaded(true);
     } catch { toast.error('Failed to load members'); }
     finally { setLoading(false); }
-  }, [statusFilter, excludeStatus]);
+  }, [statusFilter, excludeStatus, range]);
 
   const debouncedSearch = useDebouncedCallback((q: string) => {
     setSearch(q); setPage(1); fetchData(1, pageSize, q);
@@ -293,6 +294,15 @@ function SectionTable({
         <div className="flex items-center gap-3">
           <h3 className="text-base font-semibold text-foreground">{title}</h3>
           <span className={`text-xs px-2 py-0.5 rounded-full border font-medium ${badgeClass}`}>{total} members</span>
+          <div className="inline-flex rounded-lg border border-border p-0.5 bg-muted/40">
+            {([['week', 'Past week'], ['month', 'Past month'], ['all', 'All time']] as const).map(([v, label]) => (
+              <button key={v} type="button" disabled={loading}
+                onClick={() => { if (v === range) return; setRange(v); setPage(1); fetchData(1, pageSize, search, v); }}
+                className={`px-2.5 py-1 text-xs rounded-md font-medium transition-colors ${range === v ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}>
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* Broadcast bar — visible when rows are selected */}

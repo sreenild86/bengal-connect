@@ -13,6 +13,7 @@ export default createEndpoint({
     status: z.enum(['All', 'Approved', 'Pending', 'Rejected', 'Verifying']).optional(),
     excludeStatus: z.string().optional(),
     search: z.string().optional(),
+    range: z.enum(['week', 'month', 'all']).optional(),
   }),
   outputSchema: z.object({
     members: z.array(z.object({
@@ -63,6 +64,13 @@ export default createEndpoint({
     }
     if (input.excludeStatus) {
       filters.status = { notEquals: input.excludeStatus };
+    }
+
+    const range = input.range ?? 'all';
+    if (range !== 'all') {
+      const since = new Date();
+      since.setDate(since.getDate() - (range === 'week' ? 7 : 30));
+      filters.registeredAt = { gte: since.toISOString() };
     }
 
     let allRecords: Awaited<ReturnType<typeof zite.members.findAll>>['records'];
