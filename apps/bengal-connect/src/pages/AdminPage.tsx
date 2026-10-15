@@ -36,6 +36,7 @@ import FormSubmissionsPanel from '@/components/admin/FormSubmissionsPanel';
 import WhatsAppGroupPanel from '@/components/admin/WhatsAppGroupPanel';
 import WhatsAppLinksPanel from '@/components/admin/WhatsAppLinksPanel';
 import MatchLabAdminPanel from '@/components/admin/MatchLabAdminPanel';
+import MaintenancePanel from '@/components/admin/MaintenancePanel';
 import ChatSummaryPanel from '@/components/admin/ChatSummaryPanel';
 import RoleManagementPanel from '@/components/admin/RoleManagementPanel';
 import PageAccessPanel from '@/components/admin/PageAccessPanel';
@@ -64,6 +65,7 @@ const TAB_OPTIONS = [
   { value: 'whatsapp', label: '💬 WhatsApp Group' },
   { value: 'whatsapp-links', label: '🔗 WhatsApp Groups' },
   { value: 'match-lab', label: '💞 Match Lab' },
+  { value: 'maintenance', label: '🛠️ Maintenance' },
   { value: 'ai-chat', label: '🤖 AI Chat Summary' },
   { value: 'live', label: '🔴 Live' },
   { value: 'roles', label: '🎭 Roles' },
@@ -507,6 +509,10 @@ export default function AdminPage() {
 
         <TabsContent value="match-lab">
           <MatchLabAdminPanel />
+        </TabsContent>
+
+        <TabsContent value="maintenance">
+          <MaintenancePanel />
         </TabsContent>
 
         {/* AI Chat Summary */}

@@ -33,6 +33,7 @@ import PageBackground from '@/components/PageBackground';
 import PublicChatbot from '@/components/PublicChatbot';
 import BirthdayOverlay from '@/components/BirthdayOverlay';
 import NdaBanner from '@/components/NdaBanner';
+import MaintenanceScreen from '@/components/MaintenanceScreen';
 import { getBirthdayData, getMyProfile, verifyAndApproveMember, getNavConfig, logApiError, getSiteSettings } from 'zitejs/api';
 import type { GetNavConfigOutputType, GetMyProfileOutputType, GetBirthdayDataOutputType, GetSiteSettingsOutputType } from 'zitejs/api';
 import { Button } from '@project/components/ui/button';
@@ -277,6 +278,21 @@ function AppContent() {
           <p className="text-sm">Loading…</p>
         </div>
       </div>
+    );
+  }
+
+  // ── Maintenance mode (Admins & Super Admins always bypass) ──
+  const isAdminUser = user?.role === 'Admin' || user?.role === 'Super Admin';
+  const ms = siteSettings?.settings;
+  const underMaintenance = !isAdminUser && !!ms && (user ? ms['maintenanceMembers'] === 'true' : ms['maintenancePublic'] === 'true');
+  if (underMaintenance) {
+    return (
+      <MaintenanceScreen
+        message={ms?.['maintenanceMessage']?.trim() || "We're making some improvements. Please check back soon!"}
+        loggedIn={!!user}
+        onLogin={() => loginWithRedirect({ redirectUrl: window.location.href })}
+        onLogout={() => logout()}
+      />
     );
   }
 
