@@ -35,6 +35,7 @@ import LiveStreamPanel from '@/components/admin/LiveStreamPanel';
 import FormSubmissionsPanel from '@/components/admin/FormSubmissionsPanel';
 import WhatsAppGroupPanel from '@/components/admin/WhatsAppGroupPanel';
 import WhatsAppLinksPanel from '@/components/admin/WhatsAppLinksPanel';
+import MatchLabAdminPanel from '@/components/admin/MatchLabAdminPanel';
 import ChatSummaryPanel from '@/components/admin/ChatSummaryPanel';
 import RoleManagementPanel from '@/components/admin/RoleManagementPanel';
 import PageAccessPanel from '@/components/admin/PageAccessPanel';
@@ -62,6 +63,7 @@ const TAB_OPTIONS = [
   { value: 'backgrounds', label: '🖼️ Backgrounds' },
   { value: 'whatsapp', label: '💬 WhatsApp Group' },
   { value: 'whatsapp-links', label: '🔗 WhatsApp Groups' },
+  { value: 'match-lab', label: '💞 Match Lab' },
   { value: 'ai-chat', label: '🤖 AI Chat Summary' },
   { value: 'live', label: '🔴 Live' },
   { value: 'roles', label: '🎭 Roles' },
@@ -501,6 +503,10 @@ export default function AdminPage() {
             <p className="text-sm text-muted-foreground">Manage the WhatsApp link for each member group. Members only see the link for their own group when it's visible.</p>
           </div>
           <WhatsAppLinksPanel />
+        </TabsContent>
+
+        <TabsContent value="match-lab">
+          <MatchLabAdminPanel />
         </TabsContent>
 
         {/* AI Chat Summary */}

@@ -56,6 +56,9 @@ import type { default as _AdminGetStoriesEp } from '../src/api/adminGetStories';
 import type { default as _AdminGetTournamentParticipantsEp } from '../src/api/adminGetTournamentParticipants';
 import type { default as _AdminGetWhatsAppGroupsEp } from '../src/api/adminGetWhatsAppGroups';
 import type { default as _AdminLockSubmissionEp } from '../src/api/adminLockSubmission';
+import type { default as _AdminMatchLabActionEp } from '../src/api/adminMatchLabAction';
+import type { default as _AdminMatchLabGenerateEp } from '../src/api/adminMatchLabGenerate';
+import type { default as _AdminMatchLabGetAllEp } from '../src/api/adminMatchLabGetAll';
 import type { default as _AdminModerateStoryEp } from '../src/api/adminModerateStory';
 import type { default as _AdminRunStaleCheckEp } from '../src/api/adminRunStaleCheck';
 import type { default as _AdminSaveAnnouncementEp } from '../src/api/adminSaveAnnouncement';
@@ -151,6 +154,12 @@ import type { default as _GetYoutubeVideosEp } from '../src/api/getYoutubeVideos
 import type { default as _JoinTournamentEp } from '../src/api/joinTournament';
 import type { default as _LogApiErrorEp } from '../src/api/logApiError';
 import type { default as _LookupRegistrationByPhoneEp } from '../src/api/lookupRegistrationByPhone';
+import type { default as _MatchLabDecideEp } from '../src/api/matchLabDecide';
+import type { default as _MatchLabGetMyStateEp } from '../src/api/matchLabGetMyState';
+import type { default as _MatchLabGetWallEp } from '../src/api/matchLabGetWall';
+import type { default as _MatchLabReportEp } from '../src/api/matchLabReport';
+import type { default as _MatchLabSaveProfileEp } from '../src/api/matchLabSaveProfile';
+import type { default as _MatchLabUpdateJourneyEp } from '../src/api/matchLabUpdateJourney';
 import type { default as _MemberSaveFolderEp } from '../src/api/memberSaveFolder';
 import type { default as _MemberSaveMediaEp } from '../src/api/memberSaveMedia';
 import type { default as _MrvGetRecentMembersEp } from '../src/api/mrvGetRecentMembers';
@@ -469,6 +478,21 @@ type _AdminLockSubmissionCfg = typeof _AdminLockSubmissionEp;
 export type AdminLockSubmissionInputType = NonNullable<_AdminLockSubmissionCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_AdminLockSubmissionCfg['execute']>[0]['input'];
 export type AdminLockSubmissionOutputType = Awaited<ReturnType<_AdminLockSubmissionCfg['execute']>>;
 export const adminLockSubmission = createCaller<AdminLockSubmissionInputType, AdminLockSubmissionOutputType>('adminLockSubmission');
+
+type _AdminMatchLabActionCfg = typeof _AdminMatchLabActionEp;
+export type AdminMatchLabActionInputType = NonNullable<_AdminMatchLabActionCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_AdminMatchLabActionCfg['execute']>[0]['input'];
+export type AdminMatchLabActionOutputType = Awaited<ReturnType<_AdminMatchLabActionCfg['execute']>>;
+export const adminMatchLabAction = createCaller<AdminMatchLabActionInputType, AdminMatchLabActionOutputType>('adminMatchLabAction');
+
+type _AdminMatchLabGenerateCfg = typeof _AdminMatchLabGenerateEp;
+export type AdminMatchLabGenerateInputType = NonNullable<_AdminMatchLabGenerateCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_AdminMatchLabGenerateCfg['execute']>[0]['input'];
+export type AdminMatchLabGenerateOutputType = Awaited<ReturnType<_AdminMatchLabGenerateCfg['execute']>>;
+export const adminMatchLabGenerate = createCaller<AdminMatchLabGenerateInputType, AdminMatchLabGenerateOutputType>('adminMatchLabGenerate');
+
+type _AdminMatchLabGetAllCfg = typeof _AdminMatchLabGetAllEp;
+export type AdminMatchLabGetAllInputType = NonNullable<_AdminMatchLabGetAllCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_AdminMatchLabGetAllCfg['execute']>[0]['input'];
+export type AdminMatchLabGetAllOutputType = Awaited<ReturnType<_AdminMatchLabGetAllCfg['execute']>>;
+export const adminMatchLabGetAll = createCaller<AdminMatchLabGetAllInputType, AdminMatchLabGetAllOutputType>('adminMatchLabGetAll');
 
 type _AdminModerateStoryCfg = typeof _AdminModerateStoryEp;
 export type AdminModerateStoryInputType = NonNullable<_AdminModerateStoryCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_AdminModerateStoryCfg['execute']>[0]['input'];
@@ -945,6 +969,36 @@ export type LookupRegistrationByPhoneInputType = NonNullable<_LookupRegistration
 export type LookupRegistrationByPhoneOutputType = Awaited<ReturnType<_LookupRegistrationByPhoneCfg['execute']>>;
 export const lookupRegistrationByPhone = createCaller<LookupRegistrationByPhoneInputType, LookupRegistrationByPhoneOutputType>('lookupRegistrationByPhone');
 
+type _MatchLabDecideCfg = typeof _MatchLabDecideEp;
+export type MatchLabDecideInputType = NonNullable<_MatchLabDecideCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_MatchLabDecideCfg['execute']>[0]['input'];
+export type MatchLabDecideOutputType = Awaited<ReturnType<_MatchLabDecideCfg['execute']>>;
+export const matchLabDecide = createCaller<MatchLabDecideInputType, MatchLabDecideOutputType>('matchLabDecide');
+
+type _MatchLabGetMyStateCfg = typeof _MatchLabGetMyStateEp;
+export type MatchLabGetMyStateInputType = NonNullable<_MatchLabGetMyStateCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_MatchLabGetMyStateCfg['execute']>[0]['input'];
+export type MatchLabGetMyStateOutputType = Awaited<ReturnType<_MatchLabGetMyStateCfg['execute']>>;
+export const matchLabGetMyState = createCaller<MatchLabGetMyStateInputType, MatchLabGetMyStateOutputType>('matchLabGetMyState');
+
+type _MatchLabGetWallCfg = typeof _MatchLabGetWallEp;
+export type MatchLabGetWallInputType = NonNullable<_MatchLabGetWallCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_MatchLabGetWallCfg['execute']>[0]['input'];
+export type MatchLabGetWallOutputType = Awaited<ReturnType<_MatchLabGetWallCfg['execute']>>;
+export const matchLabGetWall = createCaller<MatchLabGetWallInputType, MatchLabGetWallOutputType>('matchLabGetWall');
+
+type _MatchLabReportCfg = typeof _MatchLabReportEp;
+export type MatchLabReportInputType = NonNullable<_MatchLabReportCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_MatchLabReportCfg['execute']>[0]['input'];
+export type MatchLabReportOutputType = Awaited<ReturnType<_MatchLabReportCfg['execute']>>;
+export const matchLabReport = createCaller<MatchLabReportInputType, MatchLabReportOutputType>('matchLabReport');
+
+type _MatchLabSaveProfileCfg = typeof _MatchLabSaveProfileEp;
+export type MatchLabSaveProfileInputType = NonNullable<_MatchLabSaveProfileCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_MatchLabSaveProfileCfg['execute']>[0]['input'];
+export type MatchLabSaveProfileOutputType = Awaited<ReturnType<_MatchLabSaveProfileCfg['execute']>>;
+export const matchLabSaveProfile = createCaller<MatchLabSaveProfileInputType, MatchLabSaveProfileOutputType>('matchLabSaveProfile');
+
+type _MatchLabUpdateJourneyCfg = typeof _MatchLabUpdateJourneyEp;
+export type MatchLabUpdateJourneyInputType = NonNullable<_MatchLabUpdateJourneyCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_MatchLabUpdateJourneyCfg['execute']>[0]['input'];
+export type MatchLabUpdateJourneyOutputType = Awaited<ReturnType<_MatchLabUpdateJourneyCfg['execute']>>;
+export const matchLabUpdateJourney = createCaller<MatchLabUpdateJourneyInputType, MatchLabUpdateJourneyOutputType>('matchLabUpdateJourney');
+
 type _MemberSaveFolderCfg = typeof _MemberSaveFolderEp;
 export type MemberSaveFolderInputType = NonNullable<_MemberSaveFolderCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_MemberSaveFolderCfg['execute']>[0]['input'];
 export type MemberSaveFolderOutputType = Awaited<ReturnType<_MemberSaveFolderCfg['execute']>>;
@@ -1241,6 +1295,9 @@ export const api = {
   adminGetTournamentParticipants,
   adminGetWhatsAppGroups,
   adminLockSubmission,
+  adminMatchLabAction,
+  adminMatchLabGenerate,
+  adminMatchLabGetAll,
   adminModerateStory,
   adminRunStaleCheck,
   adminSaveAnnouncement,
@@ -1336,6 +1393,12 @@ export const api = {
   joinTournament,
   logApiError,
   lookupRegistrationByPhone,
+  matchLabDecide,
+  matchLabGetMyState,
+  matchLabGetWall,
+  matchLabReport,
+  matchLabSaveProfile,
+  matchLabUpdateJourney,
   memberSaveFolder,
   memberSaveMedia,
   mrvGetRecentMembers,

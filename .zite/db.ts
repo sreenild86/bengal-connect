@@ -1255,6 +1255,146 @@ export type WhatsAppGroupsRecordInput = {
   sortOrder: string | number | null;
 };
 
+/** A record in the "Match Lab Profiles" table, as it is read back. */
+export type MatchLabProfilesRecordType = {
+  id: string;
+  /** Primary field. "Display Name" */
+  displayName?: string;
+  memberEmail?: string;
+  gender?: "He" | "She" | "Trans" | string;
+  interestedIn?: ("He" | "She" | "Trans" | string)[];
+  /** "Age Min". 1 decimal places, format: local (e.g. 1,000,000.50) */
+  ageMin?: number;
+  /** "Age Max". 1 decimal places, format: local (e.g. 1,000,000.50) */
+  ageMax?: number;
+  profession?: string;
+  location?: string;
+  lifestyle?: string[];
+  hobbies?: string[];
+  personality?: string[];
+  aboutMe?: string;
+  partnerExpectations?: string;
+  photoUrl?: string;
+  socialLink?: string;
+  showPhotoBeforeMatch?: boolean;
+  shareSocialAfterMatch?: boolean;
+  active?: boolean;
+};
+
+/** What you may write when creating or updating a record in the "Match Lab Profiles" table. */
+export type MatchLabProfilesRecordInput = {
+  displayName: string | null;
+  memberEmail: string | null;
+  gender: "He" | "She" | "Trans" | string | null;
+  interestedIn: "He" | "She" | "Trans" | string | ("He" | "She" | "Trans" | string)[] | null;
+  ageMin: string | number | null;
+  ageMax: string | number | null;
+  profession: string | null;
+  location: string | null;
+  lifestyle: string | string[] | null;
+  hobbies: string | string[] | null;
+  personality: string | string[] | null;
+  aboutMe: string | null;
+  partnerExpectations: string | null;
+  photoUrl: string | null;
+  socialLink: string | null;
+  showPhotoBeforeMatch: string | boolean | null;
+  shareSocialAfterMatch: string | boolean | null;
+  active: string | boolean | null;
+};
+
+/** A record in the "Match Lab Matches" table, as it is read back. */
+export type MatchLabMatchesRecordType = {
+  id: string;
+  /** Primary field. Read-only. "Match No" */
+  matchNo?: number;
+  weekLabel?: string;
+  memberAEmail?: string;
+  memberBEmail?: string;
+  /** "Score". 1 decimal places, format: local (e.g. 1,000,000.50) */
+  score?: number;
+  sharedHighlights?: string;
+  status?: "Pending Review" | "Shared" | "Admin Rejected" | "Active" | "Declined" | "Continuing" | "Closed" | string;
+  memberADecision?: "Pending" | "Accepted" | "Rejected" | string;
+  memberBDecision?: "Pending" | "Accepted" | "Rejected" | string;
+  memberAReason?: string;
+  memberBReason?: string;
+  /** "Activated At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  activatedAt?: string;
+  memberAFinal?: "Continue" | "Close" | string;
+  memberBFinal?: "Continue" | "Close" | string;
+  memberAWallConsent?: boolean;
+  memberBWallConsent?: boolean;
+  closingPhotoUrl?: string;
+  closingNote?: string;
+  adminNote?: string;
+  /** Read-only. "Created". Auto-set when record was created (ISO 8601) */
+  created?: string;
+};
+
+/** What you may write when creating or updating a record in the "Match Lab Matches" table. */
+export type MatchLabMatchesRecordInput = {
+  weekLabel: string | null;
+  memberAEmail: string | null;
+  memberBEmail: string | null;
+  score: string | number | null;
+  sharedHighlights: string | null;
+  status: "Pending Review" | "Shared" | "Admin Rejected" | "Active" | "Declined" | "Continuing" | "Closed" | string | null;
+  memberADecision: "Pending" | "Accepted" | "Rejected" | string | null;
+  memberBDecision: "Pending" | "Accepted" | "Rejected" | string | null;
+  memberAReason: string | null;
+  memberBReason: string | null;
+  activatedAt: string | Date | null;
+  memberAFinal: "Continue" | "Close" | string | null;
+  memberBFinal: "Continue" | "Close" | string | null;
+  memberAWallConsent: string | boolean | null;
+  memberBWallConsent: string | boolean | null;
+  closingPhotoUrl: string | null;
+  closingNote: string | null;
+  adminNote: string | null;
+};
+
+/** A record in the "Match Lab Prompts" table, as it is read back. */
+export type MatchLabPromptsRecordType = {
+  id: string;
+  /** Primary field. "Title" */
+  title?: string;
+  week?: "Week 1" | "Week 2" | "Week 3" | string;
+  prompt?: string;
+  active?: boolean;
+};
+
+/** What you may write when creating or updating a record in the "Match Lab Prompts" table. */
+export type MatchLabPromptsRecordInput = {
+  title: string | null;
+  week: "Week 1" | "Week 2" | "Week 3" | string | null;
+  prompt: string | null;
+  active: string | boolean | null;
+};
+
+/** A record in the "Match Lab Reports" table, as it is read back. */
+export type MatchLabReportsRecordType = {
+  id: string;
+  /** Primary field. Read-only. "Report No" */
+  reportNo?: number;
+  matchId?: string;
+  reporterEmail?: string;
+  reason?: string;
+  details?: string;
+  status?: "Open" | "Reviewing" | "Resolved" | string;
+  /** Read-only. "Reported At". Auto-set when record was created (ISO 8601) */
+  reportedAt?: string;
+};
+
+/** What you may write when creating or updating a record in the "Match Lab Reports" table. */
+export type MatchLabReportsRecordInput = {
+  matchId: string | null;
+  reporterEmail: string | null;
+  reason: string | null;
+  details: string | null;
+  status: "Open" | "Reviewing" | "Resolved" | string | null;
+};
+
 export interface ZiteAuthUser {
   id: string;
   name: string;
@@ -1303,6 +1443,10 @@ export const zite = {
   eventHistory: createTableClient<EventHistoryRecordType, EventHistoryRecordInput>('EventHistory'), // "Event History"
   photoVotes: createTableClient<PhotoVotesRecordType, PhotoVotesRecordInput>('PhotoVotes'), // "Photo Votes"
   whatsAppGroups: createTableClient<WhatsAppGroupsRecordType, WhatsAppGroupsRecordInput>('WhatsAppGroups'), // "WhatsApp Groups"
+  matchLabProfiles: createTableClient<MatchLabProfilesRecordType, MatchLabProfilesRecordInput>('MatchLabProfiles'), // "Match Lab Profiles"
+  matchLabMatches: createTableClient<MatchLabMatchesRecordType, MatchLabMatchesRecordInput>('MatchLabMatches'), // "Match Lab Matches"
+  matchLabPrompts: createTableClient<MatchLabPromptsRecordType, MatchLabPromptsRecordInput>('MatchLabPrompts'), // "Match Lab Prompts"
+  matchLabReports: createTableClient<MatchLabReportsRecordType, MatchLabReportsRecordInput>('MatchLabReports'), // "Match Lab Reports"
   sql: createSqlClient(),
   auth: createAuthClient<ZiteAuthUser>(),
 };

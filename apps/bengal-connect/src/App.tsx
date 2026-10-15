@@ -28,6 +28,7 @@ import SportsOrganiserPage from '@/pages/SportsOrganiserPage';
 import EventApproverPage from '@/pages/EventApproverPage';
 import MemberRegistrationViewPage from '@/pages/MemberRegistrationViewPage';
 import PhotowalkVotingPage from '@/pages/PhotowalkVotingPage';
+import MatchLabPage from '@/pages/MatchLabPage';
 import PageBackground from '@/components/PageBackground';
 import PublicChatbot from '@/components/PublicChatbot';
 import BirthdayOverlay from '@/components/BirthdayOverlay';
@@ -379,6 +380,7 @@ function AppContent() {
             <Route path="/events/approver" element={<EventApproverPage />} />
             <Route path="/members/mrv" element={<MemberRegistrationViewPage />} />
             <Route path="/photowalk-vote" element={<PhotowalkVotingPage />} />
+            <Route path="/match-lab" element={<MatchLabPage />} />
             <Route path="/pages/:slug" element={<CustomPageView />} />
           </Routes>
         </main>

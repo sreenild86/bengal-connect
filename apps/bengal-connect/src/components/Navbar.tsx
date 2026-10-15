@@ -273,6 +273,7 @@ export default function Navbar() {
                     )}
                     <DropdownMenuSeparator />
                     {isApproved && <DropdownMenuItem asChild><Link to="/my-submissions">My Submissions</Link></DropdownMenuItem>}
+                    {isApproved && <DropdownMenuItem asChild><Link to="/match-lab">💞 Fun Match Lab</Link></DropdownMenuItem>}
                     {isAdmin && <DropdownMenuItem asChild><Link to="/admin">Admin Panel</Link></DropdownMenuItem>}
                     {isSuperAdmin && <DropdownMenuItem asChild><Link to="/admin/super">👑 Super Admin</Link></DropdownMenuItem>}
                     <DropdownMenuItem onClick={() => logout()}>Sign Out</DropdownMenuItem>
@@ -351,6 +352,7 @@ export default function Navbar() {
             ))}
             {user && <Link to="/profile" onClick={() => setOpen(false)} className="text-sm font-medium text-muted-foreground hover:text-primary">My Profile</Link>}
             {user && isApproved && <Link to="/my-submissions" onClick={() => setOpen(false)} className="text-sm font-medium text-muted-foreground hover:text-primary">My Submissions</Link>}
+            {user && isApproved && <Link to="/match-lab" onClick={() => setOpen(false)} className="text-sm font-medium text-muted-foreground hover:text-primary">💞 Fun Match Lab</Link>}
             {user && !isAdmin && !isSuperAdmin && (
               <button
                 onClick={() => { setOpen(false); setShowDeleteDialog(true); }}
