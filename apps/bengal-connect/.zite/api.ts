@@ -83,6 +83,7 @@ import type { default as _AdminSaveYoutubeVideoEp } from '../src/api/adminSaveYo
 import type { default as _AdminSearchMembersEp } from '../src/api/adminSearchMembers';
 import type { default as _AdminSendFeedbackEp } from '../src/api/adminSendFeedback';
 import type { default as _AdminSetLiveStatusEp } from '../src/api/adminSetLiveStatus';
+import type { default as _AdminSetMemberGenderEp } from '../src/api/adminSetMemberGender';
 import type { default as _AdminSummarizeChatEp } from '../src/api/adminSummarizeChat';
 import type { default as _AdminToggleStatusEp } from '../src/api/adminToggleStatus';
 import type { default as _AdminToggleWhatsAppEp } from '../src/api/adminToggleWhatsApp';
@@ -613,6 +614,11 @@ type _AdminSetLiveStatusCfg = typeof _AdminSetLiveStatusEp;
 export type AdminSetLiveStatusInputType = NonNullable<_AdminSetLiveStatusCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_AdminSetLiveStatusCfg['execute']>[0]['input'];
 export type AdminSetLiveStatusOutputType = Awaited<ReturnType<_AdminSetLiveStatusCfg['execute']>>;
 export const adminSetLiveStatus = createCaller<AdminSetLiveStatusInputType, AdminSetLiveStatusOutputType>('adminSetLiveStatus');
+
+type _AdminSetMemberGenderCfg = typeof _AdminSetMemberGenderEp;
+export type AdminSetMemberGenderInputType = NonNullable<_AdminSetMemberGenderCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_AdminSetMemberGenderCfg['execute']>[0]['input'];
+export type AdminSetMemberGenderOutputType = Awaited<ReturnType<_AdminSetMemberGenderCfg['execute']>>;
+export const adminSetMemberGender = createCaller<AdminSetMemberGenderInputType, AdminSetMemberGenderOutputType>('adminSetMemberGender');
 
 type _AdminSummarizeChatCfg = typeof _AdminSummarizeChatEp;
 export type AdminSummarizeChatInputType = NonNullable<_AdminSummarizeChatCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_AdminSummarizeChatCfg['execute']>[0]['input'];
@@ -1322,6 +1328,7 @@ export const api = {
   adminSearchMembers,
   adminSendFeedback,
   adminSetLiveStatus,
+  adminSetMemberGender,
   adminSummarizeChat,
   adminToggleStatus,
   adminToggleWhatsApp,

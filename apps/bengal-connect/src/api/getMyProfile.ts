@@ -28,6 +28,7 @@ export default createEndpoint({
     nickname: z.string().optional(),
     profileHidden: z.boolean().optional(),
     gender: z.string().optional(),
+    genderLocked: z.boolean().optional(),
     inBbbWhatsApp: z.string().optional(),
     joinedAs: z.string().optional(),
   }),
@@ -85,6 +86,8 @@ export default createEndpoint({
       nickname: member.nickname,
       profileHidden: member.profileHidden ?? false,
       gender: member.gender ?? undefined,
+      // Locked once a real gender is set, or after the one-time change away from "Prefer not to say"
+      genderLocked: !!member.gender && (member.gender !== 'Prefer not to say' || customFields['genderChangeUsed'] === 'true'),
       inBbbWhatsApp: customFields['inBbbWhatsApp'],
       joinedAs: customFields['joinedAs'],
     };

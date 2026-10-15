@@ -412,7 +412,7 @@ export default function RegisterPage() {
         aboutMe: (strValues['aboutMe'] ?? '').trim() || undefined,
         interests: (arrValues['interests'] ?? []).length > 0 ? arrValues['interests'] : undefined,
         nickname: (strValues['nickname'] ?? '').trim() || undefined,
-        gender: (strValues['gender'] as 'Male' | 'Female' | 'Prefer not to say') || undefined,
+        gender: (strValues['gender'] as 'Male' | 'Female' | 'Non-binary / Third gender' | 'Prefer not to say') || undefined,
         customFields: Object.keys(customFields).length > 0 ? customFields : undefined,
         inBbbWhatsApp: (strValues['inBbbWhatsApp'] as 'Yes' | 'No') || undefined,
         joinedAs: strValues['joinedAs'] || undefined,
@@ -564,7 +564,7 @@ export default function RegisterPage() {
           </CardHeader>
           <CardContent>
             <div className="flex flex-wrap gap-2">
-              {['Male', 'Female', 'Prefer not to say'].map(opt => (
+              {['Male', 'Female', 'Non-binary / Third gender', 'Prefer not to say'].map(opt => (
                 <button key={opt} type="button" onClick={() => setStr('gender', strValues['gender'] === opt ? '' : opt)}
                   className={`px-4 py-2 rounded-full text-sm font-medium border transition-colors
                     ${strValues['gender'] === opt ? 'bg-primary text-primary-foreground border-primary' : 'border-border text-muted-foreground hover:border-primary hover:text-primary'}`}>

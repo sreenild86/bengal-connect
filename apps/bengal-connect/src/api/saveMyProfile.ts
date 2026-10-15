@@ -21,7 +21,7 @@ export default createEndpoint({
       url => new Set(['jpg', 'jpeg', 'png', 'gif', 'webp', 'heic', 'heif', 'avif']).has((url.split('?')[0].split('.').pop() ?? '').toLowerCase()),
       { message: 'Profile photo must be an image file: jpg, jpeg, png, gif, webp, heic, heif, avif' }
     ).optional(),
-    gender: z.enum(['Male', 'Female', 'Prefer not to say']).optional(),
+    gender: z.enum(['Male', 'Female', 'Non-binary / Third gender', 'Prefer not to say']).optional(),
     customFields: z.record(z.string().max(5000)).optional(),
   }),
   outputSchema: z.object({ success: z.boolean(), isProfileComplete: z.boolean() }),
@@ -31,7 +31,7 @@ export default createEndpoint({
     const existing = await zite.members.findOne({ filters: { email } });
 
     // Fields set at registration time that can never be overwritten via profile save
-    const IMMUTABLE_CUSTOM_KEYS = ['joinedAs', 'inBbbWhatsApp'];
+    const IMMUTABLE_CUSTOM_KEYS = ['joinedAs', 'inBbbWhatsApp', 'gender', 'genderChangeUsed'];
 
     // Merge new custom fields with any existing ones so we don't lose data
     let mergedCustomResponses: string | undefined;
@@ -65,9 +65,18 @@ export default createEndpoint({
     if (input.nickname !== undefined) record.nickname = input.nickname;
     if (input.profileHidden !== undefined) record.profileHidden = input.profileHidden;
 
-    // Gender is one-time editable — only set if currently blank/null
-    if (input.gender && (!existing || !existing.gender)) {
-      record.gender = input.gender;
+    // Gender: free to set when blank; "Prefer not to say" may be changed once; otherwise admin-only
+    if (input.gender && input.gender !== existing?.gender) {
+      let custom: Record<string, string> = {};
+      try { custom = mergedCustomResponses ? JSON.parse(mergedCustomResponses) : {}; } catch {}
+      const current = existing?.gender;
+      const canChange = !current || (current === 'Prefer not to say' && custom['genderChangeUsed'] !== 'true');
+      if (canChange) {
+        record.gender = input.gender;
+        custom['gender'] = input.gender; // keep registration answer in sync (used by Match Lab)
+        if (current) custom['genderChangeUsed'] = 'true';
+        record.customResponses = JSON.stringify(custom);
+      }
     }
 
     if (existing) {

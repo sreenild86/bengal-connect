@@ -45,7 +45,7 @@ export default function Navbar() {
   const memberStatus = profile?.status;
   const memberFullName = profile?.fullName;
   const memberJoinedAs = profile?.joinedAs;
-  const canMatchLab = profile?.status === 'Approved' && (profile?.customFields?.['wantToParticipateInMatchmakingFun'] ?? '').toLowerCase() === 'yes' && isMatchLabGender(profile?.customFields?.['gender'] || profile?.gender);
+  const canMatchLab = profile?.status === 'Approved' && (profile?.customFields?.['wantToParticipateInMatchmakingFun'] ?? '').toLowerCase() === 'yes' && isMatchLabGender(profile?.gender || profile?.customFields?.['gender']);
   const customRoleNames = useMemo(() => (profile?.customRoles ?? []).map(r => r.name), [profile]);
   const isVolunteer = useMemo(() => customRoleNames.some(r => r.toLowerCase() === 'volunteer'), [customRoleNames]);
 

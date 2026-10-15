@@ -24,7 +24,7 @@ export async function getEligibility(email: string) {
   try { custom = member?.customResponses ? JSON.parse(member.customResponses) : {}; } catch { /* ignore */ }
   const optedIn = lc(custom['wantToParticipateInMatchmakingFun']) === 'yes';
   const approved = member?.status === 'Approved';
-  const gender = custom['gender'] || member?.gender || '';
+  const gender = member?.gender || custom['gender'] || '';
   const genderOk = MATCH_GENDERS.map(lc).includes(lc(gender));
   return {
     member,

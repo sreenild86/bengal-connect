@@ -31,7 +31,8 @@ const ABOUT_SECTION_KEYS = ['aboutMe', 'profession', 'typeYourProfession', 'inte
 const LOCATION_KEYS  = ['hometown', 'neighborhoodInBengaluru'];
 // Wider set for the Location section — includes conditional custom fields that live alongside core location fields
 const LOCATION_SECTION_KEYS = ['areYouBengali', 'hometown', 'currentlyStayingInBengaluru', 'neighborhoodInBengaluru'];
-const ALL_KNOWN_KEYS = [...PERSONAL_KEYS, ...ABOUT_KEYS, ...LOCATION_KEYS];
+const ALL_KNOWN_KEYS = [...PERSONAL_KEYS, ...ABOUT_KEYS, ...LOCATION_KEYS, 'gender', 'genderChangeUsed'];
+const GENDER_OPTIONS = ['Male', 'Female', 'Non-binary / Third gender', 'Prefer not to say'] as const;
 
 // Fields locked after registration
 const LOCKED_KEYS = ['fullName', 'email', 'phone', 'dateOfBirth', 'hometown'];
@@ -344,8 +345,8 @@ export default function ProfilePage() {
       setPhotoUrl(p.profilePhotoUrl ?? '');
       setNickname(p.nickname ?? '');
       setProfileHidden(p.profileHidden ?? false);
-      if (p.gender) { setGender(p.gender); setGenderLocked(true); }
-      else { setGender(''); setGenderLocked(false); }
+      setGender(p.gender ?? '');
+      setGenderLocked(!!p.genderLocked);
 
       const initStr: Record<string, string> = {
         fullName: p.fullName ?? '',
@@ -416,11 +417,11 @@ export default function ProfilePage() {
         profilePhotoUrl: photoUrl || undefined,
         nickname: nickname.trim() || undefined,
         profileHidden,
-        gender: (!genderLocked && gender) ? gender as 'Male' | 'Female' | 'Prefer not to say' : undefined,
+        gender: (!genderLocked && gender && gender !== profile?.gender) ? gender as typeof GENDER_OPTIONS[number] : undefined,
         customFields: Object.keys(customFields).length > 0 ? customFields : undefined,
       });
       setProfile(prev => prev ? { ...prev, isProfileComplete: res.isProfileComplete } : prev);
-      if (gender && !genderLocked) setGenderLocked(true);
+      if (gender && !genderLocked && gender !== profile?.gender) { setGenderLocked(true); setProfile(prev => (prev ? { ...prev, gender } : prev) as typeof prev); }
       toast.success('Profile saved successfully!');
     } catch { toast.error('Failed to save profile'); }
     finally { setSaving(false); }
@@ -585,13 +586,15 @@ export default function ProfilePage() {
             <CardTitle className="text-base">Gender</CardTitle>
             <CardDescription>
               {genderLocked
-                ? 'This field was already set and cannot be changed.'
-                : 'Optional — once set, this cannot be changed later.'}
+                ? 'Your gender is locked. Please ask an Admin if it needs to be changed.'
+                : profile?.gender
+                  ? 'You can change this once. After that, only an Admin can change it.'
+                  : 'Once set, only an Admin can change it.'}
             </CardDescription>
           </CardHeader>
           <CardContent>
             <div className="flex flex-wrap gap-2">
-              {['Male', 'Female', 'Prefer not to say'].map(opt => (
+              {GENDER_OPTIONS.map(opt => (
                 <button key={opt} type="button"
                   disabled={genderLocked}
                   onClick={() => !genderLocked && setGender(gender === opt ? '' : opt)}
@@ -603,7 +606,7 @@ export default function ProfilePage() {
               ))}
             </div>
             {genderLocked && (
-              <p className="text-xs text-muted-foreground mt-2">🔒 Set during registration or first profile save</p>
+              <p className="text-xs text-muted-foreground mt-2">🔒 Contact an Admin to change your gender</p>
             )}
           </CardContent>
         </Card>

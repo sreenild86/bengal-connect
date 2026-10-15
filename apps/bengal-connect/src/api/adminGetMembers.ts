@@ -32,6 +32,7 @@ export default createEndpoint({
       whatsAppMember: z.boolean().optional(),
       customRole: z.string().optional(),
       joinedAs: z.string().optional(),
+      gender: z.string().optional(),
     })),
     total: z.number(),
     page: z.number(),
@@ -131,6 +132,7 @@ export default createEndpoint({
           whatsAppMember: m.whatsAppMember ?? false,
           customRole: m.customRole,
           joinedAs,
+          gender: m.gender ?? undefined,
         };
       }),
       total,

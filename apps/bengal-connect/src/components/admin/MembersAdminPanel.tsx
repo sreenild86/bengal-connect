@@ -11,6 +11,7 @@ import { CheckCircle2, XCircle, Clock, Trash2, RefreshCw, Download, Mail, Send, 
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 import AdminTable from '@/components/admin/AdminTable';
+import AdminGenderEditor from '@/components/admin/AdminGenderEditor';
 
 type Member = AdminGetMembersOutputType['members'][0];
 
@@ -632,6 +633,9 @@ export default function MembersAdminPanel() {
                   </span>
                 </div>
               )}
+
+              <AdminGenderEditor key={viewing.id} memberId={viewing.id} gender={viewing.gender ?? ''}
+                onSaved={g => setViewing(v => v ? { ...v, gender: g } : v)} />
 
               {/* WhatsApp */}
               {buildWhatsAppHref(viewing.phone ?? '', defaultMsg(viewing.fullName ?? '', viewing.status ?? '')) && (
