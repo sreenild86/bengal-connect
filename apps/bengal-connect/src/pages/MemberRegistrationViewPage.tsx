@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { useAuth } from 'zitejs/auth';
 import { mrvGetRecentMembers } from 'zitejs/api';
 import type { MrvGetRecentMembersOutputType } from 'zitejs/api';
@@ -51,10 +51,14 @@ export default function MemberRegistrationViewPage() {
     setSearch(q); setPage(1); fetchData(1, pageSize, q);
   }, 400);
 
+  // Load once per signed-in user — no automatic re-fetching (manual Refresh button only)
+  const loadedFor = useRef<string | null>(null);
+  const userId = user?.id;
   useEffect(() => {
-    if (authLoading || !user) return;
+    if (authLoading || !userId || loadedFor.current === userId) return;
+    loadedFor.current = userId;
     fetchData(1, pageSize, '');
-  }, [authLoading, user, fetchData]);
+  }, [authLoading, userId, fetchData]);
 
   if (authLoading) return null;
 
