@@ -143,6 +143,13 @@ function AppContent() {
   const [siteSettings, setSiteSettings] = useState<GetSiteSettingsOutputType | null>(null);
   const [birthdayData, setBirthdayData] = useState<GetBirthdayDataOutputType | null>(null);
 
+  // ── Maintenance check comes first; nothing else loads until it passes ──
+  const [settingsReady, setSettingsReady] = useState(false);
+  const isAdminUser = user?.role === 'Admin' || user?.role === 'Super Admin';
+  const ms = siteSettings?.settings;
+  const underMaintenance = !isLoading && !isAdminUser && !!ms && (user ? ms['maintenanceMembers'] === 'true' : ms['maintenancePublic'] === 'true');
+  const canLoad = settingsReady && !underMaintenance;
+
   const refreshProfile = useCallback(() => {
     if (!user) return;
     getMyProfile({}).then(setProfile).catch(() => {});
@@ -150,7 +157,7 @@ function AppContent() {
 
   // Fetch profile once when user logs in
   useEffect(() => {
-    if (isLoading) return;
+    if (isLoading || !canLoad) return;
     if (user) {
       const t = setTimeout(() => {
         getMyProfile({}).then(setProfile).catch(() => {});
@@ -159,19 +166,19 @@ function AppContent() {
     } else {
       setProfile(null);
     }
-  }, [user, isLoading]);
+  }, [user, isLoading, canLoad]);
 
   // Fetch site settings once (public, no auth needed)
   const settingsFetched = useRef(false);
   useEffect(() => {
     if (settingsFetched.current) return;
     settingsFetched.current = true;
-    getSiteSettings({}).then(setSiteSettings).catch(() => {});
+    getSiteSettings({}).then(setSiteSettings).catch(() => {}).finally(() => setSettingsReady(true));
   }, []);
 
   // Fetch birthday data once for logged-in users
   useEffect(() => {
-    if (isLoading || !user) return;
+    if (isLoading || !user || !canLoad) return;
     const localNow = new Date();
     const localMM = String(localNow.getMonth() + 1).padStart(2, '0');
     const localDD = String(localNow.getDate()).padStart(2, '0');
@@ -179,7 +186,7 @@ function AppContent() {
       getBirthdayData({ todayDate: `${localMM}-${localDD}` }).then(setBirthdayData).catch(() => {});
     }, 1500);
     return () => clearTimeout(t);
-  }, [user, isLoading]);
+  }, [user, isLoading, canLoad]);
 
   // ── Global error catcher — captures unhandled frontend errors ──
   useEffect(() => {
@@ -221,7 +228,7 @@ function AppContent() {
   // Fetch nav config — with 15-min sessionStorage cache
   const lastNavFetchKey = useRef<string | undefined>(undefined);
   useEffect(() => {
-    if (isLoading) return;
+    if (isLoading || !canLoad) return;
     const key = user?.id ?? '__anon__';
     if (lastNavFetchKey.current === key) return;
     lastNavFetchKey.current = key;
@@ -237,10 +244,11 @@ function AppContent() {
       }).catch(() => {});
     }, 300);
     return () => clearTimeout(t);
-  }, [isLoading, user]);
+  }, [isLoading, user, canLoad]);
 
   // Verify member registration status — only for logged-in users
   useEffect(() => {
+    if (!canLoad) return;
     if (isLoading || !user) {
       hasVerified.current = false;
       setGateState('idle');
@@ -267,10 +275,10 @@ function AppContent() {
         }
       })
       .catch(() => setGateState('needs-registration'));
-  }, [user, isLoading, isApproved]);
+  }, [user, isLoading, isApproved, canLoad]);
 
   // Show loading spinner only while auth SDK is initializing
-  if (isLoading) {
+  if (isLoading || !settingsReady) {
     return (
       <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-background">
         <div className="flex flex-col items-center gap-3 text-muted-foreground">
@@ -282,9 +290,6 @@ function AppContent() {
   }
 
   // ── Maintenance mode (Admins & Super Admins always bypass) ──
-  const isAdminUser = user?.role === 'Admin' || user?.role === 'Super Admin';
-  const ms = siteSettings?.settings;
-  const underMaintenance = !isAdminUser && !!ms && (user ? ms['maintenanceMembers'] === 'true' : ms['maintenancePublic'] === 'true');
   if (underMaintenance) {
     return (
       <MaintenanceScreen
