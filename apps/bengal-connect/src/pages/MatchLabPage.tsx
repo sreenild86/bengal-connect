@@ -14,6 +14,7 @@ const REASON: Record<string, string> = {
   'not-member': 'Register as a Bongo Buddies member to join the Match Lab.',
   'not-approved': 'Your membership needs to be approved before you can join.',
   'not-opted-in': 'Match Lab is for members who chose "Yes" for "Want to participate in match-making fun" in their registration.',
+  'gender': 'Match Lab is available to members whose registration gender is Male, Female or Non-binary / Third gender.',
 };
 
 function Hero() {

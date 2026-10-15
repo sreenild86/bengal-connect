@@ -13,6 +13,7 @@ import { Menu, X, TriangleAlert, ChevronDown, HandHeart, ClipboardList, MapPin }
 import { useState, useEffect, useMemo } from 'react';
 import { useAppData } from '@/App';
 import NotificationBell from '@/components/NotificationBell';
+import { isMatchLabGender } from '@/lib/matchLabOptions';
 import { toast } from 'sonner';
 
 
@@ -44,6 +45,7 @@ export default function Navbar() {
   const memberStatus = profile?.status;
   const memberFullName = profile?.fullName;
   const memberJoinedAs = profile?.joinedAs;
+  const canMatchLab = profile?.status === 'Approved' && (profile?.customFields?.['wantToParticipateInMatchmakingFun'] ?? '').toLowerCase() === 'yes' && isMatchLabGender(profile?.customFields?.['gender'] || profile?.gender);
   const customRoleNames = useMemo(() => (profile?.customRoles ?? []).map(r => r.name), [profile]);
   const isVolunteer = useMemo(() => customRoleNames.some(r => r.toLowerCase() === 'volunteer'), [customRoleNames]);
 
@@ -273,7 +275,7 @@ export default function Navbar() {
                     )}
                     <DropdownMenuSeparator />
                     {isApproved && <DropdownMenuItem asChild><Link to="/my-submissions">My Submissions</Link></DropdownMenuItem>}
-                    {isApproved && <DropdownMenuItem asChild><Link to="/match-lab">💞 Fun Match Lab</Link></DropdownMenuItem>}
+                    {canMatchLab && <DropdownMenuItem asChild><Link to="/match-lab">💞 Fun Match Lab</Link></DropdownMenuItem>}
                     {isAdmin && <DropdownMenuItem asChild><Link to="/admin">Admin Panel</Link></DropdownMenuItem>}
                     {isSuperAdmin && <DropdownMenuItem asChild><Link to="/admin/super">👑 Super Admin</Link></DropdownMenuItem>}
                     <DropdownMenuItem onClick={() => logout()}>Sign Out</DropdownMenuItem>
@@ -352,7 +354,7 @@ export default function Navbar() {
             ))}
             {user && <Link to="/profile" onClick={() => setOpen(false)} className="text-sm font-medium text-muted-foreground hover:text-primary">My Profile</Link>}
             {user && isApproved && <Link to="/my-submissions" onClick={() => setOpen(false)} className="text-sm font-medium text-muted-foreground hover:text-primary">My Submissions</Link>}
-            {user && isApproved && <Link to="/match-lab" onClick={() => setOpen(false)} className="text-sm font-medium text-muted-foreground hover:text-primary">💞 Fun Match Lab</Link>}
+            {user && canMatchLab && <Link to="/match-lab" onClick={() => setOpen(false)} className="text-sm font-medium text-muted-foreground hover:text-primary">💞 Fun Match Lab</Link>}
             {user && !isAdmin && !isSuperAdmin && (
               <button
                 onClick={() => { setOpen(false); setShowDeleteDialog(true); }}

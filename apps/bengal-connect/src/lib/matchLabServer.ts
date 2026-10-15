@@ -2,6 +2,8 @@ import { zite } from 'zitejs/db';
 import { ZiteError } from 'zitejs/backend';
 import type { MatchLabMatchesRecordType, MatchLabProfilesRecordType } from 'zitejs/db';
 
+import { GENDERS as MATCH_GENDERS } from './matchLabOptions';
+
 export const lc = (s?: string | null) => (s ?? '').trim().toLowerCase();
 
 export function ageFromDob(dob?: string | null): number | null {
@@ -22,11 +24,13 @@ export async function getEligibility(email: string) {
   try { custom = member?.customResponses ? JSON.parse(member.customResponses) : {}; } catch { /* ignore */ }
   const optedIn = lc(custom['wantToParticipateInMatchmakingFun']) === 'yes';
   const approved = member?.status === 'Approved';
+  const gender = custom['gender'] || member?.gender || '';
+  const genderOk = MATCH_GENDERS.map(lc).includes(lc(gender));
   return {
     member,
-    eligible: !!member && optedIn && approved,
-    reason: !member ? 'not-member' : !approved ? 'not-approved' : !optedIn ? 'not-opted-in' : null,
-    gender: custom['gender'] ?? '',
+    eligible: !!member && optedIn && approved && genderOk,
+    reason: !member ? 'not-member' : !approved ? 'not-approved' : !optedIn ? 'not-opted-in' : !genderOk ? 'gender' : null,
+    gender,
     age: ageFromDob(member?.dateOfBirth),
   };
 }
