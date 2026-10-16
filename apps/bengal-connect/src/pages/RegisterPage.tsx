@@ -4,7 +4,7 @@ import { useAuth } from '@project/components/lib/legacyAuth';
 import {
   registerMember, getFormFields, getMyProfile,
   verifyAndApproveMember, getApprovedMemberNames,
-  getCommunityRules,
+  getCommunityRules, getWhatsAppGroups,
 } from 'zitejs/api';
 import type { GetFormFieldsOutputType, GetApprovedMemberNamesOutputType } from 'zitejs/api';
 import { Button } from '@project/components/ui/button';
@@ -19,6 +19,8 @@ import { toast } from 'sonner';
 
 type FormField = GetFormFieldsOutputType['fields'][0];
 type ApprovedMember = GetApprovedMemberNamesOutputType['members'][0];
+
+const LEGACY_TIERS = ['Bongo Buddies Member 1.0', 'Bongo Buddies Member 2.0'];
 
 const INDIAN_PHONE_REGEX = /^(\+91|0)?[6-9][0-9]{9}$/;
 function validateIndianPhone(v: string) {
@@ -304,6 +306,15 @@ export default function RegisterPage() {
   const [communityRules, setCommunityRules] = useState<string[]>([]);
 
   const [strValues, setStrValues] = useState<Record<string, string>>({});
+  const [openTiers, setOpenTiers] = useState<string[]>(['Bongo Buddies Member 3.0']);
+  useEffect(() => {
+    getWhatsAppGroups({}).then(r => {
+      const tiers = Array.from(new Set(r.groups.map(g => g.joinedAsValue.trim())))
+        .filter(v => v && !LEGACY_TIERS.includes(v))
+        .sort();
+      if (tiers.length) setOpenTiers(tiers);
+    }).catch(() => {});
+  }, []);
   const [arrValues, setArrValues] = useState<Record<string, string[]>>({});
   const [phoneError, setPhoneError] = useState('');
 
@@ -373,8 +384,8 @@ export default function RegisterPage() {
       toast.error('Please indicate whether you are already in the BBB WhatsApp community');
       return;
     }
-    if (strValues['inBbbWhatsApp'] === 'No' && strValues['joinedAs'] !== 'Bongo Buddies Member 3.0') {
-      toast.error('Please select "Bongo Buddies Member 3.0" to complete your registration');
+    if (strValues['inBbbWhatsApp'] === 'No' && !openTiers.includes(strValues['joinedAs'] ?? '')) {
+      toast.error('Please select your "Joined As" group to complete your registration');
       return;
     }
 
@@ -663,9 +674,8 @@ export default function RegisterPage() {
                 </p>
                 <div className="flex flex-col gap-2">
                   {[
-                    { value: 'Bongo Buddies Member 1.0', disabled: true, note: 'Legacy \u2014 closed' },
-                    { value: 'Bongo Buddies Member 2.0', disabled: true, note: 'Legacy \u2014 closed' },
-                    { value: 'Bongo Buddies Member 3.0', disabled: false, note: 'Current \u2014 select this' },
+                    ...LEGACY_TIERS.map(value => ({ value, disabled: true, note: 'Legacy \u2014 closed' })),
+                    ...openTiers.map(value => ({ value, disabled: false, note: 'Open \u2014 select this' })),
                   ].map(({ value, disabled, note }) => (
                     <button
                       key={value}
