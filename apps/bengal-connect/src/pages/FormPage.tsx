@@ -548,8 +548,11 @@ export default function FormPage() {
 
   // Re-fetch whenever the browser tab regains focus (picks up admin changes)
   useEffect(() => {
+    let last = Date.now();
     const handleVisibility = () => {
-      if (document.visibilityState === 'visible') fetchForm();
+      if (document.visibilityState !== 'visible' || Date.now() - last < 5 * 60_000) return;
+      last = Date.now();
+      fetchForm();
     };
     document.addEventListener('visibilitychange', handleVisibility);
     return () => document.removeEventListener('visibilitychange', handleVisibility);

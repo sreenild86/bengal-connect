@@ -31,6 +31,7 @@ export default function LiveScoreboard() {
   useEffect(() => {
     if (!data?.liveMatches?.length) return;
     const interval = setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
       getLiveScoreboard({}).then(setData).catch(() => {});
     }, 30_000);
     return () => clearInterval(interval);

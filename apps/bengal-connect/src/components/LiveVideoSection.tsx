@@ -138,6 +138,7 @@ function LivePlayer({
   // Poll for new chunks every 6 s
   useEffect(() => {
     const t = setInterval(async () => {
+      if (document.visibilityState !== 'visible') return;
       try {
         const fresh = await onChunksPoll();
         fresh.forEach(c => {
@@ -275,7 +276,9 @@ export default function LiveVideoSection() {
     // Delay initial load by 2.5s so it doesn't compete with critical page-load requests
     const init = setTimeout(refresh, 2500);
     // Poll every 60s to detect live start/stop (keeps rate-limit headroom)
-    const poll = setInterval(refresh, 60000);
+    const poll = setInterval(() => {
+      if (document.visibilityState === 'visible') refresh();
+    }, 120000);
     return () => { clearTimeout(init); clearInterval(poll); };
   }, []);
 

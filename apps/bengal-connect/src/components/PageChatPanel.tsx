@@ -128,7 +128,10 @@ export default function PageChatPanel({ slug, loginWithRedirect, triggerMention,
 
   useEffect(() => {
     fetchMessages(true);
-    const id = setInterval(() => fetchMessages(false), 1000);
+    // Poll every 8s, and only while the tab is visible
+    const id = setInterval(() => {
+      if (document.visibilityState === 'visible') fetchMessages(false);
+    }, 8000);
     return () => clearInterval(id);
   }, [fetchMessages]);
 

@@ -60,6 +60,7 @@ export default function HomePage() {
   useEffect(() => {
     if (!hasLiveMatches) return;
     const interval = setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
       getLiveScoreboard({}).then(setLiveData).catch(() => {});
     }, 30_000);
     return () => clearInterval(interval);

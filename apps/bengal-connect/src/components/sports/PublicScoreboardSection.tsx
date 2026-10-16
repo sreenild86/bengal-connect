@@ -54,6 +54,7 @@ export default function PublicScoreboardSection() {
   useEffect(() => {
     if (!hasLive || !selectedId) return;
     const interval = setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
       getTournamentDetails({ tournamentId: selectedId })
         .then(d => setDetails(d))
         .catch(() => {});

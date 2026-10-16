@@ -90,7 +90,12 @@ export default function EventDetailPage() {
   }, [user, id]);
 
   useEffect(() => {
-    const handleVisibility = () => { if (document.visibilityState === 'visible') fetchEventData(); };
+    let last = Date.now();
+    const handleVisibility = () => {
+      if (document.visibilityState !== 'visible' || Date.now() - last < 5 * 60_000) return;
+      last = Date.now();
+      fetchEventData();
+    };
     document.addEventListener('visibilitychange', handleVisibility);
     return () => document.removeEventListener('visibilitychange', handleVisibility);
   }, [fetchEventData]);
