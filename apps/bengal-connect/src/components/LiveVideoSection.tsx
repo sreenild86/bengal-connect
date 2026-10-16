@@ -273,14 +273,19 @@ export default function LiveVideoSection() {
   };
 
   useEffect(() => {
-    // Delay initial load by 2.5s so it doesn't compete with critical page-load requests
+    // One check per visit; keep polling only while a stream is actually live
     const init = setTimeout(refresh, 2500);
-    // Poll every 60s to detect live start/stop (keeps rate-limit headroom)
+    return () => clearTimeout(init);
+  }, []);
+
+  const isLiveNow = !!status?.isLive;
+  useEffect(() => {
+    if (!isLiveNow) return;
     const poll = setInterval(() => {
       if (document.visibilityState === 'visible') refresh();
     }, 120000);
-    return () => { clearTimeout(init); clearInterval(poll); };
-  }, []);
+    return () => clearInterval(poll);
+  }, [isLiveNow]);
 
   if (loading) return (
     <section className="container mx-auto px-4 py-8 max-w-5xl">
