@@ -132,7 +132,12 @@ function BirthdayGate() {
 }
 
 function AppContent() {
-  const { user, isLoading, logout, loginWithRedirect } = useAuth();
+  const { user, isLoading: rawIsLoading, logout, loginWithRedirect } = useAuth();
+  // Only treat auth as "loading" during the very first check — background
+  // session re-checks (tab/window focus) must not unmount the whole app.
+  const authReadyOnce = useRef(false);
+  if (!rawIsLoading) authReadyOnce.current = true;
+  const isLoading = rawIsLoading && !authReadyOnce.current;
   const location = useLocation();
   const hasVerified = useRef(false);
   const [gateState, setGateState] = useState<GateState>('idle');

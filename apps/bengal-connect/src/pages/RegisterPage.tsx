@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@project/components/lib/legacyAuth';
 import {
@@ -350,8 +350,11 @@ export default function RegisterPage() {
       .finally(() => setLoadingFields(false));
   }, []);
 
+  const prefilledFor = useRef<string | null>(null);
   useEffect(() => {
     if (!user) return;
+    if (prefilledFor.current === user.id) return;
+    prefilledFor.current = user.id;
     if (user.role === 'Member' || user.role === 'Admin' || user.role === 'Super Admin') { navigate('/profile', { replace: true }); return; }
     setStr('email', user.email);
     if (user.firstName) setStr('fullName', [user.firstName, user.lastName].filter(Boolean).join(' '));
