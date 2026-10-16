@@ -306,13 +306,20 @@ export default function RegisterPage() {
   const [communityRules, setCommunityRules] = useState<string[]>([]);
 
   const [strValues, setStrValues] = useState<Record<string, string>>({});
-  const [openTiers, setOpenTiers] = useState<string[]>(['Bongo Buddies Member 3.0']);
+  const [tiers, setTiers] = useState<{ value: string; open: boolean }[]>([
+    ...LEGACY_TIERS.map(value => ({ value, open: false })),
+    { value: 'Bongo Buddies Member 3.0', open: true },
+  ]);
+  const openTiers = tiers.filter(t => t.open).map(t => t.value);
   useEffect(() => {
     getWhatsAppGroups({}).then(r => {
-      const tiers = Array.from(new Set(r.groups.map(g => g.joinedAsValue.trim())))
-        .filter(v => v && !LEGACY_TIERS.includes(v))
-        .sort();
-      if (tiers.length) setOpenTiers(tiers);
+      const map = new Map<string, boolean>();
+      r.allTiers.forEach(t => map.set(t.joinedAsValue, (map.get(t.joinedAsValue) ?? false) || t.visible));
+      if (map.size) {
+        setTiers(Array.from(map.entries())
+          .map(([value, open]) => ({ value, open }))
+          .sort((a, b) => a.value.localeCompare(b.value, undefined, { numeric: true })));
+      }
     }).catch(() => {});
   }, []);
   const [arrValues, setArrValues] = useState<Record<string, string[]>>({});
@@ -673,10 +680,11 @@ export default function RegisterPage() {
                   Select your membership generation. Only the current tier is open for new registrations.
                 </p>
                 <div className="flex flex-col gap-2">
-                  {[
-                    ...LEGACY_TIERS.map(value => ({ value, disabled: true, note: 'Legacy \u2014 closed' })),
-                    ...openTiers.map(value => ({ value, disabled: false, note: 'Open \u2014 select this' })),
-                  ].map(({ value, disabled, note }) => (
+                  {tiers.map(t => ({
+                    value: t.value,
+                    disabled: !t.open,
+                    note: t.open ? 'Open \u2014 select this' : 'Legacy \u2014 closed',
+                  })).map(({ value, disabled, note }) => (
                     <button
                       key={value}
                       type="button"
