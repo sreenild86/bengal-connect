@@ -14,6 +14,8 @@ import TournamentDetailView from '@/components/sports/TournamentDetailView';
 import MyParticipationsPanel from '@/components/sports/MyParticipationsPanel';
 import PublicScoreboardSection from '@/components/sports/PublicScoreboardSection';
 import { Markdown } from '@project/components/markdown';
+import GuestTeamDialog from '@/components/sports/GuestTeamDialog';
+import TeamPlayersEditor, { emptyPlayer, validatePlayers, type TeamPlayer } from '@/components/sports/TeamPlayersEditor';
 
 type Sport = GetSportsOutputType['sports'][0];
 type Tournament = GetTournamentsOutputType['tournaments'][0];
@@ -30,6 +32,8 @@ export default function SportsPage() {
   const [registeringTournament, setRegisteringTournament] = useState<Tournament | null>(null);
   const [myRegistrations, setMyRegistrations] = useState<Set<string>>(new Set());
   const [showRules, setShowRules] = useState<Sport | null>(null);
+  const [guestTournament, setGuestTournament] = useState<Tournament | null>(null);
+  const isMember = user?.role === 'Member' || user?.role === 'Admin' || user?.role === 'Super Admin';
 
   useEffect(() => {
     Promise.all([
@@ -62,8 +66,10 @@ export default function SportsPage() {
   }, []);
 
   const handleRegisterClick = (t: Tournament) => {
+    if (isMember) { setRegisteringTournament(t); return; }
+    if (t.teamFee > 0) { setGuestTournament(t); return; }
     if (!user) { loginWithRedirect({ redirectUrl: window.location.href }); return; }
-    setRegisteringTournament(t);
+    toast.error('This tournament is open to approved BBB members only.');
   };
 
   if (loading) {
@@ -179,6 +185,10 @@ export default function SportsPage() {
       )}
 
       {/* Registration Dialog with Payment Upload */}
+      {guestTournament && (
+        <GuestTeamDialog tournament={guestTournament} onClose={() => setGuestTournament(null)} />
+      )}
+
       {registeringTournament && (
         <RegistrationDialog
           tournament={registeringTournament}
@@ -228,6 +238,12 @@ function RegistrationDialog({ tournament: t, onClose, onSuccess }: {
   const [uploading, setUploading] = useState(false);
   const [playingPosition, setPlayingPosition] = useState('');
   const [level, setLevel] = useState('');
+  const canIndividual = !(t.maxParticipants > 0 && t.individualCount >= t.maxParticipants);
+  const canTeam = t.teamFee > 0 && !(t.maxTeams > 0 && t.teamRegCount >= t.maxTeams);
+  const [regType, setRegType] = useState<'Individual' | 'Team'>(canIndividual || !canTeam ? 'Individual' : 'Team');
+  const [teamName, setTeamName] = useState('');
+  const [players, setPlayers] = useState<TeamPlayer[]>([emptyPlayer()]);
+  const isTeam = regType === 'Team';
   const inputRef = useRef<HTMLInputElement>(null);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -241,8 +257,14 @@ function RegistrationDialog({ tournament: t, onClose, onSuccess }: {
 
   const handleSubmit = async () => {
     if (!file) { toast.error('Please upload a payment screenshot'); return; }
-    if (!playingPosition.trim()) { toast.error('Please enter your playing position'); return; }
-    if (!level) { toast.error('Please select your level'); return; }
+    if (isTeam) {
+      if (!teamName.trim()) { toast.error('Please enter your team name'); return; }
+      const err = validatePlayers(players);
+      if (err) { toast.error(err); return; }
+    } else {
+      if (!playingPosition.trim()) { toast.error('Please enter your playing position'); return; }
+      if (!level) { toast.error('Please select your level'); return; }
+    }
     setUploading(true);
     try {
       let fileUrl: string;
@@ -253,7 +275,9 @@ function RegistrationDialog({ tournament: t, onClose, onSuccess }: {
         toast.error(uploadErr?.message || 'Payment screenshot upload failed. Please try again.');
         return;
       }
-      await joinTournament({ tournamentId: t.id, paymentScreenshotUrl: fileUrl, playingPosition: playingPosition.trim(), level });
+      await joinTournament(isTeam
+        ? { tournamentId: t.id, paymentScreenshotUrl: fileUrl, registrationType: 'Team', teamName: teamName.trim(), players }
+        : { tournamentId: t.id, paymentScreenshotUrl: fileUrl, registrationType: 'Individual', playingPosition: playingPosition.trim(), level });
       toast.success('Registration submitted! Your payment will be reviewed by the organiser.');
       onSuccess();
     } catch (e: any) {
@@ -265,7 +289,8 @@ function RegistrationDialog({ tournament: t, onClose, onSuccess }: {
   };
 
   const paymentQrUrl = 'https://images.fillout.com/orgid-525266/flowpublicid-7leyc5rnts/widgetid-default/8ekNjWBRjaWSQBdVQmtuR3/pasted-image-1783619019671-qfxdeshv.jpeg';
-  const fee = t.sportName.toLowerCase().includes('badminton') ? 400 : 500;
+  const individualFee = t.individualFee > 0 ? t.individualFee : (t.sportName.toLowerCase().includes('badminton') ? 400 : 500);
+  const fee = isTeam ? t.teamFee : individualFee;
 
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
@@ -282,13 +307,40 @@ function RegistrationDialog({ tournament: t, onClose, onSuccess }: {
             <p>⏳ Your entry will be reviewed and approved by the organiser.</p>
             {t.maxParticipants > 0 && (
               <p className="font-medium text-foreground">
-                🎯 Slots: {t.participantCount}/{t.maxParticipants} 
-                {t.maxParticipants - t.participantCount <= 5 && t.maxParticipants - t.participantCount > 0 && (
-                  <span className="text-destructive ml-1">— Only {t.maxParticipants - t.participantCount} left!</span>
+                🎯 Slots: {t.individualCount}/{t.maxParticipants} 
+                {t.maxParticipants - t.individualCount <= 5 && t.maxParticipants - t.individualCount > 0 && (
+                  <span className="text-destructive ml-1">— Only {t.maxParticipants - t.individualCount} left!</span>
                 )}
               </p>
             )}
           </div>
+
+          {t.teamFee > 0 && (
+            <div className="grid grid-cols-2 gap-2">
+              {(['Individual', 'Team'] as const).map(opt => {
+                const disabled = opt === 'Individual' ? !canIndividual : !canTeam;
+                return (
+                  <button key={opt} type="button" disabled={disabled} onClick={() => setRegType(opt)}
+                    className={`rounded-xl border p-3 text-left transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${regType === opt ? 'border-primary bg-primary/10' : 'border-border hover:border-primary/40'}`}>
+                    <p className="text-sm font-semibold">{opt === 'Individual' ? '🙋 Individual' : '👥 Team'}</p>
+                    <p className="text-xs text-muted-foreground">₹{opt === 'Individual' ? individualFee : t.teamFee}{disabled ? ' · Full' : ''}</p>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {isTeam && (
+            <>
+              <div>
+                <label className="text-xs font-semibold text-foreground mb-1.5 block">Team Name *</label>
+                <input value={teamName} onChange={e => setTeamName(e.target.value)} placeholder="Your team name"
+                  className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" />
+                <p className="text-[11px] text-muted-foreground mt-1">You'll be registered as the team captain.</p>
+              </div>
+              <TeamPlayersEditor players={players} onChange={setPlayers} />
+            </>
+          )}
 
           {/* Payment QR Code */}
           <div className="text-center">
@@ -300,6 +352,7 @@ function RegistrationDialog({ tournament: t, onClose, onSuccess }: {
             <p className="text-xs text-muted-foreground mt-1">Scan this QR code to make your payment</p>
           </div>
 
+          {!isTeam && <>
           {/* Playing Position */}
           <div>
             <label className="text-xs font-semibold text-foreground mb-1.5 block">Playing Position *</label>
@@ -325,6 +378,8 @@ function RegistrationDialog({ tournament: t, onClose, onSuccess }: {
               </SelectContent>
             </Select>
           </div>
+
+          </>}
 
           {/* Payment Screenshot Upload */}
           <div>
@@ -353,7 +408,7 @@ function RegistrationDialog({ tournament: t, onClose, onSuccess }: {
           </div>
 
           <div className="flex gap-2">
-            <Button className="flex-1" onClick={handleSubmit} disabled={uploading || !file || !playingPosition.trim() || !level}>
+            <Button className="flex-1" onClick={handleSubmit} disabled={uploading || !file || (!isTeam && (!playingPosition.trim() || !level))}>
               {uploading ? 'Submitting…' : 'Submit Registration'}
             </Button>
             <Button variant="outline" onClick={onClose}>Cancel</Button>
@@ -376,7 +431,9 @@ function TournamentCard({ tournament: t, isLoggedIn, isRegistered, onView, onReg
     'Completed': 'bg-muted text-muted-foreground border-border',
   };
 
-  const isFull = t.maxParticipants > 0 && t.participantCount >= t.maxParticipants;
+  const indivFull = t.maxParticipants > 0 && t.individualCount >= t.maxParticipants;
+  const teamFull = t.teamFee <= 0 || (t.maxTeams > 0 && t.teamRegCount >= t.maxTeams);
+  const isFull = indivFull && teamFull;
 
   return (
     <div className="group rounded-2xl border border-border bg-card hover:border-primary/40 hover:shadow-lg transition-all duration-300 overflow-hidden flex flex-col">
@@ -396,8 +453,10 @@ function TournamentCard({ tournament: t, isLoggedIn, isRegistered, onView, onReg
           <div className="flex items-center gap-1.5"><Calendar size={12} /> {t.month} {t.year}</div>
           {t.venue && <div className="flex items-center gap-1.5"><MapPin size={12} /> {t.venue}</div>}
           <div className="flex items-center gap-1.5">
-            <Users size={12} /> {t.participantCount}{t.maxParticipants > 0 ? `/${t.maxParticipants}` : ''} participants · {t.teamCount} teams
+            <Users size={12} /> {t.individualCount}{t.maxParticipants > 0 ? `/${t.maxParticipants}` : ''} players
+            {t.teamFee > 0 && <> · {t.teamRegCount}{t.maxTeams > 0 ? `/${t.maxTeams}` : ''} teams registered</>}
           </div>
+          {t.teamFee > 0 && <div className="flex items-center gap-1.5">💳 Team ₹{t.teamFee}{t.individualFee > 0 ? ` · Individual ₹${t.individualFee}` : ''} · Non-members welcome as teams</div>}
           {t.organiserName && <div className="flex items-center gap-1.5"><Shield size={12} /> Organised by {t.organiserName}</div>}
         </div>
 

@@ -12,8 +12,7 @@
 //     operators: contains, not, in, notIn, lt, lte, gt, gte
 //       `not: null` means "is set". An empty `in: []` matches nothing; an
 //       empty `notIn: []` applies no filter.
-//     sort is currently IGNORED here — it is stripped before the request.
-//       (it does work on zite.auth.findAllUsers). Order in SQL instead.
+//     sort: [{ field: "fieldName", direction: "asc" | "desc" }]
 //     limit defaults to 500, max 2000; offset is a row count (a number)
 //     a filter value of `undefined` is REJECTED (it would query unfiltered
 //       and match an arbitrary record). Check the value first.
@@ -913,6 +912,12 @@ export type TournamentsRecordType = {
   tournamentTeams?: string | string[];
   /** Links to tournamentFixtures ("Tournament Fixtures"). Single record only. "Tournament Fixtures" */
   tournamentFixtures?: string | string[];
+  /** "Individual Fee". Value is a raw number; display as currency with symbol "₹", 0 decimal places, format: local (e.g. 1,000,000.50) */
+  individualFee?: number;
+  /** "Team Fee". Value is a raw number; display as currency with symbol "₹", 0 decimal places, format: local (e.g. 1,000,000.50) */
+  teamFee?: number;
+  /** "Max Teams". 0 decimal places, format: local (e.g. 1,000,000.50) */
+  maxTeams?: number;
 };
 
 /** What you may write when creating or updating a record in the "Tournaments" table. */
@@ -932,6 +937,9 @@ export type TournamentsRecordInput = {
   tournamentParticipants: string | string[] | null;
   tournamentTeams: string | string[] | null;
   tournamentFixtures: string | string[] | null;
+  individualFee: string | number | null;
+  teamFee: string | number | null;
+  maxTeams: string | number | null;
 };
 
 /** A record in the "Tournament Participants" table, as it is read back. */
@@ -952,6 +960,10 @@ export type TournamentParticipantsRecordType = {
   paymentScreenshot?: ZiteAttachment[];
   playingPosition?: string;
   level?: "Beginner" | "Amateur" | "Intermediate" | "Advanced" | string;
+  registrationType?: "Individual" | "Team" | string;
+  teamName?: string;
+  teamPlayers?: string;
+  isGuest?: boolean;
 };
 
 /** What you may write when creating or updating a record in the "Tournament Participants" table. */
@@ -967,6 +979,10 @@ export type TournamentParticipantsRecordInput = {
   paymentScreenshot: ZiteAttachmentInput[] | ZiteAttachmentInput | null;
   playingPosition: string | null;
   level: "Beginner" | "Amateur" | "Intermediate" | "Advanced" | string | null;
+  registrationType: "Individual" | "Team" | string | null;
+  teamName: string | null;
+  teamPlayers: string | null;
+  isGuest: string | boolean | null;
 };
 
 /** A record in the "Tournament Teams" table, as it is read back. */
@@ -1261,17 +1277,17 @@ export type MatchLabProfilesRecordType = {
   /** Primary field. "Display Name" */
   displayName?: string;
   memberEmail?: string;
-  gender?: "He" | "She" | "Trans" | string;
-  interestedIn?: ("He" | "She" | "Trans" | string)[];
+  gender?: "He" | "She" | "Trans" | "Male" | string;
+  interestedIn?: ("He" | "She" | "Trans" | "Female" | string)[];
   /** "Age Min". 1 decimal places, format: local (e.g. 1,000,000.50) */
   ageMin?: number;
   /** "Age Max". 1 decimal places, format: local (e.g. 1,000,000.50) */
   ageMax?: number;
   profession?: string;
   location?: string;
-  lifestyle?: string[];
-  hobbies?: string[];
-  personality?: string[];
+  lifestyle?: ("Non-vegetarian" | "Foodie" | string)[];
+  hobbies?: ("Adda" | "Movies" | "Reading" | "Music" | "Theatre" | "Sports" | "Trekking" | "Gaming" | string)[];
+  personality?: ("Ambivert" | "Family-oriented" | "Creative" | "Calm" | "Funny" | "Ambitious" | "Practical" | "Romantic" | "Introvert" | string)[];
   aboutMe?: string;
   partnerExpectations?: string;
   photoUrl?: string;
@@ -1285,15 +1301,15 @@ export type MatchLabProfilesRecordType = {
 export type MatchLabProfilesRecordInput = {
   displayName: string | null;
   memberEmail: string | null;
-  gender: "He" | "She" | "Trans" | string | null;
-  interestedIn: "He" | "She" | "Trans" | string | ("He" | "She" | "Trans" | string)[] | null;
+  gender: "He" | "She" | "Trans" | "Male" | string | null;
+  interestedIn: "He" | "She" | "Trans" | "Female" | string | ("He" | "She" | "Trans" | "Female" | string)[] | null;
   ageMin: string | number | null;
   ageMax: string | number | null;
   profession: string | null;
   location: string | null;
-  lifestyle: string | string[] | null;
-  hobbies: string | string[] | null;
-  personality: string | string[] | null;
+  lifestyle: "Non-vegetarian" | "Foodie" | string | ("Non-vegetarian" | "Foodie" | string)[] | null;
+  hobbies: "Adda" | "Movies" | "Reading" | "Music" | "Theatre" | "Sports" | "Trekking" | "Gaming" | string | ("Adda" | "Movies" | "Reading" | "Music" | "Theatre" | "Sports" | "Trekking" | "Gaming" | string)[] | null;
+  personality: "Ambivert" | "Family-oriented" | "Creative" | "Calm" | "Funny" | "Ambitious" | "Practical" | "Romantic" | "Introvert" | string | ("Ambivert" | "Family-oriented" | "Creative" | "Calm" | "Funny" | "Ambitious" | "Practical" | "Romantic" | "Introvert" | string)[] | null;
   aboutMe: string | null;
   partnerExpectations: string | null;
   photoUrl: string | null;

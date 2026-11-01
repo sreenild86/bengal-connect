@@ -319,6 +319,9 @@ function TournamentFormDialog({ initial, sports, onSave, onClose }: { initial?: 
     status: initial?.status ?? 'Draft',
     description: initial?.description ?? '',
     maxParticipants: initial?.maxParticipants ?? 0,
+    maxTeams: initial?.maxTeams ?? 0,
+    individualFee: initial?.individualFee ?? 0,
+    teamFee: initial?.teamFee ?? 0,
     venue: initial?.venue ?? '',
     startDate: initial?.startDate ?? '',
     endDate: initial?.endDate ?? '',
@@ -366,10 +369,19 @@ function TournamentFormDialog({ initial, sports, onSave, onClose }: { initial?: 
             </Select>
           </Field>
           <Field label="Description"><Textarea value={form.description} onChange={e => up('description', e.target.value)} rows={2} className="resize-none" /></Field>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Max Participants (0 = unlimited)"><Input type="number" value={form.maxParticipants} onChange={e => up('maxParticipants', Number(e.target.value))} /></Field>
-            <Field label="Venue"><Input value={form.venue} onChange={e => up('venue', e.target.value)} /></Field>
+          <div className="rounded-lg border border-border p-3 space-y-3">
+            <p className="text-xs font-semibold text-foreground">Registration Fees &amp; Slots</p>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Individual Fee (₹)"><Input type="number" min={0} value={form.individualFee} onChange={e => up('individualFee', Number(e.target.value))} /></Field>
+              <Field label="Team Fee (₹, 0 = no team entry)"><Input type="number" min={0} value={form.teamFee} onChange={e => up('teamFee', Number(e.target.value))} /></Field>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Max Individuals (0 = unlimited)"><Input type="number" min={0} value={form.maxParticipants} onChange={e => up('maxParticipants', Number(e.target.value))} /></Field>
+              <Field label="Max Teams (0 = unlimited)"><Input type="number" min={0} value={form.maxTeams} onChange={e => up('maxTeams', Number(e.target.value))} /></Field>
+            </div>
+            <p className="text-[11px] text-muted-foreground">Non-BBB members can only register as a team, so set a Team Fee to let them join.</p>
           </div>
+          <Field label="Venue"><Input value={form.venue} onChange={e => up('venue', e.target.value)} /></Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Start Date"><Input type="date" value={form.startDate} onChange={e => up('startDate', e.target.value)} /></Field>
             <Field label="End Date"><Input type="date" value={form.endDate} onChange={e => up('endDate', e.target.value)} /></Field>
@@ -480,6 +492,18 @@ function ParticipantsTab({ participants, tournamentId, isAdmin, onRefresh }: { p
               <td className="px-4 py-3">
                 <p className="font-medium">{p.memberName}</p>
                 <p className="text-xs text-muted-foreground">{p.memberEmail}</p>
+                {p.registrationType === 'Team' && (
+                  <details className="mt-1">
+                    <summary className="text-xs cursor-pointer text-primary font-medium">
+                      👥 Team: {p.teamName} ({p.teamPlayers.length} players){p.isGuest ? ' · Non-member' : ''}
+                    </summary>
+                    <ul className="mt-1 space-y-0.5 text-xs text-muted-foreground">
+                      {p.teamPlayers.map((pl, i) => (
+                        <li key={i}>{i + 1}. {pl.name} · {pl.phone || '—'} · {pl.position || '—'} · {pl.level || '—'}</li>
+                      ))}
+                    </ul>
+                  </details>
+                )}
               </td>
               <td className="px-4 py-3 text-muted-foreground text-xs">{p.phone || '—'}</td>
               <td className="px-4 py-3">

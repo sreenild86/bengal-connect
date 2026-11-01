@@ -3706,6 +3706,44 @@
               "inverseFieldId": "f471Fe2wWdN"
             }
           }
+        },
+        {
+          "id": "fo4WmcJj5uH",
+          "sdkName": "individualFee",
+          "definition": {
+            "name": "Individual Fee",
+            "type": "currency",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 0,
+              "currencySymbol": "₹"
+            }
+          }
+        },
+        {
+          "id": "fmTCQgMecR4",
+          "sdkName": "teamFee",
+          "definition": {
+            "name": "Team Fee",
+            "type": "currency",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 0,
+              "currencySymbol": "₹"
+            }
+          }
+        },
+        {
+          "id": "f7fHvEx9aCG",
+          "sdkName": "maxTeams",
+          "definition": {
+            "name": "Max Teams",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 0
+            }
+          }
         }
       ]
     },
@@ -3875,6 +3913,56 @@
               ],
               "disableColors": false
             }
+          }
+        },
+        {
+          "id": "f6T5rhAxPLH",
+          "sdkName": "registrationType",
+          "definition": {
+            "name": "Registration Type",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "1JM4",
+                  "label": "Individual",
+                  "color": "purple"
+                },
+                {
+                  "value": "qDpe",
+                  "label": "Team",
+                  "color": "orange"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "feMpuCMJKGs",
+          "sdkName": "teamName",
+          "definition": {
+            "name": "Team Name",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fuvRZaiyADw",
+          "sdkName": "teamPlayers",
+          "definition": {
+            "name": "Team Players",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fnf13a72KaD",
+          "sdkName": "isGuest",
+          "definition": {
+            "name": "Is Guest",
+            "type": "checkbox",
+            "template": {}
           }
         }
       ]
@@ -5157,6 +5245,11 @@
                   "value": "39Kt",
                   "label": "Trans",
                   "color": "blue"
+                },
+                {
+                  "value": "k4x4",
+                  "label": "Male",
+                  "color": "gray"
                 }
               ],
               "disableColors": false
@@ -5185,6 +5278,11 @@
                   "value": "d1hF",
                   "label": "Trans",
                   "color": "blue"
+                },
+                {
+                  "value": "8Egs",
+                  "label": "Female",
+                  "color": "gray"
                 }
               ],
               "disableColors": false
@@ -5240,7 +5338,18 @@
             "name": "Lifestyle",
             "type": "multiple_select",
             "template": {
-              "options": [],
+              "options": [
+                {
+                  "value": "qT7Q",
+                  "label": "Non-vegetarian",
+                  "color": "purple"
+                },
+                {
+                  "value": "p4sK",
+                  "label": "Foodie",
+                  "color": "orange"
+                }
+              ],
               "disableColors": false
             }
           }
@@ -5252,7 +5361,48 @@
             "name": "Hobbies",
             "type": "multiple_select",
             "template": {
-              "options": [],
+              "options": [
+                {
+                  "value": "puUu",
+                  "label": "Adda",
+                  "color": "purple"
+                },
+                {
+                  "value": "3U9t",
+                  "label": "Movies",
+                  "color": "orange"
+                },
+                {
+                  "value": "cNnv",
+                  "label": "Reading",
+                  "color": "blue"
+                },
+                {
+                  "value": "9sa3",
+                  "label": "Music",
+                  "color": "gray"
+                },
+                {
+                  "value": "4cVL",
+                  "label": "Theatre",
+                  "color": "red"
+                },
+                {
+                  "value": "8A6t",
+                  "label": "Sports",
+                  "color": "yellow"
+                },
+                {
+                  "value": "aCZi",
+                  "label": "Trekking",
+                  "color": "green"
+                },
+                {
+                  "value": "5VWp",
+                  "label": "Gaming",
+                  "color": "pink"
+                }
+              ],
               "disableColors": false
             }
           }
@@ -5264,7 +5414,53 @@
             "name": "Personality",
             "type": "multiple_select",
             "template": {
-              "options": [],
+              "options": [
+                {
+                  "value": "uYey",
+                  "label": "Ambivert",
+                  "color": "purple"
+                },
+                {
+                  "value": "8qS7",
+                  "label": "Family-oriented",
+                  "color": "orange"
+                },
+                {
+                  "value": "r83b",
+                  "label": "Creative",
+                  "color": "blue"
+                },
+                {
+                  "value": "jHQP",
+                  "label": "Calm",
+                  "color": "gray"
+                },
+                {
+                  "value": "2NKN",
+                  "label": "Funny",
+                  "color": "red"
+                },
+                {
+                  "value": "7BHV",
+                  "label": "Ambitious",
+                  "color": "yellow"
+                },
+                {
+                  "value": "i2Cw",
+                  "label": "Practical",
+                  "color": "green"
+                },
+                {
+                  "value": "cEYF",
+                  "label": "Romantic",
+                  "color": "pink"
+                },
+                {
+                  "value": "7NmK",
+                  "label": "Introvert",
+                  "color": "lime"
+                }
+              ],
               "disableColors": false
             }
           }

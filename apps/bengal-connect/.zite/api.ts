@@ -168,6 +168,7 @@ import type { default as _PublicChatEp } from '../src/api/publicChat';
 import type { default as _RegisterForEventEp } from '../src/api/registerForEvent';
 import type { default as _RegisterForEventEnhancedEp } from '../src/api/registerForEventEnhanced';
 import type { default as _RegisterGuestForEventEp } from '../src/api/registerGuestForEvent';
+import type { default as _RegisterGuestTeamEp } from '../src/api/registerGuestTeam';
 import type { default as _RegisterMemberEp } from '../src/api/registerMember';
 import type { default as _RequestContactPermissionEp } from '../src/api/requestContactPermission';
 import type { default as _SaveCommunityRulesEp } from '../src/api/saveCommunityRules';
@@ -1040,6 +1041,11 @@ export type RegisterGuestForEventInputType = NonNullable<_RegisterGuestForEventC
 export type RegisterGuestForEventOutputType = Awaited<ReturnType<_RegisterGuestForEventCfg['execute']>>;
 export const registerGuestForEvent = createCaller<RegisterGuestForEventInputType, RegisterGuestForEventOutputType>('registerGuestForEvent');
 
+type _RegisterGuestTeamCfg = typeof _RegisterGuestTeamEp;
+export type RegisterGuestTeamInputType = NonNullable<_RegisterGuestTeamCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_RegisterGuestTeamCfg['execute']>[0]['input'];
+export type RegisterGuestTeamOutputType = Awaited<ReturnType<_RegisterGuestTeamCfg['execute']>>;
+export const registerGuestTeam = createCaller<RegisterGuestTeamInputType, RegisterGuestTeamOutputType>('registerGuestTeam');
+
 type _RegisterMemberCfg = typeof _RegisterMemberEp;
 export type RegisterMemberInputType = NonNullable<_RegisterMemberCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_RegisterMemberCfg['execute']>[0]['input'];
 export type RegisterMemberOutputType = Awaited<ReturnType<_RegisterMemberCfg['execute']>>;
@@ -1413,6 +1419,7 @@ export const api = {
   registerForEvent,
   registerForEventEnhanced,
   registerGuestForEvent,
+  registerGuestTeam,
   registerMember,
   requestContactPermission,
   saveCommunityRules,

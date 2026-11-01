@@ -13,6 +13,11 @@ const tournamentSchema = z.object({
   status: z.string(),
   description: z.string(),
   maxParticipants: z.number(),
+  maxTeams: z.number(),
+  individualFee: z.number(),
+  teamFee: z.number(),
+  individualCount: z.number(),
+  teamRegCount: z.number(),
   organiserName: z.string(),
   venue: z.string(),
   startDate: z.string(),
@@ -43,7 +48,7 @@ export default createEndpoint({
       // Only fetch the tournament link field for counting — not full records
       zite.tournamentTeams.findAll({ limit: 2000, fields: ['tournament'] }),
       zite.tournamentFixtures.findAll({ limit: 2000, fields: ['tournament'] }),
-      zite.tournamentParticipants.findAll({ limit: 2000, fields: ['tournament'] }),
+      zite.tournamentParticipants.findAll({ limit: 2000, fields: ['tournament', 'registrationType', 'status'] }),
     ]);
 
     const sportMap = new Map(sports.map(s => [s.id, s]));
@@ -59,9 +64,15 @@ export default createEndpoint({
       const tid = Array.isArray(f.tournament) ? f.tournament[0] : f.tournament;
       if (tid) fixtureCounts.set(tid, (fixtureCounts.get(tid) ?? 0) + 1);
     }
+    const indivCounts = new Map<string, number>();
+    const teamRegCounts = new Map<string, number>();
     for (const p of participants) {
       const tid = Array.isArray(p.tournament) ? p.tournament[0] : p.tournament;
-      if (tid) participantCounts.set(tid, (participantCounts.get(tid) ?? 0) + 1);
+      if (!tid) continue;
+      participantCounts.set(tid, (participantCounts.get(tid) ?? 0) + 1);
+      if (p.status === 'Rejected') continue;
+      const m = p.registrationType === 'Team' ? teamRegCounts : indivCounts;
+      m.set(tid, (m.get(tid) ?? 0) + 1);
     }
 
     return {
@@ -79,6 +90,11 @@ export default createEndpoint({
           status: r.status ?? 'Draft',
           description: r.description ?? '',
           maxParticipants: r.maxParticipants ?? 0,
+          maxTeams: r.maxTeams ?? 0,
+          individualFee: r.individualFee ?? 0,
+          teamFee: r.teamFee ?? 0,
+          individualCount: indivCounts.get(r.id) ?? 0,
+          teamRegCount: teamRegCounts.get(r.id) ?? 0,
           organiserName: r.organiserName ?? '',
           venue: r.venue ?? '',
           startDate: r.startDate ?? '',

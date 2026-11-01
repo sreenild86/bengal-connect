@@ -14,6 +14,10 @@ export default createEndpoint({
       paymentScreenshotUrl: z.string(),
       playingPosition: z.string(),
       level: z.string(),
+      registrationType: z.string(),
+      teamName: z.string(),
+      isGuest: z.boolean(),
+      teamPlayers: z.array(z.object({ name: z.string(), phone: z.string(), position: z.string(), level: z.string() })),
     })),
   }),
   execute: async ({ input, context }) => {
@@ -41,6 +45,12 @@ export default createEndpoint({
         paymentScreenshotUrl: r.paymentScreenshot?.[0]?.url ?? '',
         playingPosition: (r as any).playingPosition ?? '',
         level: (r as any).level ?? '',
+        registrationType: r.registrationType ?? 'Individual',
+        teamName: r.teamName ?? '',
+        isGuest: !!r.isGuest,
+        teamPlayers: (() => {
+          try { return r.teamPlayers ? JSON.parse(r.teamPlayers) : []; } catch { return []; }
+        })(),
       })),
     };
   },
