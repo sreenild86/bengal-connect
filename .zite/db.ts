@@ -1277,8 +1277,8 @@ export type MatchLabProfilesRecordType = {
   /** Primary field. "Display Name" */
   displayName?: string;
   memberEmail?: string;
-  gender?: "He" | "She" | "Trans" | "Male" | string;
-  interestedIn?: ("He" | "She" | "Trans" | "Female" | string)[];
+  gender?: "He" | "She" | "Trans" | "Male" | "Female" | string;
+  interestedIn?: ("He" | "She" | "Trans" | "Female" | "Male" | string)[];
   /** "Age Min". 1 decimal places, format: local (e.g. 1,000,000.50) */
   ageMin?: number;
   /** "Age Max". 1 decimal places, format: local (e.g. 1,000,000.50) */
@@ -1301,8 +1301,8 @@ export type MatchLabProfilesRecordType = {
 export type MatchLabProfilesRecordInput = {
   displayName: string | null;
   memberEmail: string | null;
-  gender: "He" | "She" | "Trans" | "Male" | string | null;
-  interestedIn: "He" | "She" | "Trans" | "Female" | string | ("He" | "She" | "Trans" | "Female" | string)[] | null;
+  gender: "He" | "She" | "Trans" | "Male" | "Female" | string | null;
+  interestedIn: "He" | "She" | "Trans" | "Female" | "Male" | string | ("He" | "She" | "Trans" | "Female" | "Male" | string)[] | null;
   ageMin: string | number | null;
   ageMax: string | number | null;
   profession: string | null;

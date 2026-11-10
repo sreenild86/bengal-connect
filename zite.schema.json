@@ -5250,6 +5250,11 @@
                   "value": "k4x4",
                   "label": "Male",
                   "color": "gray"
+                },
+                {
+                  "value": "tshz",
+                  "label": "Female",
+                  "color": "red"
                 }
               ],
               "disableColors": false
@@ -5283,6 +5288,11 @@
                   "value": "8Egs",
                   "label": "Female",
                   "color": "gray"
+                },
+                {
+                  "value": "89xZ",
+                  "label": "Male",
+                  "color": "red"
                 }
               ],
               "disableColors": false
