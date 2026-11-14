@@ -3833,6 +3833,39 @@
               "decimalPlaces": 0
             }
           }
+        },
+        {
+          "id": "fagQMkuZHwD",
+          "sdkName": "openToPublic",
+          "definition": {
+            "name": "Open To Public",
+            "type": "checkbox",
+            "template": {}
+          }
+        },
+        {
+          "id": "fpnsiXiC3J2",
+          "sdkName": "publicIndividualFee",
+          "definition": {
+            "name": "Public Individual Fee",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 1
+            }
+          }
+        },
+        {
+          "id": "f85PuBStRcr",
+          "sdkName": "publicTeamFee",
+          "definition": {
+            "name": "Public Team Fee",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 1
+            }
+          }
         }
       ]
     },

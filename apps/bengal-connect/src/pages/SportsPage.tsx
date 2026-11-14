@@ -68,7 +68,7 @@ export default function SportsPage() {
 
   const handleRegisterClick = (t: Tournament) => {
     if (isMember) { setRegisteringTournament(t); return; }
-    if (t.teamFee > 0) { setGuestTournament(t); return; }
+    if (t.openToPublic) { setGuestTournament(t); return; }
     if (!user) { loginWithRedirect({ redirectUrl: window.location.href }); return; }
     toast.error('This tournament is open to approved BBB members only.');
   };
@@ -464,7 +464,8 @@ function TournamentCard({ tournament: t, isLoggedIn, isRegistered, onView, onReg
             <Users size={12} /> {t.individualCount}{t.maxParticipants > 0 ? `/${t.maxParticipants}` : ''} players
             {t.teamFee > 0 && <> · {t.teamRegCount}{t.maxTeams > 0 ? `/${t.maxTeams}` : ''} teams registered</>}
           </div>
-          {t.teamFee > 0 && <div className="flex items-center gap-1.5">💳 Team ₹{t.teamFee}{t.individualFee > 0 ? ` · Individual ₹${t.individualFee}` : ''} · Non-members welcome as teams</div>}
+          {t.teamFee > 0 && <div className="flex items-center gap-1.5">💳 Team ₹{t.teamFee}{t.individualFee > 0 ? ` · Individual ₹${t.individualFee}` : ''}</div>}
+          {t.openToPublic && <div className="flex items-center gap-1.5">🌐 Open to public — non-members welcome</div>}
           {t.organiserName && <div className="flex items-center gap-1.5"><Shield size={12} /> Organised by {t.organiserName}</div>}
         </div>
 

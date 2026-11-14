@@ -324,6 +324,9 @@ function TournamentFormDialog({ initial, sports, onSave, onClose }: { initial?: 
     maxTeams: initial?.maxTeams ?? 0,
     individualFee: initial?.individualFee ?? 0,
     teamFee: initial?.teamFee ?? 0,
+    openToPublic: initial?.openToPublic ?? false,
+    publicIndividualFee: initial?.publicIndividualFee ?? 0,
+    publicTeamFee: initial?.publicTeamFee ?? 0,
     venue: initial?.venue ?? '',
     startDate: initial?.startDate ?? '',
     endDate: initial?.endDate ?? '',
@@ -381,7 +384,22 @@ function TournamentFormDialog({ initial, sports, onSave, onClose }: { initial?: 
               <Field label="Max Individuals (0 = unlimited)"><Input type="number" min={0} value={form.maxParticipants} onChange={e => up('maxParticipants', Number(e.target.value))} /></Field>
               <Field label="Max Teams (0 = unlimited)"><Input type="number" min={0} value={form.maxTeams} onChange={e => up('maxTeams', Number(e.target.value))} /></Field>
             </div>
-            <p className="text-[11px] text-muted-foreground">Non-BBB members can only register as a team, so set a Team Fee to let them join.</p>
+          </div>
+          <div className="rounded-lg border border-border p-3 space-y-3">
+            <label className="flex items-start gap-3 cursor-pointer">
+              <input type="checkbox" className="mt-1 h-4 w-4 accent-[hsl(var(--primary))]" checked={form.openToPublic} onChange={e => up('openToPublic', e.target.checked)} />
+              <span>
+                <span className="text-sm font-semibold text-foreground block">Open to public</span>
+                <span className="text-[11px] text-muted-foreground">Let people who aren't BBB members register as an individual or a team, without signing in.</span>
+              </span>
+            </label>
+            {form.openToPublic && (
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Public Individual Fee (₹)"><Input type="number" min={0} value={form.publicIndividualFee} onChange={e => up('publicIndividualFee', Number(e.target.value))} /></Field>
+                <Field label="Public Team Fee (₹)"><Input type="number" min={0} value={form.publicTeamFee} onChange={e => up('publicTeamFee', Number(e.target.value))} /></Field>
+                <p className="col-span-2 text-[11px] text-muted-foreground">Leave at 0 to charge non-members the same as members.</p>
+              </div>
+            )}
           </div>
           <Field label="Venue"><Input value={form.venue} onChange={e => up('venue', e.target.value)} /></Field>
           <div className="grid grid-cols-2 gap-3">
