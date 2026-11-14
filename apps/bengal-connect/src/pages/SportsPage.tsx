@@ -238,6 +238,7 @@ function RegistrationDialog({ tournament: t, onClose, onSuccess }: {
   const [uploading, setUploading] = useState(false);
   const [playingPosition, setPlayingPosition] = useState('');
   const [level, setLevel] = useState('');
+  const [captainNomination, setCaptainNomination] = useState<'Yes' | 'No' | undefined>(undefined);
   const canIndividual = !(t.maxParticipants > 0 && t.individualCount >= t.maxParticipants);
   const canTeam = t.teamFee > 0 && !(t.maxTeams > 0 && t.teamRegCount >= t.maxTeams);
   const [regType, setRegType] = useState<'Individual' | 'Team'>(canIndividual || !canTeam ? 'Individual' : 'Team');
@@ -277,7 +278,7 @@ function RegistrationDialog({ tournament: t, onClose, onSuccess }: {
       }
       await joinTournament(isTeam
         ? { tournamentId: t.id, paymentScreenshotUrl: fileUrl, registrationType: 'Team', teamName: teamName.trim(), players }
-        : { tournamentId: t.id, paymentScreenshotUrl: fileUrl, registrationType: 'Individual', playingPosition: playingPosition.trim(), level });
+        : { tournamentId: t.id, paymentScreenshotUrl: fileUrl, registrationType: 'Individual', playingPosition: playingPosition.trim(), level, captainNomination });
       toast.success('Registration submitted! Your payment will be reviewed by the organiser.');
       onSuccess();
     } catch (e: any) {
@@ -377,6 +378,19 @@ function RegistrationDialog({ tournament: t, onClose, onSuccess }: {
                 <SelectItem value="Advanced">Advanced</SelectItem>
               </SelectContent>
             </Select>
+          </div>
+
+          {/* Captain nomination (optional) */}
+          <div>
+            <label className="text-xs font-semibold text-foreground mb-1.5 block">Do you want to nominate yourself as a Team Captain? <span className="font-normal text-muted-foreground">(optional)</span></label>
+            <div className="grid grid-cols-2 gap-2">
+              {(['Yes', 'No'] as const).map(opt => (
+                <button key={opt} type="button" onClick={() => setCaptainNomination(captainNomination === opt ? undefined : opt)}
+                  className={`rounded-lg border px-3 py-2 text-sm font-medium transition-colors ${captainNomination === opt ? 'border-primary bg-primary/10 text-foreground' : 'border-border text-muted-foreground hover:border-primary/40'}`}>
+                  {opt}
+                </button>
+              ))}
+            </div>
           </div>
 
           </>}

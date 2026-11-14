@@ -3964,6 +3964,29 @@
             "type": "checkbox",
             "template": {}
           }
+        },
+        {
+          "id": "fddgAAbHheU",
+          "sdkName": "captainNomination",
+          "definition": {
+            "name": "Captain Nomination",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "extS",
+                  "label": "Yes",
+                  "color": "purple"
+                },
+                {
+                  "value": "njt7",
+                  "label": "No",
+                  "color": "orange"
+                }
+              ],
+              "disableColors": false
+            }
+          }
         }
       ]
     },
