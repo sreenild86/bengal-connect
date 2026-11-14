@@ -25,8 +25,8 @@ function publicFees(t: Tournament) {
 
 export default function GuestTeamDialog({ tournament: t, onClose }: { tournament: Tournament; onClose: () => void }) {
   const fees = publicFees(t);
-  const canIndividual = !(t.maxParticipants > 0 && t.individualCount >= t.maxParticipants);
-  const canTeam = fees.team > 0 && !(t.maxTeams > 0 && t.teamRegCount >= t.maxTeams);
+  const canIndividual = t.openToPublic && !(t.maxParticipants > 0 && t.individualCount >= t.maxParticipants);
+  const canTeam = t.openToPublicTeams && fees.team > 0 && !(t.maxTeams > 0 && t.teamRegCount >= t.maxTeams);
   const [regType, setRegType] = useState<'Individual' | 'Team'>(canIndividual || !canTeam ? 'Individual' : 'Team');
   const isTeam = regType === 'Team';
   const [teamName, setTeamName] = useState('');
@@ -86,9 +86,9 @@ export default function GuestTeamDialog({ tournament: t, onClose }: { tournament
         ) : (
           <div className="space-y-4">
             <p className="rounded-xl bg-muted/50 p-3 text-xs text-muted-foreground">
-              Not a BBB member? This tournament is open to the public. The organiser will review your payment and confirm.
+              Not a BBB member? This tournament accepts public {t.openToPublic && t.openToPublicTeams ? 'players and teams' : t.openToPublic ? 'players' : 'teams'}. The organiser will review your payment and confirm.
             </p>
-            {fees.team > 0 && (
+            {t.openToPublic && t.openToPublicTeams && (
               <div className="grid grid-cols-2 gap-2">
                 {(['Individual', 'Team'] as const).map(opt => {
                   const disabled = opt === 'Individual' ? !canIndividual : !canTeam;

@@ -32,9 +32,9 @@ export default createEndpoint({
     const tournament = await zite.tournaments.findOne({ id: input.tournamentId });
     if (!tournament) throw new ZiteError({ code: 'NOT_FOUND', message: 'Tournament not found.' });
     if (tournament.status !== 'Registration Open') throw new ZiteError({ code: 'BAD_REQUEST', message: 'Registration is not open for this tournament.' });
-    if (!tournament.openToPublic) throw new ZiteError({ code: 'FORBIDDEN', message: 'This tournament is open to approved BBB members only.' });
-    if (type === 'Team' && !(tournament.teamFee ?? 0) && !(tournament.publicTeamFee ?? 0)) {
-      throw new ZiteError({ code: 'BAD_REQUEST', message: 'Team entries are not available for this tournament.' });
+    const allowed = type === 'Team' ? tournament.openToPublicTeams : tournament.openToPublic;
+    if (!allowed) {
+      throw new ZiteError({ code: 'FORBIDDEN', message: `Public ${type === 'Team' ? 'team' : 'player'} registration is not open for this tournament.` });
     }
 
     const { records: dup } = await zite.tournamentParticipants.findAll({

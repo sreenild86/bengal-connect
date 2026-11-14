@@ -3866,6 +3866,15 @@
               "decimalPlaces": 1
             }
           }
+        },
+        {
+          "id": "freGYFppfKd",
+          "sdkName": "openToPublicTeams",
+          "definition": {
+            "name": "Open To Public Teams",
+            "type": "checkbox",
+            "template": {}
+          }
         }
       ]
     },
