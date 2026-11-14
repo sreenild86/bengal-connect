@@ -790,6 +790,43 @@
             "type": "long_text",
             "template": {}
           }
+        },
+        {
+          "id": "fefzPSEVrri",
+          "sdkName": "showForSports",
+          "definition": {
+            "name": "Show For Sports",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f9zeVsLkkgs",
+          "sdkName": "showForMode",
+          "definition": {
+            "name": "Show For Mode",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "48Vu",
+                  "label": "Both",
+                  "color": "purple"
+                },
+                {
+                  "value": "c6ow",
+                  "label": "Individual",
+                  "color": "orange"
+                },
+                {
+                  "value": "2Wki",
+                  "label": "Team",
+                  "color": "blue"
+                }
+              ],
+              "disableColors": false
+            }
+          }
         }
       ]
     },

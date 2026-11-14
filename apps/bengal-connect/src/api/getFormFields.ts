@@ -13,6 +13,8 @@ const fieldSchema = z.object({
   isCore: z.boolean().optional(),
   sortOrder: z.number().optional(),
   condition: z.any(),
+  showForSports: z.string().optional(),
+  showForMode: z.string().optional(),
 });
 
 export default createEndpoint({
@@ -65,6 +67,8 @@ export default createEndpoint({
           isCore: f.isCore ?? undefined,
           sortOrder: f.sortOrder ?? undefined,
           condition: (f as any).condition ?? undefined,
+          showForSports: f.showForSports ?? '',
+          showForMode: f.showForMode ?? 'Both',
         })),
     };
   },

@@ -19,6 +19,8 @@ export default createEndpoint({
     isCore: z.boolean().optional(),
     sortOrder: z.number().optional(),
     condition: z.string().optional(),
+    showForSports: z.string().optional(),
+    showForMode: z.string().optional(),
   }),
   outputSchema: z.object({ success: z.boolean(), id: z.string() }),
   execute: async ({ input, context }) => {
@@ -36,6 +38,8 @@ export default createEndpoint({
       isCore: input.isCore ?? false,
       sortOrder: input.sortOrder ?? 99,
       condition: input.condition ?? '',
+      showForSports: input.showForSports ?? '',
+      showForMode: input.showForMode || 'Both',
     };
     if (input.id) {
       await zite.formFields.update({ id: input.id, record });

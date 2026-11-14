@@ -16,6 +16,8 @@ const fieldSchema = z.object({
   sortOrder: z.number().optional(),
   formId: z.string().optional(),
   condition: z.string().optional(),
+  showForSports: z.string().optional(),
+  showForMode: z.string().optional(),
 });
 
 export default createEndpoint({
@@ -43,6 +45,8 @@ export default createEndpoint({
           sortOrder: f.sortOrder,
           formId: f.formId,
           condition: f.condition,
+          showForSports: f.showForSports ?? '',
+          showForMode: f.showForMode ?? 'Both',
         })),
     };
   },

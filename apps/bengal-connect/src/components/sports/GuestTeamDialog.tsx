@@ -7,7 +7,7 @@ import { Input } from '@project/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@project/components/ui/dialog';
 import { toast } from 'sonner';
 import { Upload, CheckCircle2 } from 'lucide-react';
-import CustomFieldInputs, { useTournamentFields, missingRequired } from './CustomFieldInputs';
+import CustomFieldInputs, { useTournamentFields, missingRequired, fieldsFor } from './CustomFieldInputs';
 import TeamPlayersEditor, { emptyPlayer, validatePlayers, type TeamPlayer } from './TeamPlayersEditor';
 
 type Tournament = GetTournamentsOutputType['tournaments'][0];
@@ -22,7 +22,7 @@ export default function GuestTeamDialog({ tournament: t, onClose }: { tournament
   const [submitting, setSubmitting] = useState(false);
   const [passId, setPassId] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
-  const customFields = useTournamentFields();
+  const customFields = fieldsFor(useTournamentFields(), t.sportName, 'Team');
   const [customValues, setCustomValues] = useState<Record<string, string>>({});
 
   const submit = async () => {

@@ -18,6 +18,17 @@ export function useTournamentFields() {
   return fields;
 }
 
+/** Keeps the questions that apply to this sport and registration type. */
+export function fieldsFor(fields: TournamentField[], sportName: string, mode: 'Individual' | 'Team') {
+  const sport = sportName.trim().toLowerCase();
+  return fields.filter(f => {
+    const m = f.showForMode || 'Both';
+    if (m !== 'Both' && m !== mode) return false;
+    const sports = (f.showForSports ?? '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
+    return sports.length === 0 || sports.includes(sport);
+  });
+}
+
 export function missingRequired(fields: TournamentField[], values: Record<string, string>) {
   return fields.find(f => f.required && !(values[f.fieldKey!] ?? '').trim());
 }

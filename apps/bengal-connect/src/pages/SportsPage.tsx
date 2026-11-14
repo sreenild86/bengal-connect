@@ -1,6 +1,6 @@
 import { useEffect, useState, useMemo, useRef } from 'react';
 import { useAuth } from '@project/components/lib/legacyAuth';
-import CustomFieldInputs, { useTournamentFields, missingRequired } from '../components/sports/CustomFieldInputs';
+import CustomFieldInputs, { useTournamentFields, missingRequired, fieldsFor } from '../components/sports/CustomFieldInputs';
 import { getSports, getTournaments, joinTournament, getMyTournamentStatus } from 'zitejs/api';
 import type { GetSportsOutputType, GetTournamentsOutputType } from 'zitejs/api';
 import { uploadFile } from 'zitejs/upload';
@@ -239,7 +239,7 @@ function RegistrationDialog({ tournament: t, onClose, onSuccess }: {
   const [uploading, setUploading] = useState(false);
   const [playingPosition, setPlayingPosition] = useState('');
   const [level, setLevel] = useState('');
-  const customFields = useTournamentFields();
+  const allCustomFields = useTournamentFields();
   const [customValues, setCustomValues] = useState<Record<string, string>>({});
   const canIndividual = !(t.maxParticipants > 0 && t.individualCount >= t.maxParticipants);
   const canTeam = t.teamFee > 0 && !(t.maxTeams > 0 && t.teamRegCount >= t.maxTeams);
@@ -247,6 +247,7 @@ function RegistrationDialog({ tournament: t, onClose, onSuccess }: {
   const [teamName, setTeamName] = useState('');
   const [players, setPlayers] = useState<TeamPlayer[]>([emptyPlayer()]);
   const isTeam = regType === 'Team';
+  const customFields = fieldsFor(allCustomFields, t.sportName, regType);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {

@@ -224,6 +224,8 @@ export type FormFieldsRecordType = {
   sortOrder?: number;
   formId?: string;
   condition?: string;
+  showForSports?: string;
+  showForMode?: "Both" | "Individual" | "Team" | string;
 };
 
 /** What you may write when creating or updating a record in the "Form Fields" table. */
@@ -239,6 +241,8 @@ export type FormFieldsRecordInput = {
   sortOrder: string | number | null;
   formId: string | null;
   condition: string | null;
+  showForSports: string | null;
+  showForMode: "Both" | "Individual" | "Team" | string | null;
 };
 
 /** A record in the "Events" table, as it is read back. */

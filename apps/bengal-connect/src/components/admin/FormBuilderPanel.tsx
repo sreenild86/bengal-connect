@@ -1,3 +1,4 @@
+import SportAudienceEditor from './SportAudienceEditor';
 import { useEffect, useState } from 'react';
 import { adminGetForms, adminSaveForm, adminDeleteForm, adminGetFormFields, adminSaveFormField, adminDeleteFormField, adminGetEvents } from 'zitejs/api';
 import type { AdminGetFormsOutputType, AdminGetFormFieldsOutputType, AdminGetEventsOutputType } from 'zitejs/api';
@@ -291,6 +292,8 @@ export default function FormBuilderPanel() {
         isCore: editingField.isCore ?? false,
         sortOrder: editingField.sortOrder ?? fields.length + 1,
         condition: (editingField as any).condition ?? '',
+        showForSports: (editingField as any).showForSports ?? '',
+        showForMode: (editingField as any).showForMode ?? 'Both',
       });
       toast.success(editingField.id ? 'Field updated!' : 'Field added!');
       setEditingField(null);
@@ -626,6 +629,14 @@ export default function FormBuilderPanel() {
               </div>
               <Switch checked={!!editingField?.required} onCheckedChange={v => setEditingField(f => ({ ...f, required: v }))} />
             </div>
+
+            {selectedForm?.formType === 'Tournament Registration' && (
+              <SportAudienceEditor
+                sports={(editingField as any)?.showForSports ?? ''}
+                mode={(editingField as any)?.showForMode ?? 'Both'}
+                onChange={v => setEditingField(f => ({ ...f, ...v } as any))}
+              />
+            )}
 
             {/* Condition editor */}
             <ConditionEditor
