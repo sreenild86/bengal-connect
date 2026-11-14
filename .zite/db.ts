@@ -179,7 +179,7 @@ export type FormsRecordType = {
   /** Primary field. "Form Name" */
   formName?: string;
   description?: string;
-  formType?: "Member Registration" | "Event Registration" | "Custom" | "Tournament Registration" | string;
+  formType?: "Member Registration" | "Event Registration" | "Custom" | "Tournament Registration" | "Team Owner Registration" | string;
   active?: boolean;
   submitLabel?: string;
   visibility?: "Public" | "Members Only" | "Draft" | string;
@@ -197,7 +197,7 @@ export type FormsRecordType = {
 export type FormsRecordInput = {
   formName: string | null;
   description: string | null;
-  formType: "Member Registration" | "Event Registration" | "Custom" | "Tournament Registration" | string | null;
+  formType: "Member Registration" | "Event Registration" | "Custom" | "Tournament Registration" | "Team Owner Registration" | string | null;
   active: string | boolean | null;
   submitLabel: string | null;
   visibility: "Public" | "Members Only" | "Draft" | string | null;

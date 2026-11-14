@@ -497,6 +497,11 @@
                   "value": "uY5C",
                   "label": "Tournament Registration",
                   "color": "orange"
+                },
+                {
+                  "value": "7j2s",
+                  "label": "Team Owner Registration",
+                  "color": "gray"
                 }
               ],
               "disableColors": false

@@ -14,6 +14,7 @@ export default createEndpoint({
     contactNumber: z.string().min(1).max(20),
     players: z.array(teamPlayerSchema).min(1).max(40),
     paymentScreenshotUrl: z.string().min(1),
+    customResponses: z.record(z.string()).optional(),
   }),
   outputSchema: z.object({ success: z.boolean(), entryPassId: z.string() }),
   execute: async ({ input }) => {
@@ -50,6 +51,8 @@ export default createEndpoint({
         teamPlayers: JSON.stringify(input.players),
         isGuest: true,
         paymentScreenshot: [{ url: input.paymentScreenshotUrl }],
+        customResponses: JSON.stringify(input.customResponses ?? {}),
+        ...(input.customResponses?.captainNomination ? { captainNomination: input.customResponses.captainNomination as any } : {}),
       },
     });
     return { success: true, entryPassId };

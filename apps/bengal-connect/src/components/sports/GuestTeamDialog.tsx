@@ -7,6 +7,7 @@ import { Input } from '@project/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@project/components/ui/dialog';
 import { toast } from 'sonner';
 import { Upload, CheckCircle2 } from 'lucide-react';
+import CustomFieldInputs, { useTournamentFields, missingRequired } from './CustomFieldInputs';
 import TeamPlayersEditor, { emptyPlayer, validatePlayers, type TeamPlayer } from './TeamPlayersEditor';
 
 type Tournament = GetTournamentsOutputType['tournaments'][0];
@@ -21,6 +22,8 @@ export default function GuestTeamDialog({ tournament: t, onClose }: { tournament
   const [submitting, setSubmitting] = useState(false);
   const [passId, setPassId] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
+  const customFields = useTournamentFields();
+  const [customValues, setCustomValues] = useState<Record<string, string>>({});
 
   const submit = async () => {
     if (!teamName.trim()) return toast.error('Enter your team name');
@@ -28,13 +31,15 @@ export default function GuestTeamDialog({ tournament: t, onClose }: { tournament
     if (!/^(\+91|0)?[6-9][0-9]{9}$/.test(contact.replace(/[\s\-().]/g, ''))) return toast.error('Enter a valid contact number');
     const err = validatePlayers(players);
     if (err) return toast.error(err);
+    const missing = missingRequired(customFields, customValues);
+    if (missing) return toast.error(`Please answer: ${missing.fieldLabel}`);
     if (!file) return toast.error('Upload the payment screenshot');
     setSubmitting(true);
     try {
       const { fileUrl } = await uploadFile({ data: file, filename: file.name });
       const r = await registerGuestTeam({
         tournamentId: t.id, teamName: teamName.trim(), captainName: captainName.trim(),
-        contactNumber: contact.trim(), players, paymentScreenshotUrl: fileUrl,
+        contactNumber: contact.trim(), players, paymentScreenshotUrl: fileUrl, customResponses: customValues,
       });
       setPassId(r.entryPassId);
     } catch (e: any) {
@@ -67,6 +72,7 @@ export default function GuestTeamDialog({ tournament: t, onClose }: { tournament
               <div className="sm:col-span-2"><label className="text-xs font-semibold mb-1 block">Contact Number *</label><Input inputMode="tel" placeholder="10-digit mobile" value={contact} onChange={e => setContact(e.target.value)} /></div>
             </div>
             <TeamPlayersEditor players={players} onChange={setPlayers} />
+            <CustomFieldInputs fields={customFields} values={customValues} onChange={setCustomValues} />
             <div className="text-center rounded-xl border border-border p-3">
               <p className="text-xs text-muted-foreground">Team Fee</p>
               <p className="text-2xl font-bold text-primary">₹{t.teamFee}/-</p>
