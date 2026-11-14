@@ -17,6 +17,7 @@ export default createEndpoint({
       registrationType: z.string(),
       teamName: z.string(),
       isGuest: z.boolean(),
+      customResponses: z.record(z.string()),
       teamPlayers: z.array(z.object({ name: z.string(), phone: z.string(), position: z.string(), level: z.string() })),
     })),
   }),
@@ -48,6 +49,9 @@ export default createEndpoint({
         registrationType: r.registrationType ?? 'Individual',
         teamName: r.teamName ?? '',
         isGuest: !!r.isGuest,
+        customResponses: (() => {
+          try { return r.customResponses ? JSON.parse(r.customResponses) : {}; } catch { return {}; }
+        })(),
         teamPlayers: (() => {
           try { return r.teamPlayers ? JSON.parse(r.teamPlayers) : []; } catch { return []; }
         })(),

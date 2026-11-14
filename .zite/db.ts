@@ -967,6 +967,7 @@ export type TournamentParticipantsRecordType = {
   teamPlayers?: string;
   isGuest?: boolean;
   captainNomination?: "Yes" | "No" | string;
+  customResponses?: string;
 };
 
 /** What you may write when creating or updating a record in the "Tournament Participants" table. */
@@ -987,6 +988,7 @@ export type TournamentParticipantsRecordInput = {
   teamPlayers: string | null;
   isGuest: string | boolean | null;
   captainNomination: "Yes" | "No" | string | null;
+  customResponses: string | null;
 };
 
 /** A record in the "Tournament Teams" table, as it is read back. */

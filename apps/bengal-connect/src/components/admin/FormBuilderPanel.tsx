@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@project/components/ui/alert-dialog';
 import { Badge } from '@project/components/ui/badge';
 import { Skeleton } from '@project/components/ui/skeleton';
-import { Plus, Pencil, Trash2, ChevronUp, ChevronDown, Eye, EyeOff, Lock, ClipboardList, Users, CalendarDays, Puzzle, Globe, LogIn, FileX, Link2, Check, GitBranch, X } from 'lucide-react';
+import { Plus, Pencil, Trash2, ChevronUp, ChevronDown, Eye, EyeOff, Lock, ClipboardList, Users, CalendarDays, Puzzle, Globe, LogIn, FileX, Link2, Check, GitBranch, X, Trophy } from 'lucide-react';
 import { toast } from 'sonner';
 
 type AppForm = AdminGetFormsOutputType['forms'][0];
@@ -75,6 +75,7 @@ const formTypeIcon: Record<string, React.ReactNode> = {
   'Member Registration': <Users size={14} />,
   'Event Registration': <CalendarDays size={14} />,
   'Custom': <Puzzle size={14} />,
+  'Tournament Registration': <Trophy size={14} />,
 };
 
 const VISIBILITY_CONFIG: Record<Visibility, { icon: React.ReactNode; label: string; badgeClass: string; description: string }> = {
@@ -515,6 +516,7 @@ export default function FormBuilderPanel() {
                 <SelectContent>
                   <SelectItem value="Event Registration">Event Registration</SelectItem>
                   <SelectItem value="Custom">Custom</SelectItem>
+                  <SelectItem value="Tournament Registration">Tournament Registration (Sports)</SelectItem>
                   {editingForm?.formType === 'Member Registration' && <SelectItem value="Member Registration">Member Registration</SelectItem>}
                 </SelectContent>
               </Select>

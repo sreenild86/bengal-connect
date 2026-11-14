@@ -10,7 +10,7 @@ export default createEndpoint({
     id: z.string().optional(),
     formName: z.string(),
     description: z.string().optional(),
-    formType: z.enum(['Member Registration', 'Event Registration', 'Custom']),
+    formType: z.enum(['Member Registration', 'Event Registration', 'Custom', 'Tournament Registration']),
     active: z.boolean().optional(),
     submitLabel: z.string().optional(),
     visibility: z.enum(['Public', 'Members Only', 'Draft']).optional(),

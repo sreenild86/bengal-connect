@@ -17,6 +17,8 @@ import { Skeleton } from '@project/components/ui/skeleton';
 import { toast } from 'sonner';
 import { Plus, Pencil, Trash2, Users, Swords, Medal, CheckCircle2, XCircle, Trophy, Image, ExternalLink, Download, Search, RefreshCw, ChevronDown, ChevronUp, MapPin, Calendar, Archive } from 'lucide-react';
 import { adminArchivePastEvents } from 'zitejs/api';
+import ParticipantResponsesCell from './ParticipantResponsesCell';
+import { useTournamentFields } from './CustomFieldInputs';
 
 type Sport = GetSportsOutputType['sports'][0];
 type Tournament = GetTournamentsOutputType['tournaments'][0];
@@ -406,6 +408,7 @@ function ParticipantsTab({ participants, tournamentId, isAdmin, onRefresh }: { p
   const [deletingParticipant, setDeletingParticipant] = useState<Participant | null>(null);
   const [search, setSearch] = useState('');
   const [exporting, setExporting] = useState(false);
+  const customFields = useTournamentFields();
 
   const handleStatus = async (id: string, status: 'Approved' | 'Rejected') => {
     setUpdating(id);
@@ -479,6 +482,7 @@ function ParticipantsTab({ participants, tournamentId, isAdmin, onRefresh }: { p
             <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-foreground">Phone</th>
             <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-foreground">Position</th>
             <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-foreground">Level</th>
+            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-foreground">Details</th>
             <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-foreground">Team</th>
             <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-foreground">Status</th>
             <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-foreground">Entry Pass</th>
@@ -515,6 +519,9 @@ function ParticipantsTab({ participants, tournamentId, isAdmin, onRefresh }: { p
                 {(p as any).level ? (
                   <span className="text-xs font-medium bg-accent/20 text-accent-foreground px-2 py-0.5 rounded-full">{(p as any).level}</span>
                 ) : <span className="text-xs text-muted-foreground">—</span>}
+              </td>
+              <td className="px-4 py-3">
+                <ParticipantResponsesCell participantId={p.id} name={p.memberName} fields={customFields} responses={p.customResponses} onSaved={onRefresh} />
               </td>
               <td className="px-4 py-3">
                 {p.assignedTeam ? (

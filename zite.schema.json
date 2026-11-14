@@ -3987,6 +3987,15 @@
               "disableColors": false
             }
           }
+        },
+        {
+          "id": "fkMhtjVDMXi",
+          "sdkName": "customResponses",
+          "definition": {
+            "name": "Custom Responses",
+            "type": "long_text",
+            "template": {}
+          }
         }
       ]
     },

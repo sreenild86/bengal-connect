@@ -1,5 +1,6 @@
 import { useEffect, useState, useMemo, useRef } from 'react';
 import { useAuth } from '@project/components/lib/legacyAuth';
+import CustomFieldInputs, { useTournamentFields, missingRequired } from '../components/sports/CustomFieldInputs';
 import { getSports, getTournaments, joinTournament, getMyTournamentStatus } from 'zitejs/api';
 import type { GetSportsOutputType, GetTournamentsOutputType } from 'zitejs/api';
 import { uploadFile } from 'zitejs/upload';
@@ -238,7 +239,8 @@ function RegistrationDialog({ tournament: t, onClose, onSuccess }: {
   const [uploading, setUploading] = useState(false);
   const [playingPosition, setPlayingPosition] = useState('');
   const [level, setLevel] = useState('');
-  const [captainNomination, setCaptainNomination] = useState<'Yes' | 'No' | undefined>(undefined);
+  const customFields = useTournamentFields();
+  const [customValues, setCustomValues] = useState<Record<string, string>>({});
   const canIndividual = !(t.maxParticipants > 0 && t.individualCount >= t.maxParticipants);
   const canTeam = t.teamFee > 0 && !(t.maxTeams > 0 && t.teamRegCount >= t.maxTeams);
   const [regType, setRegType] = useState<'Individual' | 'Team'>(canIndividual || !canTeam ? 'Individual' : 'Team');
@@ -266,6 +268,8 @@ function RegistrationDialog({ tournament: t, onClose, onSuccess }: {
       if (!playingPosition.trim()) { toast.error('Please enter your playing position'); return; }
       if (!level) { toast.error('Please select your level'); return; }
     }
+    const missing = missingRequired(customFields, customValues);
+    if (missing) { toast.error(`Please answer: ${missing.fieldLabel}`); return; }
     setUploading(true);
     try {
       let fileUrl: string;
@@ -277,8 +281,8 @@ function RegistrationDialog({ tournament: t, onClose, onSuccess }: {
         return;
       }
       await joinTournament(isTeam
-        ? { tournamentId: t.id, paymentScreenshotUrl: fileUrl, registrationType: 'Team', teamName: teamName.trim(), players }
-        : { tournamentId: t.id, paymentScreenshotUrl: fileUrl, registrationType: 'Individual', playingPosition: playingPosition.trim(), level, captainNomination });
+        ? { tournamentId: t.id, paymentScreenshotUrl: fileUrl, registrationType: 'Team', teamName: teamName.trim(), players, customResponses: customValues }
+        : { tournamentId: t.id, paymentScreenshotUrl: fileUrl, registrationType: 'Individual', playingPosition: playingPosition.trim(), level, customResponses: customValues });
       toast.success('Registration submitted! Your payment will be reviewed by the organiser.');
       onSuccess();
     } catch (e: any) {
@@ -380,20 +384,9 @@ function RegistrationDialog({ tournament: t, onClose, onSuccess }: {
             </Select>
           </div>
 
-          {/* Captain nomination (optional) */}
-          <div>
-            <label className="text-xs font-semibold text-foreground mb-1.5 block">Do you want to nominate yourself as a Team Captain? <span className="font-normal text-muted-foreground">(optional)</span></label>
-            <div className="grid grid-cols-2 gap-2">
-              {(['Yes', 'No'] as const).map(opt => (
-                <button key={opt} type="button" onClick={() => setCaptainNomination(captainNomination === opt ? undefined : opt)}
-                  className={`rounded-lg border px-3 py-2 text-sm font-medium transition-colors ${captainNomination === opt ? 'border-primary bg-primary/10 text-foreground' : 'border-border text-muted-foreground hover:border-primary/40'}`}>
-                  {opt}
-                </button>
-              ))}
-            </div>
-          </div>
-
           </>}
+
+          <CustomFieldInputs fields={customFields} values={customValues} onChange={setCustomValues} />
 
           {/* Payment Screenshot Upload */}
           <div>

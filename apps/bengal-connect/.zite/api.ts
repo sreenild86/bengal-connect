@@ -92,6 +92,7 @@ import type { default as _AdminUpdateContactRequestEp } from '../src/api/adminUp
 import type { default as _AdminUpdateInfluencerRequestEp } from '../src/api/adminUpdateInfluencerRequest';
 import type { default as _AdminUpdateLiveFrameEp } from '../src/api/adminUpdateLiveFrame';
 import type { default as _AdminUpdateMemberStatusEp } from '../src/api/adminUpdateMemberStatus';
+import type { default as _AdminUpdateParticipantResponsesEp } from '../src/api/adminUpdateParticipantResponses';
 import type { default as _AdminUpdateParticipantStatusEp } from '../src/api/adminUpdateParticipantStatus';
 import type { default as _AdminUpdateSubmissionStatusEp } from '../src/api/adminUpdateSubmissionStatus';
 import type { default as _ApproveMediaEp } from '../src/api/approveMedia';
@@ -660,6 +661,11 @@ type _AdminUpdateMemberStatusCfg = typeof _AdminUpdateMemberStatusEp;
 export type AdminUpdateMemberStatusInputType = NonNullable<_AdminUpdateMemberStatusCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_AdminUpdateMemberStatusCfg['execute']>[0]['input'];
 export type AdminUpdateMemberStatusOutputType = Awaited<ReturnType<_AdminUpdateMemberStatusCfg['execute']>>;
 export const adminUpdateMemberStatus = createCaller<AdminUpdateMemberStatusInputType, AdminUpdateMemberStatusOutputType>('adminUpdateMemberStatus');
+
+type _AdminUpdateParticipantResponsesCfg = typeof _AdminUpdateParticipantResponsesEp;
+export type AdminUpdateParticipantResponsesInputType = NonNullable<_AdminUpdateParticipantResponsesCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_AdminUpdateParticipantResponsesCfg['execute']>[0]['input'];
+export type AdminUpdateParticipantResponsesOutputType = Awaited<ReturnType<_AdminUpdateParticipantResponsesCfg['execute']>>;
+export const adminUpdateParticipantResponses = createCaller<AdminUpdateParticipantResponsesInputType, AdminUpdateParticipantResponsesOutputType>('adminUpdateParticipantResponses');
 
 type _AdminUpdateParticipantStatusCfg = typeof _AdminUpdateParticipantStatusEp;
 export type AdminUpdateParticipantStatusInputType = NonNullable<_AdminUpdateParticipantStatusCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_AdminUpdateParticipantStatusCfg['execute']>[0]['input'];
@@ -1343,6 +1349,7 @@ export const api = {
   adminUpdateInfluencerRequest,
   adminUpdateLiveFrame,
   adminUpdateMemberStatus,
+  adminUpdateParticipantResponses,
   adminUpdateParticipantStatus,
   adminUpdateSubmissionStatus,
   approveMedia,
