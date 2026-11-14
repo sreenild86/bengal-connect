@@ -179,23 +179,33 @@ export type FormsRecordType = {
   /** Primary field. "Form Name" */
   formName?: string;
   description?: string;
-  formType?: "Member Registration" | "Event Registration" | "Custom" | string;
+  formType?: "Member Registration" | "Event Registration" | "Custom" | "Tournament Registration" | string;
   active?: boolean;
   submitLabel?: string;
   visibility?: "Public" | "Members Only" | "Draft" | string;
   /** Links to events ("Events"). "Linked Event" */
   linkedEvent?: string | string[];
+  /** "Max Submissions". 0 decimal places, format: local (e.g. 1,000,000.50) */
+  maxSubmissions?: number;
+  /** "Fee Amount". 0 decimal places, format: local (e.g. 1,000,000.50) */
+  feeAmount?: number;
+  paymentQrUrl?: string;
+  paymentUpiId?: string;
 };
 
 /** What you may write when creating or updating a record in the "Forms" table. */
 export type FormsRecordInput = {
   formName: string | null;
   description: string | null;
-  formType: "Member Registration" | "Event Registration" | "Custom" | string | null;
+  formType: "Member Registration" | "Event Registration" | "Custom" | "Tournament Registration" | string | null;
   active: string | boolean | null;
   submitLabel: string | null;
   visibility: "Public" | "Members Only" | "Draft" | string | null;
   linkedEvent: string | string[] | null;
+  maxSubmissions: string | number | null;
+  feeAmount: string | number | null;
+  paymentQrUrl: string | null;
+  paymentUpiId: string | null;
 };
 
 /** A record in the "Form Fields" table, as it is read back. */

@@ -492,6 +492,11 @@
                   "value": "hRa9",
                   "label": "Custom",
                   "color": "purple"
+                },
+                {
+                  "value": "uY5C",
+                  "label": "Tournament Registration",
+                  "color": "orange"
                 }
               ],
               "disableColors": false
@@ -561,6 +566,48 @@
               "allowMultiple": true,
               "inverseFieldId": "f3CxVtEGHvL"
             }
+          }
+        },
+        {
+          "id": "f6t6MTeGHLH",
+          "sdkName": "maxSubmissions",
+          "definition": {
+            "name": "Max Submissions",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 0
+            }
+          }
+        },
+        {
+          "id": "fjPbAwDJNZX",
+          "sdkName": "feeAmount",
+          "definition": {
+            "name": "Fee Amount",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 0
+            }
+          }
+        },
+        {
+          "id": "fv1YPjitNA2",
+          "sdkName": "paymentQrUrl",
+          "definition": {
+            "name": "Payment QR URL",
+            "type": "url",
+            "template": {}
+          }
+        },
+        {
+          "id": "fjsXqWUmSG8",
+          "sdkName": "paymentUpiId",
+          "definition": {
+            "name": "Payment UPI ID",
+            "type": "single_line_text",
+            "template": {}
           }
         }
       ]

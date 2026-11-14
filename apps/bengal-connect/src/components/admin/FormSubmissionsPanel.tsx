@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { adminGetFormSubmissions, adminUpdateSubmissionStatus, adminDeleteSubmission, adminSendFeedback } from 'zitejs/api';
+import { adminUpdateSubmissionResponse, adminGetFormSubmissions, adminUpdateSubmissionStatus, adminDeleteSubmission, adminSendFeedback } from 'zitejs/api';
 import type { AdminGetFormSubmissionsOutputType } from 'zitejs/api';
 import { Button } from '@project/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@project/components/ui/select';
@@ -104,13 +104,30 @@ function SubmissionDetailDialog({ submission, open, onClose, onMarkReviewed, onN
 }) {
   const [note, setNote] = useState('');
   const [sending, setSending] = useState(false);
+  const [rawResponses, setRawResponses] = useState<string | undefined>(undefined);
+  const [editKey, setEditKey] = useState<string | null>(null);
+  const [editValue, setEditValue] = useState('');
+  const [savingEdit, setSavingEdit] = useState(false);
 
   useEffect(() => {
-    if (submission) setNote(submission.adminNote ?? '');
+    if (submission) { setNote(submission.adminNote ?? ''); setRawResponses(submission.responses ?? undefined); setEditKey(null); }
   }, [submission]);
 
   if (!submission) return null;
-  const responses = parseResponses(submission.responses);
+  const responses = parseResponses(rawResponses);
+
+  const saveEdit = async () => {
+    if (!editKey) return;
+    setSavingEdit(true);
+    try {
+      const res = await adminUpdateSubmissionResponse({ id: submission.id, key: editKey, value: editValue.trim() });
+      setRawResponses(res.responses);
+      submission.responses = res.responses;
+      setEditKey(null);
+      toast.success('Answer updated');
+    } catch { toast.error('Failed to update answer'); }
+    finally { setSavingEdit(false); }
+  };
   const entries = Object.entries(responses);
 
   const handleSendNote = async () => {
@@ -159,7 +176,21 @@ function SubmissionDetailDialog({ submission, open, onClose, onMarkReviewed, onN
                 {parseImageUrls(value) && <ImageIcon size={11} />}
                 {key.replace(/([A-Z])/g, ' $1').replace(/_/g, ' ').trim()}
               </p>
-              <ResponseValue value={value} />
+              {editKey === key ? (
+                <div className="flex gap-2 mt-1">
+                  <input value={editValue} onChange={e => setEditValue(e.target.value)} autoFocus
+                    className="flex h-8 w-full rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" />
+                  <Button size="sm" className="h-8" onClick={saveEdit} disabled={savingEdit}>{savingEdit ? 'Saving…' : 'Save'}</Button>
+                  <Button size="sm" variant="ghost" className="h-8" onClick={() => setEditKey(null)}>Cancel</Button>
+                </div>
+              ) : (
+                <div className="flex items-start gap-2">
+                  <div className="flex-1 min-w-0"><ResponseValue value={value} /></div>
+                  {!parseImageUrls(value) && (
+                    <button type="button" className="text-xs text-primary hover:underline shrink-0" onClick={() => { setEditKey(key); setEditValue(String(value ?? '')); }}>Edit</button>
+                  )}
+                </div>
+              )}
             </div>
           ))}
         </div>

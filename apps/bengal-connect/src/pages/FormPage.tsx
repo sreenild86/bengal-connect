@@ -519,6 +519,8 @@ export default function FormPage() {
   const [memberNames, setMemberNames] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [guestName, setGuestName] = useState('');
+  const [guestPhone, setGuestPhone] = useState('');
 
   const fetchForm = useCallback(() => {
     if (!formId) return;
@@ -578,11 +580,17 @@ export default function FormPage() {
       }
     }
 
+    const isOwnerForm = form?.formType === 'Team Owner Registration';
+    if (isOwnerForm && !user && (!guestName.trim() || !guestPhone.trim())) {
+      toast.error('Please enter your name and phone number');
+      return;
+    }
     setSubmitting(true);
     try {
-      const visibleResponses = Object.fromEntries(
+      const visibleResponses: Record<string, string> = Object.fromEntries(
         fields.filter(f => isFieldVisible(f, values)).map(f => [f.fieldKey, values[f.fieldKey] ?? ''])
       );
+      if (isOwnerForm && !user) { visibleResponses.fullName = guestName.trim(); visibleResponses.phone = guestPhone.trim(); }
       if (isEditMode && submissionId) {
         await updateMySubmission({ submissionId, responses: visibleResponses });
         sessionStorage.removeItem(`submission_edit_${submissionId}`);
@@ -648,6 +656,18 @@ export default function FormPage() {
     );
   }
 
+  if (form.isFull && !isEditMode && !submitted) {
+    return (
+      <div className="min-h-[80vh] flex items-center justify-center">
+        <div className="text-center space-y-3 max-w-sm">
+          <ClipboardList size={48} className="mx-auto text-muted-foreground/40" />
+          <h2 className="text-xl font-semibold">Registrations Full</h2>
+          <p className="text-muted-foreground">All {form.maxSubmissions} spots for <strong>{form.formName}</strong> have been filled.</p>
+        </div>
+      </div>
+    );
+  }
+
   if (submitted) {
     return (
       <div className="min-h-[80vh] flex items-center justify-center">
@@ -688,6 +708,39 @@ export default function FormPage() {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-5">
+          {form.formType === 'Team Owner Registration' && !isEditMode && (user ? (
+            <div className="rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm">
+              <p className="text-xs text-muted-foreground mb-0.5">Registering as</p>
+              <p className="font-medium">{user.name || user.email}</p>
+              <p className="text-xs text-muted-foreground">Your name and phone number are taken from your member profile.</p>
+            </div>
+          ) : (
+            <>
+              <div className="space-y-1.5">
+                <Label className="text-sm font-medium">Full Name <span className="text-destructive">*</span></Label>
+                <Input value={guestName} onChange={e => setGuestName(e.target.value)} placeholder="Your full name" />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-sm font-medium">Phone Number <span className="text-destructive">*</span></Label>
+                <Input type="tel" value={guestPhone} onChange={e => setGuestPhone(e.target.value)} placeholder="10-digit mobile number" />
+              </div>
+            </>
+          ))}
+
+          {(form.feeAmount || form.paymentQrUrl || form.paymentUpiId) && !isEditMode && (
+            <div className="rounded-xl border border-border p-4 text-center space-y-2">
+              {form.feeAmount ? <p className="text-sm font-semibold text-primary">Registration Fee: ₹{form.feeAmount}/-</p> : null}
+              {form.paymentQrUrl && (
+                <div className="inline-block p-3 bg-white rounded-xl border border-border">
+                  <img src={form.paymentQrUrl} alt="Payment QR code" className="w-[200px] rounded-lg" />
+                </div>
+              )}
+              {form.paymentUpiId && <p className="text-sm">UPI: <span className="font-mono font-medium select-all">{form.paymentUpiId}</span></p>}
+              <p className="text-xs text-muted-foreground">Pay using the QR or UPI above, then upload the screenshot below.</p>
+              {form.maxSubmissions ? <p className="text-xs text-muted-foreground">Spots filled: {form.submissionCount}/{form.maxSubmissions}</p> : null}
+            </div>
+          )}
+
           {fields.map(field => {
             const visible = isFieldVisible(field, values);
             if (!visible) return null;

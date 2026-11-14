@@ -10,11 +10,15 @@ export default createEndpoint({
     id: z.string().optional(),
     formName: z.string(),
     description: z.string().optional(),
-    formType: z.enum(['Member Registration', 'Event Registration', 'Custom', 'Tournament Registration']),
+    formType: z.enum(['Member Registration', 'Event Registration', 'Custom', 'Tournament Registration', 'Team Owner Registration']),
     active: z.boolean().optional(),
     submitLabel: z.string().optional(),
     visibility: z.enum(['Public', 'Members Only', 'Draft']).optional(),
     linkedEventId: z.string().optional(),
+    maxSubmissions: z.number().nullable().optional(),
+    feeAmount: z.number().nullable().optional(),
+    paymentQrUrl: z.string().optional(),
+    paymentUpiId: z.string().optional(),
   }),
   outputSchema: z.object({ success: z.boolean(), id: z.string() }),
   execute: async ({ input, context }) => {
@@ -29,6 +33,10 @@ export default createEndpoint({
       visibility: input.visibility ?? 'Public',
       linkedEvent: input.linkedEventId || null,
     };
+    if (input.maxSubmissions !== undefined) record.maxSubmissions = input.maxSubmissions || null;
+    if (input.feeAmount !== undefined) record.feeAmount = input.feeAmount || null;
+    if (input.paymentQrUrl !== undefined) record.paymentQrUrl = input.paymentQrUrl || null;
+    if (input.paymentUpiId !== undefined) record.paymentUpiId = input.paymentUpiId;
     if (input.id) {
       await zite.forms.update({ id: input.id, record });
       return { success: true, id: input.id };

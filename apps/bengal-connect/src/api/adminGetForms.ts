@@ -29,6 +29,10 @@ export default createEndpoint({
       submitLabel: z.string().optional(),
       visibility: z.string().optional(),
       linkedEventId: z.string().optional(),
+      maxSubmissions: z.number().optional(),
+      feeAmount: z.number().optional(),
+      paymentQrUrl: z.string().optional(),
+      paymentUpiId: z.string().optional(),
     })),
   }),
   execute: async ({ context }) => {
@@ -61,6 +65,10 @@ export default createEndpoint({
         submitLabel: (f as any).submitLabel ?? undefined,
         visibility: (f as any).visibility ?? 'Public',
         linkedEventId: Array.isArray(f.linkedEvent) ? f.linkedEvent[0] : (f.linkedEvent ?? undefined),
+        maxSubmissions: f.maxSubmissions ?? undefined,
+        feeAmount: f.feeAmount ?? undefined,
+        paymentQrUrl: f.paymentQrUrl ?? undefined,
+        paymentUpiId: f.paymentUpiId ?? undefined,
       })),
     };
   },

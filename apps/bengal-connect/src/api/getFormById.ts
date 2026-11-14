@@ -13,6 +13,12 @@ export default createEndpoint({
       formType: z.string(),
       visibility: z.string(),
       submitLabel: z.string().optional(),
+      feeAmount: z.number().optional(),
+      paymentQrUrl: z.string().optional(),
+      paymentUpiId: z.string().optional(),
+      maxSubmissions: z.number().optional(),
+      submissionCount: z.number(),
+      isFull: z.boolean(),
     }).nullable(),
     fields: z.array(z.object({
       id: z.string(),
@@ -52,6 +58,11 @@ export default createEndpoint({
         condition: f.condition ?? undefined,
       }));
 
+    let submissionCount = 0;
+    if (form.maxSubmissions) {
+      const { records: subs } = await zite.formSubmissions.findAll({ filters: { formId: form.id }, limit: 2000 });
+      submissionCount = subs.length;
+    }
     return {
       form: {
         id: form.id,
@@ -60,6 +71,12 @@ export default createEndpoint({
         formType: form.formType ?? 'Custom',
         visibility: form.visibility ?? 'Public',
         submitLabel: form.submitLabel ?? undefined,
+        feeAmount: form.feeAmount ?? undefined,
+        paymentQrUrl: form.paymentQrUrl ?? undefined,
+        paymentUpiId: form.paymentUpiId ?? undefined,
+        maxSubmissions: form.maxSubmissions ?? undefined,
+        submissionCount,
+        isFull: !!form.maxSubmissions && submissionCount >= form.maxSubmissions,
       },
       fields,
     };

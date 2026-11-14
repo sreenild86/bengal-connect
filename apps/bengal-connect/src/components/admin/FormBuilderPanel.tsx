@@ -13,6 +13,7 @@ import { Badge } from '@project/components/ui/badge';
 import { Skeleton } from '@project/components/ui/skeleton';
 import { Plus, Pencil, Trash2, ChevronUp, ChevronDown, Eye, EyeOff, Lock, ClipboardList, Users, CalendarDays, Puzzle, Globe, LogIn, FileX, Link2, Check, GitBranch, X, Trophy } from 'lucide-react';
 import { toast } from 'sonner';
+import FormPaymentSettings from './FormPaymentSettings';
 
 type AppForm = AdminGetFormsOutputType['forms'][0];
 type FormField = AdminGetFormFieldsOutputType['fields'][0];
@@ -76,6 +77,7 @@ const formTypeIcon: Record<string, React.ReactNode> = {
   'Event Registration': <CalendarDays size={14} />,
   'Custom': <Puzzle size={14} />,
   'Tournament Registration': <Trophy size={14} />,
+  'Team Owner Registration': <Trophy size={14} />,
 };
 
 const VISIBILITY_CONFIG: Record<Visibility, { icon: React.ReactNode; label: string; badgeClass: string; description: string }> = {
@@ -240,7 +242,7 @@ export default function FormBuilderPanel() {
     if (!editingForm?.formName?.trim()) { toast.error('Form name is required'); return; }
     setSavingForm(true);
     try {
-      await adminSaveForm({ id: editingForm.id, formName: editingForm.formName!, description: editingForm.description, formType: (editingForm.formType ?? 'Custom') as any, active: editingForm.active ?? true, submitLabel: (editingForm as any).submitLabel ?? '', visibility: ((editingForm as any).visibility ?? 'Public') as Visibility, linkedEventId: (editingForm as any).linkedEventId ?? undefined });
+      await adminSaveForm({ id: editingForm.id, formName: editingForm.formName!, description: editingForm.description, formType: (editingForm.formType ?? 'Custom') as any, active: editingForm.active ?? true, submitLabel: (editingForm as any).submitLabel ?? '', visibility: ((editingForm as any).visibility ?? 'Public') as Visibility, linkedEventId: (editingForm as any).linkedEventId ?? undefined, maxSubmissions: editingForm.maxSubmissions ?? null, feeAmount: editingForm.feeAmount ?? null, paymentQrUrl: editingForm.paymentQrUrl ?? '', paymentUpiId: editingForm.paymentUpiId ?? '' });
       toast.success(editingForm.id ? 'Form updated!' : 'Form created!');
       setEditingForm(null);
       await loadForms();
@@ -502,7 +504,7 @@ export default function FormBuilderPanel() {
 
       {/* Edit Form Dialog */}
       <Dialog open={!!editingForm} onOpenChange={open => !open && setEditingForm(null)}>
-        <DialogContent className="max-w-sm">
+        <DialogContent className="max-w-sm max-h-[90vh] overflow-y-auto">
           <DialogHeader><DialogTitle>{editingForm?.id ? 'Edit Form' : 'Create New Form'}</DialogTitle></DialogHeader>
           <div className="space-y-4 py-1">
             <div className="space-y-1.5">
@@ -517,6 +519,7 @@ export default function FormBuilderPanel() {
                   <SelectItem value="Event Registration">Event Registration</SelectItem>
                   <SelectItem value="Custom">Custom</SelectItem>
                   <SelectItem value="Tournament Registration">Tournament Registration (Sports)</SelectItem>
+                  <SelectItem value="Team Owner Registration">Team Owner Registration (Sports)</SelectItem>
                   {editingForm?.formType === 'Member Registration' && <SelectItem value="Member Registration">Member Registration</SelectItem>}
                 </SelectContent>
               </Select>
@@ -556,6 +559,7 @@ export default function FormBuilderPanel() {
               <Label>Description</Label>
               <Textarea rows={2} placeholder="What is this form for?" value={editingForm?.description ?? ''} onChange={e => setEditingForm(f => ({ ...f, description: e.target.value }))} />
             </div>
+            <FormPaymentSettings value={editingForm ?? {}} onChange={v => setEditingForm(f => ({ ...f, ...v }))} />
             <div className="space-y-1.5">
               <Label>Submit Button Label</Label>
               <Input placeholder="e.g. Submit Registration, Join Now" value={(editingForm as any)?.submitLabel ?? ''} onChange={e => setEditingForm(f => ({ ...f, submitLabel: e.target.value } as any))} />
