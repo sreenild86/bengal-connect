@@ -26,6 +26,16 @@ export default createEndpoint({
     }
     const isOwner = form.formType === 'Team Owner Registration';
     const tid = isOwner ? input.tournamentId : undefined;
+    if (isOwner) {
+      if (!context.user) throw new ZiteError({ code: 'UNAUTHORIZED', message: 'Please sign in to register as a team owner.' });
+      const [a, b] = await Promise.all([
+        zite.formSubmissions.findAll({ filters: { formId: form.id, submittedByUserId: context.user.id }, limit: 200, fields: ['tournamentId'] }),
+        zite.formSubmissions.findAll({ filters: { formId: form.id, submittedByEmail: context.user.email }, limit: 200, fields: ['tournamentId'] }),
+      ]);
+      if ([...a.records, ...b.records].some(r => !tid || !r.tournamentId || r.tournamentId === tid)) {
+        throw new ZiteError({ code: 'CONFLICT', message: 'You have already registered as a team owner for this tournament.' });
+      }
+    }
     const limit = isOwner ? await ownerSpotLimit(form.maxSubmissions, tid) : (form.maxSubmissions ?? 0);
     if (limit) {
       const count = await countOwnerSubmissions(form.id, tid);
