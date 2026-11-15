@@ -27,12 +27,26 @@ export default createEndpoint({
     const isOwner = form.formType === 'Team Owner Registration';
     const tid = isOwner ? input.tournamentId : undefined;
     if (isOwner) {
-      if (!context.user) throw new ZiteError({ code: 'UNAUTHORIZED', message: 'Please sign in to register as a team owner.', userFacingMessage: 'Please sign in to register as a team owner.' });
-      const [a, b] = await Promise.all([
-        zite.formSubmissions.findAll({ filters: { formId: form.id, submittedByUserId: context.user.id }, limit: 200, fields: ['tournamentId'] }),
-        zite.formSubmissions.findAll({ filters: { formId: form.id, submittedByEmail: context.user.email }, limit: 200, fields: ['tournamentId'] }),
-      ]);
-      if ([...a.records, ...b.records].some(r => !tid || !r.tournamentId || r.tournamentId === tid)) {
+      if (!context.user && form.visibility !== 'Public') throw new ZiteError({ code: 'UNAUTHORIZED', message: 'Please sign in to register as a team owner.', userFacingMessage: 'Please sign in to register as a team owner.' });
+      let mine: { tournamentId?: string | null }[] = [];
+      if (context.user) {
+        const [a, b] = await Promise.all([
+          zite.formSubmissions.findAll({ filters: { formId: form.id, submittedByUserId: context.user.id }, limit: 200, fields: ['tournamentId'] }),
+          zite.formSubmissions.findAll({ filters: { formId: form.id, submittedByEmail: context.user.email }, limit: 200, fields: ['tournamentId'] }),
+        ]);
+        mine = [...a.records, ...b.records];
+      } else {
+        // Guests: de-duplicate by phone number within this form
+        const digits = (s?: string | null) => (s ?? '').replace(/\D/g, '').slice(-10);
+        const phone = digits(input.responses.phone);
+        if (phone.length < 10) throw new ZiteError({ code: 'BAD_REQUEST', message: 'Please enter a valid phone number.', userFacingMessage: 'Please enter a valid phone number.' });
+        const { records } = await zite.formSubmissions.findAll({ filters: { formId: form.id }, limit: 2000, fields: ['tournamentId', 'responses', 'status'] });
+        mine = records.filter(r => {
+          if (r.status === 'Rejected') return false;
+          try { return digits(JSON.parse(r.responses || '{}').phone) === phone; } catch { return false; }
+        });
+      }
+      if (mine.some(r => !tid || !r.tournamentId || r.tournamentId === tid)) {
         throw new ZiteError({ code: 'CONFLICT', message: 'You have already registered as a team owner for this tournament.', userFacingMessage: 'You have already registered as a team owner for this tournament.' });
       }
       const wanted = (await teamNameFromAnswers(form.id, JSON.stringify(input.responses ?? {}))).trim().toLowerCase();
