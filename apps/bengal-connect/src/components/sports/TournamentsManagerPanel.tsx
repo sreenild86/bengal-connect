@@ -1,3 +1,4 @@
+import TeamOwnerFormPicker from './TeamOwnerFormPicker';
 import { useEffect, useState, useCallback, useMemo } from 'react';
 import {
   getSports, getTournaments, adminSaveTournament, adminDeleteTournament,
@@ -328,6 +329,7 @@ function TournamentFormDialog({ initial, sports, onSave, onClose }: { initial?: 
     openToPublicTeams: initial?.openToPublicTeams ?? false,
     publicIndividualFee: initial?.publicIndividualFee ?? 0,
     publicTeamFee: initial?.publicTeamFee ?? 0,
+    teamOwnerFormId: initial?.teamOwnerFormId ?? '',
     venue: initial?.venue ?? '',
     startDate: initial?.startDate ?? '',
     endDate: initial?.endDate ?? '',
@@ -405,6 +407,7 @@ function TournamentFormDialog({ initial, sports, onSave, onClose }: { initial?: 
             </label>
             {form.openToPublicTeams && <Field label="Public Team Fee (₹, 0 = same as member fee)"><Input type="number" min={0} value={form.publicTeamFee} onChange={e => up('publicTeamFee', Number(e.target.value))} /></Field>}
           </div>
+          <TeamOwnerFormPicker value={form.teamOwnerFormId} onChange={v => up('teamOwnerFormId', v)} />
           <Field label="Venue"><Input value={form.venue} onChange={e => up('venue', e.target.value)} /></Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Start Date"><Input type="date" value={form.startDate} onChange={e => up('startDate', e.target.value)} /></Field>

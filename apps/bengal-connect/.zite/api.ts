@@ -150,6 +150,7 @@ import type { default as _GetPublicMediaEp } from '../src/api/getPublicMedia';
 import type { default as _GetPublicStoriesEp } from '../src/api/getPublicStories';
 import type { default as _GetSiteSettingsEp } from '../src/api/getSiteSettings';
 import type { default as _GetSportsEp } from '../src/api/getSports';
+import type { default as _GetTeamOwnerFormsEp } from '../src/api/getTeamOwnerForms';
 import type { default as _GetTournamentDetailsEp } from '../src/api/getTournamentDetails';
 import type { default as _GetTournamentsEp } from '../src/api/getTournaments';
 import type { default as _GetVotingFoldersEp } from '../src/api/getVotingFolders';
@@ -954,6 +955,11 @@ export type GetSportsInputType = NonNullable<_GetSportsCfg['inputSchema']> exten
 export type GetSportsOutputType = Awaited<ReturnType<_GetSportsCfg['execute']>>;
 export const getSports = createCaller<GetSportsInputType, GetSportsOutputType>('getSports');
 
+type _GetTeamOwnerFormsCfg = typeof _GetTeamOwnerFormsEp;
+export type GetTeamOwnerFormsInputType = NonNullable<_GetTeamOwnerFormsCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_GetTeamOwnerFormsCfg['execute']>[0]['input'];
+export type GetTeamOwnerFormsOutputType = Awaited<ReturnType<_GetTeamOwnerFormsCfg['execute']>>;
+export const getTeamOwnerForms = createCaller<GetTeamOwnerFormsInputType, GetTeamOwnerFormsOutputType>('getTeamOwnerForms');
+
 type _GetTournamentDetailsCfg = typeof _GetTournamentDetailsEp;
 export type GetTournamentDetailsInputType = NonNullable<_GetTournamentDetailsCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_GetTournamentDetailsCfg['execute']>[0]['input'];
 export type GetTournamentDetailsOutputType = Awaited<ReturnType<_GetTournamentDetailsCfg['execute']>>;
@@ -1419,6 +1425,7 @@ export const api = {
   getPublicStories,
   getSiteSettings,
   getSports,
+  getTeamOwnerForms,
   getTournamentDetails,
   getTournaments,
   getVotingFolders,

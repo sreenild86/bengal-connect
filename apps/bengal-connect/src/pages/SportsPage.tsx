@@ -487,6 +487,11 @@ function TournamentCard({ tournament: t, isLoggedIn, isRegistered, onView, onReg
             </span>
           )}
         </div>
+        {t.teamOwnerFormId && t.status !== 'Completed' && (
+          <a href={`/forms/${t.teamOwnerFormId}?tournament=${t.id}`} className="mt-2 flex items-center justify-center gap-1.5 rounded-md border border-primary/30 bg-primary/5 hover:bg-primary/10 text-primary text-xs font-semibold py-2 transition-colors">
+            👑 Register as Team Owner
+          </a>
+        )}
       </div>
     </div>
   );

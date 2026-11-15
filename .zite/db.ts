@@ -940,6 +940,7 @@ export type TournamentsRecordType = {
   /** "Public Team Fee". 1 decimal places, format: local (e.g. 1,000,000.50) */
   publicTeamFee?: number;
   openToPublicTeams?: boolean;
+  teamOwnerFormId?: string;
 };
 
 /** What you may write when creating or updating a record in the "Tournaments" table. */
@@ -966,6 +967,7 @@ export type TournamentsRecordInput = {
   publicIndividualFee: string | number | null;
   publicTeamFee: string | number | null;
   openToPublicTeams: string | boolean | null;
+  teamOwnerFormId: string | null;
 };
 
 /** A record in the "Tournament Participants" table, as it is read back. */
