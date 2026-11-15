@@ -72,7 +72,7 @@ export default function SportsManagerPanel() {
 
       {editing !== null && (
         <Dialog open onOpenChange={o => !o && setEditing(null)}>
-          <DialogContent className="max-w-sm">
+          <DialogContent className="max-w-sm max-h-[85vh] overflow-y-auto">
             <DialogHeader><DialogTitle>{editing === 'new' ? 'Add Sport' : 'Edit Sport'}</DialogTitle></DialogHeader>
             <div className="space-y-3">
               <div>
