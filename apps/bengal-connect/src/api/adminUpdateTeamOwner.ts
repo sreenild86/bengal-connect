@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { zite } from 'zitejs/db';
 import { createEndpoint, ZiteError } from 'zitejs/backend';
 import { enrichCurrentUser } from '../lib/currentUser';
-import { teamNameFromAnswers, ensureTournamentTeam, assertTeamFree } from '../lib/teamOwners';
+import { teamNameFromAnswers, ensureTournamentTeam } from '../lib/teamOwners';
 
 export default createEndpoint({
   description: 'Lets admins approve a team owner and edit their team or details',
@@ -38,7 +38,6 @@ export default createEndpoint({
     const tid = (record.tournamentId as string) || sub.tournamentId
       || (sub.formId ? (await zite.tournaments.findAll({ filters: { teamOwnerFormId: sub.formId }, limit: 1, fields: ['tournamentName'] })).records[0]?.id : undefined);
     if (tid && !record.tournamentId && !sub.tournamentId) record.tournamentId = tid;
-    if (record.ownedTeam) await assertTeamFree(input.id, tid, record.ownedTeam as string);
     await zite.formSubmissions.update({ id: input.id, record });
     const team = (record.ownedTeam as string) || '';
     if (tid && team) await ensureTournamentTeam(tid, team);

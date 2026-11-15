@@ -39,14 +39,6 @@ export async function ensureTournamentTeam(tournamentId: string, teamName: strin
   await zite.tournamentTeams.create({ record: { teamName, tournament: tournamentId } });
 }
 
-/** Throws if another (non-rejected) owner in this tournament already holds this team. Deleted owners free the team. */
-export async function assertTeamFree(submissionId: string, tournamentId: string | undefined, teamName: string) {
-  if (!teamName || !tournamentId) return;
-  const { records } = await zite.formSubmissions.findAll({ filters: { tournamentId }, limit: 2000, fields: ['ownedTeam', 'status'] });
-  const taken = records.find(r => r.id !== submissionId && r.status !== 'Rejected' && (r.ownedTeam ?? '').trim().toLowerCase() === teamName.trim().toLowerCase());
-  if (taken) throw new ZiteError({ code: 'CONFLICT', message: `"${teamName}" already has an owner. Remove or reassign that owner first.` });
-}
-
 export async function requireOrganiser(context: any) {
   await enrichCurrentUser(context);
   const isAdmin = context.user.role === 'Admin' || context.user.role === 'Super Admin';
