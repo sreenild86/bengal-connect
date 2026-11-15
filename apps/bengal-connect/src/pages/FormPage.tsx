@@ -504,12 +504,13 @@ function FieldInput({ field, value, onChange, memberNames }: {
 }
 
 /* ── Main page ── */
-export default function FormPage() {
-  const { formId } = useParams<{ formId: string }>();
+export default function FormPage({ embedded }: { embedded?: { formId: string; tournamentId?: string; onDone?: () => void } } = {}) {
+  const params = useParams<{ formId: string }>();
+  const formId = embedded?.formId ?? params.formId;
   const [searchParams] = useSearchParams();
-  const submissionId = searchParams.get('submissionId');
+  const submissionId = embedded ? null : searchParams.get('submissionId');
   const isEditMode = !!submissionId;
-  const tournamentParam = searchParams.get('tournament') || undefined;
+  const tournamentParam = embedded ? embedded.tournamentId : (searchParams.get('tournament') || undefined);
 
   const { user, isLoading: authLoading, loginWithRedirect } = useAuth();
 
@@ -599,6 +600,7 @@ export default function FormPage() {
         await submitForm({ formId, responses: visibleResponses, submitterEmail: user?.email, tournamentId: tournamentParam });
       }
       setSubmitted(true);
+      embedded?.onDone?.();
     } catch (e: unknown) {
       toast.error(e instanceof Error ? e.message : 'Submission failed. Please try again.');
     } finally {
@@ -651,7 +653,7 @@ export default function FormPage() {
           <Lock size={48} className="mx-auto text-muted-foreground/40" />
           <h2 className="text-xl font-semibold">Members Only</h2>
           <p className="text-muted-foreground">You need to sign in to access this form.</p>
-          <Button onClick={() => loginWithRedirect({ redirectUrl: window.location.href })}>Sign In to Continue</Button>
+          <Button onClick={() => loginWithRedirect()}>Sign In to Continue</Button>
         </div>
       </div>
     );

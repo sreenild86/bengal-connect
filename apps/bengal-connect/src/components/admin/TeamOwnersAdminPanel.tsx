@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@project/compo
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@project/components/ui/select';
 import { Skeleton } from '@project/components/ui/skeleton';
 import { toast } from 'sonner';
-import { CheckCircle2, XCircle, Pencil, Crown, Trash2 } from 'lucide-react';
+import { CheckCircle2, XCircle, Pencil, Crown, Trash2, RefreshCw } from 'lucide-react';
 
 type Data = AdminGetAllTeamOwnersOutputType;
 type Owner = Data['owners'][0];
@@ -20,6 +20,7 @@ export default function TeamOwnersAdminPanel() {
   const [status, setStatus] = useState('all');
   const [editing, setEditing] = useState<Owner | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
   const [deleting, setDeleting] = useState<Owner | null>(null);
 
   const remove = async () => {
@@ -57,6 +58,9 @@ export default function TeamOwnersAdminPanel() {
             {['all', 'Pending', 'Approved', 'Rejected'].map(s => <SelectItem key={s} value={s}>{s === 'all' ? 'All statuses' : s}</SelectItem>)}
           </SelectContent>
         </Select>
+        <Button size="sm" variant="outline" className="h-9 gap-1.5" disabled={refreshing} onClick={async () => { setRefreshing(true); await load(); setRefreshing(false); toast.success('Refreshed'); }}>
+          <RefreshCw size={14} className={refreshing ? 'animate-spin' : ''} /> Refresh
+        </Button>
         <span className="text-xs text-muted-foreground self-center ml-auto">{shown.length} of {data.owners.length} owners</span>
       </div>
       {shown.length === 0 ? (

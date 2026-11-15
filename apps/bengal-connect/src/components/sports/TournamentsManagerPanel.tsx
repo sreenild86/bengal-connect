@@ -39,6 +39,7 @@ export default function TournamentsManagerPanel({ isAdmin = false }: { isAdmin?:
   const [editing, setEditing] = useState<Tournament | null | 'new'>(null);
   const [deleting, setDeleting] = useState<Tournament | null>(null);
 
+  const [refreshing, setRefreshing] = useState(false);
   const currentYear = new Date().getFullYear();
   const [selectedYear, setSelectedYear] = useState(String(currentYear));
 
@@ -143,6 +144,12 @@ export default function TournamentsManagerPanel({ isAdmin = false }: { isAdmin?:
           {activeSportIds.map(s => (
             <TabsContent key={s.id} value={s.id}>
               <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <p className="text-sm font-semibold">{s.emoji} {s.sportName} tournaments</p>
+                  <Button size="sm" variant="outline" className="h-8 gap-1.5" disabled={refreshing} onClick={async () => { setRefreshing(true); await load(true); setRefreshing(false); toast.success(`${s.sportName} refreshed`); }}>
+                    <RefreshCw size={13} className={refreshing ? 'animate-spin' : ''} /> Refresh {s.sportName}
+                  </Button>
+                </div>
                 {filtered.filter(t => t.sportId === s.id).map(t => (
                   <TournamentCard
                     key={t.id}

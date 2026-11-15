@@ -17,6 +17,7 @@ import MyOwnedTeamsPanel from '@/components/sports/MyOwnedTeamsPanel';
 import PublicScoreboardSection from '@/components/sports/PublicScoreboardSection';
 import { Markdown } from '@project/components/markdown';
 import GuestTeamDialog from '@/components/sports/GuestTeamDialog';
+import FormPage from './FormPage';
 import TeamPlayersEditor, { emptyPlayer, validatePlayers, type TeamPlayer } from '@/components/sports/TeamPlayersEditor';
 
 type Sport = GetSportsOutputType['sports'][0];
@@ -35,6 +36,7 @@ export default function SportsPage() {
   const [myRegistrations, setMyRegistrations] = useState<Set<string>>(new Set());
   const [showRules, setShowRules] = useState<Sport | null>(null);
   const [guestTournament, setGuestTournament] = useState<Tournament | null>(null);
+  const [ownerTournament, setOwnerTournament] = useState<Tournament | null>(null);
   const isMember = user?.role === 'Member' || user?.role === 'Admin' || user?.role === 'Super Admin';
 
   useEffect(() => {
@@ -181,10 +183,23 @@ export default function SportsPage() {
               isRegistered={myRegistrations.has(t.id)}
               onView={() => setViewingTournament(t.id)}
               onRegister={() => handleRegisterClick(t)}
+              onOwnerRegister={() => setOwnerTournament(t)}
             />
           ))}
         </div>
       )}
+
+      <Dialog open={!!ownerTournament} onOpenChange={o => { if (!o) setOwnerTournament(null); }}>
+        <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto p-0 [&_.min-h-\[80vh\]]:min-h-0">
+          <DialogHeader className="sr-only"><DialogTitle>Register as Team Owner</DialogTitle></DialogHeader>
+          {ownerTournament?.teamOwnerFormId && (
+            <FormPage embedded={{
+              formId: ownerTournament.teamOwnerFormId, tournamentId: ownerTournament.id,
+              onDone: () => getTournaments({ year: Number(selectedYear) }).then(r => setTournaments(r.tournaments)).catch(() => {}),
+            }} />
+          )}
+        </DialogContent>
+      </Dialog>
 
       {/* Registration Dialog with Payment Upload */}
       {guestTournament && (
@@ -431,7 +446,8 @@ function RegistrationDialog({ tournament: t, onClose, onSuccess }: {
 }
 
 // ─── Tournament Card ──────────────────────────────────────────────
-function TournamentCard({ tournament: t, isLoggedIn, isRegistered, onView, onRegister }: {
+function TournamentCard({ tournament: t, isLoggedIn, isRegistered, onView, onRegister, onOwnerRegister }: {
+  onOwnerRegister: () => void;
   tournament: Tournament; isLoggedIn: boolean; isRegistered: boolean;
   onView: () => void; onRegister: () => void;
 }) {
@@ -495,9 +511,9 @@ function TournamentCard({ tournament: t, isLoggedIn, isRegistered, onView, onReg
             👑 Team Owner spots full ({t.ownerSpotsFilled}/{t.ownerSpotsTotal})
           </div>
         ) : (
-          <a href={`/forms/${t.teamOwnerFormId}?tournament=${t.id}`} className="mt-2 flex items-center justify-center gap-1.5 rounded-md border border-primary/30 bg-primary/5 hover:bg-primary/10 text-primary text-xs font-semibold py-2 transition-colors">
+          <button type="button" onClick={onOwnerRegister} className="mt-2 w-full flex items-center justify-center gap-1.5 rounded-md border border-primary/30 bg-primary/5 hover:bg-primary/10 text-primary text-xs font-semibold py-2 transition-colors">
             👑 Register as Team Owner{t.ownerSpotsTotal > 0 ? ` · ${t.ownerSpotsTotal - t.ownerSpotsFilled} of ${t.ownerSpotsTotal} left` : ''}
-          </a>
+          </button>
         ))}
       </div>
     </div>
