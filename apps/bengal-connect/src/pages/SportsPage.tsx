@@ -194,7 +194,7 @@ export default function SportsPage() {
         </div>
       )}
 
-      {!user && <div className="mt-8"><GuestRegistrationLookup /></div>}
+      {!user && tournaments.some(t => t.status !== 'Completed' && (t.openToPublic || t.openToPublicTeams || t.ownerFormPublic)) && <div className="mt-8"><GuestRegistrationLookup /></div>}
 
       <Dialog open={!!ownerTournament} onOpenChange={o => { if (!o) setOwnerTournament(null); }}>
         <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto p-0 [&_.min-h-\[80vh\]]:min-h-0">

@@ -19,6 +19,7 @@ const tournamentSchema = z.object({
   openToPublic: z.boolean(),
   openToPublicTeams: z.boolean(),
   teamOwnerFormId: z.string(),
+  ownerFormPublic: z.boolean(),
   publicIndividualFee: z.number(),
   publicTeamFee: z.number(),
   individualCount: z.number(),
@@ -85,6 +86,7 @@ export default createEndpoint({
     // Team owner spot counts (form max submissions, else max teams)
     const ownerFormIds = [...new Set(records.map(r => r.teamOwnerFormId).filter(Boolean) as string[])];
     const ownerForms = new Map<string, number>();
+    const ownerPublic = new Set<string>();
     const ownerSubs: { formId: string; tournamentId: string }[] = [];
     await Promise.all(ownerFormIds.map(async fid => {
       const [f, s] = await Promise.all([
@@ -92,6 +94,7 @@ export default createEndpoint({
         zite.formSubmissions.findAll({ filters: { formId: fid }, limit: 2000, fields: ['tournamentId'] }),
       ]);
       ownerForms.set(fid, f?.maxSubmissions ?? 0);
+      if (f?.visibility === 'Public') ownerPublic.add(fid);
       s.records.forEach(x => ownerSubs.push({ formId: fid, tournamentId: x.tournamentId ?? '' }));
     }));
 
@@ -116,6 +119,7 @@ export default createEndpoint({
           openToPublic: !!r.openToPublic,
           openToPublicTeams: !!r.openToPublicTeams,
           teamOwnerFormId: r.teamOwnerFormId ?? '',
+          ownerFormPublic: !!r.teamOwnerFormId && ownerPublic.has(r.teamOwnerFormId),
           publicIndividualFee: r.publicIndividualFee ?? 0,
           publicTeamFee: r.publicTeamFee ?? 0,
           individualCount: indivCounts.get(r.id) ?? 0,
