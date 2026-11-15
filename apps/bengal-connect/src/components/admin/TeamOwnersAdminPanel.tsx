@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { adminGetAllTeamOwners, adminUpdateTeamOwner } from 'zitejs/api';
+import { adminGetAllTeamOwners, adminUpdateTeamOwner, adminDeleteTeamOwner } from 'zitejs/api';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@project/components/ui/alert-dialog';
 import type { AdminGetAllTeamOwnersOutputType } from 'zitejs/api';
 import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
@@ -7,7 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@project/compo
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@project/components/ui/select';
 import { Skeleton } from '@project/components/ui/skeleton';
 import { toast } from 'sonner';
-import { CheckCircle2, XCircle, Pencil, Crown } from 'lucide-react';
+import { CheckCircle2, XCircle, Pencil, Crown, Trash2 } from 'lucide-react';
 
 type Data = AdminGetAllTeamOwnersOutputType;
 type Owner = Data['owners'][0];
@@ -19,6 +20,14 @@ export default function TeamOwnersAdminPanel() {
   const [status, setStatus] = useState('all');
   const [editing, setEditing] = useState<Owner | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<Owner | null>(null);
+
+  const remove = async () => {
+    if (!deleting) return;
+    const o = deleting; setDeleting(null); setBusy(o.id);
+    try { await adminDeleteTeamOwner({ id: o.id }); setData(d => d && { ...d, owners: d.owners.filter(x => x.id !== o.id) }); toast.success('Registration deleted'); }
+    catch { toast.error('Failed to delete'); } finally { setBusy(null); }
+  };
 
   const load = useCallback(() => adminGetAllTeamOwners({}).then(setData).catch(() => toast.error('Failed to load owners')), []);
   useEffect(() => { load(); }, [load]);
@@ -68,6 +77,7 @@ export default function TeamOwnersAdminPanel() {
               {o.status !== 'Approved' && <Button size="sm" variant="outline" className="h-8 gap-1 text-green-600" disabled={busy === o.id} onClick={() => setOwnerStatus(o, 'Approved')}><CheckCircle2 size={13} /> Approve</Button>}
               {o.status !== 'Rejected' && <Button size="sm" variant="outline" className="h-8 gap-1 text-red-500" disabled={busy === o.id} onClick={() => setOwnerStatus(o, 'Rejected')}><XCircle size={13} /> Reject</Button>}
               <Button size="sm" variant="outline" className="h-8 gap-1" onClick={() => setEditing(o)}><Pencil size={13} /> Edit</Button>
+              <Button size="sm" variant="outline" className="h-8 gap-1 text-destructive" disabled={busy === o.id} onClick={() => setDeleting(o)}><Trash2 size={13} /> Delete</Button>
             </div>
           </div>
           {o.answers.length > 0 && (
@@ -77,6 +87,18 @@ export default function TeamOwnersAdminPanel() {
           )}
         </div>
       ))}
+      <AlertDialog open={!!deleting} onOpenChange={v => !v && setDeleting(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete owner registration?</AlertDialogTitle>
+            <AlertDialogDescription>{deleting?.name || 'This owner'}'s registration{deleting?.tournamentName ? ` for ${deleting.tournamentName}` : ''} will be permanently removed and their spot freed up. This can't be undone.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={remove}>Delete</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       {editing && <EditOwnerDialog owner={editing} teams={data.tournaments.find(t => t.id === editing.tournamentId)?.teams ?? []} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }} />}
     </div>
   );

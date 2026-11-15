@@ -27,6 +27,7 @@ import type { default as _AdminDeleteSlideEp } from '../src/api/adminDeleteSlide
 import type { default as _AdminDeleteSportEp } from '../src/api/adminDeleteSport';
 import type { default as _AdminDeleteStoryEp } from '../src/api/adminDeleteStory';
 import type { default as _AdminDeleteSubmissionEp } from '../src/api/adminDeleteSubmission';
+import type { default as _AdminDeleteTeamOwnerEp } from '../src/api/adminDeleteTeamOwner';
 import type { default as _AdminDeleteTournamentEp } from '../src/api/adminDeleteTournament';
 import type { default as _AdminDeleteTournamentTeamEp } from '../src/api/adminDeleteTournamentTeam';
 import type { default as _AdminDeleteWhatsAppGroupEp } from '../src/api/adminDeleteWhatsAppGroup';
@@ -344,6 +345,11 @@ type _AdminDeleteSubmissionCfg = typeof _AdminDeleteSubmissionEp;
 export type AdminDeleteSubmissionInputType = NonNullable<_AdminDeleteSubmissionCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_AdminDeleteSubmissionCfg['execute']>[0]['input'];
 export type AdminDeleteSubmissionOutputType = Awaited<ReturnType<_AdminDeleteSubmissionCfg['execute']>>;
 export const adminDeleteSubmission = createCaller<AdminDeleteSubmissionInputType, AdminDeleteSubmissionOutputType>('adminDeleteSubmission');
+
+type _AdminDeleteTeamOwnerCfg = typeof _AdminDeleteTeamOwnerEp;
+export type AdminDeleteTeamOwnerInputType = NonNullable<_AdminDeleteTeamOwnerCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_AdminDeleteTeamOwnerCfg['execute']>[0]['input'];
+export type AdminDeleteTeamOwnerOutputType = Awaited<ReturnType<_AdminDeleteTeamOwnerCfg['execute']>>;
+export const adminDeleteTeamOwner = createCaller<AdminDeleteTeamOwnerInputType, AdminDeleteTeamOwnerOutputType>('adminDeleteTeamOwner');
 
 type _AdminDeleteTournamentCfg = typeof _AdminDeleteTournamentEp;
 export type AdminDeleteTournamentInputType = NonNullable<_AdminDeleteTournamentCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_AdminDeleteTournamentCfg['execute']>[0]['input'];
@@ -1332,6 +1338,7 @@ export const api = {
   adminDeleteSport,
   adminDeleteStory,
   adminDeleteSubmission,
+  adminDeleteTeamOwner,
   adminDeleteTournament,
   adminDeleteTournamentTeam,
   adminDeleteWhatsAppGroup,
