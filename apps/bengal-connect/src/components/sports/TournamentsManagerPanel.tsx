@@ -632,6 +632,21 @@ function TeamsTab({ teams, tournamentId, participants, onRefresh }: { teams: Tea
   const [form, setForm] = useState({ teamName: '', selectedPlayerIds: [] as string[], captain: '', wins: 0, draws: 0, losses: 0, points: 0, goalsFor: 0, goalsAgainst: 0, group: '' });
   const [saving, setSaving] = useState(false);
   const [playerSearch, setPlayerSearch] = useState('');
+  const [owners, setOwners] = useState<{ name: string; ownedTeam: string }[]>([]);
+
+  useEffect(() => {
+    if (!editing || editing === 'new') return;
+    import('zitejs/api').then(({ adminGetTeamOwners }) =>
+      adminGetTeamOwners({ tournamentId }).then(r => setOwners(r.owners)).catch(() => setOwners([])));
+  }, [editing, tournamentId]);
+
+  const editingTeam = editing && editing !== 'new' ? (editing as Team) : null;
+  const linkedOwners = editingTeam
+    ? owners.filter(o => {
+        const v = (o.ownedTeam ?? '').trim().toLowerCase();
+        return v && (v === editingTeam.id.toLowerCase() || v === editingTeam.teamName.trim().toLowerCase());
+      }).map(o => o.name).filter(Boolean)
+    : [];
 
   const assignedToOtherTeams = new Set<string>();
   teams.forEach(t => {
@@ -726,7 +741,18 @@ function TeamsTab({ teams, tournamentId, participants, onRefresh }: { teams: Tea
       {editing !== null && (
         <Dialog open onOpenChange={o => !o && setEditing(null)}>
           <DialogContent className="max-w-md max-h-[85vh] overflow-y-auto">
-            <DialogHeader><DialogTitle>{editing === 'new' ? 'Add Team' : 'Edit Team'}</DialogTitle></DialogHeader>
+            <DialogHeader>
+              <DialogTitle>{editing === 'new' ? 'Add Team' : 'Edit Team'}</DialogTitle>
+              {editingTeam && (
+                <div className="flex items-center gap-2 mt-2 rounded-lg bg-amber-500/10 border border-amber-500/30 px-3 py-2">
+                  <Crown size={16} className="text-amber-600 shrink-0" />
+                  <div className="min-w-0">
+                    <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Team Owner{linkedOwners.length > 1 ? 's' : ''}</p>
+                    <p className="font-semibold text-foreground truncate">{linkedOwners.length ? linkedOwners.join(', ') : 'No owner linked'}</p>
+                  </div>
+                </div>
+              )}
+            </DialogHeader>
             <div className="space-y-4">
               <Field label="Team Name *"><Input value={form.teamName} onChange={e => setForm(p => ({ ...p, teamName: e.target.value }))} /></Field>
               <div>
