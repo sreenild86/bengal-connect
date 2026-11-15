@@ -1,6 +1,6 @@
 import { useEffect, useState, useMemo, useRef } from 'react';
 import { useAuth } from '@project/components/lib/legacyAuth';
-import CustomFieldInputs, { useTournamentFields, missingRequired, fieldsFor } from '../components/sports/CustomFieldInputs';
+import CustomFieldInputs, { useTournamentFields, useTournamentPayment, missingRequired, fieldsFor } from '../components/sports/CustomFieldInputs';
 import { getSports, getTournaments, joinTournament, getMyTournamentStatus } from 'zitejs/api';
 import type { GetSportsOutputType, GetTournamentsOutputType } from 'zitejs/api';
 import { uploadFile } from 'zitejs/upload';
@@ -294,7 +294,7 @@ function RegistrationDialog({ tournament: t, onClose, onSuccess }: {
     }
   };
 
-  const paymentQrUrl = 'https://images.fillout.com/orgid-525266/flowpublicid-7leyc5rnts/widgetid-default/8ekNjWBRjaWSQBdVQmtuR3/pasted-image-1783619019671-qfxdeshv.jpeg';
+  const { qrUrl: paymentQrUrl, upiId: paymentUpiId } = useTournamentPayment();
   const individualFee = t.individualFee > 0 ? t.individualFee : (t.sportName.toLowerCase().includes('badminton') ? 400 : 500);
   const fee = isTeam ? t.teamFee : individualFee;
 
@@ -353,6 +353,7 @@ function RegistrationDialog({ tournament: t, onClose, onSuccess }: {
             <label className="text-xs font-semibold text-foreground mb-2 block">Scan to Pay — ₹{fee}/-</label>
             <div className="inline-block p-3 bg-white rounded-xl border border-border shadow-sm">
               <img src={paymentQrUrl} alt="Payment QR Code" className="w-[200px] mx-auto rounded-lg" />
+              {paymentUpiId && <p className="text-xs text-center mt-1">UPI: <span className="font-mono font-medium select-all">{paymentUpiId}</span></p>}
             </div>
             <p className="text-sm font-semibold text-primary mt-2">Registration Fee: ₹{fee}/-</p>
             <p className="text-xs text-muted-foreground mt-1">Scan this QR code to make your payment</p>

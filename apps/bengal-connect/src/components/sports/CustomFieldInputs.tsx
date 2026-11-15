@@ -18,6 +18,19 @@ export function useTournamentFields() {
   return fields;
 }
 
+const FALLBACK_QR = 'https://images.fillout.com/orgid-525266/flowpublicid-7leyc5rnts/widgetid-default/8ekNjWBRjaWSQBdVQmtuR3/pasted-image-1783619019671-qfxdeshv.jpeg';
+
+/** Payment QR / UPI set on the Tournament Registration form in Form Builder. */
+export function useTournamentPayment() {
+  const [p, setP] = useState<{ qrUrl: string; upiId: string }>({ qrUrl: FALLBACK_QR, upiId: '' });
+  useEffect(() => {
+    getFormFields({ formType: TOURNAMENT_FORM_TYPE })
+      .then(r => setP({ qrUrl: r.paymentQrUrl || FALLBACK_QR, upiId: r.paymentUpiId || '' }))
+      .catch(() => {});
+  }, []);
+  return p;
+}
+
 /** Keeps the questions that apply to this sport and registration type. */
 export function fieldsFor(fields: TournamentField[], sportName: string, mode: 'Individual' | 'Team') {
   const sport = sportName.trim().toLowerCase();

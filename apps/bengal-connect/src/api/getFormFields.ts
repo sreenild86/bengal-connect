@@ -27,12 +27,16 @@ export default createEndpoint({
   outputSchema: z.object({
     formId: z.string().optional(),
     submitLabel: z.string().optional(),
+    paymentQrUrl: z.string().optional(),
+    paymentUpiId: z.string().optional(),
     visibility: z.enum(['Public', 'Members Only', 'Draft']).optional(),
     fields: z.array(fieldSchema),
   }),
   execute: async ({ input }) => {
     let resolvedFormId = input.formId;
     let submitLabel: string | undefined;
+    let paymentQrUrl: string | undefined;
+    let paymentUpiId: string | undefined;
     let visibility: 'Public' | 'Members Only' | 'Draft' = 'Public';
 
     if (!resolvedFormId && input.formType) {
@@ -40,10 +44,14 @@ export default createEndpoint({
       if (!form) return { fields: [] as z.infer<typeof fieldSchema>[], visibility: 'Draft' as const };
       resolvedFormId = form.id;
       submitLabel = (form as any).submitLabel ?? undefined;
+      paymentQrUrl = form.paymentQrUrl || undefined;
+      paymentUpiId = form.paymentUpiId || undefined;
       visibility = ((form as any).visibility ?? 'Public') as 'Public' | 'Members Only' | 'Draft';
     } else if (resolvedFormId) {
       const form = await zite.forms.findOne({ id: resolvedFormId });
       submitLabel = form ? ((form as any).submitLabel ?? undefined) : undefined;
+      paymentQrUrl = form?.paymentQrUrl || undefined;
+      paymentUpiId = form?.paymentUpiId || undefined;
       visibility = form ? (((form as any).visibility ?? 'Public') as 'Public' | 'Members Only' | 'Draft') : 'Draft';
     }
 
@@ -53,6 +61,8 @@ export default createEndpoint({
     return {
       formId: resolvedFormId,
       submitLabel,
+      paymentQrUrl,
+      paymentUpiId,
       visibility,
       fields: result.records
         .sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99))

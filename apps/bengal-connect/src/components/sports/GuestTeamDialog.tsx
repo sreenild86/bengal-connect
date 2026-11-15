@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@project/compo
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@project/components/ui/select';
 import { toast } from 'sonner';
 import { Upload, CheckCircle2 } from 'lucide-react';
-import CustomFieldInputs, { useTournamentFields, missingRequired, fieldsFor } from './CustomFieldInputs';
+import CustomFieldInputs, { useTournamentFields, useTournamentPayment, missingRequired, fieldsFor } from './CustomFieldInputs';
 import TeamPlayersEditor, { emptyPlayer, validatePlayers, type TeamPlayer } from './TeamPlayersEditor';
 
 type Tournament = GetTournamentsOutputType['tournaments'][0];
@@ -39,6 +39,7 @@ export default function GuestTeamDialog({ tournament: t, onClose }: { tournament
   const [submitting, setSubmitting] = useState(false);
   const [passId, setPassId] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
+  const payment = useTournamentPayment();
   const customFields = fieldsFor(useTournamentFields(), t.sportName, regType);
   const [customValues, setCustomValues] = useState<Record<string, string>>({});
   const fee = isTeam ? fees.team : fees.individual;
@@ -122,7 +123,8 @@ export default function GuestTeamDialog({ tournament: t, onClose }: { tournament
               <p className="text-xs text-muted-foreground">{isTeam ? 'Team' : 'Individual'} Fee</p>
               <p className="text-2xl font-bold text-primary">₹{fee}/-</p>
               <div className="inline-block p-2 bg-white rounded-lg border border-border mt-2">
-                <img src={PAYMENT_QR_URL} alt="Payment QR Code" className="w-[180px] rounded" />
+                <img src={payment.qrUrl} alt="Payment QR Code" className="w-[180px] rounded" />
+                {payment.upiId && <p className="text-xs mt-1">UPI: <span className="font-mono font-medium select-all">{payment.upiId}</span></p>}
               </div>
               <p className="text-xs text-muted-foreground mt-1">Scan to pay, then upload the screenshot</p>
             </div>
