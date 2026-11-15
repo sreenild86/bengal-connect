@@ -41,6 +41,10 @@ export default function FormPaymentSettings({ value, onChange }: { value: Paymen
         {value.paymentQrUrl ? (
           <div className="flex items-center gap-3">
             <img src={value.paymentQrUrl} alt="Payment QR" className="h-20 w-20 rounded-md border object-contain bg-white" />
+            <label className="inline-flex items-center gap-1 rounded-md border border-border px-3 h-9 text-sm cursor-pointer hover:bg-muted">
+              <Upload size={13} />{isUploading ? 'Uploading…' : 'Replace'}
+              <input type="file" accept="image/*" className="hidden" onChange={onFile} disabled={isUploading} />
+            </label>
             <Button type="button" size="sm" variant="outline" onClick={() => onChange({ ...value, paymentQrUrl: '' })}><X size={13} className="mr-1" />Remove</Button>
           </div>
         ) : (

@@ -15,6 +15,7 @@ import { Skeleton } from '@project/components/ui/skeleton';
 import { Plus, Pencil, Trash2, ChevronUp, ChevronDown, Eye, EyeOff, Lock, ClipboardList, Users, CalendarDays, Puzzle, Globe, LogIn, FileX, Link2, Check, GitBranch, X, Trophy } from 'lucide-react';
 import { toast } from 'sonner';
 import FormPaymentSettings from './FormPaymentSettings';
+import FormPaymentPanel from './FormPaymentPanel';
 
 type AppForm = AdminGetFormsOutputType['forms'][0];
 type FormField = AdminGetFormFieldsOutputType['fields'][0];
@@ -433,6 +434,8 @@ export default function FormBuilderPanel() {
                 ))}
               </div>
             </div>
+
+            {selectedForm && <FormPaymentPanel form={selectedForm} onSaved={loadForms} />}
 
             <div className="mb-3 p-2.5 rounded-lg bg-primary/5 border border-primary/20 text-xs text-primary flex items-center gap-2">
               <Eye size={13} />Active fields appear on the public form in this order.
