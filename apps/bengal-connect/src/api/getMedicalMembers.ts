@@ -35,7 +35,13 @@ export default createEndpoint({
   execute: async ({ context }) => {
     await enrichCurrentUser(context);
     const role = context.user.role ?? '';
-    if (role !== 'Member' && role !== 'Admin' && role !== 'Super Admin') {
+    const isAdmin = role === 'Admin' || role === 'Super Admin';
+    const { records: me } = isAdmin ? { records: [] } : await zite.members.findAll({
+      filters: { status: 'Approved', email: context.user.email },
+      limit: 1,
+      fields: ['email'],
+    });
+    if (!isAdmin && me.length === 0) {
       throw new ZiteError({ code: 'FORBIDDEN', message: 'Members only' });
     }
 
