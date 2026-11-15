@@ -17,6 +17,28 @@ export async function ownerSpotLimit(formMax: number | undefined, tournamentId?:
   return t?.maxTeams ?? 0;
 }
 
+/** Team name the owner typed into their application (a question whose label/key mentions "team"). */
+export async function teamNameFromAnswers(formId: string | undefined, responses: string | undefined) {
+  let r: Record<string, unknown> = {};
+  try { r = JSON.parse(responses || '{}'); } catch { return ''; }
+  const labels = new Map<string, string>();
+  if (formId) {
+    const { records } = await zite.formFields.findAll({ filters: { formId }, limit: 200 });
+    records.forEach(f => labels.set(f.fieldKey ?? '', f.fieldLabel ?? ''));
+  }
+  const entries = Object.entries(r).map(([k, v]) => ({ text: `${labels.get(k) ?? ''} ${k}`, v: String(v ?? '').trim() })).filter(e => e.v);
+  const hit = entries.find(e => /team\s*_?name/i.test(e.text))
+    ?? entries.find(e => /team/i.test(e.text) && !/owner|size|jersey|logo|phone|email/i.test(e.text));
+  return hit?.v ?? '';
+}
+
+/** Ensure a Tournament Teams record exists for this name so organisers and players can pick it. */
+export async function ensureTournamentTeam(tournamentId: string, teamName: string) {
+  const { records } = await zite.tournamentTeams.findAll({ filters: { tournament: tournamentId }, limit: 200, fields: ['teamName'] });
+  if (records.some(t => (t.teamName ?? '').trim().toLowerCase() === teamName.trim().toLowerCase())) return;
+  await zite.tournamentTeams.create({ record: { teamName, tournament: tournamentId } });
+}
+
 export async function requireOrganiser(context: any) {
   await enrichCurrentUser(context);
   const isAdmin = context.user.role === 'Admin' || context.user.role === 'Super Admin';

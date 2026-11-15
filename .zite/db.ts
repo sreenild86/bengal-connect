@@ -550,7 +550,7 @@ export type FormSubmissionsRecordType = {
   submittedByEmail?: string;
   /** "Submitted At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
   submittedAt?: string;
-  status?: "New" | "Reviewed" | string;
+  status?: "New" | "Reviewed" | "Approved" | string;
   submittedByUserId?: string;
   /** "Reviewed At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
   reviewedAt?: string;
@@ -569,7 +569,7 @@ export type FormSubmissionsRecordInput = {
   responses: string | null;
   submittedByEmail: string | null;
   submittedAt: string | Date | null;
-  status: "New" | "Reviewed" | string | null;
+  status: "New" | "Reviewed" | "Approved" | string | null;
   submittedByUserId: string | null;
   reviewedAt: string | Date | null;
   adminNote: string | null;

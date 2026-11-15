@@ -2196,6 +2196,11 @@
                   "value": "222q",
                   "label": "Reviewed",
                   "color": "green"
+                },
+                {
+                  "value": "9YHg",
+                  "label": "Approved",
+                  "color": "purple"
                 }
               ],
               "defaultValue": "sZvq",

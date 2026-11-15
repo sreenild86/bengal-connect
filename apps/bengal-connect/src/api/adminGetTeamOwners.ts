@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { zite } from 'zitejs/db';
 import { createEndpoint, ZiteError } from 'zitejs/backend';
-import { requireOrganiser } from '../lib/teamOwners';
+import { requireOrganiser, teamNameFromAnswers } from '../lib/teamOwners';
 
 export default createEndpoint({
   description: 'Lists team owner applications for a tournament with all their answers',
@@ -26,7 +26,7 @@ export default createEndpoint({
     ]);
     const labels = new Map(fields.map(f => [f.fieldKey ?? '', { label: f.fieldLabel ?? f.fieldKey ?? '', order: f.sortOrder ?? 99 }]));
 
-    const owners = subs
+    const owners0 = subs
       .filter(s => !s.tournamentId || s.tournamentId === t.id)
       .map(s => {
         let r: Record<string, string> = {};
@@ -41,6 +41,7 @@ export default createEndpoint({
         };
       })
       .sort((a, b) => a.submittedAt.localeCompare(b.submittedAt));
+    const owners = await Promise.all(owners0.map(async o => o.ownedTeam ? o : { ...o, ownedTeam: await teamNameFromAnswers(t.teamOwnerFormId, subs.find(s => s.id === o.id)?.responses) }));
     return { owners };
   },
 });

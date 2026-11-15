@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { zite } from 'zitejs/db';
 import { createEndpoint } from 'zitejs/backend';
+import { teamNameFromAnswers } from '../lib/teamOwners';
 
 export default createEndpoint({
   description: 'Shows the signed-in team owner their teams and players',
@@ -28,18 +29,19 @@ export default createEndpoint({
       const tid = s.tournamentId || tours.find(t => t.teamOwnerFormId === s.formId)?.id || '';
       const tName = tours.find(t => t.id === tid)?.tournamentName ?? s.formName ?? '';
       let players: { name: string; position: string; phone: string }[] = [];
-      if (s.ownedTeam && tid) {
+      const ownedTeam = s.ownedTeam || await teamNameFromAnswers(s.formId, s.responses);
+      if (ownedTeam && tid) {
         const [{ records: teams }, { records: parts }] = await Promise.all([
           zite.tournamentTeams.findAll({ filters: { tournament: tid }, limit: 200 }),
           zite.tournamentParticipants.findAll({ filters: { tournament: tid }, limit: 2000 }),
         ]);
-        const team = teams.find(t => t.teamName === s.ownedTeam);
+        const team = teams.find(t => (t.teamName ?? '').toLowerCase() === ownedTeam.toLowerCase());
         const names = new Set((team?.playerNames ?? '').split(',').map(n => n.trim().toLowerCase()).filter(Boolean));
         players = parts
-          .filter(p => p.status !== 'Rejected' && (p.assignedTeam === s.ownedTeam || names.has((p.memberName ?? '').toLowerCase())))
+          .filter(p => p.status !== 'Rejected' && ((p.assignedTeam ?? '').toLowerCase() === ownedTeam.toLowerCase() || names.has((p.memberName ?? '').toLowerCase())))
           .map(p => ({ name: p.memberName ?? '', position: p.playingPosition ?? '', phone: p.phone ?? '' }));
       }
-      result.push({ id: s.id, tournamentName: tName, status: s.status ?? 'New', teamName: s.ownedTeam ?? '', players });
+      result.push({ id: s.id, tournamentName: tName, status: s.status ?? 'New', teamName: ownedTeam, players });
     }
     return { teams: result };
   },
