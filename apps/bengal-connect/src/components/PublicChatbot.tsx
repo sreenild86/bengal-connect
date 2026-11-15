@@ -150,7 +150,7 @@ export default function PublicChatbot() {
   const showQuickQuestions = messages.length === 0;
   const quickQuestions = isLoggedIn && !isAdmin ? MEMBER_QUICK : PUBLIC_QUICK;
   const welcomeMsg = isLoggedIn && !isAdmin ? MEMBER_WELCOME : WELCOME_MSG;
-  const canSearch = isLoggedIn && !isAdmin;
+  const canSearch = isLoggedIn;
 
   return (
     <>
