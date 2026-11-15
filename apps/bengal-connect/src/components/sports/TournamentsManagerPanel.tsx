@@ -635,18 +635,16 @@ function TeamsTab({ teams, tournamentId, participants, onRefresh }: { teams: Tea
   const [owners, setOwners] = useState<{ name: string; ownedTeam: string }[]>([]);
 
   useEffect(() => {
-    if (!editing || editing === 'new') return;
     import('zitejs/api').then(({ adminGetTeamOwners }) =>
       adminGetTeamOwners({ tournamentId }).then(r => setOwners(r.owners)).catch(() => setOwners([])));
-  }, [editing, tournamentId]);
+  }, [tournamentId, teams]);
 
+  const ownersOf = (team: Team) => owners.filter(o => {
+    const v = (o.ownedTeam ?? '').trim().toLowerCase();
+    return v && (v === team.id.toLowerCase() || v === team.teamName.trim().toLowerCase());
+  }).map(o => o.name).filter(Boolean);
   const editingTeam = editing && editing !== 'new' ? (editing as Team) : null;
-  const linkedOwners = editingTeam
-    ? owners.filter(o => {
-        const v = (o.ownedTeam ?? '').trim().toLowerCase();
-        return v && (v === editingTeam.id.toLowerCase() || v === editingTeam.teamName.trim().toLowerCase());
-      }).map(o => o.name).filter(Boolean)
-    : [];
+  const linkedOwners = editingTeam ? ownersOf(editingTeam) : [];
 
   const assignedToOtherTeams = new Set<string>();
   teams.forEach(t => {
@@ -722,6 +720,12 @@ function TeamsTab({ teams, tournamentId, participants, onRefresh }: { teams: Tea
                   <p className="font-semibold">{t.teamName}</p>
                   {t.group && <span className="text-[10px] font-medium bg-accent/20 text-accent-foreground px-1.5 py-0.5 rounded-full">{t.group}</span>}
                 </div>
+                {(() => { const os = ownersOf(t); return (
+                  <p className="flex items-center gap-1 text-xs font-medium text-amber-700 mt-0.5">
+                    <Crown size={12} className="shrink-0" />
+                    <span className="truncate">{os.length ? os.join(', ') : <span className="text-muted-foreground font-normal">No owner linked</span>}</span>
+                  </p>
+                ); })()}
                 <p className="text-xs text-muted-foreground">Captain: {t.captain || '—'} · W:{t.wins} D:{(t as any).draws ?? 0} L:{t.losses} GF:{(t as any).goalsFor ?? 0} GA:{(t as any).goalsAgainst ?? 0} Pts:{t.points}</p>
                 {t.playerNames && (
                   <div className="flex flex-wrap gap-1 mt-1.5">
