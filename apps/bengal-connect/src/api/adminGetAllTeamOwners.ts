@@ -10,7 +10,7 @@ export default createEndpoint({
   outputSchema: z.object({
     owners: z.array(z.object({
       id: z.string(), name: z.string(), phone: z.string(), email: z.string(), submittedAt: z.string(),
-      status: z.string(), ownedTeam: z.string(), tournamentId: z.string(), tournamentName: z.string(), formName: z.string(),
+      status: z.string(), ownedTeam: z.string(), tournamentId: z.string(), tournamentName: z.string(), sportName: z.string(), formName: z.string(),
       answers: z.array(z.object({ key: z.string(), label: z.string(), value: z.string() })),
     })),
     tournaments: z.array(z.object({ id: z.string(), name: z.string(), teams: z.array(z.string()) })),
@@ -21,12 +21,15 @@ export default createEndpoint({
 
     const { records: forms } = await zite.forms.findAll({ filters: { formType: 'Team Owner Registration' }, limit: 200 });
     const formIds = forms.map(f => f.id);
-    const [subLists, fieldLists, { records: tours }, { records: teams }] = await Promise.all([
+    const [subLists, fieldLists, { records: tours }, { records: teams }, { records: sports }] = await Promise.all([
       Promise.all(formIds.map(id => zite.formSubmissions.findAll({ filters: { formId: id }, limit: 2000 }))),
       Promise.all(formIds.map(id => zite.formFields.findAll({ filters: { formId: id }, limit: 200 }))),
-      zite.tournaments.findAll({ limit: 500, fields: ['tournamentName', 'teamOwnerFormId'] }),
+      zite.tournaments.findAll({ limit: 500, fields: ['tournamentName', 'teamOwnerFormId', 'sport'] }),
       zite.tournamentTeams.findAll({ limit: 2000, fields: ['teamName', 'tournament'] }),
+      zite.sports.findAll({ limit: 100, fields: ['sportName'] }),
     ]);
+    const sportName = new Map(sports.map(s => [s.id, s.sportName ?? '']));
+    const tourSport = new Map(tours.map(t => [t.id, sportName.get((Array.isArray(t.sport) ? t.sport[0] : t.sport) ?? '') ?? '']));
     const labels = new Map<string, string>();
     fieldLists.forEach(l => l.records.forEach(f => labels.set(`${f.formId}:${f.fieldKey}`, f.fieldLabel ?? f.fieldKey ?? '')));
     const tourName = new Map(tours.map(t => [t.id, t.tournamentName ?? '']));
@@ -40,7 +43,7 @@ export default createEndpoint({
       return {
         id: s.id, name: r.fullName ?? '', phone: r.phone ?? '', email: s.submittedByEmail ?? '',
         submittedAt: s.submittedAt ?? '', status: s.status ?? 'New', ownedTeam: s.ownedTeam ?? '',
-        tournamentId: tid, tournamentName: tourName.get(tid) ?? '', formName: s.formName ?? '',
+        tournamentId: tid, tournamentName: tourName.get(tid) ?? '', sportName: tourSport.get(tid) ?? '', formName: s.formName ?? '',
         answers: Object.entries(r).filter(([k]) => k !== 'fullName' && k !== 'phone')
           .map(([k, v]) => ({ key: k, label: labels.get(`${s.formId}:${k}`) ?? k, value: String(v ?? '') })),
       };

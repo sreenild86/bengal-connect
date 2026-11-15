@@ -18,6 +18,7 @@ export default function TeamOwnersAdminPanel() {
   const [data, setData] = useState<Data | null>(null);
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('all');
+  const [sport, setSport] = useState('all');
   const [editing, setEditing] = useState<Owner | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -42,9 +43,11 @@ export default function TeamOwnersAdminPanel() {
   const shown = useMemo(() => {
     const q = search.toLowerCase();
     return (data?.owners ?? []).filter(o =>
+      (sport === 'all' || o.sportName === sport) &&
       (status === 'all' || (status === 'Pending' ? !['Approved', 'Rejected'].includes(o.status) : o.status === status)) &&
       (!q || [o.name, o.phone, o.email, o.ownedTeam, o.tournamentName].some(v => v.toLowerCase().includes(q))));
-  }, [data, search, status]);
+  }, [data, search, status, sport]);
+  const sports = useMemo(() => [...new Set((data?.owners ?? []).map(o => o.sportName).filter(Boolean))].sort(), [data]);
 
   if (!data) return <div className="space-y-2">{[1, 2, 3].map(i => <Skeleton key={i} className="h-24 rounded-xl" />)}</div>;
 
@@ -52,6 +55,13 @@ export default function TeamOwnersAdminPanel() {
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2">
         <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search name, phone, team, tournament…" className="h-9 w-72" />
+        <Select value={sport} onValueChange={setSport}>
+          <SelectTrigger className="h-9 w-40"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All sports</SelectItem>
+            {sports.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+          </SelectContent>
+        </Select>
         <Select value={status} onValueChange={setStatus}>
           <SelectTrigger className="h-9 w-36"><SelectValue /></SelectTrigger>
           <SelectContent>
@@ -74,7 +84,7 @@ export default function TeamOwnersAdminPanel() {
                 <p className="font-semibold">{o.name || '—'}</p>
                 <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${badge[o.status] ?? 'bg-amber-100 text-amber-700'}`}>{badge[o.status] ? o.status : 'Pending'}</span>
               </div>
-              <p className="text-xs text-muted-foreground">{[o.phone, o.email, o.tournamentName, o.submittedAt && new Date(o.submittedAt).toLocaleDateString()].filter(Boolean).join(' · ')}</p>
+              <p className="text-xs text-muted-foreground">{[o.phone, o.email, o.sportName, o.tournamentName, o.submittedAt && new Date(o.submittedAt).toLocaleDateString()].filter(Boolean).join(' · ')}</p>
               <p className="text-xs mt-1">Team: <span className="font-medium">{o.ownedTeam || 'Not assigned'}</span></p>
             </div>
             <div className="flex gap-1 flex-wrap">
