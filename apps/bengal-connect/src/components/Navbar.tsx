@@ -90,6 +90,7 @@ export default function Navbar() {
     }
     // My Social Profiles (for all logged-in users)
     items.push({ to: '/influencer', label: '🌟 My Social Profiles' });
+    items.push({ to: '/members/medical', label: '🩺 Medical Professionals' });
     // Sports Organiser (for admins and organiser roles)
     const isSportsOrganiser = customRoleNames.some(r => r.toLowerCase().includes('organiser') || r.toLowerCase().includes('organizer') || r.toUpperCase().includes('TO'));
     if (hasVolunteerAccess || isSportsOrganiser) {

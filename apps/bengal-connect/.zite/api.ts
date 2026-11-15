@@ -122,6 +122,7 @@ import type { default as _GetInteractionsEp } from '../src/api/getInteractions';
 import type { default as _GetLiveScoreboardEp } from '../src/api/getLiveScoreboard';
 import type { default as _GetLiveStatusEp } from '../src/api/getLiveStatus';
 import type { default as _GetMediaGalleryEp } from '../src/api/getMediaGallery';
+import type { default as _GetMedicalMembersEp } from '../src/api/getMedicalMembers';
 import type { default as _GetMemberDirectoryEp } from '../src/api/getMemberDirectory';
 import type { default as _GetMemberProfileEp } from '../src/api/getMemberProfile';
 import type { default as _GetMyAssignedCouponEp } from '../src/api/getMyAssignedCoupon';
@@ -813,6 +814,11 @@ export type GetMediaGalleryInputType = NonNullable<_GetMediaGalleryCfg['inputSch
 export type GetMediaGalleryOutputType = Awaited<ReturnType<_GetMediaGalleryCfg['execute']>>;
 export const getMediaGallery = createCaller<GetMediaGalleryInputType, GetMediaGalleryOutputType>('getMediaGallery');
 
+type _GetMedicalMembersCfg = typeof _GetMedicalMembersEp;
+export type GetMedicalMembersInputType = NonNullable<_GetMedicalMembersCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_GetMedicalMembersCfg['execute']>[0]['input'];
+export type GetMedicalMembersOutputType = Awaited<ReturnType<_GetMedicalMembersCfg['execute']>>;
+export const getMedicalMembers = createCaller<GetMedicalMembersInputType, GetMedicalMembersOutputType>('getMedicalMembers');
+
 type _GetMemberDirectoryCfg = typeof _GetMemberDirectoryEp;
 export type GetMemberDirectoryInputType = NonNullable<_GetMemberDirectoryCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_GetMemberDirectoryCfg['execute']>[0]['input'];
 export type GetMemberDirectoryOutputType = Awaited<ReturnType<_GetMemberDirectoryCfg['execute']>>;
@@ -1385,6 +1391,7 @@ export const api = {
   getLiveScoreboard,
   getLiveStatus,
   getMediaGallery,
+  getMedicalMembers,
   getMemberDirectory,
   getMemberProfile,
   getMyAssignedCoupon,

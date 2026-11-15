@@ -17,6 +17,7 @@ import ProfilePage from '@/pages/ProfilePage';
 import StoriesPage from '@/pages/StoriesPage';
 import SubmitStoryPage from '@/pages/SubmitStoryPage';
 import MemberDirectoryPage from '@/pages/MemberDirectoryPage';
+import MedicalProfessionalsPage from '@/pages/MedicalProfessionalsPage';
 import FormPage from '@/pages/FormPage';
 import MySubmissionsPage from '@/pages/MySubmissionsPage';
 import CustomPageView from '@/pages/CustomPageView';
@@ -404,6 +405,7 @@ function AppContent() {
             <Route path="/sports" element={<SportsPage />} />
             <Route path="/sports/organise" element={<SportsOrganiserPage />} />
             <Route path="/events/approver" element={<EventApproverPage />} />
+            <Route path="/members/medical" element={<MedicalProfessionalsPage />} />
             <Route path="/members/mrv" element={<MemberRegistrationViewPage />} />
             <Route path="/photowalk-vote" element={<PhotowalkVotingPage />} />
             <Route path="/match-lab" element={<MatchLabPage />} />
