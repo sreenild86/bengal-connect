@@ -76,7 +76,7 @@ export default createEndpoint({
     for (const p of participants) {
       const tid = Array.isArray(p.tournament) ? p.tournament[0] : p.tournament;
       if (!tid) continue;
-      participantCounts.set(tid, (participantCounts.get(tid) ?? 0) + 1);
+      if (p.registrationType !== 'Team') participantCounts.set(tid, (participantCounts.get(tid) ?? 0) + 1);
       if (p.status === 'Rejected') continue;
       const m = p.registrationType === 'Team' ? teamRegCounts : indivCounts;
       m.set(tid, (m.get(tid) ?? 0) + 1);

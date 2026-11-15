@@ -199,6 +199,10 @@ function TournamentCard({ tournament: t, sports, isAdmin, onEdit, onDelete, onRe
 }) {
   const [expanded, setExpanded] = useState(false);
   const [participants, setParticipants] = useState<Participant[]>([]);
+  // Team registrations are always shown as teams, never as participants
+  const players = participants.filter(p => p.registrationType !== 'Team');
+  const teamRegs = participants.filter(p => p.registrationType === 'Team' && p.status !== 'Approved');
+  const pendingTeamRegs = teamRegs.filter(p => p.status === 'Pending').length;
   const [details, setDetails] = useState<GetTournamentDetailsOutputType | null>(null);
   const [loadingDetails, setLoadingDetails] = useState(false);
   const [loaded, setLoaded] = useState(false);
@@ -290,8 +294,8 @@ function TournamentCard({ tournament: t, sports, isAdmin, onEdit, onDelete, onRe
             <Tabs value={activeTab} onValueChange={setActiveTab}>
               <TabsList className="mb-3">
                 <TabsTrigger value="fixtures" className="gap-1.5 text-xs"><Swords size={12} /> Fixtures ({details?.fixtures.length ?? 0})</TabsTrigger>
-                <TabsTrigger value="teams" className="gap-1.5 text-xs"><Medal size={12} /> Teams ({details?.teams.length ?? 0})</TabsTrigger>
-                <TabsTrigger value="participants" className="gap-1.5 text-xs"><Users size={12} /> Participants ({participants.length})</TabsTrigger>
+                <TabsTrigger value="teams" className="gap-1.5 text-xs"><Medal size={12} /> Teams ({details?.teams.length ?? 0}{pendingTeamRegs ? ` · ${pendingTeamRegs} pending` : ''})</TabsTrigger>
+                <TabsTrigger value="participants" className="gap-1.5 text-xs"><Users size={12} /> Participants ({players.length})</TabsTrigger>
                 {t.teamOwnerFormId && <TabsTrigger value="owners" className="gap-1.5 text-xs"><Crown size={12} /> Team Owners ({t.ownerSpotsFilled})</TabsTrigger>}
               </TabsList>
               {t.teamOwnerFormId && (
@@ -303,10 +307,11 @@ function TournamentCard({ tournament: t, sports, isAdmin, onEdit, onDelete, onRe
                 <FixturesTab fixtures={details?.fixtures ?? []} teams={details?.teams ?? []} tournamentId={t.id} onRefresh={refreshFixturesOnly} />
               </TabsContent>
               <TabsContent value="teams">
-                <TeamsTab teams={details?.teams ?? []} tournamentId={t.id} participants={participants.filter(p => p.status === 'Approved')} onRefresh={handleRefresh} />
+                <TeamRegistrationsPanel registrations={teamRegs} onRefresh={handleRefreshWithParent} />
+                <TeamsTab teams={details?.teams ?? []} tournamentId={t.id} participants={players.filter(p => p.status === 'Approved')} onRefresh={handleRefresh} />
               </TabsContent>
               <TabsContent value="participants">
-                <ParticipantsTab participants={participants} tournamentId={t.id} isAdmin={isAdmin} onRefresh={handleRefreshWithParent} />
+                <ParticipantsTab participants={players} tournamentId={t.id} isAdmin={isAdmin} onRefresh={handleRefreshWithParent} />
               </TabsContent>
             </Tabs>
           )}
@@ -480,9 +485,7 @@ function ParticipantsTab({ participants, tournamentId, isAdmin, onRefresh }: { p
     finally { setExporting(false); }
   };
 
-  // Approved team registrations live in the Teams tab
   const filtered = participants.filter(p => {
-    if (p.registrationType === 'Team' && p.status === 'Approved') return false;
     if (!search) return true;
     const q = search.toLowerCase();
     return p.memberName.toLowerCase().includes(q) || p.phone.includes(q) || (p as any).playingPosition?.toLowerCase().includes(q);
@@ -624,6 +627,41 @@ function ParticipantsTab({ participants, tournamentId, isAdmin, onRefresh }: { p
       </AlertDialogContent>
     </AlertDialog>
     </>
+  );
+}
+
+// ─── Team Registrations (pending / rejected) ──────────────────────
+function TeamRegistrationsPanel({ registrations, onRefresh }: { registrations: Participant[]; onRefresh: () => void }) {
+  const [updating, setUpdating] = useState<string | null>(null);
+  if (registrations.length === 0) return null;
+  const act = async (id: string, status: 'Approved' | 'Rejected') => {
+    setUpdating(id);
+    try { await adminUpdateParticipantStatus({ id, status }); toast.success(status === 'Approved' ? 'Team approved and added to Teams' : 'Team registration rejected'); onRefresh(); }
+    catch { toast.error('Failed'); }
+    finally { setUpdating(null); }
+  };
+  return (
+    <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50/50 p-3 space-y-2">
+      <p className="text-xs font-semibold uppercase tracking-wide text-foreground">Team registrations awaiting review</p>
+      {registrations.map(p => (
+        <div key={p.id} className="flex flex-wrap items-start justify-between gap-2 rounded-lg bg-card border border-border p-3">
+          <details className="min-w-0 flex-1">
+            <summary className="cursor-pointer text-sm font-medium">
+              👥 {p.teamName || 'Unnamed team'} <span className="text-xs text-muted-foreground font-normal">· {p.teamPlayers.length} players · Captain {p.memberName} · {p.phone}{p.isGuest ? ' · Non-member' : ''}</span>
+            </summary>
+            <ul className="mt-1 space-y-0.5 text-xs text-muted-foreground">
+              {p.teamPlayers.map((pl, i) => <li key={i}>{i + 1}. {pl.name} · {pl.phone || '—'} · {pl.position || '—'} · {pl.level || '—'}</li>)}
+            </ul>
+          </details>
+          <div className="flex items-center gap-1.5">
+            <StatusBadge status={p.status} />
+            {p.paymentScreenshotUrl && <a href={p.paymentScreenshotUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-primary hover:underline"><Image size={12} /> Payment</a>}
+            <Button size="sm" variant="outline" className="h-7 text-xs gap-1 text-green-600" disabled={updating === p.id} onClick={() => act(p.id, 'Approved')}><CheckCircle2 size={11} /> Approve</Button>
+            {p.status === 'Pending' && <Button size="sm" variant="outline" className="h-7 text-xs gap-1 text-red-500" disabled={updating === p.id} onClick={() => act(p.id, 'Rejected')}><XCircle size={11} /> Reject</Button>}
+          </div>
+        </div>
+      ))}
+    </div>
   );
 }
 
