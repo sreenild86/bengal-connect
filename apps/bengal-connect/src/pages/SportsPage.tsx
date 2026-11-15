@@ -13,6 +13,7 @@ import { toast } from 'sonner';
 import { Trophy, Calendar, MapPin, Users, ChevronRight, Ticket, CheckCircle2, Shield, Upload, BookOpen, BarChart3 } from 'lucide-react';
 import TournamentDetailView from '@/components/sports/TournamentDetailView';
 import MyParticipationsPanel from '@/components/sports/MyParticipationsPanel';
+import MyOwnedTeamsPanel from '@/components/sports/MyOwnedTeamsPanel';
 import PublicScoreboardSection from '@/components/sports/PublicScoreboardSection';
 import { Markdown } from '@project/components/markdown';
 import GuestTeamDialog from '@/components/sports/GuestTeamDialog';
@@ -206,6 +207,7 @@ export default function SportsPage() {
         <Dialog open onOpenChange={o => !o && setShowMyParticipations(false)}>
           <DialogContent className="max-w-lg max-h-[80vh] overflow-y-auto">
             <DialogHeader><DialogTitle className="flex items-center gap-2"><Ticket size={18} /> My Tournament Participations</DialogTitle></DialogHeader>
+            <MyOwnedTeamsPanel />
             <MyParticipationsPanel onViewTournament={(id) => { setShowMyParticipations(false); setViewingTournament(id); }} />
           </DialogContent>
         </Dialog>

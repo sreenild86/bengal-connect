@@ -33,6 +33,7 @@ import StoriesAdminPanel from '@/components/admin/StoriesAdminPanel';
 import BirthdayAdminPanel from '@/components/admin/BirthdayAdminPanel';
 import LiveStreamPanel from '@/components/admin/LiveStreamPanel';
 import FormSubmissionsPanel from '@/components/admin/FormSubmissionsPanel';
+import TeamOwnersAdminPanel from '@/components/admin/TeamOwnersAdminPanel';
 import WhatsAppGroupPanel from '@/components/admin/WhatsAppGroupPanel';
 import WhatsAppLinksPanel from '@/components/admin/WhatsAppLinksPanel';
 import MatchLabAdminPanel from '@/components/admin/MatchLabAdminPanel';
@@ -59,6 +60,7 @@ const TAB_OPTIONS = [
   { value: 'event-registrations', label: '🎟 Event Registrations' },
   { value: 'formbuilder', label: '📋 Form Builder' },
   { value: 'formsubmissions', label: '📩 Form Submissions' },
+  { value: 'teamowners', label: '👑 Sports Registrations' },
   { value: 'stories', label: '📖 Stories' },
   { value: 'birthdays', label: '🎂 Birthdays' },
   { value: 'backgrounds', label: '🖼️ Backgrounds' },
@@ -460,6 +462,14 @@ export default function AdminPage() {
             <p className="text-sm text-muted-foreground">Review responses submitted through your forms. Mark as reviewed or delete entries.</p>
           </div>
           <FormSubmissionsPanel />
+        </TabsContent>
+
+        <TabsContent value="teamowners">
+          <div className="mb-4">
+            <h2 className="text-lg font-semibold">Sports Registrations — Team Owners</h2>
+            <p className="text-sm text-muted-foreground">Review every team owner application, approve them as owners, and update team names or details.</p>
+          </div>
+          <TeamOwnersAdminPanel />
         </TabsContent>
 
         {/* Stories */}

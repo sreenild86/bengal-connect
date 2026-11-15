@@ -33,6 +33,7 @@ import type { default as _AdminDeleteWhatsAppGroupEp } from '../src/api/adminDel
 import type { default as _AdminDeleteYoutubeVideoEp } from '../src/api/adminDeleteYoutubeVideo';
 import type { default as _AdminGetAllEp } from '../src/api/adminGetAll';
 import type { default as _AdminGetAllMediaEp } from '../src/api/adminGetAllMedia';
+import type { default as _AdminGetAllTeamOwnersEp } from '../src/api/adminGetAllTeamOwners';
 import type { default as _AdminGetAnnouncementsEp } from '../src/api/adminGetAnnouncements';
 import type { default as _AdminGetArchivedRegistrationsEp } from '../src/api/adminGetArchivedRegistrations';
 import type { default as _AdminGetBudgetExpensesEp } from '../src/api/adminGetBudgetExpenses';
@@ -98,6 +99,7 @@ import type { default as _AdminUpdateParticipantResponsesEp } from '../src/api/a
 import type { default as _AdminUpdateParticipantStatusEp } from '../src/api/adminUpdateParticipantStatus';
 import type { default as _AdminUpdateSubmissionResponseEp } from '../src/api/adminUpdateSubmissionResponse';
 import type { default as _AdminUpdateSubmissionStatusEp } from '../src/api/adminUpdateSubmissionStatus';
+import type { default as _AdminUpdateTeamOwnerEp } from '../src/api/adminUpdateTeamOwner';
 import type { default as _ApproveMediaEp } from '../src/api/approveMedia';
 import type { default as _CastVoteEp } from '../src/api/castVote';
 import type { default as _ChatSearchProfessionEp } from '../src/api/chatSearchProfession';
@@ -133,6 +135,7 @@ import type { default as _GetMyEventRegistrationsEp } from '../src/api/getMyEven
 import type { default as _GetMyInfluencerStatusEp } from '../src/api/getMyInfluencerStatus';
 import type { default as _GetMyNdaEp } from '../src/api/getMyNda';
 import type { default as _GetMyNotificationsEp } from '../src/api/getMyNotifications';
+import type { default as _GetMyOwnedTeamsEp } from '../src/api/getMyOwnedTeams';
 import type { default as _GetMyProfileEp } from '../src/api/getMyProfile';
 import type { default as _GetMyStoriesEp } from '../src/api/getMyStories';
 import type { default as _GetMySubmissionsEp } from '../src/api/getMySubmissions';
@@ -371,6 +374,11 @@ type _AdminGetAllMediaCfg = typeof _AdminGetAllMediaEp;
 export type AdminGetAllMediaInputType = NonNullable<_AdminGetAllMediaCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_AdminGetAllMediaCfg['execute']>[0]['input'];
 export type AdminGetAllMediaOutputType = Awaited<ReturnType<_AdminGetAllMediaCfg['execute']>>;
 export const adminGetAllMedia = createCaller<AdminGetAllMediaInputType, AdminGetAllMediaOutputType>('adminGetAllMedia');
+
+type _AdminGetAllTeamOwnersCfg = typeof _AdminGetAllTeamOwnersEp;
+export type AdminGetAllTeamOwnersInputType = NonNullable<_AdminGetAllTeamOwnersCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_AdminGetAllTeamOwnersCfg['execute']>[0]['input'];
+export type AdminGetAllTeamOwnersOutputType = Awaited<ReturnType<_AdminGetAllTeamOwnersCfg['execute']>>;
+export const adminGetAllTeamOwners = createCaller<AdminGetAllTeamOwnersInputType, AdminGetAllTeamOwnersOutputType>('adminGetAllTeamOwners');
 
 type _AdminGetAnnouncementsCfg = typeof _AdminGetAnnouncementsEp;
 export type AdminGetAnnouncementsInputType = NonNullable<_AdminGetAnnouncementsCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_AdminGetAnnouncementsCfg['execute']>[0]['input'];
@@ -697,6 +705,11 @@ export type AdminUpdateSubmissionStatusInputType = NonNullable<_AdminUpdateSubmi
 export type AdminUpdateSubmissionStatusOutputType = Awaited<ReturnType<_AdminUpdateSubmissionStatusCfg['execute']>>;
 export const adminUpdateSubmissionStatus = createCaller<AdminUpdateSubmissionStatusInputType, AdminUpdateSubmissionStatusOutputType>('adminUpdateSubmissionStatus');
 
+type _AdminUpdateTeamOwnerCfg = typeof _AdminUpdateTeamOwnerEp;
+export type AdminUpdateTeamOwnerInputType = NonNullable<_AdminUpdateTeamOwnerCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_AdminUpdateTeamOwnerCfg['execute']>[0]['input'];
+export type AdminUpdateTeamOwnerOutputType = Awaited<ReturnType<_AdminUpdateTeamOwnerCfg['execute']>>;
+export const adminUpdateTeamOwner = createCaller<AdminUpdateTeamOwnerInputType, AdminUpdateTeamOwnerOutputType>('adminUpdateTeamOwner');
+
 type _ApproveMediaCfg = typeof _ApproveMediaEp;
 export type ApproveMediaInputType = NonNullable<_ApproveMediaCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_ApproveMediaCfg['execute']>[0]['input'];
 export type ApproveMediaOutputType = Awaited<ReturnType<_ApproveMediaCfg['execute']>>;
@@ -871,6 +884,11 @@ type _GetMyNotificationsCfg = typeof _GetMyNotificationsEp;
 export type GetMyNotificationsInputType = NonNullable<_GetMyNotificationsCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_GetMyNotificationsCfg['execute']>[0]['input'];
 export type GetMyNotificationsOutputType = Awaited<ReturnType<_GetMyNotificationsCfg['execute']>>;
 export const getMyNotifications = createCaller<GetMyNotificationsInputType, GetMyNotificationsOutputType>('getMyNotifications');
+
+type _GetMyOwnedTeamsCfg = typeof _GetMyOwnedTeamsEp;
+export type GetMyOwnedTeamsInputType = NonNullable<_GetMyOwnedTeamsCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_GetMyOwnedTeamsCfg['execute']>[0]['input'];
+export type GetMyOwnedTeamsOutputType = Awaited<ReturnType<_GetMyOwnedTeamsCfg['execute']>>;
+export const getMyOwnedTeams = createCaller<GetMyOwnedTeamsInputType, GetMyOwnedTeamsOutputType>('getMyOwnedTeams');
 
 type _GetMyProfileCfg = typeof _GetMyProfileEp;
 export type GetMyProfileInputType = NonNullable<_GetMyProfileCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_GetMyProfileCfg['execute']>[0]['input'];
@@ -1320,6 +1338,7 @@ export const api = {
   adminDeleteYoutubeVideo,
   adminGetAll,
   adminGetAllMedia,
+  adminGetAllTeamOwners,
   adminGetAnnouncements,
   adminGetArchivedRegistrations,
   adminGetBudgetExpenses,
@@ -1385,6 +1404,7 @@ export const api = {
   adminUpdateParticipantStatus,
   adminUpdateSubmissionResponse,
   adminUpdateSubmissionStatus,
+  adminUpdateTeamOwner,
   approveMedia,
   castVote,
   chatSearchProfession,
@@ -1420,6 +1440,7 @@ export const api = {
   getMyInfluencerStatus,
   getMyNda,
   getMyNotifications,
+  getMyOwnedTeams,
   getMyProfile,
   getMyStories,
   getMySubmissions,

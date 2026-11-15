@@ -289,7 +289,7 @@ function TournamentCard({ tournament: t, sports, isAdmin, onEdit, onDelete, onRe
               </TabsList>
               {t.teamOwnerFormId && (
                 <TabsContent value="owners">
-                  <TeamOwnersTab tournamentId={t.id} teams={details?.teams ?? []} participants={participants} spots={t.ownerSpotsTotal} />
+                  <TeamOwnersTab tournamentId={t.id} teams={details?.teams ?? []} spots={t.ownerSpotsTotal} />
                 </TabsContent>
               )}
               <TabsContent value="fixtures">
