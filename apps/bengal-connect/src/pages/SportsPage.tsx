@@ -1,7 +1,7 @@
 import { useEffect, useState, useMemo, useRef } from 'react';
 import { useAuth } from '@project/components/lib/legacyAuth';
 import CustomFieldInputs, { useTournamentFields, useTournamentPayment, missingRequired, fieldsFor } from '../components/sports/CustomFieldInputs';
-import { getSports, getTournaments, joinTournament, getMyTournamentStatus } from 'zitejs/api';
+import { getSports, getTournaments, joinTournament, getMyTournamentStatus, getMyOwnedTeams } from 'zitejs/api';
 import type { GetSportsOutputType, GetTournamentsOutputType } from 'zitejs/api';
 import { uploadFile } from 'zitejs/upload';
 import { Skeleton } from '@project/components/ui/skeleton';
@@ -37,6 +37,9 @@ export default function SportsPage() {
   const [showRules, setShowRules] = useState<Sport | null>(null);
   const [guestTournament, setGuestTournament] = useState<Tournament | null>(null);
   const [ownerTournament, setOwnerTournament] = useState<Tournament | null>(null);
+  const [myOwnerTournaments, setMyOwnerTournaments] = useState<Set<string>>(new Set());
+  const loadMyOwner = () => getMyOwnedTeams({}).then(r => setMyOwnerTournaments(new Set(r.teams.map(t => t.tournamentId)))).catch(() => {});
+  useEffect(() => { if (user) loadMyOwner(); }, [user]);
   const isMember = user?.role === 'Member' || user?.role === 'Admin' || user?.role === 'Super Admin';
 
   useEffect(() => {
@@ -184,6 +187,7 @@ export default function SportsPage() {
               onView={() => setViewingTournament(t.id)}
               onRegister={() => handleRegisterClick(t)}
               onOwnerRegister={() => setOwnerTournament(t)}
+              isOwner={myOwnerTournaments.has(t.id)}
             />
           ))}
         </div>
@@ -195,7 +199,7 @@ export default function SportsPage() {
           {ownerTournament?.teamOwnerFormId && (
             <FormPage embedded={{
               formId: ownerTournament.teamOwnerFormId, tournamentId: ownerTournament.id,
-              onDone: () => getTournaments({ year: Number(selectedYear) }).then(r => setTournaments(r.tournaments)).catch(() => {}),
+              onDone: () => { loadMyOwner(); return getTournaments({ year: Number(selectedYear) }).then(r => setTournaments(r.tournaments)).catch(() => {}); },
             }} />
           )}
         </DialogContent>
@@ -446,8 +450,8 @@ function RegistrationDialog({ tournament: t, onClose, onSuccess }: {
 }
 
 // ─── Tournament Card ──────────────────────────────────────────────
-function TournamentCard({ tournament: t, isLoggedIn, isRegistered, onView, onRegister, onOwnerRegister }: {
-  onOwnerRegister: () => void;
+function TournamentCard({ tournament: t, isLoggedIn, isRegistered, onView, onRegister, onOwnerRegister, isOwner }: {
+  onOwnerRegister: () => void; isOwner: boolean;
   tournament: Tournament; isLoggedIn: boolean; isRegistered: boolean;
   onView: () => void; onRegister: () => void;
 }) {
@@ -506,7 +510,11 @@ function TournamentCard({ tournament: t, isLoggedIn, isRegistered, onView, onReg
             </span>
           )}
         </div>
-        {t.teamOwnerFormId && t.status !== 'Completed' && (t.ownerSpotsTotal > 0 && t.ownerSpotsFilled >= t.ownerSpotsTotal ? (
+        {t.teamOwnerFormId && t.status !== 'Completed' && (isOwner ? (
+          <div className="mt-2 flex items-center justify-center gap-1.5 rounded-md border border-green-200 bg-green-50 text-green-700 text-xs font-semibold py-2">
+            <CheckCircle2 size={12} /> You're registered as Team Owner
+          </div>
+        ) : t.ownerSpotsTotal > 0 && t.ownerSpotsFilled >= t.ownerSpotsTotal ? (
           <div className="mt-2 flex items-center justify-center gap-1.5 rounded-md border border-border bg-muted text-muted-foreground text-xs font-semibold py-2 cursor-not-allowed" aria-disabled>
             👑 Team Owner spots full ({t.ownerSpotsFilled}/{t.ownerSpotsTotal})
           </div>

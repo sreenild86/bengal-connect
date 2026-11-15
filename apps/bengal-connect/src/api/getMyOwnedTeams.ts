@@ -9,7 +9,7 @@ export default createEndpoint({
   inputSchema: z.object({}),
   outputSchema: z.object({
     teams: z.array(z.object({
-      id: z.string(), tournamentName: z.string(), status: z.string(), teamName: z.string(),
+      id: z.string(), tournamentId: z.string(), tournamentName: z.string(), status: z.string(), teamName: z.string(),
       players: z.array(z.object({ name: z.string(), position: z.string(), phone: z.string() })),
     })),
   }),
@@ -24,7 +24,7 @@ export default createEndpoint({
     if (subs.size === 0) return { teams: [] };
 
     const { records: tours } = await zite.tournaments.findAll({ limit: 500, fields: ['tournamentName', 'teamOwnerFormId'] });
-    const result: { id: string; tournamentName: string; status: string; teamName: string; players: { name: string; position: string; phone: string }[] }[] = [];
+    const result: { id: string; tournamentId: string; tournamentName: string; status: string; teamName: string; players: { name: string; position: string; phone: string }[] }[] = [];
     for (const s of subs.values()) {
       const tid = s.tournamentId || tours.find(t => t.teamOwnerFormId === s.formId)?.id || '';
       const tName = tours.find(t => t.id === tid)?.tournamentName ?? s.formName ?? '';
@@ -41,7 +41,7 @@ export default createEndpoint({
           .filter(p => p.status !== 'Rejected' && ((p.assignedTeam ?? '').toLowerCase() === ownedTeam.toLowerCase() || names.has((p.memberName ?? '').toLowerCase())))
           .map(p => ({ name: p.memberName ?? '', position: p.playingPosition ?? '', phone: p.phone ?? '' }));
       }
-      result.push({ id: s.id, tournamentName: tName, status: s.status ?? 'New', teamName: ownedTeam, players });
+      result.push({ id: s.id, tournamentId: tid, tournamentName: tName, status: s.status ?? 'New', teamName: ownedTeam, players });
     }
     return { teams: result };
   },
