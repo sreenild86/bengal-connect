@@ -104,6 +104,7 @@ import type { default as _AdminUpdateTeamOwnerEp } from '../src/api/adminUpdateT
 import type { default as _ApproveMediaEp } from '../src/api/approveMedia';
 import type { default as _CastVoteEp } from '../src/api/castVote';
 import type { default as _ChatSearchProfessionEp } from '../src/api/chatSearchProfession';
+import type { default as _CheckTournamentRegistrationEp } from '../src/api/checkTournamentRegistration';
 import type { default as _CleanupOldMessagesEp } from '../src/api/cleanupOldMessages';
 import type { default as _DeleteCommentEp } from '../src/api/deleteComment';
 import type { default as _DeleteMyAccountEp } from '../src/api/deleteMyAccount';
@@ -730,6 +731,11 @@ type _ChatSearchProfessionCfg = typeof _ChatSearchProfessionEp;
 export type ChatSearchProfessionInputType = NonNullable<_ChatSearchProfessionCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_ChatSearchProfessionCfg['execute']>[0]['input'];
 export type ChatSearchProfessionOutputType = Awaited<ReturnType<_ChatSearchProfessionCfg['execute']>>;
 export const chatSearchProfession = createCaller<ChatSearchProfessionInputType, ChatSearchProfessionOutputType>('chatSearchProfession');
+
+type _CheckTournamentRegistrationCfg = typeof _CheckTournamentRegistrationEp;
+export type CheckTournamentRegistrationInputType = NonNullable<_CheckTournamentRegistrationCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_CheckTournamentRegistrationCfg['execute']>[0]['input'];
+export type CheckTournamentRegistrationOutputType = Awaited<ReturnType<_CheckTournamentRegistrationCfg['execute']>>;
+export const checkTournamentRegistration = createCaller<CheckTournamentRegistrationInputType, CheckTournamentRegistrationOutputType>('checkTournamentRegistration');
 
 type _CleanupOldMessagesCfg = typeof _CleanupOldMessagesEp;
 export type CleanupOldMessagesInputType = NonNullable<_CleanupOldMessagesCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_CleanupOldMessagesCfg['execute']>[0]['input'];
@@ -1415,6 +1421,7 @@ export const api = {
   approveMedia,
   castVote,
   chatSearchProfession,
+  checkTournamentRegistration,
   cleanupOldMessages,
   deleteComment,
   deleteMyAccount,

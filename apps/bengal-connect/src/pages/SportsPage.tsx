@@ -17,6 +17,7 @@ import MyOwnedTeamsPanel from '@/components/sports/MyOwnedTeamsPanel';
 import PublicScoreboardSection from '@/components/sports/PublicScoreboardSection';
 import { Markdown } from '@project/components/markdown';
 import GuestTeamDialog from '@/components/sports/GuestTeamDialog';
+import GuestRegistrationLookup from '@/components/sports/GuestRegistrationLookup';
 import FormPage from './FormPage';
 import TeamPlayersEditor, { emptyPlayer, validatePlayers, type TeamPlayer } from '@/components/sports/TeamPlayersEditor';
 
@@ -192,6 +193,8 @@ export default function SportsPage() {
           ))}
         </div>
       )}
+
+      {!user && <div className="mt-8"><GuestRegistrationLookup /></div>}
 
       <Dialog open={!!ownerTournament} onOpenChange={o => { if (!o) setOwnerTournament(null); }}>
         <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto p-0 [&_.min-h-\[80vh\]]:min-h-0">
