@@ -22,9 +22,27 @@ export default createEndpoint({
     const record: Record<string, unknown> = { status: input.status };
     if (input.assignedTeam !== undefined) record.assignedTeam = input.assignedTeam;
 
+    // Approved team registrations become a real Team in the tournament
+    const before = await zite.tournamentParticipants.findOne({ id: input.id });
+    const tid = Array.isArray(before?.tournament) ? before?.tournament[0] : before?.tournament;
+    const teamName = before?.teamName?.trim();
+    if (input.status === 'Approved' && before?.registrationType === 'Team' && teamName && tid) {
+      let players: { name?: string }[] = [];
+      try { players = JSON.parse(before.teamPlayers || '[]'); } catch { /* ignore */ }
+      const playerNames = players.map(p => (p.name ?? '').trim()).filter(Boolean).join(', ');
+      const { records: teams } = await zite.tournamentTeams.findAll({ filters: { tournament: tid }, limit: 200, fields: ['teamName'] });
+      const existing = teams.find(t => (t.teamName ?? '').trim().toLowerCase() === teamName.toLowerCase());
+      if (existing) {
+        await zite.tournamentTeams.update({ id: existing.id, record: { playerNames, captain: before.memberName ?? '' } });
+      } else {
+        await zite.tournamentTeams.create({ record: { teamName, tournament: tid, playerNames, captain: before.memberName ?? '', wins: 0, losses: 0, points: 0 } });
+      }
+      record.assignedTeam = teamName;
+    }
+
     await zite.tournamentParticipants.update({ id: input.id, record });
 
-    const participant = await zite.tournamentParticipants.findOne({ id: input.id });
+    const participant = before;
     await zite.adminActivityLog.create({
       record: {
         action: `${input.status} Tournament Participant`,

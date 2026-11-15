@@ -480,7 +480,9 @@ function ParticipantsTab({ participants, tournamentId, isAdmin, onRefresh }: { p
     finally { setExporting(false); }
   };
 
+  // Approved team registrations live in the Teams tab
   const filtered = participants.filter(p => {
+    if (p.registrationType === 'Team' && p.status === 'Approved') return false;
     if (!search) return true;
     const q = search.toLowerCase();
     return p.memberName.toLowerCase().includes(q) || p.phone.includes(q) || (p as any).playingPosition?.toLowerCase().includes(q);

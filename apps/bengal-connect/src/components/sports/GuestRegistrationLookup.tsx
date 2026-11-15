@@ -46,7 +46,8 @@ export default function GuestRegistrationLookup() {
       ) : (
         <ul className="space-y-2">
           {results.map((r, i) => (
-            <li key={i} className="flex items-start justify-between gap-3 rounded-lg bg-muted/50 p-3">
+            <li key={i} className="rounded-lg bg-muted/50 p-3 space-y-2">
+              <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-sm font-medium text-foreground truncate">{r.tournamentName}</p>
                 <p className="text-xs text-muted-foreground">
@@ -54,6 +55,22 @@ export default function GuestRegistrationLookup() {
                 </p>
               </div>
               <Badge className={`${tone(r.status)} border-0 shrink-0`}>{r.status}</Badge>
+              </div>
+              {r.team && (
+                <div className="rounded-md border border-border bg-card p-3 text-xs space-y-1.5">
+                  <p className="font-semibold text-foreground">👥 {r.team.teamName}{r.team.group ? ` · ${r.team.group}` : ''}</p>
+                  {r.team.captain && <p className="text-muted-foreground">Captain: <span className="text-foreground">{r.team.captain}</span></p>}
+                  <p className="text-muted-foreground">W {r.team.wins} · L {r.team.losses} · Pts {r.team.points}</p>
+                  {r.team.players.length > 0 && (
+                    <div className="flex flex-wrap gap-1 pt-1">
+                      {r.team.players.map(p => <span key={p} className="px-2 py-0.5 rounded-full bg-muted text-foreground">{p}</span>)}
+                    </div>
+                  )}
+                </div>
+              )}
+              {r.status === 'Approved' && !r.team && (
+                <p className="text-xs text-muted-foreground">Approved — your team will appear here once the organisers assign it.</p>
+              )}
             </li>
           ))}
         </ul>
