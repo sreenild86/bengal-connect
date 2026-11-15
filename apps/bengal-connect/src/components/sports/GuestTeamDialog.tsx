@@ -122,11 +122,13 @@ export default function GuestTeamDialog({ tournament: t, onClose }: { tournament
             <div className="text-center rounded-xl border border-border p-3">
               <p className="text-xs text-muted-foreground">{isTeam ? 'Team' : 'Individual'} Fee</p>
               <p className="text-2xl font-bold text-primary">₹{fee}/-</p>
-              <div className="inline-block p-2 bg-white rounded-lg border border-border mt-2">
-                <img src={payment.qrUrl} alt="Payment QR Code" className="w-[180px] rounded" />
-                {payment.upiId && <p className="text-xs mt-1">UPI: <span className="font-mono font-medium select-all">{payment.upiId}</span></p>}
-              </div>
-              <p className="text-xs text-muted-foreground mt-1">Scan to pay, then upload the screenshot</p>
+              {(payment.qrUrl || payment.upiId) && (
+                <div className="inline-block p-2 bg-white rounded-lg border border-border mt-2">
+                  {payment.qrUrl && <img src={payment.qrUrl} alt="Payment QR Code" className="w-[180px] rounded" />}
+                  {payment.upiId && <p className="text-xs mt-1">UPI: <span className="font-mono font-medium select-all">{payment.upiId}</span></p>}
+                </div>
+              )}
+              {payment.qrUrl && <p className="text-xs text-muted-foreground mt-1">Scan to pay, then upload the screenshot</p>}
             </div>
             <div>
               <label className="text-xs font-semibold mb-1 block">Payment Screenshot *</label>

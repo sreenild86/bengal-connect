@@ -18,14 +18,12 @@ export function useTournamentFields() {
   return fields;
 }
 
-const FALLBACK_QR = 'https://images.fillout.com/orgid-525266/flowpublicid-7leyc5rnts/widgetid-default/8ekNjWBRjaWSQBdVQmtuR3/pasted-image-1783619019671-qfxdeshv.jpeg';
-
 /** Payment QR / UPI set on the Tournament Registration form in Form Builder. */
 export function useTournamentPayment() {
-  const [p, setP] = useState<{ qrUrl: string; upiId: string }>({ qrUrl: FALLBACK_QR, upiId: '' });
+  const [p, setP] = useState<{ qrUrl: string; upiId: string }>({ qrUrl: '', upiId: '' });
   useEffect(() => {
     getFormFields({ formType: TOURNAMENT_FORM_TYPE })
-      .then(r => setP({ qrUrl: r.paymentQrUrl || FALLBACK_QR, upiId: r.paymentUpiId || '' }))
+      .then(r => setP({ qrUrl: r.paymentQrUrl || '', upiId: r.paymentUpiId || '' }))
       .catch(() => {});
   }, []);
   return p;

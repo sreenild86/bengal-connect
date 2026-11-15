@@ -371,13 +371,14 @@ function RegistrationDialog({ tournament: t, onClose, onSuccess }: {
 
           {/* Payment QR Code */}
           <div className="text-center">
-            <label className="text-xs font-semibold text-foreground mb-2 block">Scan to Pay — ₹{fee}/-</label>
-            <div className="inline-block p-3 bg-white rounded-xl border border-border shadow-sm">
-              <img src={paymentQrUrl} alt="Payment QR Code" className="w-[200px] mx-auto rounded-lg" />
-              {paymentUpiId && <p className="text-xs text-center mt-1">UPI: <span className="font-mono font-medium select-all">{paymentUpiId}</span></p>}
-            </div>
+            {(paymentQrUrl || paymentUpiId) && (
+              <div className="inline-block p-3 bg-white rounded-xl border border-border shadow-sm">
+                {paymentQrUrl && <img src={paymentQrUrl} alt="Payment QR Code" className="w-[200px] mx-auto rounded-lg" />}
+                {paymentUpiId && <p className="text-xs text-center mt-1">UPI: <span className="font-mono font-medium select-all">{paymentUpiId}</span></p>}
+              </div>
+            )}
             <p className="text-sm font-semibold text-primary mt-2">Registration Fee: ₹{fee}/-</p>
-            <p className="text-xs text-muted-foreground mt-1">Scan this QR code to make your payment</p>
+            {paymentQrUrl && <p className="text-xs text-muted-foreground mt-1">Scan this QR code to make your payment</p>}
           </div>
 
           {!isTeam && <>
