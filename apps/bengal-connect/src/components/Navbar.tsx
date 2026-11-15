@@ -90,7 +90,6 @@ export default function Navbar() {
     }
     // My Social Profiles (for all logged-in users)
     items.push({ to: '/influencer', label: '🌟 My Social Profiles' });
-    items.push({ to: '/members/medical', label: '🩺 Medical Professionals' });
     // Sports Organiser (for admins and organiser roles)
     const isSportsOrganiser = customRoleNames.some(r => r.toLowerCase().includes('organiser') || r.toLowerCase().includes('organizer') || r.toUpperCase().includes('TO'));
     if (hasVolunteerAccess || isSportsOrganiser) {
@@ -122,6 +121,7 @@ export default function Navbar() {
         { to: '/', label: 'Home' },
         { to: '/register', label: 'BBB Registration' },
         { to: '/members', label: 'Members' },
+        { to: '/members/medical', label: '🩺 Medical' },
         { to: '/stories', label: 'Stories' },
         { to: '/media', label: 'Gallery' },
         { to: '/events', label: 'Events' },
@@ -136,6 +136,8 @@ export default function Navbar() {
         .filter(l => l.slug !== 'register')
         .filter(l => !hiddenSlugs.includes(l.slug))
         .map(l => ({ to: l.to, label: l.label }));
+      const mi = base.findIndex(l => l.to === '/members');
+      base.splice(mi >= 0 ? mi + 1 : base.length, 0, { to: '/members/medical', label: '🩺 Medical' });
       return base;
     }
     return ALL_BASE_LINKS
