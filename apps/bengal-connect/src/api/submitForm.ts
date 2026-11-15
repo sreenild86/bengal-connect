@@ -2,7 +2,7 @@ import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
 import { zite } from 'zitejs/db';
 import { createEndpoint, ZiteError } from 'zitejs/backend';
-import { countOwnerSubmissions, ownerSpotLimit } from '../lib/teamOwners';
+import { countOwnerSubmissions, ownerSpotLimit, teamNameFromAnswers } from '../lib/teamOwners';
 
 export default createEndpoint({
   description: 'Submit a standalone form response',
@@ -34,6 +34,22 @@ export default createEndpoint({
       ]);
       if ([...a.records, ...b.records].some(r => !tid || !r.tournamentId || r.tournamentId === tid)) {
         throw new ZiteError({ code: 'CONFLICT', message: 'You have already registered as a team owner for this tournament.', userFacingMessage: 'You have already registered as a team owner for this tournament.' });
+      }
+      const wanted = (await teamNameFromAnswers(form.id, JSON.stringify(input.responses ?? {}))).trim().toLowerCase();
+      if (wanted && tid) {
+        const [{ records: teams }, { records: others }] = await Promise.all([
+          zite.tournamentTeams.findAll({ filters: { tournament: tid }, limit: 200, fields: ['teamName'] }),
+          zite.formSubmissions.findAll({ filters: { formId: form.id }, limit: 2000, fields: ['tournamentId', 'ownedTeam', 'responses', 'status'] }),
+        ]);
+        const names = new Set(teams.map(t => (t.teamName ?? '').trim().toLowerCase()));
+        for (const o of others) {
+          if (o.status === 'Rejected' || (o.tournamentId && o.tournamentId !== tid)) continue;
+          names.add((o.ownedTeam || await teamNameFromAnswers(form.id, o.responses)).trim().toLowerCase());
+        }
+        if (names.has(wanted)) {
+          const msg = 'This team name is already taken in this tournament. Please choose a different name.';
+          throw new ZiteError({ code: 'CONFLICT', message: msg, userFacingMessage: msg });
+        }
       }
     }
     const limit = isOwner ? await ownerSpotLimit(form.maxSubmissions, tid) : (form.maxSubmissions ?? 0);
