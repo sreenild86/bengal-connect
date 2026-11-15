@@ -2,6 +2,7 @@ import { enrichCurrentUser } from '../lib/currentUser';
 import { z } from 'zod';
 import { zite } from 'zitejs/db';
 import { createEndpoint, ZiteError } from 'zitejs/backend';
+import { countOwnerSubmissions, ownerSpotLimit } from '../lib/teamOwners';
 
 export default createEndpoint({
   description: 'Submit a standalone form response',
@@ -9,6 +10,7 @@ export default createEndpoint({
     formId: z.string(),
     responses: z.record(z.string()),
     submitterEmail: z.string().email().optional(),
+    tournamentId: z.string().optional(),
   }),
   outputSchema: z.object({ success: z.boolean() }),
   execute: async ({ input, context }) => {
@@ -22,10 +24,13 @@ export default createEndpoint({
     if (form.visibility === 'Members Only' && !context.user) {
       throw new ZiteError({ code: 'UNAUTHORIZED', message: 'Please sign in to submit this form' });
     }
-    if (form.maxSubmissions) {
-      const { records: subs } = await zite.formSubmissions.findAll({ filters: { formId: form.id }, limit: 2000 });
-      if (subs.length >= form.maxSubmissions) {
-        throw new ZiteError({ code: 'CONFLICT', message: 'Registrations are full for this form.' });
+    const isOwner = form.formType === 'Team Owner Registration';
+    const tid = isOwner ? input.tournamentId : undefined;
+    const limit = isOwner ? await ownerSpotLimit(form.maxSubmissions, tid) : (form.maxSubmissions ?? 0);
+    if (limit) {
+      const count = await countOwnerSubmissions(form.id, tid);
+      if (count >= limit) {
+        throw new ZiteError({ code: 'CONFLICT', message: `All ${limit} spots have been filled.` });
       }
     }
 
@@ -78,6 +83,7 @@ export default createEndpoint({
         submittedByUserId: context.user?.id,
         submittedAt: new Date().toISOString(),
         status: 'New',
+        tournamentId: tid ?? null,
       },
     });
 

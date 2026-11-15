@@ -1,4 +1,6 @@
 import TeamOwnerFormPicker from './TeamOwnerFormPicker';
+import TeamOwnersTab from './TeamOwnersTab';
+import { Crown } from 'lucide-react';
 import { useEffect, useState, useCallback, useMemo } from 'react';
 import {
   getSports, getTournaments, adminSaveTournament, adminDeleteTournament,
@@ -283,7 +285,13 @@ function TournamentCard({ tournament: t, sports, isAdmin, onEdit, onDelete, onRe
                 <TabsTrigger value="fixtures" className="gap-1.5 text-xs"><Swords size={12} /> Fixtures ({details?.fixtures.length ?? 0})</TabsTrigger>
                 <TabsTrigger value="teams" className="gap-1.5 text-xs"><Medal size={12} /> Teams ({details?.teams.length ?? 0})</TabsTrigger>
                 <TabsTrigger value="participants" className="gap-1.5 text-xs"><Users size={12} /> Participants ({participants.length})</TabsTrigger>
+                {t.teamOwnerFormId && <TabsTrigger value="owners" className="gap-1.5 text-xs"><Crown size={12} /> Team Owners ({t.ownerSpotsFilled})</TabsTrigger>}
               </TabsList>
+              {t.teamOwnerFormId && (
+                <TabsContent value="owners">
+                  <TeamOwnersTab tournamentId={t.id} teams={details?.teams ?? []} participants={participants} spots={t.ownerSpotsTotal} />
+                </TabsContent>
+              )}
               <TabsContent value="fixtures">
                 <FixturesTab fixtures={details?.fixtures ?? []} teams={details?.teams ?? []} tournamentId={t.id} onRefresh={refreshFixturesOnly} />
               </TabsContent>

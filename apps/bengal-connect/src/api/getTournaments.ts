@@ -30,6 +30,8 @@ const tournamentSchema = z.object({
   teamCount: z.number(),
   fixtureCount: z.number(),
   participantCount: z.number(),
+  ownerSpotsTotal: z.number(),
+  ownerSpotsFilled: z.number(),
 });
 
 export default createEndpoint({
@@ -80,6 +82,19 @@ export default createEndpoint({
       m.set(tid, (m.get(tid) ?? 0) + 1);
     }
 
+    // Team owner spot counts (form max submissions, else max teams)
+    const ownerFormIds = [...new Set(records.map(r => r.teamOwnerFormId).filter(Boolean) as string[])];
+    const ownerForms = new Map<string, number>();
+    const ownerSubs: { formId: string; tournamentId: string }[] = [];
+    await Promise.all(ownerFormIds.map(async fid => {
+      const [f, s] = await Promise.all([
+        zite.forms.findOne({ id: fid }),
+        zite.formSubmissions.findAll({ filters: { formId: fid }, limit: 2000, fields: ['tournamentId'] }),
+      ]);
+      ownerForms.set(fid, f?.maxSubmissions ?? 0);
+      s.records.forEach(x => ownerSubs.push({ formId: fid, tournamentId: x.tournamentId ?? '' }));
+    }));
+
     return {
       tournaments: records.map(r => {
         const sportId = Array.isArray(r.sport) ? r.sport[0] : r.sport;
@@ -112,6 +127,8 @@ export default createEndpoint({
           teamCount: teamCounts.get(r.id) ?? 0,
           fixtureCount: fixtureCounts.get(r.id) ?? 0,
           participantCount: participantCounts.get(r.id) ?? 0,
+          ownerSpotsTotal: r.teamOwnerFormId ? (ownerForms.get(r.teamOwnerFormId) || r.maxTeams || 0) : 0,
+          ownerSpotsFilled: r.teamOwnerFormId ? ownerSubs.filter(x => x.formId === r.teamOwnerFormId && (!x.tournamentId || x.tournamentId === r.id)).length : 0,
         };
       }),
     };

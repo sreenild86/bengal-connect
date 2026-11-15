@@ -558,6 +558,8 @@ export type FormSubmissionsRecordType = {
   /** "Note Updated At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
   noteUpdatedAt?: string;
   locked?: boolean;
+  tournamentId?: string;
+  ownedTeam?: string;
 };
 
 /** What you may write when creating or updating a record in the "Form Submissions" table. */
@@ -573,6 +575,8 @@ export type FormSubmissionsRecordInput = {
   adminNote: string | null;
   noteUpdatedAt: string | Date | null;
   locked: string | boolean | null;
+  tournamentId: string | null;
+  ownedTeam: string | null;
 };
 
 /** A record in the "Custom Roles" table, as it is read back. */

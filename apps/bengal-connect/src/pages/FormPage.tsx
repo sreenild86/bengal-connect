@@ -509,6 +509,7 @@ export default function FormPage() {
   const [searchParams] = useSearchParams();
   const submissionId = searchParams.get('submissionId');
   const isEditMode = !!submissionId;
+  const tournamentParam = searchParams.get('tournament') || undefined;
 
   const { user, isLoading: authLoading, loginWithRedirect } = useAuth();
 
@@ -524,11 +525,11 @@ export default function FormPage() {
 
   const fetchForm = useCallback(() => {
     if (!formId) return;
-    getFormById({ formId })
+    getFormById({ formId, tournamentId: tournamentParam })
       .then(res => { setForm(res.form); setFields(res.fields); })
       .catch(() => toast.error('Failed to load form'))
       .finally(() => setLoading(false));
-  }, [formId]);
+  }, [formId, tournamentParam]);
 
   // Pre-fill existing responses when editing
   useEffect(() => {
@@ -595,7 +596,7 @@ export default function FormPage() {
         await updateMySubmission({ submissionId, responses: visibleResponses });
         sessionStorage.removeItem(`submission_edit_${submissionId}`);
       } else {
-        await submitForm({ formId, responses: visibleResponses, submitterEmail: user?.email });
+        await submitForm({ formId, responses: visibleResponses, submitterEmail: user?.email, tournamentId: tournamentParam });
       }
       setSubmitted(true);
     } catch (e: unknown) {

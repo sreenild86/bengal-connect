@@ -7,6 +7,7 @@ import type { default as _AdminAddLiveChunkEp } from '../src/api/adminAddLiveChu
 import type { default as _AdminApproveBudgetExpenseEp } from '../src/api/adminApproveBudgetExpense';
 import type { default as _AdminArchivePastEventsEp } from '../src/api/adminArchivePastEvents';
 import type { default as _AdminAssignMemberRoleEp } from '../src/api/adminAssignMemberRole';
+import type { default as _AdminAssignOwnerTeamEp } from '../src/api/adminAssignOwnerTeam';
 import type { default as _AdminDeleteAnnouncementEp } from '../src/api/adminDeleteAnnouncement';
 import type { default as _AdminDeleteBudgetExpenseEp } from '../src/api/adminDeleteBudgetExpense';
 import type { default as _AdminDeleteEventEp } from '../src/api/adminDeleteEvent';
@@ -53,6 +54,7 @@ import type { default as _AdminGetRolesEp } from '../src/api/adminGetRoles';
 import type { default as _AdminGetSlidesEp } from '../src/api/adminGetSlides';
 import type { default as _AdminGetSportsRulesEp } from '../src/api/adminGetSportsRules';
 import type { default as _AdminGetStoriesEp } from '../src/api/adminGetStories';
+import type { default as _AdminGetTeamOwnersEp } from '../src/api/adminGetTeamOwners';
 import type { default as _AdminGetTournamentParticipantsEp } from '../src/api/adminGetTournamentParticipants';
 import type { default as _AdminGetWhatsAppGroupsEp } from '../src/api/adminGetWhatsAppGroups';
 import type { default as _AdminLockSubmissionEp } from '../src/api/adminLockSubmission';
@@ -239,6 +241,11 @@ type _AdminAssignMemberRoleCfg = typeof _AdminAssignMemberRoleEp;
 export type AdminAssignMemberRoleInputType = NonNullable<_AdminAssignMemberRoleCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_AdminAssignMemberRoleCfg['execute']>[0]['input'];
 export type AdminAssignMemberRoleOutputType = Awaited<ReturnType<_AdminAssignMemberRoleCfg['execute']>>;
 export const adminAssignMemberRole = createCaller<AdminAssignMemberRoleInputType, AdminAssignMemberRoleOutputType>('adminAssignMemberRole');
+
+type _AdminAssignOwnerTeamCfg = typeof _AdminAssignOwnerTeamEp;
+export type AdminAssignOwnerTeamInputType = NonNullable<_AdminAssignOwnerTeamCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_AdminAssignOwnerTeamCfg['execute']>[0]['input'];
+export type AdminAssignOwnerTeamOutputType = Awaited<ReturnType<_AdminAssignOwnerTeamCfg['execute']>>;
+export const adminAssignOwnerTeam = createCaller<AdminAssignOwnerTeamInputType, AdminAssignOwnerTeamOutputType>('adminAssignOwnerTeam');
 
 type _AdminDeleteAnnouncementCfg = typeof _AdminDeleteAnnouncementEp;
 export type AdminDeleteAnnouncementInputType = NonNullable<_AdminDeleteAnnouncementCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_AdminDeleteAnnouncementCfg['execute']>[0]['input'];
@@ -469,6 +476,11 @@ type _AdminGetStoriesCfg = typeof _AdminGetStoriesEp;
 export type AdminGetStoriesInputType = NonNullable<_AdminGetStoriesCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_AdminGetStoriesCfg['execute']>[0]['input'];
 export type AdminGetStoriesOutputType = Awaited<ReturnType<_AdminGetStoriesCfg['execute']>>;
 export const adminGetStories = createCaller<AdminGetStoriesInputType, AdminGetStoriesOutputType>('adminGetStories');
+
+type _AdminGetTeamOwnersCfg = typeof _AdminGetTeamOwnersEp;
+export type AdminGetTeamOwnersInputType = NonNullable<_AdminGetTeamOwnersCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_AdminGetTeamOwnersCfg['execute']>[0]['input'];
+export type AdminGetTeamOwnersOutputType = Awaited<ReturnType<_AdminGetTeamOwnersCfg['execute']>>;
+export const adminGetTeamOwners = createCaller<AdminGetTeamOwnersInputType, AdminGetTeamOwnersOutputType>('adminGetTeamOwners');
 
 type _AdminGetTournamentParticipantsCfg = typeof _AdminGetTournamentParticipantsEp;
 export type AdminGetTournamentParticipantsInputType = NonNullable<_AdminGetTournamentParticipantsCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_AdminGetTournamentParticipantsCfg['execute']>[0]['input'];
@@ -1282,6 +1294,7 @@ export const api = {
   adminApproveBudgetExpense,
   adminArchivePastEvents,
   adminAssignMemberRole,
+  adminAssignOwnerTeam,
   adminDeleteAnnouncement,
   adminDeleteBudgetExpense,
   adminDeleteEvent,
@@ -1328,6 +1341,7 @@ export const api = {
   adminGetSlides,
   adminGetSportsRules,
   adminGetStories,
+  adminGetTeamOwners,
   adminGetTournamentParticipants,
   adminGetWhatsAppGroups,
   adminLockSubmission,

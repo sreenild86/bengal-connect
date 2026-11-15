@@ -2259,6 +2259,24 @@
               "defaultValue": false
             }
           }
+        },
+        {
+          "id": "fs6nN46fC51",
+          "sdkName": "tournamentId",
+          "definition": {
+            "name": "Tournament Id",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fkJzh7TXM9c",
+          "sdkName": "ownedTeam",
+          "definition": {
+            "name": "Owned Team",
+            "type": "single_line_text",
+            "template": {}
+          }
         }
       ]
     },

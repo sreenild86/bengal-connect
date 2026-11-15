@@ -488,11 +488,15 @@ function TournamentCard({ tournament: t, isLoggedIn, isRegistered, onView, onReg
             </span>
           )}
         </div>
-        {t.teamOwnerFormId && t.status !== 'Completed' && (
+        {t.teamOwnerFormId && t.status !== 'Completed' && (t.ownerSpotsTotal > 0 && t.ownerSpotsFilled >= t.ownerSpotsTotal ? (
+          <div className="mt-2 flex items-center justify-center gap-1.5 rounded-md border border-border bg-muted text-muted-foreground text-xs font-semibold py-2 cursor-not-allowed" aria-disabled>
+            👑 Team Owner spots full ({t.ownerSpotsFilled}/{t.ownerSpotsTotal})
+          </div>
+        ) : (
           <a href={`/forms/${t.teamOwnerFormId}?tournament=${t.id}`} className="mt-2 flex items-center justify-center gap-1.5 rounded-md border border-primary/30 bg-primary/5 hover:bg-primary/10 text-primary text-xs font-semibold py-2 transition-colors">
-            👑 Register as Team Owner
+            👑 Register as Team Owner{t.ownerSpotsTotal > 0 ? ` · ${t.ownerSpotsTotal - t.ownerSpotsFilled} of ${t.ownerSpotsTotal} left` : ''}
           </a>
-        )}
+        ))}
       </div>
     </div>
   );

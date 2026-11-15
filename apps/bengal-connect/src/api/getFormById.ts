@@ -1,10 +1,11 @@
 import { z } from 'zod';
 import { zite } from 'zitejs/db';
 import { createEndpoint } from 'zitejs/backend';
+import { countOwnerSubmissions, ownerSpotLimit } from '../lib/teamOwners';
 
 export default createEndpoint({
   description: 'Load a form and its active fields by ID for public rendering',
-  inputSchema: z.object({ formId: z.string() }),
+  inputSchema: z.object({ formId: z.string(), tournamentId: z.string().optional() }),
   outputSchema: z.object({
     form: z.object({
       id: z.string(),
@@ -58,11 +59,10 @@ export default createEndpoint({
         condition: f.condition ?? undefined,
       }));
 
-    let submissionCount = 0;
-    if (form.maxSubmissions) {
-      const { records: subs } = await zite.formSubmissions.findAll({ filters: { formId: form.id }, limit: 2000 });
-      submissionCount = subs.length;
-    }
+    const isOwner = form.formType === 'Team Owner Registration';
+    const tid = isOwner ? input.tournamentId : undefined;
+    const limit = isOwner ? await ownerSpotLimit(form.maxSubmissions, tid) : (form.maxSubmissions ?? 0);
+    const submissionCount = limit ? await countOwnerSubmissions(form.id, tid) : 0;
     return {
       form: {
         id: form.id,
@@ -74,9 +74,9 @@ export default createEndpoint({
         feeAmount: form.feeAmount ?? undefined,
         paymentQrUrl: form.paymentQrUrl ?? undefined,
         paymentUpiId: form.paymentUpiId ?? undefined,
-        maxSubmissions: form.maxSubmissions ?? undefined,
+        maxSubmissions: limit || undefined,
         submissionCount,
-        isFull: !!form.maxSubmissions && submissionCount >= form.maxSubmissions,
+        isFull: !!limit && submissionCount >= limit,
       },
       fields,
     };
