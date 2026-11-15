@@ -3601,6 +3601,24 @@
             "type": "single_line_text",
             "template": {}
           }
+        },
+        {
+          "id": "f9bjStn1hiM",
+          "sdkName": "paymentQrUrl",
+          "definition": {
+            "name": "Payment QR Url",
+            "type": "url",
+            "template": {}
+          }
+        },
+        {
+          "id": "f9FDuMVLqn7",
+          "sdkName": "paymentUpiId",
+          "definition": {
+            "name": "Payment Upi Id",
+            "type": "single_line_text",
+            "template": {}
+          }
         }
       ]
     },

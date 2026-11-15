@@ -4,6 +4,7 @@ import { zite } from 'zitejs/db';
 import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 export default createEndpoint({
+  description: 'Creates or updates a sport, including its payment QR and UPI',
   authenticated: true,
   inputSchema: z.object({
     id: z.string().optional(),
@@ -11,6 +12,8 @@ export default createEndpoint({
     emoji: z.string().optional(),
     active: z.boolean().optional(),
     sortOrder: z.number().optional(),
+    paymentQrUrl: z.string().optional(),
+    paymentUpiId: z.string().optional(),
   }),
   outputSchema: z.object({ success: z.boolean(), id: z.string() }),
   execute: async ({ input, context }) => {
@@ -18,11 +21,15 @@ export default createEndpoint({
     if (context.user.role !== 'Admin' && context.user.role !== 'Super Admin') {
       throw new ZiteError({ code: 'FORBIDDEN', message: 'Admin access required.' });
     }
+    const record = {
+      sportName: input.sportName, emoji: input.emoji ?? '🏅', active: input.active ?? true, sortOrder: input.sortOrder ?? 0,
+      paymentQrUrl: input.paymentQrUrl ?? '', paymentUpiId: input.paymentUpiId ?? '',
+    };
     if (input.id) {
-      await zite.sports.update({ id: input.id, record: { sportName: input.sportName, emoji: input.emoji ?? '🏅', active: input.active ?? true, sortOrder: input.sortOrder ?? 0 } });
+      await zite.sports.update({ id: input.id, record });
       return { success: true, id: input.id };
     }
-    const r = await zite.sports.create({ record: { sportName: input.sportName, emoji: input.emoji ?? '🏅', active: input.active ?? true, sortOrder: input.sortOrder ?? 0 } });
+    const r = await zite.sports.create({ record });
     return { success: true, id: r.id };
   },
 });

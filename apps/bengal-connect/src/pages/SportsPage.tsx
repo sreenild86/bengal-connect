@@ -315,7 +315,7 @@ function RegistrationDialog({ tournament: t, onClose, onSuccess }: {
     }
   };
 
-  const { qrUrl: paymentQrUrl, upiId: paymentUpiId } = useTournamentPayment();
+  const { qrUrl: paymentQrUrl, upiId: paymentUpiId } = useTournamentPayment(t.sportName);
   const individualFee = t.individualFee > 0 ? t.individualFee : (t.sportName.toLowerCase().includes('badminton') ? 400 : 500);
   const fee = isTeam ? t.teamFee : individualFee;
 

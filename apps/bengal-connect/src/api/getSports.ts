@@ -13,6 +13,8 @@ export default createEndpoint({
       sortOrder: z.number(),
       rules: z.string(),
       rulesStatus: z.string(),
+      paymentQrUrl: z.string(),
+      paymentUpiId: z.string(),
     })),
   }),
   execute: async () => {
@@ -27,6 +29,8 @@ export default createEndpoint({
           sortOrder: r.sortOrder ?? 0,
           rules: r.rulesStatus === 'Approved' ? (r.rules ?? '') : '',
           rulesStatus: r.rulesStatus ?? 'Draft',
+          paymentQrUrl: r.paymentQrUrl ?? '',
+          paymentUpiId: r.paymentUpiId ?? '',
         }))
         .sort((a, b) => a.sortOrder - b.sortOrder),
     };

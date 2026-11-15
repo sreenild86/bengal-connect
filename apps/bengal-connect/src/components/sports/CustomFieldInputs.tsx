@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getFormFields } from 'zitejs/api';
+import { getFormFields, getSports } from 'zitejs/api';
 import type { GetFormFieldsOutputType } from 'zitejs/api';
 
 export type TournamentField = GetFormFieldsOutputType['fields'][0];
@@ -18,14 +18,19 @@ export function useTournamentFields() {
   return fields;
 }
 
-/** Payment QR / UPI set on the Tournament Registration form in Form Builder. */
-export function useTournamentPayment() {
+/** Payment QR / UPI: the sport's own if set, otherwise the Tournament Registration form's from Form Builder. */
+export function useTournamentPayment(sportName?: string) {
   const [p, setP] = useState<{ qrUrl: string; upiId: string }>({ qrUrl: '', upiId: '' });
   useEffect(() => {
-    getFormFields({ formType: TOURNAMENT_FORM_TYPE })
-      .then(r => setP({ qrUrl: r.paymentQrUrl || '', upiId: r.paymentUpiId || '' }))
-      .catch(() => {});
-  }, []);
+    Promise.all([
+      getFormFields({ formType: TOURNAMENT_FORM_TYPE }).catch(() => null),
+      sportName ? getSports({}).catch(() => null) : Promise.resolve(null),
+    ]).then(([f, s]) => {
+      const sp = s?.sports.find(x => x.sportName.trim().toLowerCase() === (sportName ?? '').trim().toLowerCase());
+      if (sp && (sp.paymentQrUrl || sp.paymentUpiId)) setP({ qrUrl: sp.paymentQrUrl, upiId: sp.paymentUpiId });
+      else setP({ qrUrl: f?.paymentQrUrl || '', upiId: f?.paymentUpiId || '' });
+    });
+  }, [sportName]);
   return p;
 }
 

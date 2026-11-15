@@ -39,7 +39,7 @@ export default function GuestTeamDialog({ tournament: t, onClose }: { tournament
   const [submitting, setSubmitting] = useState(false);
   const [passId, setPassId] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
-  const payment = useTournamentPayment();
+  const payment = useTournamentPayment(t.sportName);
   const customFields = fieldsFor(useTournamentFields(), t.sportName, regType);
   const [customValues, setCustomValues] = useState<Record<string, string>>({});
   const fee = isTeam ? fees.team : fees.individual;

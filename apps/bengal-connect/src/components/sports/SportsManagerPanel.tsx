@@ -8,7 +8,8 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Skeleton } from '@project/components/ui/skeleton';
 import { Switch } from '@project/components/ui/switch';
 import { toast } from 'sonner';
-import { Plus, Pencil, Trash2 } from 'lucide-react';
+import { Plus, Pencil, Trash2, QrCode } from 'lucide-react';
+import SportPaymentFields from './SportPaymentFields';
 
 type Sport = GetSportsOutputType['sports'][0];
 
@@ -17,7 +18,7 @@ export default function SportsManagerPanel() {
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<Sport | null | 'new'>(null);
   const [deleting, setDeleting] = useState<Sport | null>(null);
-  const [form, setForm] = useState({ sportName: '', emoji: '🏅', sortOrder: 0 });
+  const [form, setForm] = useState({ sportName: '', emoji: '🏅', sortOrder: 0, paymentQrUrl: '', paymentUpiId: '' });
   const [saving, setSaving] = useState(false);
 
   const load = () => {
@@ -30,7 +31,7 @@ export default function SportsManagerPanel() {
     if (!form.sportName.trim()) { toast.error('Sport name is required'); return; }
     setSaving(true);
     try {
-      await adminSaveSport({ id: editing !== 'new' ? editing?.id : undefined, sportName: form.sportName.trim(), emoji: form.emoji || '🏅', sortOrder: form.sortOrder });
+      await adminSaveSport({ id: editing !== 'new' ? editing?.id : undefined, sportName: form.sportName.trim(), emoji: form.emoji || '🏅', sortOrder: form.sortOrder, paymentQrUrl: form.paymentQrUrl, paymentUpiId: form.paymentUpiId.trim() });
       toast.success(editing === 'new' ? 'Sport added!' : 'Sport updated!');
       setEditing(null); load();
     } catch { toast.error('Failed to save'); }
@@ -46,7 +47,7 @@ export default function SportsManagerPanel() {
 
   const openEdit = (s: Sport | 'new') => {
     setEditing(s);
-    setForm(s === 'new' ? { sportName: '', emoji: '🏅', sortOrder: sports.length } : { sportName: s.sportName, emoji: s.emoji, sortOrder: s.sortOrder });
+    setForm(s === 'new' ? { sportName: '', emoji: '🏅', sortOrder: sports.length, paymentQrUrl: '', paymentUpiId: '' } : { sportName: s.sportName, emoji: s.emoji, sortOrder: s.sortOrder, paymentQrUrl: s.paymentQrUrl, paymentUpiId: s.paymentUpiId });
   };
 
   if (loading) return <div className="space-y-3">{[1,2,3].map(i => <Skeleton key={i} className="h-14 rounded-xl" />)}</div>;
@@ -62,7 +63,7 @@ export default function SportsManagerPanel() {
         {sports.map(s => (
           <div key={s.id} className="flex items-center gap-3 p-4 rounded-xl border border-border bg-card">
             <span className="text-2xl">{s.emoji}</span>
-            <div className="flex-1"><p className="font-semibold">{s.sportName}</p><p className="text-xs text-muted-foreground">Order: {s.sortOrder}</p></div>
+            <div className="flex-1"><p className="font-semibold">{s.sportName}</p><p className="text-xs text-muted-foreground flex items-center gap-1">Order: {s.sortOrder}{(s.paymentQrUrl || s.paymentUpiId) && <span className="inline-flex items-center gap-0.5 text-primary"> · <QrCode size={11} /> Own payment</span>}</p></div>
             <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(s)}><Pencil size={13} /></Button>
             <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => setDeleting(s)}><Trash2 size={13} /></Button>
           </div>
@@ -86,6 +87,7 @@ export default function SportsManagerPanel() {
                 <label className="text-xs font-medium text-muted-foreground mb-1 block">Sort Order</label>
                 <Input type="number" value={form.sortOrder} onChange={e => setForm(p => ({ ...p, sortOrder: Number(e.target.value) }))} />
               </div>
+              <SportPaymentFields value={{ paymentQrUrl: form.paymentQrUrl, paymentUpiId: form.paymentUpiId }} onChange={v => setForm(p => ({ ...p, ...v }))} />
               <div className="flex gap-2 pt-1">
                 <Button className="flex-1" onClick={handleSave} disabled={saving}>{saving ? 'Saving…' : 'Save'}</Button>
                 <Button variant="outline" onClick={() => setEditing(null)}>Cancel</Button>

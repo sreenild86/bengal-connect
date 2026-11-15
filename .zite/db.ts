@@ -889,6 +889,8 @@ export type SportsRecordType = {
   rules?: string;
   rulesStatus?: "Draft" | "Pending Approval" | "Approved" | string;
   rulesUpdatedBy?: string;
+  paymentQrUrl?: string;
+  paymentUpiId?: string;
 };
 
 /** What you may write when creating or updating a record in the "Sports" table. */
@@ -901,6 +903,8 @@ export type SportsRecordInput = {
   rules: string | null;
   rulesStatus: "Draft" | "Pending Approval" | "Approved" | string | null;
   rulesUpdatedBy: string | null;
+  paymentQrUrl: string | null;
+  paymentUpiId: string | null;
 };
 
 /** A record in the "Tournaments" table, as it is read back. */
